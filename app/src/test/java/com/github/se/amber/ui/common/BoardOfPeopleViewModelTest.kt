@@ -18,8 +18,8 @@ class BoardOfPeopleViewModelTest {
   }
 
   @Test
-  fun initialState_isDefaultAndFlowInstanceIsStable() {
-    assertEquals(BoardOfPeopleUIState.Content(), viewModel.uiState.value)
+  fun initialState_isEmptyAndFlowInstanceIsStable() {
+    assertEquals(BoardOfPeopleUIState.Empty, viewModel.uiState.value)
     assertSame(viewModel.uiState, viewModel.uiState)
   }
 
