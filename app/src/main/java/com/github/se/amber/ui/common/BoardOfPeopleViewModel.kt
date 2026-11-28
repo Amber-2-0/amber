@@ -22,6 +22,6 @@ sealed interface BoardOfPeopleUIState {
 
 /** ViewModel of the Board of people screen. */
 class BoardOfPeopleViewModel : ViewModel() {
-  private val _uiState = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Content())
+  private val _uiState = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty)
   val uiState: StateFlow<BoardOfPeopleUIState> = _uiState.asStateFlow()
 }
