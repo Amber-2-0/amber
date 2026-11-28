@@ -43,25 +43,27 @@ class BoardOfPeopleScreenTest {
   }
 
   @Test
-  fun screen_displaysContent_andCancelTriggersGoBack() {
-    var goBackClicks = 0
-    composeTestRule.setContent {
-      BoardOfPeopleScreen(viewModel = viewModel, goBack = { goBackClicks++ })
-    }
+  fun screen_showsEmptyMessageThenTheCareCircleName_whenTheStateChanges() {
+    val circleName = "Family circle"
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty)
+    val mockedViewModel = mockk<BoardOfPeopleViewModel>(relaxed = true)
+    every { mockedViewModel.uiState } returns stateFlow
+    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel) }
 
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU).assertIsDisplayed()
     composeTestRule
-        .onNodeWithTag(BoardOfPeopleTestTags.TITLE)
+        .onNodeWithTag(BoardOfPeopleTestTags.EMPTY)
         .assertIsDisplayed()
-        .assertTextEquals(string(R.string.boardOfPeopleTitle))
+        .assertTextEquals(string(R.string.boardOfPeopleEmpty))
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME).assertDoesNotExist()
+
+    stateFlow.value = BoardOfPeopleUIState.Content(careCircleName = circleName)
+    composeTestRule.waitForIdle()
+
     composeTestRule
         .onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
-        .assertExists()
-        .assertTextEquals(BoardOfPeopleUIState().careCircleName)
-
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
-
-    assertEquals(1, goBackClicks)
+        .assertIsDisplayed()
+        .assertTextEquals(circleName)
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.EMPTY).assertDoesNotExist()
   }
 
   @Test
@@ -95,23 +97,6 @@ class BoardOfPeopleScreenTest {
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
 
     assertEquals(1, goBackClicks)
-  }
-
-  @Test
-  fun screen_updatesWhenTheCareCircleNameChanges() {
-    val circleName = "Family circle"
-    val stateFlow = MutableStateFlow(BoardOfPeopleUIState())
-    val mockedViewModel = mockk<BoardOfPeopleViewModel>(relaxed = true)
-    every { mockedViewModel.uiState } returns stateFlow
-    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel) }
-
-    stateFlow.value = BoardOfPeopleUIState(careCircleName = circleName)
-    composeTestRule.waitForIdle()
-
-    composeTestRule
-        .onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
-        .assertIsDisplayed()
-        .assertTextEquals(circleName)
   }
 
   @Test

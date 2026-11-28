@@ -506,6 +506,7 @@
 
     <!-- BoardOfPeople -->
     <string name="boardOfPeopleTitle">Toutes les personnes dans le cercle de soins</string>
+    <string name="boardOfPeopleEmpty">Vous ne fait partie d\'aucun cercle de soin.</string>
 
     <!-- Lieux enregistrés (aidant) : erreurs -->
     <string name="savedPlacesErrorNoProfile">Aucun profil trouvé.</string>

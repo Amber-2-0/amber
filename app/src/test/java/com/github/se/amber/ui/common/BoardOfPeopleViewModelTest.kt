@@ -3,6 +3,7 @@
 package com.github.se.amber.ui.common
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
@@ -18,17 +19,19 @@ class BoardOfPeopleViewModelTest {
 
   @Test
   fun initialState_isDefaultAndFlowInstanceIsStable() {
-    assertEquals(BoardOfPeopleUIState(), viewModel.uiState.value)
+    assertEquals(BoardOfPeopleUIState.Content(), viewModel.uiState.value)
     assertSame(viewModel.uiState, viewModel.uiState)
   }
 
   @Test
-  fun uiStateDataClass_copyAndEquality() {
+  fun uiStates_copyAndEquality() {
     val circleName = "Family circle"
-    val state = BoardOfPeopleUIState(careCircleName = circleName)
+    val state = BoardOfPeopleUIState.Content(careCircleName = circleName)
 
-    assertEquals(BoardOfPeopleUIState(careCircleName = circleName), state)
-    assertEquals(BoardOfPeopleUIState(), state.copy(careCircleName = ""))
+    assertEquals(BoardOfPeopleUIState.Content(careCircleName = circleName), state)
+    assertEquals(BoardOfPeopleUIState.Content(), state.copy(careCircleName = ""))
     assertEquals(circleName, state.component1())
+    assertEquals(BoardOfPeopleUIState.Empty, BoardOfPeopleUIState.Empty)
+    assertNotEquals(BoardOfPeopleUIState.Empty, state)
   }
 }

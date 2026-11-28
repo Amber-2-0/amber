@@ -32,6 +32,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 object BoardOfPeopleTestTags {
   const val TITLE = "board_of_people_title"
   const val CARE_CIRCLE_NAME = "board_of_people_care_circle_name"
+  const val EMPTY = "board_of_people_empty"
 }
 
 /**
@@ -70,12 +71,22 @@ fun BoardOfPeopleScreen(
                     .padding(paddingValues)
                     .padding(CAREGIVER_PADDING_MEDIUM)
         ) {
-          Text(
-              text = uiState.careCircleName,
-              modifier = Modifier.testTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME),
-              style = MaterialTheme.typography.titleMedium,
-              color = MaterialTheme.colorScheme.onBackground,
-          )
+          when (val state = uiState) {
+            is BoardOfPeopleUIState.Empty ->
+                Text(
+                    text = stringResource(R.string.boardOfPeopleEmpty),
+                    modifier = Modifier.testTag(BoardOfPeopleTestTags.EMPTY),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            is BoardOfPeopleUIState.Content ->
+                Text(
+                    text = state.careCircleName,
+                    modifier = Modifier.testTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+          }
         }
       },
   )
