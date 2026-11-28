@@ -6,6 +6,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber
 
@@ -43,6 +44,7 @@ import com.github.se.amber.ui.caregiver.CaregiverHomeScreen
 import com.github.se.amber.ui.caregiver.parameters.CaregiverParameterScreen
 import com.github.se.amber.ui.caregiver.parameters.changeCareCircle.ChangeCareCircleScreen
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationScreen
+import com.github.se.amber.ui.caregiver.parameters.savedPlaces.SavedPlacesScreen
 import com.github.se.amber.ui.caregiver.upload.UploadScreen
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
@@ -232,6 +234,7 @@ fun AmberApp(
             onSwitchCareCircleClick = {
               navigationActions.navigateTo(CaregiverScreen.ChangeCareCircle)
             },
+            onSavedPlacesClick = { navigationActions.navigateTo(CaregiverScreen.SavedPlaces) },
             onCreateInvitationClick = {
               navigationActions.navigateTo(CaregiverScreen.CreateInvitationCode)
             },
@@ -240,6 +243,11 @@ fun AmberApp(
             },
             onSignOutClick = { navigationActions.navigateTo(CaregiverScreen.SignOut) },
             onDeleteAccountClick = { navigationActions.navigateTo(CaregiverScreen.DeleteAccount) },
+        )
+      }
+      composable(route = CaregiverScreen.SavedPlaces.route) {
+        SavedPlacesScreen(
+            onBackClick = { navigationActions.goBack() },
         )
       }
       composable(route = CaregiverScreen.SignOut.route) {

@@ -1,6 +1,7 @@
 // Written by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.navigation
 
@@ -111,6 +112,13 @@ class TabsTest {
   @Test
   fun patientSeeMediasDestinationIsPatientSeeMediasScreen() {
     assertEquals(PatientScreen.SeeMedias, PatientTab.SeeMedias.destination)
+  }
+
+  @Test
+  fun caregiverSavedPlacesScreenHasRouteAndTitle() {
+    assertEquals("caregiver_saved_places", CaregiverScreen.SavedPlaces.route)
+    assertEquals(R.string.screenTitleCaregiverSavedPlaces, CaregiverScreen.SavedPlaces.title)
+    assertEquals(false, CaregiverScreen.SavedPlaces.isTopLevelDestination)
   }
 
   @Test

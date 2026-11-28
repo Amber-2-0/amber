@@ -31,6 +31,7 @@
     <string name="screenTitleCaregiverCreateInvitationCode">Create an invitation code</string>
     <string name="screenTitleDeleteAccount">Delete account</string>
     <string name="screenTitleCaregiverChangeCareCircle">Switch Care Circle</string>
+    <string name="screenTitleCaregiverSavedPlaces">Saved places</string>
     <string name="screenTitlePatientHome">Home</string>
     <string name="screenTitlePatientSeeMedias">See Medias</string>
     <string name="screenTitlePatientSeePictures">See Pictures</string>
@@ -155,6 +156,7 @@
     <string name="caregiverParameterTitle">Parameters</string>
     <string name="caregiverParameterCreateCareCircle">Create a new care circle</string>
     <string name="caregiverParameterSwitchCareCircle">Switch Care Circle</string>
+    <string name="caregiverParameterSavedPlaces">Saved places</string>
     <string name="caregiverParameterCreateInvitation">Create Invitation</string>
     <string name="caregiverParameterEnterInvitation">Enter Invitation</string>
     <string name="caregiverParameterSignOut">Sign out</string>
@@ -500,6 +502,12 @@
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>
     <string name="calendarNextMonth">Next month</string>
+
+    <!-- Saved places (caregiver) -->
+    <string name="savedPlacesTitle">Saved places</string>
+    <string name="savedPlacesEmpty">No saved places yet. Add home, the doctor or the pharmacy so they are easy to find.</string>
+    <string name="savedPlacesRetry">Retry</string>
+    <string name="savedPlacesPlaceIcon">Saved place</string>
 
     <!-- Saved places (caregiver): errors -->
     <string name="savedPlacesErrorNoProfile">No profile found.</string>

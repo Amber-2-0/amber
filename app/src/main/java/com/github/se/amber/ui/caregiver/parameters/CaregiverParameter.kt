@@ -3,6 +3,7 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters
 
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +58,7 @@ object CaregiverParametersTestTags {
   const val TITLE = "caregiver_parameter_title"
   const val CREATE_CARE_CIRCLE_BUTTON = "caregiver_parameter_create_care_circle_button"
   const val SWITCH_CARE_CIRCLE_BUTTON = "caregiver_parameter_switch_care_circle_button"
+  const val SAVED_PLACES_BUTTON = "caregiver_parameter_saved_places_button"
   const val CREATE_INVITATION_BUTTON = "caregiver_parameter_create_invitation_button"
   const val ENTER_INVITATION_BUTTON = "caregiver_parameter_enter_invitation_button"
   const val SIGN_OUT_BUTTON = "caregiver_parameter_sign_out_button"
@@ -73,6 +76,7 @@ object CaregiverParametersTestTags {
  * @param onTabSelected Callback invoked when the user selects a bottom navigation tab.
  * @param onCreateCareCircleClick Callback invoked when the user creates a new care circle.
  * @param onSwitchCareCircleClick Callback invoked when the user opens care circle selection.
+ * @param onSavedPlacesClick Callback invoked when the user opens the saved places list.
  * @param onCreateInvitationClick Callback invoked when the user creates an invitation.
  * @param onEnterInvitationClick Callback invoked when the user enters an invitation.
  * @param onSignOutClick Callback invoked when the user opens the sign-out confirmation screen.
@@ -85,6 +89,7 @@ fun CaregiverParameterScreen(
     onTabSelected: (Tab) -> Unit = {},
     onCreateCareCircleClick: () -> Unit = {},
     onSwitchCareCircleClick: () -> Unit = {},
+    onSavedPlacesClick: () -> Unit = {},
     onCreateInvitationClick: () -> Unit = {},
     onEnterInvitationClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
@@ -96,6 +101,7 @@ fun CaregiverParameterScreen(
   val resources = LocalResources.current
   val createCareCircleLabel = stringResource(R.string.caregiverParameterCreateCareCircle)
   val switchCareCircleLabel = stringResource(R.string.caregiverParameterSwitchCareCircle)
+  val savedPlacesLabel = stringResource(R.string.caregiverParameterSavedPlaces)
   val createInvitationLabel = stringResource(R.string.caregiverParameterCreateInvitation)
   val enterInvitationLabel = stringResource(R.string.caregiverParameterEnterInvitation)
   val signOutLabel = stringResource(R.string.caregiverParameterSignOut)
@@ -165,6 +171,13 @@ fun CaregiverParameterScreen(
               text = switchCareCircleLabel,
               description = switchCareCircleLabel,
               onClick = onSwitchCareCircleClick,
+          )
+          DisplayButton(
+              modifier = Modifier.testTag(CaregiverParametersTestTags.SAVED_PLACES_BUTTON),
+              icon = Icons.Outlined.Place,
+              text = savedPlacesLabel,
+              description = savedPlacesLabel,
+              onClick = onSavedPlacesClick,
           )
           DisplayButton(
               modifier = Modifier.testTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON),

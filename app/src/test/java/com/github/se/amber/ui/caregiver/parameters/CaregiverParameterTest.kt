@@ -3,6 +3,7 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters
 
@@ -51,6 +52,7 @@ class CaregiverParameterScreenTest {
       viewModel: CaregiverParameterViewModel = CaregiverParameterViewModel(),
       onTabSelected: (Tab) -> Unit = {},
       onSwitchCareCircleClick: () -> Unit = {},
+      onSavedPlacesClick: () -> Unit = {},
       onCreateInvitationClick: () -> Unit = {},
       onEnterInvitationClick: () -> Unit = {},
       onSignOutClick: () -> Unit = {},
@@ -62,6 +64,7 @@ class CaregiverParameterScreenTest {
             viewModel = viewModel,
             onTabSelected = onTabSelected,
             onSwitchCareCircleClick = onSwitchCareCircleClick,
+            onSavedPlacesClick = onSavedPlacesClick,
             onCreateInvitationClick = onCreateInvitationClick,
             onEnterInvitationClick = onEnterInvitationClick,
             onSignOutClick = onSignOutClick,
@@ -92,6 +95,16 @@ class CaregiverParameterScreenTest {
 
     composeTestRule
         .onNodeWithTag(CaregiverParametersTestTags.SWITCH_CARE_CIRCLE_BUTTON)
+        .assertIsDisplayed()
+  }
+
+  @Test
+  fun savedPlacesButtonIsDisplayed() {
+    setScreen()
+
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SAVED_PLACES_BUTTON)
+        .performScrollTo()
         .assertIsDisplayed()
   }
 
@@ -186,6 +199,19 @@ class CaregiverParameterScreenTest {
         .performClick()
 
     assertEquals(1, deleteAccountClicks)
+  }
+
+  @Test
+  fun savedPlacesButtonCallsCallbackOnClick() {
+    var clicks = 0
+    setScreen(onSavedPlacesClick = { clicks++ })
+
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SAVED_PLACES_BUTTON)
+        .performScrollTo()
+        .performClick()
+
+    assertEquals(1, clicks)
   }
 
   @Test
