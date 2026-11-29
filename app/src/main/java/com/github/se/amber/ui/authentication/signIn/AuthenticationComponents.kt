@@ -6,7 +6,6 @@ package com.github.se.amber.ui.authentication.signIn
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -62,15 +61,14 @@ import com.github.se.amber.R
 import com.github.se.amber.ui.onboarding.AmberHeader
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_HEIGHT_BIG
-import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.PADDING_MINI
+import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.ROUND_CORNER
-import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.SURFACE_SMALL
 import com.github.se.amber.ui.theme.TEXT_FIELD_SMALL
 import com.github.se.amber.ui.utils.DisplayInformation
@@ -406,8 +404,9 @@ internal fun ConsentDialog(
 }
 
 /**
- * Displays a row of icons, each in a yellow box like the map's recenter button, to show at a glance
- * what a screen is about. Decorative: the text next to it says the same.
+ * Displays a row of plain icons, to show at a glance what a screen is about. They have no box
+ * around them, so they don't look like the app's yellow buttons. Decorative: the text next to it
+ * says the same.
  *
  * @param modifier Modifier applied to the row.
  * @param icons The icons, from start to end.
@@ -422,19 +421,12 @@ internal fun AuthenticationHighlights(
       horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
   ) {
     icons.forEach { icon ->
-      Box(
-          modifier =
-              Modifier.size(SURFACE_MEDIUM)
-                  .background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(ROUND_CORNER)),
-          contentAlignment = Alignment.Center,
-      ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(CAREGIVER_ICON_SIZE),
-            tint = MaterialTheme.colorScheme.onTertiary,
-        )
-      }
+      Icon(
+          imageVector = icon,
+          contentDescription = null,
+          modifier = Modifier.size(PATIENT_ICON_SIZE),
+          tint = MaterialTheme.colorScheme.primary,
+      )
     }
   }
 }

@@ -44,7 +44,7 @@ import com.github.se.amber.ui.onboarding.AmberHeaderTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
-import com.github.se.amber.ui.theme.SURFACE_MEDIUM
+import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -225,14 +225,14 @@ class AuthenticationComponentsTest {
   }
 
   @Test
-  fun highlights_showOneTilePerIcon_spacedEvenly() {
+  fun highlights_showEachIconWithoutABox_spacedEvenly() {
     val icons = listOf(Icons.Outlined.Photo, Icons.Outlined.Mic, Icons.Outlined.Place)
     composeTestRule.setContent { AmberAppTheme { AuthenticationHighlights(icons = icons) } }
 
     composeTestRule
         .onNodeWithTag(AuthenticationComponentTestTags.HIGHLIGHTS)
         .assertWidthIsEqualTo(
-            SURFACE_MEDIUM * icons.size + CAREGIVER_PADDING_MEDIUM * (icons.size - 1)
+            PATIENT_ICON_SIZE * icons.size + CAREGIVER_PADDING_MEDIUM * (icons.size - 1)
         )
   }
 
