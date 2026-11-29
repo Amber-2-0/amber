@@ -39,7 +39,7 @@ import com.github.se.amber.model.location.SAME_PLACE_RADIUS_METERS
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
-import com.github.se.amber.ui.caregiver.upload.media.MIN_PLACE_QUERY_LENGTH
+import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
