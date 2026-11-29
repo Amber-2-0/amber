@@ -1,7 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -208,7 +209,8 @@ fun DisplayPatientButton(
 }
 
 /**
- * Displays a circular patient button holding an icon, or a loading spinner.
+ * Displays a patient button holding an icon, or a loading spinner. It is round unless [shape] says
+ * otherwise, such as the rounded square of a map control.
  *
  * [DisplayPatientButton] always includes a text label and a width fraction, so an icon-only control
  * uses its own container color, content color, and height. The content description is set on the
@@ -219,17 +221,20 @@ fun DisplayPatientButton(
  * @param description content description of the button
  * @param enabled say if the button is clickable or not
  * @param showSpinner replaces the icon with a loading spinner when true
+ * @param shape shape of the button; round by default, a rounded square for a map control
  * @param onClick callback invoked when the button is selected
  * @param testTag test tag of the button
  * @param spinnerTestTag test tag of the spinner. No tag is set when empty.
  */
+@NonRestartableComposable
 @Composable
-fun DisplayPatientCircularIconButton(
+fun DisplayPatientIconButton(
     modifier: Modifier = Modifier,
     icon: ImageVector = Icons.Default.Add,
     description: String = "",
     enabled: Boolean = true,
     showSpinner: Boolean = false,
+    shape: Shape = CircleShape,
     onClick: () -> Unit = {},
     testTag: String = PatientUtilsTestTags.ICON_BUTTON,
     spinnerTestTag: String = "",
@@ -243,7 +248,7 @@ fun DisplayPatientCircularIconButton(
               .size(PATIENT_BUTTON_HEIGHT_SMALL)
               .semantics { contentDescription = description }
               .testTag(testTag),
-      shape = CircleShape,
+      shape = shape,
       colors =
           IconButtonDefaults.filledIconButtonColors(
               containerColor = MaterialTheme.colorScheme.tertiary,
@@ -428,7 +433,7 @@ internal fun DisplayPatientButtonsPreview() {
           fillWidth = false,
           onClick = {},
       )
-      DisplayPatientCircularIconButton(
+      DisplayPatientIconButton(
           description = "Add patient",
           onClick = {},
       )
@@ -461,7 +466,7 @@ internal fun DisplayPatientButtonsDarkPreview() {
           fillWidth = false,
           onClick = {},
       )
-      DisplayPatientCircularIconButton(
+      DisplayPatientIconButton(
           description = "Add patient",
           onClick = {},
       )
