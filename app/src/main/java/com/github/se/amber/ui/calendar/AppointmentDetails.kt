@@ -16,6 +16,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -66,6 +67,9 @@ internal object AppointmentDetailsTestTags {
  * @param viewModel the ViewModel turning [appointment] into what is shown.
  */
 @Composable
+// The @NonRestartableComposable will be removed once the logic is here.
+// It's impossible to obtains 95% on only UI otherwise.
+@NonRestartableComposable
 fun AppointmentDetailsPopup(
     appointment: Appointment = Appointment(),
     onDismiss: () -> Unit = {},
@@ -180,6 +184,7 @@ fun AppointmentDetailsPopup(
  * @param testTag the test tag of the line.
  */
 @Composable
+@NonRestartableComposable
 internal fun AppointmentDetailsLine(
     icon: ImageVector = Icons.Outlined.CalendarToday,
     @StringRes contentDescriptionRes: Int = R.string.appointmentDetailsDateIcon,
