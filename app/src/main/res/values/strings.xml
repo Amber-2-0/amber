@@ -501,6 +501,33 @@
     <string name="calendarPreviousMonth">Previous month</string>
     <string name="calendarNextMonth">Next month</string>
 
+    <!-- AppointmentDetails -->
+    <string name="appointmentDetailsDone">OK</string>
+    <string name="appointmentDetailsDateIcon">Date</string>
+    <string name="appointmentDetailsTimeIcon">Time</string>
+    <string name="appointmentDetailsTime">%1$s – %2$s</string>
+    <string name="appointmentDetailsNoTitle">Event</string>
+    <string name="appointmentDetailsNoDate">No date given</string>
+    <string name="appointmentDetailsNoTime">No time given</string>
+    <string name="appointmentDetailsLocationIcon">Location</string>
+    <string name="appointmentDetailsNoLocation">No location given</string>
+    <string name="appointmentDetailsNotesIcon">Note</string>
+    <string name="appointmentDetailsNoNote">No note</string>
+    <string name="appointmentDetailsRemindersIcon">Reminders</string>
+    <string name="appointmentDetailsNoReminder">No reminder</string>
+    <plurals name="appointmentDetailsReminderMinutes">
+        <item quantity="one">%1$d minute before</item>
+        <item quantity="other">%1$d minutes before</item>
+    </plurals>
+    <plurals name="appointmentDetailsReminderHours">
+        <item quantity="one">%1$d hour before</item>
+        <item quantity="other">%1$d hours before</item>
+    </plurals>
+    <plurals name="appointmentDetailsReminderDays">
+        <item quantity="one">%1$d day before</item>
+        <item quantity="other">%1$d days before</item>
+    </plurals>
+
     <!-- Saved places (caregiver): errors -->
     <string name="savedPlacesErrorNoProfile">No profile found.</string>
     <string name="savedPlacesErrorLoadProfile">Failed to load the profile.</string>
