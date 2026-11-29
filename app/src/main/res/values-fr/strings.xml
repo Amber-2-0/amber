@@ -381,7 +381,7 @@
     <!-- PatientHome -->
     <string name="patientHomeTitle">Accueil</string>
     <string name="patientHomeGreeting">Bonjour %1$s&#160;!</string>
-    <string name="patientHomeBoardOfPeopleButton">Voir vos proches</string>
+    <string name="patientHomeBoardOfPeopleButton">Voir mes proches</string>
     <string name="patientHomeBoardOfPeopleButtonIcon">recherche personne</string>
     <string name="patientHomeErrorNoProfile">Aucun profil trouvé.</string>
     <string name="patientHomeErrorLoadProfile">Impossible de charger le profil.</string>
