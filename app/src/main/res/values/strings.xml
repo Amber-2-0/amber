@@ -469,7 +469,6 @@
     <string name="guidanceProblemUnknown">The way could not be found</string>
     <string name="guidanceSearchError">The search did not work</string>
     <string name="guidanceGoSomewhere">Go somewhere</string>
-    <string name="guidanceChooseHeader">Where do you want to go?</string>
     <string name="guidanceNoDestinations">No places saved yet. Look up an address below.</string>
     <string name="guidanceSearchHint">Look up an address</string>
     <string name="guidanceSearching">Looking for places…</string>

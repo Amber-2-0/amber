@@ -3,6 +3,7 @@
 package com.github.se.amber.ui.patient.guidance
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,7 +12,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -77,7 +77,7 @@ class GuidanceUtilsTest {
     composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_FIELD).performImeAction()
     assertEquals(1, searches)
 
-    // One place of each kind, each saying what kind it is, for screen readers
+    // One place of each kind, each saying what kind it is under its name
     val kinds =
         mapOf(
             GuidanceDestinationKind.APPOINTMENT to R.string.guidanceKindAppointment,
@@ -92,9 +92,7 @@ class GuidanceUtilsTest {
         }
     state = state.copy(destinations = places, isSearching = true)
     composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCHING).assertIsDisplayed()
-    kinds.values.forEach {
-      composeTestRule.onNodeWithContentDescription(string(it)).assertIsDisplayed()
-    }
+    kinds.values.forEach { composeTestRule.onNodeWithText(string(it)).assertIsDisplayed() }
     composeTestRule.onNodeWithTag(GuidanceTestTags.destination(pharmacy)).performClick()
 
     state = state.copy(isSearching = false, searchErrorRes = R.string.guidanceSearchError)
@@ -223,6 +221,40 @@ class GuidanceUtilsTest {
         .performClick()
     composeTestRule.onNodeWithTag(GuidanceTestTags.CHOOSE_ANOTHER).performClick()
     assertEquals(1 to 1, actions to others)
+  }
+
+  @Test
+  fun eachPart_givenNothing_showsItsEmptyState_withoutCrashing() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        Column {
+          GuidanceChoosing()
+          GuidanceStepCard()
+          GuidanceRouteMap()
+          GuidanceLoading()
+          GuidanceArrived()
+          GuidanceProblemContent()
+        }
+      }
+    }
+    composeTestRule.onNodeWithTag(GuidanceTestTags.NO_DESTINATIONS).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.STEP_STATUS).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.LOADING).assertExists()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.ARRIVED).assertExists()
+    composeTestRule.onNodeWithText(string(GuidanceProblem.UNKNOWN.messageRes)).assertExists()
+  }
+
+  @Test
+  fun thePreview_showsEveryPart() {
+    composeTestRule.setContent { GuidanceUtilsPreview() }
+    composeTestRule.onNodeWithText(string(R.string.guidanceYourPlaces)).assertExists()
+    listOf(
+            GuidanceTestTags.STEP,
+            GuidanceTestTags.LOADING,
+            GuidanceTestTags.ARRIVED,
+            GuidanceTestTags.PROBLEM,
+        )
+        .forEach { composeTestRule.onNodeWithTag(it).assertExists() }
   }
 
   private companion object {
