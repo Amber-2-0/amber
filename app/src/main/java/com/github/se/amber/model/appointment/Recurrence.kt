@@ -2,6 +2,8 @@
 
 package com.github.se.amber.model.appointment
 
+import java.time.DateTimeException
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
@@ -27,7 +29,7 @@ const val MAX_CANCELLED_STARTS = 1000
  * A document with a unit this version of the app doesn't know can't be read, and is skipped. So
  * adding a unit makes older versions of the app skip the appointments that use it.
  *
- * @property chronoUnit the unit `java.time` adds, in the phone's time zone.
+ * @property chronoUnit the unit `java.time` adds, in the time zone of the series.
  */
 enum class RecurrenceUnit(val chronoUnit: ChronoUnit) {
   DAY(ChronoUnit.DAYS),
@@ -40,7 +42,7 @@ enum class RecurrenceUnit(val chronoUnit: ChronoUnit) {
  * [Appointment.recurrence]. An appointment without it happens once.
  *
  * The first occurrence starts at [Appointment.startAt]. The nth one starts [every] times n [unit]s
- * later, at the same clock time (see `occurrencesIn`).
+ * later, at the same clock time in [zoneId] (see `occurrencesIn`).
  *
  * Every field has a default, so Firestore can read it back.
  *
@@ -54,10 +56,27 @@ enum class RecurrenceUnit(val chronoUnit: ChronoUnit) {
  *   physio on Tuesdays at 10:00 with no session on 24 November, it holds 24 November 10:00. It
  *   holds exact start times: if the series moves, the old cancelled starts no longer match any
  *   occurrence and are simply ignored. It holds at most [MAX_CANCELLED_STARTS] values.
+ * @property zoneId the time zone the series counts its clock times in, such as "Europe/Zurich". So
+ *   every phone finds the same occurrences, wherever it is: a caregiver abroad gets the physio at
+ *   10:00 Zurich time, and the cancelled starts still match. Null until the repository fills in the
+ *   zone of the phone that creates the series.
  */
 data class Recurrence(
     val unit: RecurrenceUnit = RecurrenceUnit.WEEK,
     val every: Int = 1,
     val untilAt: Long? = null,
     val cancelledStarts: List<Long> = emptyList(),
+    val zoneId: String? = null,
 )
+
+/**
+ * @return [Recurrence.zoneId] as a [ZoneId], or null when it isn't set or isn't a time zone
+ *   `java.time` knows.
+ */
+fun Recurrence.zoneOrNull(): ZoneId? = zoneId?.let {
+  try {
+    ZoneId.of(it)
+  } catch (_: DateTimeException) {
+    null
+  }
+}

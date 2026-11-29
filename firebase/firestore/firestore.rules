@@ -255,8 +255,9 @@ service cloud.firestore {
         && data.attendeeIds.hasOnly(circleDoc(circleId).memberIds);
     }
 
-    // How an appointment repeats: null for a one-off appointment, or a series with a known unit,
-    // with the same checks as validationError() in the app. A unit the app doesn't know would make
+    // How an appointment repeats: null for a one-off appointment, or a series with a known unit and
+    // a time zone, with the same checks as validationError() in the app. The repository fills in
+    // the zone, and the rules can only check that it is a non-empty string. A unit the app doesn't know would make
     // the appointment disappear, so only DAY, WEEK and MONTH are allowed. Rules can't check the type
     // of each cancelled start, so they only check the list, and its size against
     // MAX_CANCELLED_STARTS in the app.
@@ -264,11 +265,13 @@ service cloud.firestore {
       let recurrence = data.get('recurrence', null);
       return recurrence == null
         || (recurrence is map
-          && recurrence.keys().hasAll(['unit', 'every'])
-          && recurrence.keys().hasOnly(['unit', 'every', 'untilAt', 'cancelledStarts'])
+          && recurrence.keys().hasAll(['unit', 'every', 'zoneId'])
+          && recurrence.keys().hasOnly(['unit', 'every', 'untilAt', 'cancelledStarts', 'zoneId'])
           && recurrence.unit in ['DAY', 'WEEK', 'MONTH']
           && recurrence.every is int
           && recurrence.every >= 1
+          && recurrence.zoneId is string
+          && recurrence.zoneId.size() > 0
           && (recurrence.get('untilAt', null) == null
             || (recurrence.untilAt is int
               && recurrence.untilAt >= data.startAt

@@ -1024,8 +1024,8 @@ class FirestoreSecurityRulesTest {
         )
     )
 
-    // Not a map, a wrong unit, a wrong every, a wrong untilAt, an unknown key, or wrong cancelled
-    // starts.
+    // Not a map, a wrong unit, a wrong every, a wrong zone, a wrong untilAt, an unknown key, or
+    // wrong cancelled starts.
     @Suppress("UNCHECKED_CAST") val recurrence = endless["recurrence"] as Map<String, Any?>
     for (bad in
         listOf<Any>(
@@ -1035,6 +1035,10 @@ class FirestoreSecurityRulesTest {
             recurrence + ("every" to 0),
             recurrence + ("every" to 1.5),
             recurrence + ("every" to "1"),
+            recurrence - "zoneId",
+            recurrence + ("zoneId" to null),
+            recurrence + ("zoneId" to ""),
+            recurrence + ("zoneId" to 1),
             recurrence + ("untilAt" to START - 1),
             recurrence + ("untilAt" to MAX_UNTIL_AT + 1),
             recurrence + ("untilAt" to "x"),
@@ -1125,7 +1129,8 @@ class FirestoreSecurityRulesTest {
       ) as Map<String, Any?>
 
   /**
-   * @return [appointment] repeating with [recurrence], as the mapper writes it, and [lastEndAt].
+   * @return [appointment] repeating with [recurrence], as the mapper writes it, and [lastEndAt]. A
+   *   recurrence without a zone gets Zurich's, as the repository fills it in.
    */
   @Suppress("UNCHECKED_CAST")
   private fun series(
@@ -1135,7 +1140,9 @@ class FirestoreSecurityRulesTest {
   ): Map<String, Any?> =
       appointment +
           ("recurrence" to
-              CustomClassMapper.convertToPlainJavaTypes(recurrence) as Map<String, Any?>) +
+              CustomClassMapper.convertToPlainJavaTypes(
+                  recurrence.copy(zoneId = recurrence.zoneId ?: "Europe/Zurich")
+              ) as Map<String, Any?>) +
           ("lastEndAt" to lastEndAt)
 
   /** @return [appointment] with [durationMinutes], and the lastEndAt the repository computes. */
@@ -1491,8 +1498,9 @@ private class FirestoreSecurityRules(
         memberIds.containsAll(attendeeIds)
   }
 
-  // Null, or a series with a known unit, every at least 1, untilAt null or from the start to
-  // MAX_UNTIL_AT, and cancelledStarts missing or a list of at most MAX_CANCELLED_STARTS values.
+  // Null, or a series with a known unit, every at least 1, a non-empty zoneId, untilAt null or from
+  // the start to MAX_UNTIL_AT, and cancelledStarts missing or a list of at most
+  // MAX_CANCELLED_STARTS values.
   // Ints and Longs both stand for the rules' ints.
   private fun isValidRecurrence(data: Map<String, Any?>): Boolean {
     val recurrence = data["recurrence"] ?: return true
@@ -1500,9 +1508,12 @@ private class FirestoreSecurityRules(
     val every = map["every"]
     val untilAt = map["untilAt"]
     val cancelledStarts = map["cancelledStarts"]
+    val zoneId = map["zoneId"]
     val startAt = data["startAt"] as? Long ?: return false
-    return map.keys.containsAll(listOf("unit", "every")) &&
-        setOf("unit", "every", "untilAt", "cancelledStarts").containsAll(map.keys) &&
+    return map.keys.containsAll(listOf("unit", "every", "zoneId")) &&
+        setOf("unit", "every", "untilAt", "cancelledStarts", "zoneId").containsAll(map.keys) &&
+        zoneId is String &&
+        zoneId.isNotEmpty() &&
         map["unit"] in listOf("DAY", "WEEK", "MONTH") &&
         (every is Int || every is Long) &&
         (every as Number).toLong() >= 1 &&

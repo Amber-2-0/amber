@@ -25,10 +25,11 @@ enum class AppointmentValidationError {
   INVALID_REMINDERS,
 
   /**
-   * [Appointment.recurrence] is set, but one of its fields is out of bounds:
+   * [Appointment.recurrence] is set, but one of its fields is wrong:
    * - [Recurrence.every] is below 1;
    * - [Recurrence.untilAt] is before [Appointment.startAt], or after [MAX_UNTIL_AT];
-   * - [Recurrence.cancelledStarts] holds more than [MAX_CANCELLED_STARTS] values.
+   * - [Recurrence.cancelledStarts] holds more than [MAX_CANCELLED_STARTS] values;
+   * - [Recurrence.zoneId] is set, but isn't a time zone `java.time` knows.
    */
   INVALID_RECURRENCE,
 }
@@ -60,12 +61,13 @@ fun Appointment.validationError(): AppointmentValidationError? {
 }
 
 /**
- * @return true if every field of this recurrence is in bounds for a series that starts at
- *   [startAt].
+ * @return true if every field of this recurrence is valid for a series that starts at [startAt]. A
+ *   null [Recurrence.zoneId] is valid: the repository fills it in.
  */
 private fun Recurrence.isValidFor(startAt: Long): Boolean {
   val untilAt = untilAt
   return every >= 1 &&
       (untilAt == null || untilAt in startAt..MAX_UNTIL_AT) &&
-      cancelledStarts.size <= MAX_CANCELLED_STARTS
+      cancelledStarts.size <= MAX_CANCELLED_STARTS &&
+      (zoneId == null || zoneOrNull() != null)
 }

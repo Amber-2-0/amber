@@ -2,15 +2,18 @@
 
 package com.github.se.amber.model.appointment
 
+import com.github.se.amber.model.appointment.TestAppointmentTimes.NEW_YORK
+import com.github.se.amber.model.appointment.TestAppointmentTimes.ZURICH
+import com.github.se.amber.model.appointment.TestAppointmentTimes.time
+import com.github.se.amber.model.appointment.TestAppointmentTimes.zurichSeries
 import com.github.se.amber.model.calendar.DayWindow
+import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.calendar.dayWindow
 import com.github.se.amber.model.calendar.occurrenceKey
 import com.github.se.amber.model.calendar.startDateTime
-import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.model.location.GeoLocation
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import org.junit.Assert.assertEquals
@@ -23,21 +26,17 @@ import org.junit.Test
  * Tests [occurrencesIn], for one-off and repeating appointments.
  *
  * It relies on `overlaps`, so the edges of the window (an appointment that ends right at its start,
- * or starts right at its end) are left to DayWindowTest. The dates are real ones in Zurich, where
- * the clocks change on 29 March and 25 October 2026. 3 November 2026 is a Tuesday.
+ * or starts right at its end) are left to DayWindowTest. The dates are real ones in Zurich (see
+ * [TestAppointmentTimes]), and each series counts in Zurich, unless a test says otherwise.
  */
 class AppointmentOccurrencesTest {
 
-  private val zone = ZoneId.of("Europe/Zurich")
+  private val zone = ZURICH
   private val hour = 1.hours.inWholeMilliseconds
 
   /** @return a one-hour appointment that starts at [startAt] and repeats as [recurrence]. */
   private fun at(startAt: Long, recurrence: Recurrence? = null) =
       Appointment(id = "a1", title = "Physio", startAt = startAt, recurrence = recurrence)
-
-  /** @return the given clock time in Zurich, in epoch milliseconds. */
-  private fun time(year: Int, month: Int, day: Int, hour: Int = 10) =
-      LocalDateTime.of(year, month, day, hour, 0).toEpochMillis(zone)
 
   /** @return the window of [days] days from the given day, in Zurich. */
   private fun days(year: Int, month: Int, day: Int, days: Int) =
@@ -45,7 +44,7 @@ class AppointmentOccurrencesTest {
 
   /** @return the clock times the occurrences of [appointment] in [window] start at. */
   private fun startsIn(appointment: Appointment, window: DayWindow): List<LocalDateTime> =
-      appointment.occurrencesIn(window, zone).map { it.startDateTime(zone) }
+      appointment.occurrencesIn(window).map { it.startDateTime(zone) }
 
   /** @return the given clock times. */
   private fun clock(vararg times: Long): List<LocalDateTime> = times.map {
@@ -60,22 +59,22 @@ class AppointmentOccurrencesTest {
     val appointment = at(110 * hour)
 
     // The very same object: nothing is copied or changed for a one-off appointment.
-    assertSame(appointment, appointment.occurrencesIn(window, zone).single())
+    assertSame(appointment, appointment.occurrencesIn(window).single())
   }
 
   @Test
   fun anAppointmentOutsideTheWindowIsNotGiven() {
     val window = DayWindow(startMillis = 100 * hour, endMillis = 124 * hour)
 
-    assertEquals(emptyList<Appointment>(), at(10 * hour).occurrencesIn(window, zone))
-    assertEquals(emptyList<Appointment>(), at(500 * hour).occurrencesIn(window, zone))
+    assertEquals(emptyList<Appointment>(), at(10 * hour).occurrencesIn(window))
+    assertEquals(emptyList<Appointment>(), at(500 * hour).occurrencesIn(window))
   }
 
   // Each unit, every 1 and more
 
   @Test
   fun aDailySeriesGivesEachDay() {
-    val daily = at(time(2026, 11, 2), Recurrence(unit = RecurrenceUnit.DAY))
+    val daily = at(time(2026, 11, 2), zurichSeries(unit = RecurrenceUnit.DAY))
 
     assertEquals(
         clock(time(2026, 11, 2), time(2026, 11, 3), time(2026, 11, 4)),
@@ -85,7 +84,7 @@ class AppointmentOccurrencesTest {
 
   @Test
   fun aSeriesEveryThreeDaysSkipsTheDaysBetween() {
-    val series = at(time(2026, 11, 2), Recurrence(unit = RecurrenceUnit.DAY, every = 3))
+    val series = at(time(2026, 11, 2), zurichSeries(unit = RecurrenceUnit.DAY, every = 3))
 
     assertEquals(
         clock(time(2026, 11, 2), time(2026, 11, 5), time(2026, 11, 8), time(2026, 11, 11)),
@@ -95,7 +94,7 @@ class AppointmentOccurrencesTest {
 
   @Test
   fun aWeeklySeriesGivesTheSameWeekday() {
-    val weekly = at(time(2026, 11, 3), Recurrence(unit = RecurrenceUnit.WEEK))
+    val weekly = at(time(2026, 11, 3), zurichSeries(unit = RecurrenceUnit.WEEK))
 
     assertEquals(
         clock(time(2026, 11, 3), time(2026, 11, 10), time(2026, 11, 17)),
@@ -105,7 +104,7 @@ class AppointmentOccurrencesTest {
 
   @Test
   fun aSeriesEveryOtherWeekSkipsAWeek() {
-    val series = at(time(2026, 11, 3), Recurrence(unit = RecurrenceUnit.WEEK, every = 2))
+    val series = at(time(2026, 11, 3), zurichSeries(unit = RecurrenceUnit.WEEK, every = 2))
 
     assertEquals(
         clock(time(2026, 11, 3), time(2026, 11, 17)),
@@ -114,8 +113,19 @@ class AppointmentOccurrencesTest {
   }
 
   @Test
+  fun aSeriesEveryOtherWeekStillGivesItsWeeksMonthsLater() {
+    val series = at(time(2026, 11, 3), zurichSeries(unit = RecurrenceUnit.WEEK, every = 2))
+
+    // 3 November plus 18 and 20 weeks
+    assertEquals(
+        clock(time(2027, 3, 9), time(2027, 3, 23)),
+        startsIn(series, days(2027, 3, 1, 28)),
+    )
+  }
+
+  @Test
   fun aMonthlySeriesGivesTheSameDayOfTheMonth() {
-    val monthly = at(time(2026, 1, 15), Recurrence(unit = RecurrenceUnit.MONTH))
+    val monthly = at(time(2026, 1, 15), zurichSeries(unit = RecurrenceUnit.MONTH))
 
     assertEquals(
         clock(time(2026, 1, 15), time(2026, 2, 15), time(2026, 3, 15), time(2026, 4, 15)),
@@ -125,7 +135,7 @@ class AppointmentOccurrencesTest {
 
   @Test
   fun aSeriesEveryThreeMonthsGivesOneDayAQuarter() {
-    val series = at(time(2026, 1, 15), Recurrence(unit = RecurrenceUnit.MONTH, every = 3))
+    val series = at(time(2026, 1, 15), zurichSeries(unit = RecurrenceUnit.MONTH, every = 3))
 
     assertEquals(
         clock(time(2026, 1, 15), time(2026, 4, 15), time(2026, 7, 15), time(2026, 10, 15)),
@@ -137,7 +147,7 @@ class AppointmentOccurrencesTest {
 
   @Test
   fun aMonthlySeriesOnThe31stFallsOnTheLastDayOfShorterMonths() {
-    val monthly = at(time(2026, 1, 31), Recurrence(unit = RecurrenceUnit.MONTH))
+    val monthly = at(time(2026, 1, 31), zurichSeries(unit = RecurrenceUnit.MONTH))
 
     // Counted from the first start: 31 March again after 28 February, not 28 March.
     assertEquals(
@@ -148,16 +158,16 @@ class AppointmentOccurrencesTest {
 
   @Test
   fun aMonthlySeriesOnThe31stFallsOnThe29thOfFebruaryInALeapYear() {
-    val monthly = at(time(2028, 1, 31), Recurrence(unit = RecurrenceUnit.MONTH))
+    val monthly = at(time(2028, 1, 31), zurichSeries(unit = RecurrenceUnit.MONTH))
 
     assertEquals(clock(time(2028, 2, 29)), startsIn(monthly, days(2028, 2, 1, 29)))
   }
 
   @Test
   fun aWeeklySeriesKeepsItsClockTimeWhenTheClocksGoForward() {
-    val weekly = at(time(2026, 3, 23), Recurrence(unit = RecurrenceUnit.WEEK))
+    val weekly = at(time(2026, 3, 23), zurichSeries(unit = RecurrenceUnit.WEEK))
 
-    val occurrences = weekly.occurrencesIn(days(2026, 3, 23, 14), zone)
+    val occurrences = weekly.occurrencesIn(days(2026, 3, 23, 14))
 
     assertEquals(
         clock(time(2026, 3, 23), time(2026, 3, 30)),
@@ -169,9 +179,9 @@ class AppointmentOccurrencesTest {
 
   @Test
   fun aWeeklySeriesKeepsItsClockTimeWhenTheClocksGoBack() {
-    val weekly = at(time(2026, 10, 19), Recurrence(unit = RecurrenceUnit.WEEK))
+    val weekly = at(time(2026, 10, 19), zurichSeries(unit = RecurrenceUnit.WEEK))
 
-    val occurrences = weekly.occurrencesIn(days(2026, 10, 19, 14), zone)
+    val occurrences = weekly.occurrencesIn(days(2026, 10, 19, 14))
 
     assertEquals(
         clock(time(2026, 10, 19), time(2026, 10, 26)),
@@ -185,7 +195,7 @@ class AppointmentOccurrencesTest {
 
   @Test
   fun aSeriesStopsAtItsLastStart() {
-    val weekly = Recurrence(unit = RecurrenceUnit.WEEK)
+    val weekly = zurichSeries(unit = RecurrenceUnit.WEEK)
     val window = days(2026, 11, 1, 35)
 
     // An occurrence that starts right at untilAt is kept.
@@ -202,14 +212,14 @@ class AppointmentOccurrencesTest {
   @Test
   fun aSeriesThatEndedBeforeTheWindowGivesNothing() {
     val series =
-        at(time(2026, 11, 3), Recurrence(unit = RecurrenceUnit.WEEK, untilAt = time(2026, 11, 3)))
+        at(time(2026, 11, 3), zurichSeries(unit = RecurrenceUnit.WEEK, untilAt = time(2026, 11, 3)))
 
     assertEquals(emptyList<LocalDateTime>(), startsIn(series, days(2026, 12, 1, 7)))
   }
 
   @Test
   fun aSeriesWithoutAnEndKeepsGoingYearsLater() {
-    val daily = at(time(2020, 1, 1), Recurrence(unit = RecurrenceUnit.DAY))
+    val daily = at(time(2020, 1, 1), zurichSeries(unit = RecurrenceUnit.DAY))
 
     assertEquals(
         clock(time(2030, 6, 10), time(2030, 6, 11)),
@@ -219,14 +229,14 @@ class AppointmentOccurrencesTest {
 
   @Test
   fun aSeriesGivesNothingBeforeItsFirstStart() {
-    val weekly = at(time(2026, 11, 3), Recurrence(unit = RecurrenceUnit.WEEK))
+    val weekly = at(time(2026, 11, 3), zurichSeries(unit = RecurrenceUnit.WEEK))
 
     assertEquals(emptyList<LocalDateTime>(), startsIn(weekly, days(2026, 10, 1, 30)))
   }
 
   @Test
   fun aCancelledOccurrenceIsLeftOutAndTheOthersStay() {
-    val weekly = Recurrence(unit = RecurrenceUnit.WEEK)
+    val weekly = zurichSeries(unit = RecurrenceUnit.WEEK)
     val window = days(2026, 11, 1, 21)
 
     assertEquals(
@@ -246,6 +256,34 @@ class AppointmentOccurrencesTest {
     )
   }
 
+  // The zone of the series
+
+  @Test
+  fun aPhoneInAnotherZoneGetsTheSameOccurrences() {
+    // A weekly physio at 10:00 in Zurich, read in New York, where the clocks went forward on 8
+    // March, three weeks before Zurich's. The 24 March session was cancelled from a Zurich phone.
+    val series = at(time(2026, 3, 3), zurichSeries(cancelledStarts = listOf(time(2026, 3, 24))))
+    val newYorkDays = dayWindow(LocalDate.of(2026, 3, 15), 14, NEW_YORK)
+
+    // Still at 10:00 in Zurich, and the cancelled session stays cancelled.
+    assertEquals(clock(time(2026, 3, 17)), startsIn(series, newYorkDays))
+  }
+
+  @Test
+  fun aSeriesWithoutAZoneItCanReadCountsInUtc() {
+    // Only a document written by hand can hold it. In UTC, the week of Zurich's change has no
+    // missing hour, so the second occurrence is at 11:00 in Zurich.
+    listOf(null, "Mars/Olympus").forEach { zoneId ->
+      val series = at(time(2026, 3, 23), Recurrence(unit = RecurrenceUnit.WEEK, zoneId = zoneId))
+
+      assertEquals(
+          "$zoneId",
+          clock(time(2026, 3, 23), time(2026, 3, 30, hour = 11)),
+          startsIn(series, days(2026, 3, 23, 14)),
+      )
+    }
+  }
+
   // Occurrences around the window, and their fields
 
   @Test
@@ -256,13 +294,35 @@ class AppointmentOccurrencesTest {
             title = "Night shift",
             startAt = time(2026, 11, 1, hour = 23),
             durationMinutes = 120,
-            recurrence = Recurrence(unit = RecurrenceUnit.DAY),
+            recurrence = zurichSeries(unit = RecurrenceUnit.DAY),
         )
 
     // The 4 November one ends at 01:00 on the 5th. The 3 November one is over.
     assertEquals(
         clock(time(2026, 11, 4, hour = 23), time(2026, 11, 5, hour = 23)),
         startsIn(lateNight, days(2026, 11, 5, 1)),
+    )
+  }
+
+  @Test
+  fun aDayLongOccurrenceTwoStartsBeforeTheWindowIsGivenWhenTheClocksGoForward() {
+    val daily =
+        Appointment(
+            id = "a1",
+            title = "Night shift",
+            startAt = time(2026, 3, 28, hour = 23, minute = 30),
+            durationMinutes = MAX_DURATION_MINUTES,
+            recurrence = zurichSeries(unit = RecurrenceUnit.DAY),
+        )
+
+    // 29 March is 23 hours long: the 28 March occurrence ends at 00:30 on the 30th.
+    assertEquals(
+        clock(
+            time(2026, 3, 28, hour = 23, minute = 30),
+            time(2026, 3, 29, hour = 23, minute = 30),
+            time(2026, 3, 30, hour = 23, minute = 30),
+        ),
+        startsIn(daily, days(2026, 3, 30, 1)),
     )
   }
 
@@ -275,7 +335,7 @@ class AppointmentOccurrencesTest {
             notes = "Bring a towel",
             startAt = time(2026, 11, 3),
             durationMinutes = 45,
-            recurrence = Recurrence(unit = RecurrenceUnit.WEEK, untilAt = time(2026, 12, 29)),
+            recurrence = zurichSeries(unit = RecurrenceUnit.WEEK, untilAt = time(2026, 12, 29)),
             location = GeoLocation(lat = 46.5, lng = 6.6, placeName = "Physio Lausanne"),
             attendeeIds = listOf("u1"),
             reminderMinutesBefore = listOf(60),
@@ -287,7 +347,7 @@ class AppointmentOccurrencesTest {
             updatedAt = 2L,
         )
 
-    val occurrences = series.occurrencesIn(days(2026, 11, 1, 21), zone)
+    val occurrences = series.occurrencesIn(days(2026, 11, 1, 21))
 
     assertEquals(3, occurrences.size)
     occurrences.forEach { assertEquals(series.copy(startAt = it.startAt), it) }
@@ -295,9 +355,9 @@ class AppointmentOccurrencesTest {
 
   @Test
   fun eachOccurrenceOfASeriesHasItsOwnKey() {
-    val weekly = at(time(2026, 11, 3), Recurrence(unit = RecurrenceUnit.WEEK))
+    val weekly = at(time(2026, 11, 3), zurichSeries(unit = RecurrenceUnit.WEEK))
 
-    val keys = weekly.occurrencesIn(days(2026, 11, 1, 21), zone).map { it.occurrenceKey() }
+    val keys = weekly.occurrencesIn(days(2026, 11, 1, 21)).map { it.occurrenceKey() }
 
     // The same id, told apart by the start.
     assertEquals(
@@ -311,9 +371,9 @@ class AppointmentOccurrencesTest {
     // Only a document written by hand can hold it: validationError refuses it.
     val window = days(2026, 11, 1, 21)
     listOf(0, -1).forEach { every ->
-      val broken = at(time(2026, 11, 3), Recurrence(unit = RecurrenceUnit.WEEK, every = every))
+      val broken = at(time(2026, 11, 3), zurichSeries(unit = RecurrenceUnit.WEEK, every = every))
 
-      assertSame(broken, broken.occurrencesIn(window, zone).single())
+      assertSame(broken, broken.occurrencesIn(window).single())
     }
   }
 

@@ -61,8 +61,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param auth gives the signed-in user, who is saved as the creator or the last editor.
  * @param now gives the current time in epoch milliseconds, for the created and updated times. Only
  *   tests change it.
- * @param zone gives the time zone the days of [observeAppointments] are counted in. It is read on
- *   each call, so a change of the phone's zone is followed. Only tests change it.
+ * @param zone gives the phone's time zone. The days of [observeAppointments] are counted in it, and
+ *   a new series gets it as its [Recurrence.zoneId]. It is read on each call, so a change of the
+ *   phone's zone is followed. Only tests change it.
  */
 class FirebaseAppointmentRepository(
     private val firestore: FirebaseFirestore = Firebase.firestore,
@@ -120,6 +121,7 @@ class FirebaseAppointmentRepository(
                 updatedBy = uid,
                 updatedAt = time,
             )
+            .withSeriesZone()
             .withLastEndAt()
 
     return startWrite(saved.id, AppointmentWrite.ADD) { document(circle.id, saved.id).set(saved) }
@@ -144,7 +146,7 @@ class FirebaseAppointmentRepository(
         checkWrite(circleId, trimmed.id, trimmed).getOrElse {
           return Result.failure(it)
         }
-    val saved = trimmed.copy(updatedBy = uid, updatedAt = now()).withLastEndAt()
+    val saved = trimmed.copy(updatedBy = uid, updatedAt = now()).withSeriesZone().withLastEndAt()
 
     // update() and not set(): it fails on the server when the document is gone, so an edit never
     // brings back a deleted appointment. It also leaves the creator fields and the patient alone.
@@ -409,8 +411,21 @@ class FirebaseAppointmentRepository(
   private fun Appointment.withTrimmedText(): Appointment =
       copy(title = title.trim(), notes = notes.trim())
 
+  /**
+   * A series counts its occurrences in its own zone, so every phone finds the same ones. An edit
+   * keeps the zone of the series it is given. Only a series without one gets the phone's zone, as
+   * when an appointment becomes a series.
+   *
+   * @return a copy whose recurrence has a zone, or this appointment when it doesn't repeat.
+   */
+  private fun Appointment.withSeriesZone(): Appointment {
+    val recurrence = recurrence ?: return this
+    return if (recurrence.zoneId != null) this
+    else copy(recurrence = recurrence.copy(zoneId = zone().id))
+  }
+
   /** @return a copy with [Appointment.lastEndAt] set to the end of its last occurrence. */
-  private fun Appointment.withLastEndAt(): Appointment = copy(lastEndAt = computeLastEndAt(zone()))
+  private fun Appointment.withLastEndAt(): Appointment = copy(lastEndAt = computeLastEndAt())
 
   /**
    * The fields an edit writes: the editable ones, then the ones the repository sets. A null value
@@ -449,6 +464,7 @@ class FirebaseAppointmentRepository(
             "$RECURRENCE_FIELD.${Recurrence::unit.name}" to recurrence.unit.name,
             "$RECURRENCE_FIELD.${Recurrence::every.name}" to recurrence.every,
             "$RECURRENCE_FIELD.${Recurrence::untilAt.name}" to recurrence.untilAt,
+            "$RECURRENCE_FIELD.${Recurrence::zoneId.name}" to recurrence.zoneId,
         )
       }
 
