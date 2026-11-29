@@ -14,6 +14,8 @@ import com.github.se.amber.data.invitation.universalInvitationPayload
 import com.github.se.amber.emulator.FirestoreEmulatorClient
 import com.github.se.amber.model.appointment.DEFAULT_REMINDER_MINUTES
 import com.github.se.amber.model.appointment.INVALID_REMINDER_LISTS
+import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
+import com.github.se.amber.model.appointment.MAX_UNTIL_AT
 import com.github.se.amber.model.appointment.VALID_REMINDER_LISTS
 import java.net.HttpURLConnection
 import java.net.URL
@@ -634,11 +636,6 @@ class FirestoreSecurityRulesEmulatorTest {
     val created = appointment("a1", care)
 
     fs.assertSucceeds(care, fs.set("$path/a1", created))
-    // a series: the check of lastEndAt only fits a one-off appointment
-    fs.assertFails(
-        care,
-        fs.set("$path/a2", appointment("a2", care) + ("recurrence" to mapOf("unit" to "WEEK"))),
-    )
     // created as someone else, or with an end before its start
     fs.assertFails(care, fs.set("$path/a2", appointment("a2", care2)))
     fs.assertFails(care, fs.set("$path/a2", appointment("a2", care) + ("lastEndAt" to START - 1)))
@@ -693,6 +690,123 @@ class FirestoreSecurityRulesEmulatorTest {
     )
     fs.assertSucceeds(care2, fs.patch("$path/a1", edit))
     fs.assertSucceeds(pat, fs.patch("$path/a1", edit + ("updatedBy" to pat)))
+  }
+
+  /** A series: a recurrence the app can read, and a lastEndAt that fits it. */
+  @Test
+  fun appointments_recurrenceIsNullOrAValidSeries_enforcedByEmulator() {
+    val circleId = "c-series"
+    val care = "care"
+    val pat = "pat"
+    fs.adminSet("careCircles/$circleId", circle(circleId, care, listOf(care, pat), patientId = pat))
+    fs.adminSet("users/$care", user(care, "CAREGIVER", listOf(circleId), "Ada"))
+    fs.adminSet("users/$pat", user(pat, "PATIENT", listOf(circleId), "Pat"))
+    val path = "careCircles/$circleId/appointments"
+    val week = 7 * 24 * HOUR
+    val weekly =
+        mapOf(
+            "unit" to "WEEK",
+            "every" to 1,
+            "untilAt" to null,
+            "cancelledStarts" to listOf<Long>(),
+        )
+    fun endless(id: String, savedBy: String, recurrence: Any? = weekly) =
+        appointment(id, savedBy) + ("recurrence" to recurrence) + ("lastEndAt" to Long.MAX_VALUE)
+
+    // Without an end, from a caregiver and from the patient, or ending two weeks later.
+    fs.assertSucceeds(care, fs.set("$path/a1", endless("a1", care)))
+    fs.assertSucceeds(pat, fs.set("$path/a2", endless("a2", pat)))
+    fs.assertSucceeds(
+        care,
+        fs.set(
+            "$path/a3",
+            appointment("a3", care) +
+                ("recurrence" to weekly + ("untilAt" to START + 2 * week)) +
+                ("lastEndAt" to START + 2 * week + HOUR),
+        ),
+    )
+    // The bounds themselves: a single occurrence, the latest untilAt, and a full list.
+    fs.assertSucceeds(
+        care,
+        fs.set(
+            "$path/a4",
+            appointment("a4", care) +
+                ("recurrence" to weekly + ("untilAt" to START)) +
+                ("lastEndAt" to START + HOUR),
+        ),
+    )
+    fs.assertSucceeds(
+        care,
+        fs.set(
+            "$path/a5",
+            appointment("a5", care) +
+                ("recurrence" to weekly + ("untilAt" to MAX_UNTIL_AT)) +
+                ("lastEndAt" to START + HOUR),
+        ),
+    )
+    val full = List(MAX_CANCELLED_STARTS) { START + it }
+    fs.assertSucceeds(
+        care,
+        fs.set("$path/a6", endless("a6", care, weekly + ("cancelledStarts" to full))),
+    )
+    // A cancelled occurrence, as the document looks after cancelOccurrence.
+    fs.assertSucceeds(
+        pat,
+        fs.patch(
+            "$path/a1",
+            mapOf(
+                "recurrence" to weekly + ("cancelledStarts" to listOf(START + week)),
+                "updatedBy" to pat,
+                "updatedAt" to START,
+            ),
+        ),
+    )
+
+    // cancelOccurrence on a one-off appointment would leave a recurrence without a unit.
+    fs.assertSucceeds(care, fs.set("$path/once", appointment("once", care)))
+    fs.assertFails(
+        pat,
+        fs.patch(
+            "$path/once",
+            mapOf(
+                "recurrence" to mapOf("cancelledStarts" to listOf(START)),
+                "updatedBy" to pat,
+                "updatedAt" to START,
+            ),
+        ),
+    )
+
+    // Not a map, a wrong unit, a wrong every, a wrong untilAt, an unknown key, or wrong cancelled
+    // starts.
+    for (bad in
+        listOf<Any>(
+            "WEEK",
+            weekly + ("unit" to "YEAR"),
+            weekly - "unit",
+            weekly + ("every" to 0),
+            weekly + ("every" to 1.5),
+            weekly + ("every" to "1"),
+            weekly + ("untilAt" to START - 1),
+            weekly + ("untilAt" to MAX_UNTIL_AT + 1),
+            weekly + ("untilAt" to "x"),
+            weekly + ("color" to "red"),
+            weekly + ("cancelledStarts" to "none"),
+            weekly + ("cancelledStarts" to null),
+            weekly + ("cancelledStarts" to full + (START - 1)),
+        )) {
+      fs.assertFails(care, fs.set("$path/b1", endless("b1", care, bad)))
+    }
+    // A lastEndAt that doesn't fit: the end of the first occurrence only, or after the last one.
+    fs.assertFails(care, fs.set("$path/b1", endless("b1", care) + ("lastEndAt" to START + HOUR)))
+    fs.assertFails(
+        care,
+        fs.set(
+            "$path/b1",
+            appointment("b1", care) +
+                ("recurrence" to weekly + ("untilAt" to START + week)) +
+                ("lastEndAt" to START + week + 2 * HOUR),
+        ),
+    )
   }
 
   /**

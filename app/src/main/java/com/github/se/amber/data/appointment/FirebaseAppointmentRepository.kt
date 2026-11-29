@@ -7,9 +7,12 @@ import com.github.se.amber.data.Synced
 import com.github.se.amber.data.isValidDocumentId
 import com.github.se.amber.data.observeDocuments
 import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.AppointmentValidationError
+import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
+import com.github.se.amber.model.appointment.Recurrence
+import com.github.se.amber.model.appointment.computeLastEndAt
 import com.github.se.amber.model.appointment.validationError
 import com.github.se.amber.model.calendar.dayWindow
-import com.github.se.amber.model.calendar.endAt
 import com.github.se.amber.model.circle.CareCircle
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
@@ -18,6 +21,7 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
@@ -50,8 +54,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * firebase/firestore/firestore.indexes.json. Without it, the server refuses the query.
  *
  * This repository must stay the only code that writes appointments. It always sets
- * [Appointment.lastEndAt]. A document without it reads back as 0, so [observeAppointments] would
- * never return it.
+ * [Appointment.lastEndAt], to `Long.MAX_VALUE` for a series without an end. A document without it
+ * reads back as 0, so [observeAppointments] would never return it.
  *
  * @param firestore the database the appointments are written to.
  * @param auth gives the signed-in user, who is saved as the creator or the last editor.
@@ -148,6 +152,38 @@ class FirebaseAppointmentRepository(
           document(circleId, saved.id).update(saved.updatedFields())
         }
         .map { saved }
+  }
+
+  /**
+   * Adds the start with `arrayUnion`, so two phones cancelling at the same time both count, and a
+   * start already there isn't added twice.
+   */
+  override suspend fun cancelOccurrence(circleId: String, occurrence: Appointment): Result<Unit> {
+    val recurrence =
+        requireNotNull(occurrence.recurrence) { "Only an occurrence of a series can be cancelled" }
+    val uid =
+        checkWrite(circleId, occurrence.id).getOrElse {
+          return Result.failure(it)
+        }
+    val start = occurrence.startAt
+    if (
+        start !in recurrence.cancelledStarts &&
+            recurrence.cancelledStarts.size >= MAX_CANCELLED_STARTS
+    ) {
+      return Result.failure(
+          AppointmentError.InvalidAppointment(AppointmentValidationError.INVALID_RECURRENCE)
+      )
+    }
+    val fields =
+        mapOf(
+            CANCELLED_STARTS_PATH to FieldValue.arrayUnion(start),
+            Appointment::updatedBy.name to uid,
+            Appointment::updatedAt.name to now(),
+        )
+
+    return startWrite(occurrence.id, AppointmentWrite.UPDATE) {
+      document(circleId, occurrence.id).update(fields)
+    }
   }
 
   /**
@@ -287,7 +323,7 @@ class FirebaseAppointmentRepository(
    *
    * @param circleId the circle id to check.
    * @param appointmentId the appointment id to check.
-   * @param appointment the appointment to validate, or null for a delete.
+   * @param appointment the appointment to validate, or null for a delete or a cancellation.
    * @param patientId the circle's patient, only for a create. It must not be empty.
    * @return the uid of the signed-in user, or a failure with the first [AppointmentError] found.
    */
@@ -373,14 +409,14 @@ class FirebaseAppointmentRepository(
   private fun Appointment.withTrimmedText(): Appointment =
       copy(title = title.trim(), notes = notes.trim())
 
-  /** @return a copy with [Appointment.lastEndAt] computed from the start and the duration. */
-  private fun Appointment.withLastEndAt(): Appointment = copy(lastEndAt = endAt())
+  /** @return a copy with [Appointment.lastEndAt] set to the end of its last occurrence. */
+  private fun Appointment.withLastEndAt(): Appointment = copy(lastEndAt = computeLastEndAt(zone()))
 
   /**
    * The fields an edit writes: the editable ones, then the ones the repository sets. A null value
-   * is written too, so an edit can clear the duration or the location.
+   * is written too, so an edit can clear the duration, the location or the recurrence.
    *
-   * @return the field names, mapped to this appointment's values.
+   * @return the field paths, mapped to this appointment's values.
    */
   private fun Appointment.updatedFields(): Map<String, Any?> =
       mapOf(
@@ -394,16 +430,35 @@ class FirebaseAppointmentRepository(
           Appointment::lastEndAt.name to lastEndAt,
           Appointment::updatedBy.name to updatedBy,
           Appointment::updatedAt.name to updatedAt,
-      )
+      ) + recurrenceFields(recurrence)
 
   /**
-   * Maps a Firestore failure to the error the callers expect. An [AppointmentError] is kept as is.
+   * The paths an edit writes for [recurrence]. Each field of a series is its own path, and the
+   * cancelled starts are left out, so an edit keeps a cancellation made meanwhile on another phone.
+   * When an appointment becomes a series, Firestore creates the map and the cancelled starts read
+   * back empty.
+   *
+   * @return null for the whole recurrence of a one-off appointment, or a path for each field of a
+   *   series except the cancelled starts.
+   */
+  private fun recurrenceFields(recurrence: Recurrence?): Map<String, Any?> =
+      if (recurrence == null) {
+        mapOf(RECURRENCE_FIELD to null)
+      } else {
+        mapOf(
+            "$RECURRENCE_FIELD.${Recurrence::unit.name}" to recurrence.unit.name,
+            "$RECURRENCE_FIELD.${Recurrence::every.name}" to recurrence.every,
+            "$RECURRENCE_FIELD.${Recurrence::untilAt.name}" to recurrence.untilAt,
+        )
+      }
+
+  /**
+   * Maps a Firestore failure to the error the callers expect.
    *
    * @return the matching [AppointmentError], or [AppointmentError.Unknown] with this exception.
    */
   private fun Exception.toAppointmentError(): AppointmentError =
       when (this) {
-        is AppointmentError -> this
         is FirebaseFirestoreException ->
             when (code) {
               FirebaseFirestoreException.Code.NOT_FOUND -> AppointmentError.NotFound()
@@ -422,6 +477,12 @@ class FirebaseAppointmentRepository(
     const val FAILURE_BUFFER = 16
     val LAST_END_AT_FIELD = Appointment::lastEndAt.name
     val START_AT_FIELD = Appointment::startAt.name
+
+    /** The field of the recurrence, whose fields an edit writes one by one. */
+    @JvmField val RECURRENCE_FIELD = Appointment::recurrence.name
+
+    /** The path of the cancelled starts, which [cancelOccurrence] adds to. */
+    @JvmField val CANCELLED_STARTS_PATH = "$RECURRENCE_FIELD.${Recurrence::cancelledStarts.name}"
 
     // How long hasUnsyncedWrites waits for the server. Long enough for a write to be sent online,
     // short enough not to keep the user waiting at sign-out.

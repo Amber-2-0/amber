@@ -11,6 +11,9 @@ import com.github.se.amber.data.circle.isValidToSave
 import com.github.se.amber.data.media.toMap
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.INVALID_REMINDER_LISTS
+import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
+import com.github.se.amber.model.appointment.MAX_UNTIL_AT
+import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.VALID_REMINDER_LISTS
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.Invitation
@@ -952,11 +955,11 @@ class FirestoreSecurityRulesTest {
   }
 
   /**
-   * The recurrence of an appointment: the key is allowed, but only as null, so a one-off
-   * appointment written by the app is accepted and a series is refused.
+   * The recurrence of an appointment: null, or a series the app can read, with a lastEndAt that
+   * fits it. Accepted from a caregiver and from the patient, with a cancelled occurrence too.
    */
   @Test
-  fun appointments_recurrenceOnlyNull_enforcedByFakeStore() {
+  fun appointments_recurrenceIsNullOrAValidSeries_enforcedByFakeStore() {
     val db = FakeFirestore()
     db.putUser(UserProfile(uid = "care", role = Role.CAREGIVER, circleIds = listOf("c1")))
     db.putUser(UserProfile(uid = "pat", role = Role.PATIENT, circleIds = listOf("c1")))
@@ -964,17 +967,104 @@ class FirestoreSecurityRulesTest {
     val care = db.rulesFor("care")
     val pat = db.rulesFor("pat")
     val created = storedAppointment("care")
-    val series = mapOf("recurrence" to mapOf("unit" to "WEEK", "every" to 1L))
+    val weeks = 7 * 24 * HOUR
+    val endless = series(created, Recurrence(), lastEndAt = Long.MAX_VALUE)
+    // the last occurrence starts on untilAt, two weeks later
+    val ending =
+        series(
+            created,
+            Recurrence(untilAt = START + 2 * weeks),
+            lastEndAt = START + 2 * weeks + HOUR,
+        )
 
     // The mapper writes the key, as null.
     assertTrue(created.containsKey("recurrence"))
-    assertTrue(care.canCreateAppointment("c1", "a1", created))
-    assertTrue(pat.canCreateAppointment("c1", "a1", storedAppointment("pat")))
     assertTrue(care.canCreateAppointment("c1", "a1", created - "recurrence"))
-    assertFalse(care.canCreateAppointment("c1", "a1", created + series))
-    val edit = created + ("updatedBy" to "pat")
-    assertTrue(pat.canUpdateAppointment("c1", "a1", created, edit))
-    assertFalse(pat.canUpdateAppointment("c1", "a1", created, edit + series))
+    assertTrue(care.canCreateAppointment("c1", "a1", endless))
+    assertTrue(
+        pat.canCreateAppointment(
+            "c1",
+            "a1",
+            endless + ("updatedBy" to "pat") + ("createdBy" to "pat"),
+        )
+    )
+    assertTrue(care.canCreateAppointment("c1", "a1", ending))
+    val cancelled =
+        series(created, Recurrence(cancelledStarts = listOf(START + weeks)), Long.MAX_VALUE) +
+            ("updatedBy" to "pat")
+    assertTrue(pat.canUpdateAppointment("c1", "a1", endless, cancelled))
+    assertTrue(pat.canUpdateAppointment("c1", "a1", endless, created + ("updatedBy" to "pat")))
+    // The bounds themselves: a single occurrence, the latest untilAt, and a full list.
+    assertTrue(
+        care.canCreateAppointment(
+            "c1",
+            "a1",
+            series(created, Recurrence(untilAt = START), START + HOUR),
+        )
+    )
+    assertTrue(
+        care.canCreateAppointment(
+            "c1",
+            "a1",
+            series(created, Recurrence(untilAt = MAX_UNTIL_AT), START + HOUR),
+        )
+    )
+    val full = Recurrence(cancelledStarts = List(MAX_CANCELLED_STARTS) { START + it })
+    assertTrue(care.canCreateAppointment("c1", "a1", series(created, full, Long.MAX_VALUE)))
+
+    // cancelOccurrence on a one-off appointment would leave a recurrence without a unit.
+    assertFalse(
+        pat.canUpdateAppointment(
+            "c1",
+            "a1",
+            created,
+            created +
+                ("recurrence" to mapOf("cancelledStarts" to listOf(START))) +
+                ("updatedBy" to "pat"),
+        )
+    )
+
+    // Not a map, a wrong unit, a wrong every, a wrong untilAt, an unknown key, or wrong cancelled
+    // starts.
+    @Suppress("UNCHECKED_CAST") val recurrence = endless["recurrence"] as Map<String, Any?>
+    for (bad in
+        listOf<Any>(
+            "WEEK",
+            recurrence + ("unit" to "YEAR"),
+            recurrence - "unit",
+            recurrence + ("every" to 0),
+            recurrence + ("every" to 1.5),
+            recurrence + ("every" to "1"),
+            recurrence + ("untilAt" to START - 1),
+            recurrence + ("untilAt" to MAX_UNTIL_AT + 1),
+            recurrence + ("untilAt" to "x"),
+            recurrence + ("color" to "red"),
+            recurrence + ("cancelledStarts" to "none"),
+            recurrence + ("cancelledStarts" to null),
+            recurrence + ("cancelledStarts" to List(MAX_CANCELLED_STARTS + 1) { START + it }),
+        )) {
+      assertFalse("$bad", care.canCreateAppointment("c1", "a1", endless + ("recurrence" to bad)))
+      assertFalse(
+          "$bad",
+          pat.canUpdateAppointment(
+              "c1",
+              "a1",
+              endless,
+              endless + ("recurrence" to bad) + ("updatedBy" to "pat"),
+          ),
+      )
+    }
+    // a lastEndAt that doesn't fit the series
+    assertFalse(care.canCreateAppointment("c1", "a1", endless + ("lastEndAt" to START + HOUR)))
+    assertFalse(care.canCreateAppointment("c1", "a1", ending + ("lastEndAt" to Long.MAX_VALUE)))
+    assertFalse(
+        care.canCreateAppointment(
+            "c1",
+            "a1",
+            ending + ("lastEndAt" to START + 2 * weeks + 2 * HOUR),
+        )
+    )
+    assertFalse(care.canCreateAppointment("c1", "a1", ending + ("lastEndAt" to START)))
   }
 
   /**
@@ -1033,6 +1123,20 @@ class FirestoreSecurityRulesTest {
               updatedAt = START - 1,
           )
       ) as Map<String, Any?>
+
+  /**
+   * @return [appointment] repeating with [recurrence], as the mapper writes it, and [lastEndAt].
+   */
+  @Suppress("UNCHECKED_CAST")
+  private fun series(
+      appointment: Map<String, Any?>,
+      recurrence: Recurrence,
+      lastEndAt: Long,
+  ): Map<String, Any?> =
+      appointment +
+          ("recurrence" to
+              CustomClassMapper.convertToPlainJavaTypes(recurrence) as Map<String, Any?>) +
+          ("lastEndAt" to lastEndAt)
 
   /** @return [appointment] with [durationMinutes], and the lastEndAt the repository computes. */
   private fun timed(appointment: Map<String, Any?>, durationMinutes: Int?): Map<String, Any?> =
@@ -1375,8 +1479,7 @@ private class FirestoreSecurityRules(
     val memberIds = lookup.circle(circleId)?.memberIds ?: return false
     return data["id"] == appointmentId &&
         APPOINTMENT_FIELDS.containsAll(data.keys) &&
-        // Only a one-off appointment: the check of lastEndAt doesn't fit a series.
-        data["recurrence"] == null &&
+        isValidRecurrence(data) &&
         title.isNotBlank() &&
         data["notes"] is String &&
         hasValidAppointmentTime(data) &&
@@ -1388,19 +1491,51 @@ private class FirestoreSecurityRules(
         memberIds.containsAll(attendeeIds)
   }
 
-  // The start is set, the duration is unknown or between 1 minute and 1 day, and lastEndAt is the
-  // start plus the duration, or plus 60 minutes when it is unknown.
+  // Null, or a series with a known unit, every at least 1, untilAt null or from the start to
+  // MAX_UNTIL_AT, and cancelledStarts missing or a list of at most MAX_CANCELLED_STARTS values.
+  // Ints and Longs both stand for the rules' ints.
+  private fun isValidRecurrence(data: Map<String, Any?>): Boolean {
+    val recurrence = data["recurrence"] ?: return true
+    val map = recurrence as? Map<*, *> ?: return false
+    val every = map["every"]
+    val untilAt = map["untilAt"]
+    val cancelledStarts = map["cancelledStarts"]
+    val startAt = data["startAt"] as? Long ?: return false
+    return map.keys.containsAll(listOf("unit", "every")) &&
+        setOf("unit", "every", "untilAt", "cancelledStarts").containsAll(map.keys) &&
+        map["unit"] in listOf("DAY", "WEEK", "MONTH") &&
+        (every is Int || every is Long) &&
+        (every as Number).toLong() >= 1 &&
+        (untilAt == null ||
+            ((untilAt is Int || untilAt is Long) &&
+                (untilAt as Number).toLong() in startAt..MAX_UNTIL_AT)) &&
+        (!map.containsKey("cancelledStarts") ||
+            (cancelledStarts is List<*> && cancelledStarts.size <= MAX_CANCELLED_STARTS))
+  }
+
+  // The start is set, the duration is unknown or between 1 minute and 1 day, and lastEndAt fits:
+  // the end of a one-off appointment, Long.MAX_VALUE for a series without an end, or between the
+  // first end and untilAt plus the duration for a series with one.
   private fun hasValidAppointmentTime(data: Map<String, Any?>): Boolean {
     val startAt = data["startAt"] as? Long ?: return false
     val lastEndAt = data["lastEndAt"] as? Long ?: return false
-    val duration =
+    val minutes =
         when (val value = data["durationMinutes"]) {
           null -> 60L
           is Int,
           is Long -> (value as Number).toLong().takeIf { it in 1L..24 * 60L } ?: return false
           else -> return false
         }
-    return startAt > 0 && lastEndAt == startAt + duration * 60_000L
+    val duration = minutes * 60_000L
+    val recurrence = data["recurrence"] as? Map<*, *>
+    val untilAt = (recurrence?.get("untilAt") as? Number)?.toLong()
+    val lastEndAtFits =
+        when {
+          recurrence == null -> lastEndAt == startAt + duration
+          untilAt == null -> lastEndAt == Long.MAX_VALUE
+          else -> lastEndAt in (startAt + duration)..(untilAt + duration)
+        }
+    return startAt > 0 && lastEndAtFits
   }
 
   // At most 5 whole numbers of minutes from 0 to 7 days. Ints and Longs both stand for the rules'

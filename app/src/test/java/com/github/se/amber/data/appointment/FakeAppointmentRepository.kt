@@ -4,6 +4,8 @@ package com.github.se.amber.data.appointment
 
 import com.github.se.amber.data.Synced
 import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.AppointmentValidationError
+import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
 import com.github.se.amber.model.calendar.dayWindow
 import com.github.se.amber.model.calendar.overlaps
 import com.github.se.amber.model.circle.CareCircle
@@ -33,8 +35,10 @@ import kotlinx.coroutines.flow.update
  * since the fake doesn't fill it in. Every appointment it lists is synced. Its days are counted in
  * [zone], UTC unless a test passes another one.
  *
- * Like the real repository, an update of an appointment that isn't saved succeeds but changes
- * nothing, and is reported in [writeFailures] as [AppointmentError.NotFound].
+ * Like the real repository, an update or a cancellation of an appointment that isn't saved succeeds
+ * but changes nothing, and is reported in [writeFailures] as [AppointmentError.NotFound]. An update
+ * keeps the saved cancelled starts. A cancellation of an appointment saved without a recurrence is
+ * reported as [AppointmentError.PermissionDenied], since the rules refuse it.
  */
 class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : AppointmentRepository {
 
@@ -56,7 +60,7 @@ class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : App
       MutableSharedFlow<AppointmentWriteFailure>(extraBufferCapacity = FAILURE_BUFFER)
   private var lastId = 0
 
-  /** The failures sent with [emitWriteFailure], and the updates of missing appointments. */
+  /** The failures sent with [emitWriteFailure], and the writes the real server would refuse. */
   override val writeFailures: Flow<AppointmentWriteFailure> = failures.asSharedFlow()
 
   /** The appointments saved in [circleId], in the order they were first added. */
@@ -138,8 +142,9 @@ class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : App
   }
 
   /**
-   * Replaces the saved appointment with [appointment], unless [failWith] is set. If it isn't saved,
-   * nothing changes and [AppointmentError.NotFound] is reported in [writeFailures].
+   * Replaces the saved appointment with [appointment], unless [failWith] is set. The saved
+   * cancelled starts are kept. If it isn't saved, nothing changes and [AppointmentError.NotFound]
+   * is reported in [writeFailures].
    *
    * @return [appointment], or a failure with [failWith].
    */
@@ -150,18 +155,50 @@ class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : App
     failWith?.let {
       return Result.failure(it)
     }
-    if (appointmentsOf(circleId).any { it.id == appointment.id }) {
-      save(circleId, appointment)
+    val saved = circles.value[circleId]?.get(appointment.id)
+    if (saved == null) {
+      refuseUpdate(appointment.id, AppointmentError.NotFound())
     } else {
-      failures.tryEmit(
-          AppointmentWriteFailure(
-              appointment.id,
-              AppointmentWrite.UPDATE,
-              AppointmentError.NotFound(),
-          )
+      val cancelled = saved.recurrence?.cancelledStarts.orEmpty()
+      save(
+          circleId,
+          appointment.copy(recurrence = appointment.recurrence?.copy(cancelledStarts = cancelled)),
       )
     }
     return Result.success(appointment)
+  }
+
+  /**
+   * Adds the start of [occurrence] to the cancelled starts of the saved series, once, unless
+   * [failWith] is set. A missing appointment, or one saved without a recurrence, changes nothing
+   * and is reported in [writeFailures].
+   *
+   * @return success, or a failure with [failWith]. Without [failWith], a series that already holds
+   *   [MAX_CANCELLED_STARTS] cancelled starts fails with [AppointmentError.InvalidAppointment].
+   * @throws IllegalArgumentException if [occurrence] has no recurrence, as in the real repository.
+   */
+  override suspend fun cancelOccurrence(circleId: String, occurrence: Appointment): Result<Unit> {
+    val known = requireNotNull(occurrence.recurrence).cancelledStarts
+    failWith?.let {
+      return Result.failure(it)
+    }
+    val start = occurrence.startAt
+    if (start !in known && known.size >= MAX_CANCELLED_STARTS) {
+      return Result.failure(
+          AppointmentError.InvalidAppointment(AppointmentValidationError.INVALID_RECURRENCE)
+      )
+    }
+    val saved = circles.value[circleId]?.get(occurrence.id)
+    val recurrence = saved?.recurrence
+    when {
+      saved == null -> refuseUpdate(occurrence.id, AppointmentError.NotFound())
+      recurrence == null -> refuseUpdate(occurrence.id, AppointmentError.PermissionDenied())
+      else -> {
+        val cancelled = (recurrence.cancelledStarts + start).distinct()
+        save(circleId, saved.copy(recurrence = recurrence.copy(cancelledStarts = cancelled)))
+      }
+    }
+    return Result.success(Unit)
   }
 
   /**
@@ -179,6 +216,11 @@ class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : App
 
   /** @return [unsyncedWrites]. */
   override suspend fun hasUnsyncedWrites(): Boolean = unsyncedWrites
+
+  /** Reports an update of [appointmentId] that the real server would refuse with [error]. */
+  private fun refuseUpdate(appointmentId: String, error: AppointmentError) {
+    failures.tryEmit(AppointmentWriteFailure(appointmentId, AppointmentWrite.UPDATE, error))
+  }
 
   /** Adds or replaces [appointment] in [circleId], keeping its place if it was already there. */
   private fun save(circleId: String, appointment: Appointment) {

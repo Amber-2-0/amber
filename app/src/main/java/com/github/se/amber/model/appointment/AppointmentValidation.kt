@@ -25,8 +25,10 @@ enum class AppointmentValidationError {
   INVALID_REMINDERS,
 
   /**
-   * [Appointment.recurrence] is set, but [Recurrence.every] is below 1, or [Recurrence.untilAt] is
-   * before [Appointment.startAt].
+   * [Appointment.recurrence] is set, but one of its fields is out of bounds:
+   * - [Recurrence.every] is below 1;
+   * - [Recurrence.untilAt] is before [Appointment.startAt], or after [MAX_UNTIL_AT];
+   * - [Recurrence.cancelledStarts] holds more than [MAX_CANCELLED_STARTS] values.
    */
   INVALID_RECURRENCE,
 }
@@ -51,9 +53,19 @@ fun Appointment.validationError(): AppointmentValidationError? {
     reminderMinutesBefore.size > MAX_REMINDERS ||
         reminderMinutesBefore.any { it !in 0..MAX_REMINDER_MINUTES } ->
         AppointmentValidationError.INVALID_REMINDERS
-    recurrence != null &&
-        (recurrence.every < 1 || (recurrence.untilAt ?: Long.MAX_VALUE) < startAt) ->
+    recurrence != null && !recurrence.isValidFor(startAt) ->
         AppointmentValidationError.INVALID_RECURRENCE
     else -> null
   }
+}
+
+/**
+ * @return true if every field of this recurrence is in bounds for a series that starts at
+ *   [startAt].
+ */
+private fun Recurrence.isValidFor(startAt: Long): Boolean {
+  val untilAt = untilAt
+  return every >= 1 &&
+      (untilAt == null || untilAt in startAt..MAX_UNTIL_AT) &&
+      cancelledStarts.size <= MAX_CANCELLED_STARTS
 }

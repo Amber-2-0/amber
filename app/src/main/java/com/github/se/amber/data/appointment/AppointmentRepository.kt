@@ -156,13 +156,19 @@ interface AppointmentRepository {
    * Saves the changes to an existing appointment and returns the appointment as saved.
    *
    * Only the editable fields are written: the title, the notes, [Appointment.startAt],
-   * [Appointment.durationMinutes], [Appointment.location], [Appointment.attendeeIds] and
-   * [Appointment.reminderMinutesBefore]. The repository trims the title and the notes, like
-   * [addAppointment] does. It also sets [Appointment.updatedBy] to the signed-in user, sets
-   * [Appointment.updatedAt] to the current time, and computes [Appointment.lastEndAt] again.
+   * [Appointment.durationMinutes], [Appointment.recurrence], [Appointment.location],
+   * [Appointment.attendeeIds] and [Appointment.reminderMinutesBefore]. The repository trims the
+   * title and the notes, like [addAppointment] does. It also sets [Appointment.updatedBy] to the
+   * signed-in user, sets [Appointment.updatedAt] to the current time, and computes
+   * [Appointment.lastEndAt] again.
    *
    * [Appointment.createdBy], [Appointment.createdAt] and [Appointment.patientId] are never written.
    * The returned appointment keeps the caller's values for them.
+   *
+   * Pass the stored appointment, with the changes applied. An occurrence from `occurrencesIn` would
+   * move the whole series to its day. The cancelled starts of [Appointment.recurrence] are never
+   * written, so an edit keeps a cancellation made meanwhile on another phone. The returned
+   * appointment keeps the caller's cancelled starts.
    *
    * An edit never brings back a deleted appointment. If someone deleted it meanwhile, the server
    * refuses the edit. It is reported in [writeFailures] as [AppointmentError.NotFound].
@@ -175,6 +181,26 @@ interface AppointmentRepository {
    * @return the appointment as saved on the phone, or a failure with an [AppointmentError].
    */
   suspend fun updateAppointment(circleId: String, appointment: Appointment): Result<Appointment>
+
+  /**
+   * Cancels one occurrence of a series, and keeps the others. It adds the occurrence's start to the
+   * series' cancelled starts, and sets the update fields.
+   *
+   * Pass an occurrence from `occurrencesIn`, so its start is a real one. An appointment that
+   * doesn't repeat can't be cancelled this way. Delete it instead.
+   *
+   * A refusal is reported in [writeFailures] as an [AppointmentWrite.UPDATE]. Fails right away for
+   * the same reasons as [deleteAppointment], and with [AppointmentError.InvalidAppointment] when
+   * the series already holds `MAX_CANCELLED_STARTS` cancelled starts.
+   *
+   * @param circleId the id of the care circle the appointment belongs to.
+   * @param occurrence the occurrence to cancel.
+   * @return success once the cancellation is saved on the phone, or a failure with an
+   *   [AppointmentError].
+   * @throws IllegalArgumentException if [occurrence] has no recurrence. That is a bug in the
+   *   caller.
+   */
+  suspend fun cancelOccurrence(circleId: String, occurrence: Appointment): Result<Unit>
 
   /**
    * Deletes the appointment [appointmentId] of the circle [circleId].
@@ -248,7 +274,9 @@ enum class AppointmentWrite {
   /** Made by [AppointmentRepository.addAppointment]. */
   ADD,
 
-  /** Made by [AppointmentRepository.updateAppointment]. */
+  /**
+   * Made by [AppointmentRepository.updateAppointment] and [AppointmentRepository.cancelOccurrence].
+   */
   UPDATE,
 
   /** Made by [AppointmentRepository.deleteAppointment]. */

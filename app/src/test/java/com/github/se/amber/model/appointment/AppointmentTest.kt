@@ -111,6 +111,10 @@ class AppointmentTest {
     assertNull(valid.copy(recurrence = Recurrence(every = 1, untilAt = null)).validationError())
     // A series that ends at its first start has one occurrence.
     assertNull(valid.copy(recurrence = Recurrence(untilAt = valid.startAt)).validationError())
+    // The bounds themselves are allowed.
+    assertNull(valid.copy(recurrence = Recurrence(untilAt = MAX_UNTIL_AT)).validationError())
+    val full = Recurrence(cancelledStarts = List(MAX_CANCELLED_STARTS) { it.toLong() })
+    assertNull(valid.copy(recurrence = full).validationError())
     RecurrenceUnit.entries.forEach { unit ->
       assertNull(valid.copy(recurrence = Recurrence(unit = unit, every = 3)).validationError())
     }
@@ -122,6 +126,8 @@ class AppointmentTest {
             Recurrence(every = 0),
             Recurrence(every = -1),
             Recurrence(untilAt = valid.startAt - 1),
+            Recurrence(untilAt = MAX_UNTIL_AT + 1),
+            Recurrence(cancelledStarts = List(MAX_CANCELLED_STARTS + 1) { it.toLong() }),
         )
         .forEach { recurrence ->
           assertEquals(
