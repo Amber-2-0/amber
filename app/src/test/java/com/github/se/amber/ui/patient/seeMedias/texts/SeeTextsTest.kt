@@ -257,6 +257,36 @@ class SeeTextsScreenTest {
   }
 
   @Test
+  fun screen_withDefaultCallbacks_stillRendersAndAcceptsClicks() {
+    // Covers the empty default lambdas (onBack / onTab / onPerson) like SeePicturesTest.
+    coEvery { circleRepository.getCircle("circle1") } returns
+        Result.success(
+            CareCircle(
+                id = "circle1",
+                people = mapOf("p1" to Person(id = "p1", firstName = "Eva")),
+            ),
+        )
+    coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
+        flowOf(listOf(MediaItem.Text(id = "1", text = "Hi", shownIds = listOf("p1"))))
+
+    val viewModel = SeeTextsViewModel(mediaRepository, circleRepository, profileRepository)
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalViewModelStoreOwner provides screenOwner) {
+        AmberAppTheme(dynamicColor = false) { SeeTextsScreen(textViewModel = viewModel) }
+      }
+    }
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Home))
+        .performClick()
+    composeTestRule.clickRelatedPerson("1")
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyBody("1")).assertIsDisplayed()
+  }
+
+  @Test
   fun screenPreview_usesDefaultViewModelAndShowsEmptyState() {
     // Preview + screen default viewModel() path (production wiring), with providers stubbed.
     mockkObject(

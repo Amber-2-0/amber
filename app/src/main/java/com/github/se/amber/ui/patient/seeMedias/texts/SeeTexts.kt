@@ -94,7 +94,7 @@ fun SeeTextsScreen(
  */
 @Composable
 fun DisplayTextStory(
-    text: MediaItem.Text = MediaItem.Text(id = "", text = ""),
+    text: MediaItem.Text,
     modifier: Modifier = Modifier,
 ) {
   Column(
@@ -122,5 +122,5 @@ fun DisplayTextStory(
 @Preview(showBackground = true)
 @Composable
 fun SeeTextsScreenPreview() {
-  AmberAppTheme { SeeTextsScreen(onBackClick = {}, onTabSelected = {}) }
+  AmberAppTheme { SeeTextsScreen() }
 }
