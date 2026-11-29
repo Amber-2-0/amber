@@ -20,7 +20,6 @@ import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
 import com.github.se.amber.model.directions.TestRoutes.AT_END
-import com.github.se.amber.model.directions.TestRoutes.CORNER
 import com.github.se.amber.model.directions.TestRoutes.END
 import com.github.se.amber.model.directions.TestRoutes.FLAT_MAP_TOLERANCE_METERS
 import com.github.se.amber.model.directions.TestRoutes.JITTER_METERS
@@ -36,6 +35,11 @@ import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.SAME_PLACE_RADIUS_METERS
+import com.github.se.amber.model.location.TestPlaces
+import com.github.se.amber.model.location.TestPlaces.JUST_INSIDE_SAME_PLACE_RADIUS
+import com.github.se.amber.model.location.TestPlaces.latitude
+import com.github.se.amber.model.location.TestPlaces.longitude
+import com.github.se.amber.model.location.TestPlaces.movedNorth
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -89,6 +93,12 @@ class GuidanceViewModelTest {
   private val profiles = mockk<ProfileRepository>()
   private val activeCircle = mockk<ActiveCircleRepository>()
   private var search = PlaceSearchRepository { Result.success(emptyList()) }
+
+  // Places to choose from, and what the search finds
+  private val bakery = TestPlaces.LAUSANNE
+  private val aunt = TestPlaces.GENEVA
+  private val lake = bakery.nextDoor()
+  private val doctor = aunt.nextDoor()
 
   private val endPlace =
       GuidanceDestination("end", "Pharmacy", END, GuidanceDestinationKind.SAVED_PLACE)
@@ -148,7 +158,10 @@ class GuidanceViewModelTest {
     }
   }
 
-  private fun at(point: RoutePoint, name: String = "") = GeoLocation(point.lat, point.lng, name)
+  /** Far enough from this place to be another one: twice the distance of the same place. */
+  private fun GeoLocation.nextDoor() = movedNorth(2 * SAME_PLACE_RADIUS_METERS)
+
+  private fun GeoLocation.point() = RoutePoint(latitude, longitude)
 
   @Test
   fun destinations_areTodaysNextAppointment_thenSavedPlaces_thenOtherNamedMemoryPlaces() {
@@ -159,7 +172,7 @@ class GuidanceViewModelTest {
               id = "passed",
               title = "Passed",
               startAt = now - (DEFAULT_DURATION_MINUTES * 2).minutes.inWholeMilliseconds,
-              location = at(START),
+              location = bakery,
           ),
       )
       appointments.addAppointment(
@@ -172,26 +185,33 @@ class GuidanceViewModelTest {
               id = "next",
               title = "Doctor",
               startAt = now + 2 * hour,
-              location = at(CORNER),
+              location = doctor,
           ),
       )
     }
     every { savedPlaces.observePlaces("circle1") } returns
         flowOf(
             listOf(
-                Place("b", "Bakery", at(START)),
-                Place("a", "Aunt", at(END)),
+                Place("b", "Bakery", bakery),
+                Place("a", "Aunt", aunt),
                 Place("x", "No point", GeoLocation()),
             )
         )
-    val nearAunt = END.moved(north = SAME_PLACE_RADIUS_METERS / 2)
+    val nearAunt = aunt.movedNorth(JUST_INSIDE_SAME_PLACE_RADIUS)
     pins.markers.value =
         mapOf(
             "circle1" to
                 listOf(
-                    MediaMarker("m1", ON_FIRST_LEG.lat, ON_FIRST_LEG.lng, "Lake", emptyList()),
-                    MediaMarker("m2", nearAunt.lat, nearAunt.lng, "Aunt's garden", emptyList()),
-                    MediaMarker("m3", CORNER.lat, CORNER.lng, null, emptyList()),
+                    MediaMarker("m1", lake.latitude, lake.longitude, "Lake", emptyList()),
+                    MediaMarker(
+                        "m2",
+                        nearAunt.latitude,
+                        nearAunt.longitude,
+                        "Aunt's garden",
+                        emptyList(),
+                    ),
+                    MediaMarker("m3", doctor.latitude, doctor.longitude, null, emptyList()),
+                    MediaMarker("m4", lake.latitude, lake.longitude, " ", emptyList()),
                 )
         )
 
@@ -207,7 +227,7 @@ class GuidanceViewModelTest {
         ),
         destinations.map { it.kind },
     )
-    assertEquals(CORNER, destinations.first().point)
+    assertEquals(doctor.point(), destinations.first().point)
   }
 
   @Test
@@ -215,7 +235,10 @@ class GuidanceViewModelTest {
     every { savedPlaces.observePlaces("circle1") } returns
         flow { throw IllegalStateException("denied") }
     pins.markers.value =
-        mapOf("circle1" to listOf(MediaMarker("m1", END.lat, END.lng, "Lake", emptyList())))
+        mapOf(
+            "circle1" to
+                listOf(MediaMarker("m1", lake.latitude, lake.longitude, "Lake", emptyList()))
+        )
 
     assertEquals(listOf("Lake"), createViewModel().uiState.value.destinations.map { it.name })
   }
@@ -462,10 +485,10 @@ class GuidanceViewModelTest {
       searches++
       Result.success(
           listOf(
-              at(END, "Lausanne, Switzerland"),
+              aunt.copy(placeName = "Lausanne, Switzerland"),
               GeoLocation(placeName = "Nowhere"),
-              at(START),
-              GeoLocation(CORNER.lat, CORNER.lng),
+              bakery.copy(placeName = ""),
+              doctor.copy(placeName = null),
           )
       )
     }
@@ -496,7 +519,7 @@ class GuidanceViewModelTest {
     assertEquals(R.string.guidanceSearchError, viewModel.uiState.value.searchErrorRes)
     assertFalse(viewModel.uiState.value.isSearching)
 
-    search = PlaceSearchRepository { Result.success(listOf(at(END, "Renens"))) }
+    search = PlaceSearchRepository { Result.success(listOf(aunt.copy(placeName = "Renens"))) }
     viewModel.search()
     assertNull(viewModel.uiState.value.searchErrorRes)
     assertEquals(listOf("Renens"), viewModel.uiState.value.searchResults.map { it.name })
@@ -507,7 +530,7 @@ class GuidanceViewModelTest {
     var searches = 0
     search = PlaceSearchRepository {
       searches++
-      Result.success(listOf(at(END, "Lausanne")))
+      Result.success(listOf(aunt.copy(placeName = "Lausanne")))
     }
     val viewModel = createViewModel()
     viewModel.type("Lausanne")
@@ -528,9 +551,9 @@ class GuidanceViewModelTest {
     viewModel.type("Lau")
     assertTrue(viewModel.uiState.value.isSearching)
 
-    search = PlaceSearchRepository { Result.success(listOf(at(END, "Lausanne"))) }
+    search = PlaceSearchRepository { Result.success(listOf(aunt.copy(placeName = "Lausanne"))) }
     viewModel.type("Lausanne")
-    older.complete(Result.success(listOf(at(START, "Laupen"))))
+    older.complete(Result.success(listOf(bakery.copy(placeName = "Laupen"))))
 
     assertEquals(listOf("Lausanne"), viewModel.uiState.value.searchResults.map { it.name })
     assertFalse(viewModel.uiState.value.isSearching)
@@ -612,15 +635,19 @@ class GuidanceViewModelTest {
   }
 
   @Test
-  fun withoutAProfile_noPlacesAreListed_butSearchStillWorks() {
+  fun withoutAProfileOrACircle_noPlacesAreListed_butSearchStillWorks() {
+    every { activeCircle.activeCircleId(any(), any()) } returns flowOf(null)
+    search = PlaceSearchRepository { Result.success(listOf(aunt.copy(placeName = "Lausanne"))) }
+    val withoutCircle = createViewModel()
+    withoutCircle.type("Lausanne")
+    assertTrue(withoutCircle.uiState.value.destinations.isEmpty())
+    assertEquals(listOf("Lausanne"), withoutCircle.uiState.value.searchResults.map { it.name })
+
     coEvery { profiles.getCurrentProfile() } returns
         Result.failure(IllegalStateException("offline"))
-    search = PlaceSearchRepository { Result.success(listOf(at(END, "Lausanne"))) }
-    val viewModel = createViewModel()
-
-    viewModel.type("Lausanne")
-
-    assertTrue(viewModel.uiState.value.destinations.isEmpty())
-    assertEquals(listOf("Lausanne"), viewModel.uiState.value.searchResults.map { it.name })
+    val withoutProfile = createViewModel()
+    withoutProfile.type("Lausanne")
+    assertTrue(withoutProfile.uiState.value.destinations.isEmpty())
+    assertEquals(listOf("Lausanne"), withoutProfile.uiState.value.searchResults.map { it.name })
   }
 }
