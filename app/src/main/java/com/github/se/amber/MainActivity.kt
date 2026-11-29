@@ -33,6 +33,7 @@ import androidx.navigation.navArgument
 import androidx.navigation.navigation
 import com.github.se.amber.data.appointment.reminder.checkRemindersNow
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.resources.C
 import com.github.se.amber.ui.authentication.accountDeletion.DeleteAccountScreen
@@ -70,7 +71,6 @@ import com.github.se.amber.ui.patient.seeMedias.audios.SeeAudiosScreen
 import com.github.se.amber.ui.patient.seeMedias.medias.specificPerson.SeeMediasSpecificPersonScreen
 import com.github.se.amber.ui.patient.seeMedias.pictures.SeePicturesScreen
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.google.firebase.auth.FirebaseAuth
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -110,7 +110,8 @@ fun AmberApp(
     // Gives Google sign-in its account; tests pass a fake one
     credentialManager: CredentialManager = CredentialManager.create(LocalContext.current),
     navController: NavHostController = rememberNavController(),
-    startDestination: String = startDestinationForAuthState(FirebaseAuth.getInstance().currentUser),
+    startDestination: String =
+        startDestinationForAuthState(AuthRepositoryProvider.repository.currentUser),
 ) {
 
   val navigationActions = remember(navController) { NavigationActions(navController) }
