@@ -3,6 +3,7 @@
 package com.github.se.amber.ui.common
 
 import androidx.lifecycle.ViewModel
+import com.github.se.amber.model.user.Person
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +18,12 @@ sealed interface BoardOfPeopleUIState {
    *
    * @property careCircleName The name of the care circle, shown as is.
    */
-  data class Content(val careCircleName: String = "") : BoardOfPeopleUIState
+  data class Content(
+      val careCircleName: String = "",
+      val patient: Person? = null,
+      val caregivers: List<Person> = emptyList(),
+      val others: List<Person> = emptyList(),
+  ) : BoardOfPeopleUIState
 }
 
 /** ViewModel of the Board of people screen. */

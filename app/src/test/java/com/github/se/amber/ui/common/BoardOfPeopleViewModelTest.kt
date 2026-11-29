@@ -2,10 +2,12 @@
 
 package com.github.se.amber.ui.common
 
+import com.github.se.amber.model.user.Person
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -14,6 +16,11 @@ import org.junit.Test
 class BoardOfPeopleViewModelTest {
 
   private lateinit var viewModel: BoardOfPeopleViewModel
+
+  private val patient = Person(id = "patient", firstName = "Arthur")
+  private val alice = Person(id = "alice", firstName = "Alice")
+  private val bob = Person(id = "bob", firstName = "Bob")
+  private val carol = Person(id = "carol", firstName = "Carol")
 
   @Before
   fun setUp() {
@@ -52,11 +59,75 @@ class BoardOfPeopleViewModelTest {
   }
 
   @Test
+  fun content_defaults_haveNoPatientAndNoPeople() {
+    val state = BoardOfPeopleUIState.Content()
+
+    assertNull(state.patient)
+    assertTrue(state.caregivers.isEmpty())
+    assertTrue(state.others.isEmpty())
+  }
+
+  @Test
+  fun content_keepsThePatientTheCaregiversAndTheOthers() {
+    val state =
+        BoardOfPeopleUIState.Content(
+            careCircleName = "Family circle",
+            patient = patient,
+            caregivers = listOf(alice, bob),
+            others = listOf(carol),
+        )
+
+    assertEquals(patient, state.patient)
+    assertEquals(listOf(alice, bob), state.caregivers)
+    assertEquals(listOf(carol), state.others)
+  }
+
+  @Test
+  fun content_components_followTheDeclarationOrder() {
+    val state =
+        BoardOfPeopleUIState.Content(
+            careCircleName = "Family circle",
+            patient = patient,
+            caregivers = listOf(alice),
+            others = listOf(bob),
+        )
+
+    assertEquals("Family circle", state.component1())
+    assertEquals(patient, state.component2())
+    assertEquals(listOf(alice), state.component3())
+    assertEquals(listOf(bob), state.component4())
+  }
+
+  @Test
   fun content_copyWithoutArguments_keepsTheName() {
     val state = BoardOfPeopleUIState.Content(careCircleName = "Family circle")
 
     assertEquals(state, state.copy())
     assertNotSame(state, state.copy())
+  }
+
+  @Test
+  fun content_copy_changesOnlyTheGivenField() {
+    val state =
+        BoardOfPeopleUIState.Content(
+            careCircleName = "Family circle",
+            patient = patient,
+            caregivers = listOf(alice),
+            others = listOf(bob),
+        )
+
+    val withoutPatient = state.copy(patient = null)
+    assertNull(withoutPatient.patient)
+    assertEquals(state.caregivers, withoutPatient.caregivers)
+    assertEquals(state.others, withoutPatient.others)
+
+    val withOtherCaregivers = state.copy(caregivers = listOf(carol))
+    assertEquals(listOf(carol), withOtherCaregivers.caregivers)
+    assertEquals(state.patient, withOtherCaregivers.patient)
+
+    val withoutOthers = state.copy(others = emptyList())
+    assertTrue(withoutOthers.others.isEmpty())
+    assertEquals(state.caregivers, withoutOthers.caregivers)
   }
 
   @Test
@@ -74,10 +145,47 @@ class BoardOfPeopleViewModelTest {
   }
 
   @Test
+  fun content_equalsAndHashCode_followThePeople() {
+    val state =
+        BoardOfPeopleUIState.Content(
+            careCircleName = "Family circle",
+            patient = patient,
+            caregivers = listOf(alice),
+            others = listOf(bob),
+        )
+    val sameState = state.copy()
+
+    assertEquals(state, sameState)
+    assertEquals(state.hashCode(), sameState.hashCode())
+    assertNotEquals(state, state.copy(patient = alice))
+    assertNotEquals(state, state.copy(patient = null))
+    assertNotEquals(state, state.copy(caregivers = listOf(bob)))
+    assertNotEquals(state, state.copy(caregivers = emptyList()))
+    assertNotEquals(state, state.copy(others = listOf(alice)))
+    assertNotEquals(state, state.copy(others = emptyList()))
+  }
+
+  @Test
   fun content_toString_containsTheName() {
     val state = BoardOfPeopleUIState.Content(careCircleName = "Family circle")
 
     assertTrue(state.toString().contains("Family circle"))
+  }
+
+  @Test
+  fun content_toString_containsThePeople() {
+    val state =
+        BoardOfPeopleUIState.Content(
+            careCircleName = "Family circle",
+            patient = patient,
+            caregivers = listOf(alice),
+            others = listOf(bob),
+        )
+    val text = state.toString()
+
+    assertTrue(text.contains("Arthur"))
+    assertTrue(text.contains("Alice"))
+    assertTrue(text.contains("Bob"))
   }
 
   @Test
