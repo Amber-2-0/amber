@@ -157,7 +157,7 @@ internal fun DisplayLocation(
  * @param onClick The callback used to pick this place.
  */
 @Composable
-internal fun DisplayPlaceSuggestion(place: GeoLocation = GeoLocation(), onClick: () -> Unit = {}) {
+fun DisplayPlaceSuggestion(place: GeoLocation = GeoLocation(), onClick: () -> Unit = {}) {
   Row(
       modifier =
           Modifier.fillMaxWidth()

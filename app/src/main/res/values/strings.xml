@@ -523,6 +523,25 @@
     <string name="savedPlacesEmpty">No saved places yet. Add home, the doctor or the pharmacy so they are easy to find.</string>
     <string name="savedPlacesRetry">Retry</string>
     <string name="savedPlacesPlaceIcon">Saved place</string>
+    <string name="savedPlacesAddButton">Add a place</string>
+    <string name="savedPlacesAddTitle">Add a saved place</string>
+    <string name="savedPlacesNameLabel">Name</string>
+    <string name="savedPlacesAddressLabel">Address search</string>
+    <string name="savedPlacesAddressPlaceholder">Search for an address</string>
+    <string name="savedPlacesAddressHint">To find a place, enter a street name and house number (for example: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesUseHere">I\'m here now</string>
+    <string name="savedPlacesHereLocating">Locating your position…</string>
+    <string name="savedPlacesHereFound">Current position selected.</string>
+    <string name="savedPlacesHereNoPermission">Location permission is needed. Tap I\'m here now again after allowing it.</string>
+    <string name="savedPlacesHereLocationOff">Location is turned off in your phone settings.</string>
+    <string name="savedPlacesHereNotFound">Couldn\'t find a precise position. Try the address search.</string>
+    <string name="savedPlacesSearchTooShort">Type at least %1$d characters to search.</string>
+    <string name="savedPlacesRename">Rename</string>
+    <string name="savedPlacesRenameTitle">Rename saved place</string>
+    <string name="savedPlacesDelete">Delete</string>
+    <string name="savedPlacesDeleteTitle">Delete saved place?</string>
+    <string name="savedPlacesDeleteMessage">Are you sure you want to delete “%1$s”?</string>
+    <string name="savedPlacesSave">Save</string>
 
     <!-- Saved places (caregiver): errors -->
     <string name="savedPlacesErrorNoProfile">No profile found.</string>
