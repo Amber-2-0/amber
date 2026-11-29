@@ -37,6 +37,21 @@ class BoardOfPeopleScreenTest {
 
   private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
+  private fun englishString(id: Int): String {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val englishConfig =
+        Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+    return context.createConfigurationContext(englishConfig).getString(id)
+  }
+
+  private fun mockedViewModel(
+      stateFlow: MutableStateFlow<BoardOfPeopleUIState>
+  ): BoardOfPeopleViewModel {
+    val mocked = mockk<BoardOfPeopleViewModel>(relaxed = true)
+    every { mocked.uiState } returns stateFlow
+    return mocked
+  }
+
   @Before
   fun setUp() {
     viewModel = BoardOfPeopleViewModel()
@@ -46,9 +61,7 @@ class BoardOfPeopleScreenTest {
   fun screen_showsEmptyMessageThenTheCareCircleName_whenTheStateChanges() {
     val circleName = "Family circle"
     val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty)
-    val mockedViewModel = mockk<BoardOfPeopleViewModel>(relaxed = true)
-    every { mockedViewModel.uiState } returns stateFlow
-    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel) }
+    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
 
     composeTestRule
         .onNodeWithTag(BoardOfPeopleTestTags.EMPTY)
@@ -64,6 +77,51 @@ class BoardOfPeopleScreenTest {
         .assertIsDisplayed()
         .assertTextEquals(circleName)
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.EMPTY).assertDoesNotExist()
+
+    // And back to the empty state
+    stateFlow.value = BoardOfPeopleUIState.Empty
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.EMPTY).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME).assertDoesNotExist()
+  }
+
+  @Test
+  fun screen_showsTheCareCircleName_whenTheStateIsContentFromTheStart() {
+    val circleName = "Arthur's family"
+    val stateFlow =
+        MutableStateFlow<BoardOfPeopleUIState>(
+            BoardOfPeopleUIState.Content(careCircleName = circleName)
+        )
+    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
+
+    composeTestRule
+        .onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
+        .assertIsDisplayed()
+        .assertTextEquals(circleName)
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.EMPTY).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(BoardOfPeopleTestTags.TITLE)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.boardOfPeopleTitle))
+  }
+
+  @Test
+  fun screen_callsGoBack_inBothStates() {
+    var goBackClicks = 0
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty)
+    composeTestRule.setContent {
+      BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow), goBack = { goBackClicks++ })
+    }
+
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    assertEquals(1, goBackClicks)
+
+    stateFlow.value = BoardOfPeopleUIState.Content(careCircleName = "Family circle")
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    assertEquals(2, goBackClicks)
   }
 
   @Test
@@ -111,18 +169,38 @@ class BoardOfPeopleScreenTest {
 
   @Test
   @Config(qualifiers = "fr")
-  fun screenIsShownInFrench() {
-    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = viewModel) }
-
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val englishConfig =
-        Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
-    val englishTitle =
-        context.createConfigurationContext(englishConfig).getString(R.string.boardOfPeopleTitle)
+  fun screenIsShownInFrench_whenEmpty() {
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty)
+    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
 
     composeTestRule
         .onNodeWithTag(BoardOfPeopleTestTags.TITLE)
         .assertTextEquals(string(R.string.boardOfPeopleTitle))
-    assertNotEquals(englishTitle, string(R.string.boardOfPeopleTitle))
+    composeTestRule
+        .onNodeWithTag(BoardOfPeopleTestTags.EMPTY)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.boardOfPeopleEmpty))
+    assertNotEquals(englishString(R.string.boardOfPeopleTitle), string(R.string.boardOfPeopleTitle))
+    assertNotEquals(englishString(R.string.boardOfPeopleEmpty), string(R.string.boardOfPeopleEmpty))
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun screenIsShownInFrench_whenContent_andTheCircleNameIsNotTranslated() {
+    val circleName = "Famille d'Arthur"
+    val stateFlow =
+        MutableStateFlow<BoardOfPeopleUIState>(
+            BoardOfPeopleUIState.Content(careCircleName = circleName)
+        )
+    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
+
+    composeTestRule
+        .onNodeWithTag(BoardOfPeopleTestTags.TITLE)
+        .assertTextEquals(string(R.string.boardOfPeopleTitle))
+    // The care circle name is user data: shown exactly as typed
+    composeTestRule
+        .onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
+        .assertIsDisplayed()
+        .assertTextEquals(circleName)
   }
 }
