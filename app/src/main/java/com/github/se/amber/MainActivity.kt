@@ -1,11 +1,10 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber
 
@@ -48,10 +47,12 @@ import com.github.se.amber.ui.caregiver.upload.UploadScreen
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
 import com.github.se.amber.ui.caregiver.upload.text.UploadTextScreen
+import com.github.se.amber.ui.common.BoardOfPeopleScreen
 import com.github.se.amber.ui.map.MapScreen
 import com.github.se.amber.ui.media.LocalMediaRetrySignal
 import com.github.se.amber.ui.navigation.AuthScreen
 import com.github.se.amber.ui.navigation.CaregiverScreen
+import com.github.se.amber.ui.navigation.CommonScreen
 import com.github.se.amber.ui.navigation.NavArgs
 import com.github.se.amber.ui.navigation.NavGraphs
 import com.github.se.amber.ui.navigation.NavigationActions
@@ -121,6 +122,11 @@ fun AmberApp(
       startDestination = startDestination,
       modifier = modifier,
   ) {
+    composable(route = CommonScreen.BoardOfPeople.route) {
+      BoardOfPeopleScreen(
+          onBack = { navigationActions.goBack() },
+      )
+    }
 
     // Authentication Graph
     navigation(
@@ -227,6 +233,7 @@ fun AmberApp(
       composable(route = CaregiverScreen.Parameters.route) {
         CaregiverParameterScreen(
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+            onBoardOfPeopleClick = { navigationActions.navigateTo(CommonScreen.BoardOfPeople) },
             onCreateCareCircleClick = {
               navigationActions.navigateTo(OnboardingScreen.CreateCareCircle)
             },
@@ -277,6 +284,7 @@ fun AmberApp(
     ) {
       composable(route = PatientScreen.Home.route) {
         PatientHomeScreen(
+            onBoardOfPeopleClick = { navigationActions.navigateTo(CommonScreen.BoardOfPeople) },
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
         )
       }
