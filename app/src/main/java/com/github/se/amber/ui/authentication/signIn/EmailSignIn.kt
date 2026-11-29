@@ -40,7 +40,6 @@ import com.github.se.amber.ui.utils.asString
 internal object EmailSignInTestTags {
   const val TAGLINE = "email_sign_in_tagline"
   const val DESCRIPTION = "email_sign_in_description"
-  const val TERMS_DECLINED = "email_sign_in_terms_declined"
   const val HEADING = "email_sign_in_heading"
   const val EMAIL_FIELD = "email_sign_in_email_field"
   const val CONTINUE_BUTTON = "email_sign_in_continue_button"
@@ -197,15 +196,6 @@ internal fun EmailSignInContent(
         enabled = !uiState.isLoading,
         leadingIcon = painterResource(R.drawable.google_logo),
     )
-    if (uiState.hasDeclinedTerms) {
-      AuthenticationText(
-          modifier = Modifier.testTag(EmailSignInTestTags.TERMS_DECLINED),
-          text = stringResource(R.string.signInTermsDeclined),
-          textAlign = TextAlign.Center,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.error,
-      )
-    }
   }
   if (uiState.isConsentDialogOpen) {
     ConsentDialog(onAccept = onAcceptTerms, onDecline = onDeclineTerms)

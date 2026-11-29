@@ -23,9 +23,9 @@ import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -43,8 +43,6 @@ private const val TAG = "EmailSignInViewModel"
  * @param hasAcceptedTerms Whether the Terms of Service and Privacy Policy were accepted on this
  *   phone, so sign-in doesn't ask again.
  * @param isConsentDialogOpen Whether the popup asking to accept the terms is shown.
- * @param hasDeclinedTerms Whether the user closed that popup without accepting, to say why sign-in
- *   didn't start.
  */
 data class EmailSignInUIState(
     val email: String = "",
@@ -53,7 +51,6 @@ data class EmailSignInUIState(
     val error: UiText? = null,
     val hasAcceptedTerms: Boolean = false,
     val isConsentDialogOpen: Boolean = false,
-    val hasDeclinedTerms: Boolean = false,
 )
 
 /**
@@ -88,38 +85,51 @@ class EmailSignInViewModel(
 
   /**
    * Starts Google sign-in, first asking to accept the terms if they weren't accepted on this phone.
+   * A tap before the phone has said whether they were waits for its answer, so a user who accepted
+   * isn't asked again.
    *
    * @param context Android context used by Credential Manager.
    * @param credentialManager Credential Manager used to request the Google credential.
    */
   fun onGoogleSignInClick(context: Context, credentialManager: CredentialManager) {
-    if (_uiState.value.hasAcceptedTerms) {
-      signInWithGoogle(context, credentialManager)
-    } else {
-      _uiState.update { it.copy(isConsentDialogOpen = true, hasDeclinedTerms = false) }
+    viewModelScope.launch {
+      if (_uiState.value.hasAcceptedTerms || termsRepository.hasAccepted.first()) {
+        signInWithGoogle(context, credentialManager)
+      } else {
+        _uiState.update { it.copy(isConsentDialogOpen = true) }
+      }
     }
   }
 
   /**
-   * Remembers that the terms were accepted, then starts Google sign-in. If they can't be
-   * remembered, sign-in still starts, and the next sign-in on this phone asks again.
+   * Remembers that the terms were accepted, then starts Google sign-in once it's saved, so leaving
+   * the screen after signing in can't cancel the save. If they can't be remembered, sign-in still
+   * starts, and the next sign-in on this phone asks again.
    *
    * @param context Android context used by Credential Manager.
    * @param credentialManager Credential Manager used to request the Google credential.
    */
   fun acceptTerms(context: Context, credentialManager: CredentialManager) {
-    _uiState.update { it.copy(isConsentDialogOpen = false, hasAcceptedTerms = true) }
-    // A failure is only logged: cancelling the ViewModel still cancels the write, as usual
-    val logFailure = CoroutineExceptionHandler { _, e ->
-      Log.e(TAG, "Could not remember that the terms were accepted", e)
+    // Loading while it saves, so the sign-in button can't start a second sign-in meanwhile
+    _uiState.update {
+      it.copy(isConsentDialogOpen = false, hasAcceptedTerms = true, isLoading = true)
     }
-    viewModelScope.launch(logFailure) { termsRepository.accept() }
-    signInWithGoogle(context, credentialManager)
+    viewModelScope.launch {
+      try {
+        termsRepository.accept()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.e(TAG, "Could not remember that the terms were accepted", e)
+      }
+      _uiState.update { it.copy(isLoading = false) }
+      signInWithGoogle(context, credentialManager)
+    }
   }
 
-  /** Closes the popup without accepting: sign-in doesn't start, and the screen says why. */
+  /** Closes the popup without accepting: sign-in doesn't start until they're accepted. */
   fun declineTerms() {
-    _uiState.update { it.copy(isConsentDialogOpen = false, hasDeclinedTerms = true) }
+    _uiState.update { it.copy(isConsentDialogOpen = false) }
   }
 
   /**

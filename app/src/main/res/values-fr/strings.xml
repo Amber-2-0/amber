@@ -44,7 +44,6 @@
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
     <string name="signInErrorFailed">La connexion a échoué. Veuillez réessayer.</string>
     <string name="signInTermsFooter">En vous connectant, vous acceptez nos %1$s et notre %2$s.</string>
-    <string name="signInTermsDeclined">Vous devez accepter les conditions d\'utilisation et la politique de confidentialité pour utiliser Amber.</string>
 
     <!-- Terms -->
     <string name="termsOfServiceTitle">Conditions d\'utilisation</string>

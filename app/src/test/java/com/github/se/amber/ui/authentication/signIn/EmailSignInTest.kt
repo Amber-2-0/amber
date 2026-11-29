@@ -350,17 +350,6 @@ class EmailSignInScreenTest {
     verify(exactly = 1) { model.acceptTerms(any(), credentialManager) }
     composeTestRule.onNodeWithTag(AuthenticationComponentTestTags.CONSENT_DECLINE).performClick()
     verify(exactly = 1) { model.declineTerms() }
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.TERMS_DECLINED).assertDoesNotExist()
-  }
-
-  @Test
-  fun afterDeclining_theScreenSaysTheTermsMustBeAccepted() {
-    setScreen(mockViewModel(EmailSignInUIState(hasDeclinedTerms = true)))
-
-    composeTestRule
-        .onNodeWithTag(EmailSignInTestTags.TERMS_DECLINED)
-        .performScrollTo()
-        .assertTextEquals(string(R.string.signInTermsDeclined))
   }
 
   @Test

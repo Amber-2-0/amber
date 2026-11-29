@@ -121,17 +121,16 @@ class EmailSignInViewModelTest {
   }
 
   @Test
-  fun declining_closesThePopupAndSaysWhy_andTryingAgainAsksAgain() = runTest {
+  fun declining_closesThePopup_andTryingAgainAsksAgain() = runTest {
     viewModel.onGoogleSignInClick(context, credentialManager)
-    viewModel.declineTerms()
     advanceUntilIdle()
+    viewModel.declineTerms()
     assertFalse(viewModel.uiState.value.isConsentDialogOpen)
-    assertTrue(viewModel.uiState.value.hasDeclinedTerms)
     assertFalse(terms.accepted.value)
 
     viewModel.onGoogleSignInClick(context, credentialManager)
+    advanceUntilIdle()
     assertTrue(viewModel.uiState.value.isConsentDialogOpen)
-    assertFalse(viewModel.uiState.value.hasDeclinedTerms)
     coVerify(exactly = 0) { credentialManager.getCredential(context, any<GetCredentialRequest>()) }
   }
 
@@ -142,6 +141,7 @@ class EmailSignInViewModelTest {
     coEvery { repository.signInWithGoogle(credential) } returns Result.success(user)
 
     viewModel.onGoogleSignInClick(context, credentialManager)
+    advanceUntilIdle()
     viewModel.acceptTerms(context, credentialManager)
     advanceUntilIdle()
     assertFalse(viewModel.uiState.value.isConsentDialogOpen)
@@ -155,6 +155,45 @@ class EmailSignInViewModelTest {
     advanceUntilIdle()
     assertFalse(failing.accepted.value)
     assertEquals(user, other.uiState.value.user)
+  }
+
+  @Test
+  fun accepting_waitsForTheSave_beforeSigningIn() = runTest {
+    val credential = stubCredential()
+    coEvery { repository.signInWithGoogle(credential) } returns
+        Result.success(AuthUser("signed-in"))
+    val save = CompletableDeferred<Unit>()
+    terms.saveGate = save
+
+    viewModel.acceptTerms(context, credentialManager)
+    advanceUntilIdle()
+    // Saving: shown as signing in, so the button can't start a second sign-in meanwhile
+    assertTrue(viewModel.uiState.value.isLoading)
+    coVerify(exactly = 0) { credentialManager.getCredential(context, any<GetCredentialRequest>()) }
+
+    save.complete(Unit)
+    advanceUntilIdle()
+    assertTrue(terms.accepted.value)
+    coVerify(exactly = 1) { credentialManager.getCredential(context, any<GetCredentialRequest>()) }
+  }
+
+  @Test
+  fun aTapBeforeThePhoneAnswers_waitsForIt_andDoesntAskAgainIfAccepted() = runTest {
+    val credential = stubCredential()
+    coEvery { repository.signInWithGoogle(credential) } returns
+        Result.success(AuthUser("signed-in"))
+    val slow = FakeTermsConsentRepository(accepted = true).apply { isRead.value = false }
+    val waiting = EmailSignInViewModel(repository, slow)
+
+    waiting.onGoogleSignInClick(context, credentialManager)
+    advanceUntilIdle()
+    assertFalse(waiting.uiState.value.isConsentDialogOpen)
+    coVerify(exactly = 0) { credentialManager.getCredential(context, any<GetCredentialRequest>()) }
+
+    slow.isRead.value = true
+    advanceUntilIdle()
+    assertFalse(waiting.uiState.value.isConsentDialogOpen)
+    coVerify(exactly = 1) { credentialManager.getCredential(context, any<GetCredentialRequest>()) }
   }
 
   @Test

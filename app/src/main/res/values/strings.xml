@@ -48,7 +48,6 @@
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
     <string name="signInErrorFailed">Sign-in failed. Please try again.</string>
     <string name="signInTermsFooter">By signing in, you agree to our %1$s and %2$s.</string>
-    <string name="signInTermsDeclined">You need to accept the Terms of Service and Privacy Policy to use Amber.</string>
 
     <!-- Terms -->
     <string name="termsOfServiceTitle">Terms of Service</string>
