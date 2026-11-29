@@ -13,6 +13,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+/**
+ * TODO: while the ViewModel has no logic, these tests mostly cover the generated data-class code.
+ *   Replace them with behaviour tests (initial Loading, Content, Empty, BlockingError, retry())
+ *   once the loading logic is implemented.
+ */
 class BoardOfPeopleViewModelTest {
 
   private lateinit var viewModel: BoardOfPeopleViewModel
@@ -28,9 +33,8 @@ class BoardOfPeopleViewModelTest {
   }
 
   @Test
-  fun initialState_isEmptyAndFlowInstanceIsStable() {
-    assertEquals(BoardOfPeopleUIState.Empty, viewModel.uiState.value)
-    assertSame(viewModel.uiState, viewModel.uiState)
+  fun initialState_isLoading() {
+    assertEquals(BoardOfPeopleUIState.Loading, viewModel.uiState.value)
   }
 
   @Test

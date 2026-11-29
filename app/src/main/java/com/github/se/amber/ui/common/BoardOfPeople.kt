@@ -59,6 +59,8 @@ fun BoardOfPeopleScreen(
         TopAppBar(
             title = {
               Column(modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_SMALL)) {
+                // This screen will need to have the TopNavigationAction.GO_BACK once it's
+                // implemented
                 TopNavigationMenu(Modifier, TopNavigationAction.CANCEL, goBack)
                 DisplayCaregiverTitle(
                     Modifier.testTag(BoardOfPeopleTestTags.TITLE),
@@ -84,7 +86,7 @@ fun BoardOfPeopleScreen(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
             )
-          } else {
+          } else if (state is BoardOfPeopleUIState.Empty) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
               Text(
                   text = stringResource(R.string.boardOfPeopleEmpty),
@@ -94,6 +96,8 @@ fun BoardOfPeopleScreen(
                   textAlign = TextAlign.Center,
               )
             }
+          } else {
+            // TODO add implementation for blocking error and loading states
           }
         }
       },

@@ -121,6 +121,11 @@ fun AmberApp(
       startDestination = startDestination,
       modifier = modifier,
   ) {
+    composable(route = CommonScreen.BoardOfPeople.route) {
+      BoardOfPeopleScreen(
+          goBack = { navigationActions.goBack() },
+      )
+    }
 
     // Authentication Graph
     navigation(
@@ -337,11 +342,6 @@ fun AmberApp(
             isPatient = true,
             credentialManager = credentialManager,
             onBack = { navigationActions.goBack() },
-        )
-      }
-      composable(route = CommonScreen.BoardOfPeople.route) {
-        BoardOfPeopleScreen(
-            goBack = { navigationActions.goBack() },
         )
       }
     }

@@ -38,7 +38,7 @@
     <string name="screenTitlePatientSeeMediasSpecificPerson">See Medias with a person</string>
     <string name="screenTitlePatientMap">Map</string>
     <string name="screenTitlePatientParameters">Parameters</string>
-    <string name="screenTitleCommonBoardOfPeople">See people in my CareCircle</string>
+    <string name="screenTitleCommonBoardOfPeople">See people in my care circle</string>
 
     <!-- EmailSignIn -->
     <string name="signInWelcome">Welcome to Amber</string>
@@ -379,7 +379,7 @@
     <string name="patientHomeTitle">Home</string>
     <string name="patientHomeGreeting">Hello %1$s!</string>
     <string name="patientHomeBoardOfPeopleButton">All people in my care circle</string>
-    <string name="patientHomeBoardOfPeopleButtonIcon">search persons</string>
+    <string name="patientHomeBoardOfPeopleButtonIcon">Search people</string>
     <string name="patientHomeErrorNoProfile">No profile found.</string>
     <string name="patientHomeErrorLoadProfile">Failed to load the profile.</string>
 
@@ -506,7 +506,7 @@
     <string name="calendarNextMonth">Next month</string>
 
     <!-- BoardOfPeople -->
-    <string name="boardOfPeopleTitle">All Persons in the care circle</string>
+    <string name="boardOfPeopleTitle">All people in the care circle</string>
     <string name="boardOfPeopleEmpty">You don\'t belong to any care circle.</string>
 
     <!-- Saved places (caregiver): errors -->

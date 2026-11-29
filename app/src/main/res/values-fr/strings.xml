@@ -36,7 +36,6 @@
     <string name="screenTitlePatientParameters">Paramètres</string>
     <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soin</string>
 
-
     <!-- EmailSignIn -->
     <string name="signInWelcome">Bienvenue sur Amber</string>
     <string name="signInInstruction">Connectez-vous avec Google pour accéder à votre compte ou en créer un.</string>
@@ -506,7 +505,7 @@
 
     <!-- BoardOfPeople -->
     <string name="boardOfPeopleTitle">Toutes les personnes dans le cercle de soins</string>
-    <string name="boardOfPeopleEmpty">Vous ne fait partie d\'aucun cercle de soin.</string>
+    <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucun cercle de soins.</string>
 
     <!-- Lieux enregistrés (aidant) : erreurs -->
     <string name="savedPlacesErrorNoProfile">Aucun profil trouvé.</string>
