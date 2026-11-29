@@ -200,4 +200,56 @@ class BoardOfPeopleViewModelTest {
     assertEquals("Empty", BoardOfPeopleUIState.Empty.toString())
     assertFalse(BoardOfPeopleUIState.Empty.equals(null))
   }
+
+  @Test
+  fun loading_isASingleStateDifferentFromTheOthers() {
+    assertSame(BoardOfPeopleUIState.Loading, BoardOfPeopleUIState.Loading)
+    assertEquals(BoardOfPeopleUIState.Loading.hashCode(), BoardOfPeopleUIState.Loading.hashCode())
+    assertNotEquals(BoardOfPeopleUIState.Loading, BoardOfPeopleUIState.Empty)
+    assertNotEquals(BoardOfPeopleUIState.Loading, BoardOfPeopleUIState.Content())
+    assertNotEquals(BoardOfPeopleUIState.Loading, BoardOfPeopleUIState.BlockingError(1))
+  }
+
+  @Test
+  fun loading_toString_containsItsName() {
+    assertEquals("Loading", BoardOfPeopleUIState.Loading.toString())
+    assertFalse(BoardOfPeopleUIState.Loading.equals(null))
+  }
+
+  @Test
+  fun blockingError_keepsTheErrorMessageResource() {
+    val state = BoardOfPeopleUIState.BlockingError(errorMsgRes = 42)
+
+    assertEquals(42, state.errorMsgRes)
+    assertEquals(42, state.component1())
+  }
+
+  @Test
+  fun blockingError_copy_changesTheErrorMessageResource() {
+    val state = BoardOfPeopleUIState.BlockingError(errorMsgRes = 1)
+
+    assertEquals(state, state.copy())
+    assertNotSame(state, state.copy())
+    assertEquals(2, state.copy(errorMsgRes = 2).errorMsgRes)
+  }
+
+  @Test
+  fun blockingError_equalsAndHashCode_followTheErrorMessageResource() {
+    val state = BoardOfPeopleUIState.BlockingError(errorMsgRes = 1)
+    val sameState = BoardOfPeopleUIState.BlockingError(errorMsgRes = 1)
+    val otherState = BoardOfPeopleUIState.BlockingError(errorMsgRes = 2)
+
+    assertTrue(state == state)
+    assertEquals(state, sameState)
+    assertEquals(state.hashCode(), sameState.hashCode())
+    assertNotEquals(state, otherState)
+    assertNotEquals(state, BoardOfPeopleUIState.Empty)
+    assertFalse(state.equals(null))
+    assertFalse(state.equals("1"))
+  }
+
+  @Test
+  fun blockingError_toString_containsTheErrorMessageResource() {
+    assertTrue(BoardOfPeopleUIState.BlockingError(errorMsgRes = 42).toString().contains("42"))
+  }
 }
