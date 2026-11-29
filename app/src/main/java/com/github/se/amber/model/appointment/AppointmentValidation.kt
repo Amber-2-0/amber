@@ -25,8 +25,10 @@ enum class AppointmentValidationError {
   INVALID_REMINDERS,
 
   /**
-   * [Appointment.recurrence] is set, but [Recurrence.every] is below 1, or [Recurrence.untilAt] is
-   * before [Appointment.startAt].
+   * [Appointment.recurrence] is set, but one of its fields is wrong:
+   * - [Recurrence.every] is below 1;
+   * - [Recurrence.untilAt] is before [Appointment.startAt];
+   * - [Recurrence.zoneId] is set, but isn't a time zone `java.time` knows.
    */
   INVALID_RECURRENCE,
 }
@@ -52,7 +54,9 @@ fun Appointment.validationError(): AppointmentValidationError? {
         reminderMinutesBefore.any { it !in 0..MAX_REMINDER_MINUTES } ->
         AppointmentValidationError.INVALID_REMINDERS
     recurrence != null &&
-        (recurrence.every < 1 || (recurrence.untilAt ?: Long.MAX_VALUE) < startAt) ->
+        (recurrence.every < 1 ||
+            (recurrence.untilAt ?: Long.MAX_VALUE) < startAt ||
+            (recurrence.zoneId != null && recurrence.zoneOrNull() == null)) ->
         AppointmentValidationError.INVALID_RECURRENCE
     else -> null
   }

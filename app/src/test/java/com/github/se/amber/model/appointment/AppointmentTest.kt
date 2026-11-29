@@ -33,6 +33,7 @@ class AppointmentTest {
                   every = 2,
                   untilAt = 9_000L,
                   cancelledStarts = listOf(3_000L),
+                  zoneId = "Europe/Zurich",
               ),
           location = GeoLocation(lat = 46.5, lng = 6.6, placeName = "CHUV"),
           attendeeIds = listOf("u1", "u2"),
@@ -114,6 +115,9 @@ class AppointmentTest {
     RecurrenceUnit.entries.forEach { unit ->
       assertNull(valid.copy(recurrence = Recurrence(unit = unit, every = 3)).validationError())
     }
+    // A zone java.time knows, or none yet: the repository fills it in.
+    assertNull(valid.copy(recurrence = Recurrence(zoneId = "Europe/Zurich")).validationError())
+    assertNull(valid.copy(recurrence = Recurrence(zoneId = null)).validationError())
   }
 
   @Test
@@ -122,6 +126,8 @@ class AppointmentTest {
             Recurrence(every = 0),
             Recurrence(every = -1),
             Recurrence(untilAt = valid.startAt - 1),
+            Recurrence(zoneId = "Mars/Olympus"),
+            Recurrence(zoneId = ""),
         )
         .forEach { recurrence ->
           assertEquals(
@@ -182,8 +188,9 @@ class AppointmentTest {
     assertEquals(setOf("lat", "lng", "placeName"), (map["location"] as Map<*, *>).keys)
     // Only the name of the unit, not its ChronoUnit.
     val recurrence = map["recurrence"] as Map<*, *>
-    assertEquals(setOf("unit", "every", "untilAt", "cancelledStarts"), recurrence.keys)
+    assertEquals(setOf("unit", "every", "untilAt", "cancelledStarts", "zoneId"), recurrence.keys)
     assertEquals("MONTH", recurrence["unit"])
+    assertEquals("Europe/Zurich", recurrence["zoneId"])
   }
 
   @Test
@@ -209,6 +216,7 @@ class AppointmentTest {
                     "every" to 2L,
                     "untilAt" to 9_000L,
                     "cancelledStarts" to listOf(3_000L),
+                    "zoneId" to "Europe/Zurich",
                 ))
 
     val read = CustomClassMapper.convertToCustomClass(fromServer, Appointment::class.java, null)

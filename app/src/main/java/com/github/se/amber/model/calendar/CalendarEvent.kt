@@ -66,8 +66,8 @@ interface CalendarEvent {
 /**
  * Tells one occurrence apart from the others, such as "a1@1764000000000". The occurrences of a
  * repeating appointment share their [CalendarEvent.id] and differ by [CalendarEvent.startAt], so
- * the key holds both. The screens use it as the key of a list item, and the reminders as the tag of
- * the notification.
+ * the key holds both. A screen should use it as the key of a list item, and the reminders use it as
+ * the tag of the notification.
  *
  * The reminders store it on the phone, so changing its format would show their reminders again.
  *

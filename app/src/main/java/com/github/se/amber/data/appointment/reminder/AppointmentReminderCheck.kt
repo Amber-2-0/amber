@@ -75,7 +75,8 @@ import kotlinx.coroutines.sync.withLock
  * wouldn't help, and it would hold back the other circles. Two runs never overlap: the second
  * waits.
  *
- * @param zone the phone's time zone, read at each run.
+ * @param zone the phone's time zone, read at each run to find today and the days to check. A
+ *   repeating appointment counts its occurrences in its own zone.
  * @param nowMillis the current time.
  */
 class AppointmentReminderCheck(
@@ -139,7 +140,7 @@ class AppointmentReminderCheck(
     val shown = mutableSetOf<String>()
     for ((circleId, read) in reads) {
       val occurrences =
-          read.appointments.filter { it.isLinkedTo(uid) }.flatMap { it.occurrencesIn(window, zone) }
+          read.appointments.filter { it.isLinkedTo(uid) }.flatMap { it.occurrencesIn(window) }
       planReminders(occurrences, last, now)
           .filter { it.occurrence.startAt > now }
           // soonest first, so the last one of each occurrence is the latest
