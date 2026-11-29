@@ -470,6 +470,9 @@
     <string name="guidanceProblemDailyLimit">Amber ne peut plus chercher de chemin aujourd\'hui. Réessayez demain</string>
     <string name="guidanceProblemUnknown">Le chemin n\'a pas pu être trouvé</string>
     <string name="guidanceSearchError">La recherche n\'a pas marché. Réessayez</string>
+    <string name="guidanceStop">Arrêter</string>
+    <string name="guidanceStopTitle">Arrêter le guidage&#160;?</string>
+    <string name="guidanceKeepGoing">Continuer</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
     <string name="appointmentReminderChannel">Rappels de rendez-vous</string>

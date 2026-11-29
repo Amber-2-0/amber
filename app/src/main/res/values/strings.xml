@@ -468,6 +468,9 @@
     <string name="guidanceProblemDailyLimit">Amber can\'t find more ways today. Try again tomorrow</string>
     <string name="guidanceProblemUnknown">The way could not be found</string>
     <string name="guidanceSearchError">The search did not work. Try again</string>
+    <string name="guidanceStop">Stop</string>
+    <string name="guidanceStopTitle">Stop the guidance?</string>
+    <string name="guidanceKeepGoing">Keep going</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
     <string name="appointmentReminderChannel">Appointment reminders</string>
