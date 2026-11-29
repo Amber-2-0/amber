@@ -850,22 +850,32 @@ class PatientUtilsTest {
   // ---------- DisplayPatientDialog ----------
 
   @Test
-  fun dialog_showsItsTexts_andEachButtonCallsItsOwnCallback_andLeavesOutAnEmptyMessage() {
+  fun dialog_showsItsTexts_andEachButtonCallsItsOwnCallback_andLeavesOutAMissingMessage() {
     var confirms = 0
     var dismisses = 0
-    var message by mutableStateOf("Really")
-    var detail by mutableStateOf("Details")
+    var isQuestionOnly by mutableStateOf(false)
     composeTestRule.setContent {
       AmberAppTheme {
-        DisplayPatientDialog(
-            title = "Stop?",
-            message = message,
-            detail = detail,
-            confirmText = "Stop",
-            dismissText = "Keep going",
-            onConfirm = { confirms++ },
-            onDismiss = { dismisses++ },
-        )
+        if (isQuestionOnly) {
+          // As the guidance asks "Stop the guidance?": no message nor detail given
+          DisplayPatientDialog(
+              title = "Stop?",
+              confirmText = "Stop",
+              dismissText = "Keep going",
+              onConfirm = { confirms++ },
+              onDismiss = { dismisses++ },
+          )
+        } else {
+          DisplayPatientDialog(
+              title = "Stop?",
+              message = "Really",
+              detail = "Details",
+              confirmText = "Stop",
+              dismissText = "Keep going",
+              onConfirm = { confirms++ },
+              onDismiss = { dismisses++ },
+          )
+        }
       }
     }
 
@@ -885,12 +895,25 @@ class PatientUtilsTest {
     assertEquals(1 to 1, confirms to dismisses)
 
     // Like "Stop the guidance?": only the title and the buttons
-    message = ""
-    detail = ""
+    isQuestionOnly = true
     composeTestRule.onNodeWithText("Really").assertDoesNotExist()
     composeTestRule.onNodeWithText("Details").assertDoesNotExist()
     // No empty line left in their place
     composeTestRule.onAllNodes(hasText("")).assertCountEquals(0)
     composeTestRule.onNodeWithText("Stop?").assertIsDisplayed()
+  }
+
+  @Test
+  fun dialogPreview_asksTheStopQuestion_withItsTwoButtons() {
+    composeTestRule.setContent { DisplayPatientDialogPreview() }
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.guidanceStopTitle))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.DIALOG_CONFIRM)
+        .assertTextEquals(context.getString(R.string.guidanceStop))
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS)
+        .assertTextEquals(context.getString(R.string.guidanceKeepGoing))
   }
 }

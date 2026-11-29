@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -403,6 +404,7 @@ internal fun GuidanceProblemContent(
 
 /** A centered message in large text; in the error color when [isWarning]. */
 @Composable
+@NonRestartableComposable
 private fun GuidanceMessage(text: String = "", testTag: String = "", isWarning: Boolean = false) {
   Text(
       text = text,
@@ -420,6 +422,7 @@ private fun GuidanceMessage(text: String = "", testTag: String = "", isWarning: 
  * next to it says the same.
  */
 @Composable
+@NonRestartableComposable
 private fun GuidanceIconBox(icon: ImageVector = Icons.Outlined.Flag, boxSize: Dp = SURFACE_BIG) {
   Box(
       modifier =

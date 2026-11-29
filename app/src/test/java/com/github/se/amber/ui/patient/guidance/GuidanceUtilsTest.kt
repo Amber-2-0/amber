@@ -3,6 +3,7 @@
 package com.github.se.amber.ui.patient.guidance
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -220,6 +221,40 @@ class GuidanceUtilsTest {
         .performClick()
     composeTestRule.onNodeWithTag(GuidanceTestTags.CHOOSE_ANOTHER).performClick()
     assertEquals(1 to 1, actions to others)
+  }
+
+  @Test
+  fun eachPart_givenNothing_showsItsEmptyState_withoutCrashing() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        Column {
+          GuidanceChoosing()
+          GuidanceStepCard()
+          GuidanceRouteMap()
+          GuidanceLoading()
+          GuidanceArrived()
+          GuidanceProblemContent()
+        }
+      }
+    }
+    composeTestRule.onNodeWithTag(GuidanceTestTags.NO_DESTINATIONS).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.STEP_STATUS).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.LOADING).assertExists()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.ARRIVED).assertExists()
+    composeTestRule.onNodeWithText(string(GuidanceProblem.UNKNOWN.messageRes)).assertExists()
+  }
+
+  @Test
+  fun thePreview_showsEveryPart() {
+    composeTestRule.setContent { GuidanceUtilsPreview() }
+    composeTestRule.onNodeWithText(string(R.string.guidanceYourPlaces)).assertExists()
+    listOf(
+            GuidanceTestTags.STEP,
+            GuidanceTestTags.LOADING,
+            GuidanceTestTags.ARRIVED,
+            GuidanceTestTags.PROBLEM,
+        )
+        .forEach { composeTestRule.onNodeWithTag(it).assertExists() }
   }
 
   private companion object {
