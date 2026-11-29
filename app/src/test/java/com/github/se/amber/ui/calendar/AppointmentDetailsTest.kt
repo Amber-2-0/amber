@@ -67,13 +67,10 @@ class AppointmentDetailsTest {
     get() = composeTestRule.activity.resources
 
   private fun setPopup(state: AppointmentDetailsUIState = filledState, onDismiss: () -> Unit = {}) {
+    // Built outside the composable: lint forbids constructing a ViewModel inside one.
+    val viewModel = AppointmentDetailsViewModel(initialState = state)
     composeTestRule.setContent {
-      AmberAppTheme {
-        AppointmentDetailsPopup(
-            onDismiss = onDismiss,
-            viewModel = AppointmentDetailsViewModel(initialState = state),
-        )
-      }
+      AmberAppTheme { AppointmentDetailsPopup(onDismiss = onDismiss, viewModel = viewModel) }
     }
   }
 
