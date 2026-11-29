@@ -67,6 +67,7 @@ fun BoardOfPeopleScreen(
         )
       },
       content = { paddingValues ->
+        val state = uiState
         Column(
             modifier =
                 Modifier.fillMaxSize()
@@ -74,24 +75,23 @@ fun BoardOfPeopleScreen(
                     .padding(paddingValues)
                     .padding(CAREGIVER_PADDING_MEDIUM)
         ) {
-          when (val state = uiState) {
-            is BoardOfPeopleUIState.Empty ->
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                  Text(
-                      text = stringResource(R.string.boardOfPeopleEmpty),
-                      modifier = Modifier.testTag(BoardOfPeopleTestTags.EMPTY),
-                      style = MaterialTheme.typography.bodyLarge,
-                      color = MaterialTheme.colorScheme.onBackground,
-                      textAlign = TextAlign.Center,
-                  )
-                }
-            is BoardOfPeopleUIState.Content ->
-                Text(
-                    text = state.careCircleName,
-                    modifier = Modifier.testTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
+          if (state is BoardOfPeopleUIState.Content) {
+            Text(
+                text = state.careCircleName,
+                modifier = Modifier.testTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+          } else {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+              Text(
+                  text = stringResource(R.string.boardOfPeopleEmpty),
+                  modifier = Modifier.testTag(BoardOfPeopleTestTags.EMPTY),
+                  style = MaterialTheme.typography.bodyLarge,
+                  color = MaterialTheme.colorScheme.onBackground,
+                  textAlign = TextAlign.Center,
+              )
+            }
           }
         }
       },
