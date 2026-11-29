@@ -234,6 +234,7 @@ fun DisplayPatientButton(
  * @param testTag test tag of the button
  * @param spinnerTestTag test tag of the spinner. No tag is set when empty.
  */
+@NonRestartableComposable
 @Composable
 fun DisplayPatientIconButton(
     modifier: Modifier = Modifier,
