@@ -1,11 +1,10 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber
@@ -34,6 +33,7 @@ import androidx.navigation.navArgument
 import androidx.navigation.navigation
 import com.github.se.amber.data.appointment.reminder.checkRemindersNow
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.resources.C
 import com.github.se.amber.ui.authentication.accountDeletion.DeleteAccountScreen
@@ -48,10 +48,12 @@ import com.github.se.amber.ui.caregiver.upload.UploadScreen
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
 import com.github.se.amber.ui.caregiver.upload.text.UploadTextScreen
+import com.github.se.amber.ui.common.BoardOfPeopleScreen
 import com.github.se.amber.ui.map.MapScreen
 import com.github.se.amber.ui.media.LocalMediaRetrySignal
 import com.github.se.amber.ui.navigation.AuthScreen
 import com.github.se.amber.ui.navigation.CaregiverScreen
+import com.github.se.amber.ui.navigation.CommonScreen
 import com.github.se.amber.ui.navigation.NavArgs
 import com.github.se.amber.ui.navigation.NavGraphs
 import com.github.se.amber.ui.navigation.NavigationActions
@@ -72,7 +74,6 @@ import com.github.se.amber.ui.patient.seeMedias.medias.specificPerson.SeeMediasS
 import com.github.se.amber.ui.patient.seeMedias.pictures.SeePicturesScreen
 import com.github.se.amber.ui.patient.seeMedias.texts.SeeTextsScreen
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.google.firebase.auth.FirebaseAuth
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,7 +113,8 @@ fun AmberApp(
     // Gives Google sign-in its account; tests pass a fake one
     credentialManager: CredentialManager = CredentialManager.create(LocalContext.current),
     navController: NavHostController = rememberNavController(),
-    startDestination: String = startDestinationForAuthState(FirebaseAuth.getInstance().currentUser),
+    startDestination: String =
+        startDestinationForAuthState(AuthRepositoryProvider.repository.currentUser),
 ) {
 
   val navigationActions = remember(navController) { NavigationActions(navController) }
@@ -122,6 +124,11 @@ fun AmberApp(
       startDestination = startDestination,
       modifier = modifier,
   ) {
+    composable(route = CommonScreen.BoardOfPeople.route) {
+      BoardOfPeopleScreen(
+          onBack = { navigationActions.goBack() },
+      )
+    }
 
     // Authentication Graph
     navigation(
@@ -228,6 +235,7 @@ fun AmberApp(
       composable(route = CaregiverScreen.Parameters.route) {
         CaregiverParameterScreen(
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+            onBoardOfPeopleClick = { navigationActions.navigateTo(CommonScreen.BoardOfPeople) },
             onCreateCareCircleClick = {
               navigationActions.navigateTo(OnboardingScreen.CreateCareCircle)
             },
@@ -278,6 +286,7 @@ fun AmberApp(
     ) {
       composable(route = PatientScreen.Home.route) {
         PatientHomeScreen(
+            onBoardOfPeopleClick = { navigationActions.navigateTo(CommonScreen.BoardOfPeople) },
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
         )
       }

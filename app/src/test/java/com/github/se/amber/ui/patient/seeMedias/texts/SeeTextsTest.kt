@@ -20,11 +20,14 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
+import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
@@ -43,6 +46,8 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import java.time.Month
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -81,19 +86,25 @@ class SeeTextsScreenTest {
           circleIds = listOf("circle1"),
       )
 
-  private val mediaCardOwner =
+  private val screenOwner =
       object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
         override val viewModelStore = ViewModelStore()
         override val defaultViewModelProviderFactory =
             object : ViewModelProvider.Factory {
               @Suppress("UNCHECKED_CAST")
               override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                  MediaCardViewModel(
-                      profileRepository,
-                      circleRepository,
-                      activeCircleRepository,
-                  )
-                      as T
+                  when {
+                    modelClass.isAssignableFrom(SeeTextsViewModel::class.java) ->
+                        SeeTextsViewModel(mediaRepository, circleRepository, profileRepository) as T
+                    modelClass.isAssignableFrom(MediaCardViewModel::class.java) ->
+                        MediaCardViewModel(
+                            profileRepository,
+                            circleRepository,
+                            activeCircleRepository,
+                        )
+                            as T
+                    else -> error("Unexpected ViewModel: ${modelClass.name}")
+                  }
             }
       }
 
@@ -114,7 +125,7 @@ class SeeTextsScreenTest {
   ): SeeTextsViewModel {
     val viewModel = SeeTextsViewModel(mediaRepository, circleRepository, profileRepository)
     composeTestRule.setContent {
-      CompositionLocalProvider(LocalViewModelStoreOwner provides mediaCardOwner) {
+      CompositionLocalProvider(LocalViewModelStoreOwner provides screenOwner) {
         AmberAppTheme(dynamicColor = false) {
           SeeTextsScreen(
               textViewModel = viewModel,
@@ -230,5 +241,72 @@ class SeeTextsScreenTest {
     composeTestRule
         .onNodeWithTag(SeeTextsTestTags.NO_TEXTS)
         .assertTextEquals(string(R.string.seeTextsEmpty))
+  }
+
+  @Test
+  fun storyWithoutTitle_showsBodyOnly() {
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        DisplayTextStory(text = MediaItem.Text(id = "bare", text = "Just the body."))
+      }
+    }
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("bare")).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(SeeTextsTestTags.storyBody("bare"))
+        .assertTextEquals("Just the body.")
+  }
+
+  @Test
+  fun screenPreview_usesDefaultViewModelAndShowsEmptyState() {
+    // Preview + screen default viewModel() path (production wiring), with providers stubbed.
+    mockkObject(
+        MediaRepositoryProvider,
+        CareCircleRepositoryProvider.default,
+        ProfileRepositoryProvider.default,
+    )
+    try {
+      every { MediaRepositoryProvider.repository } returns mediaRepository
+      every { CareCircleRepositoryProvider.default.repository } returns circleRepository
+      every { ProfileRepositoryProvider.default.repository } returns profileRepository
+
+      val previewOwner =
+          object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+            override val viewModelStore = ViewModelStore()
+            override val defaultViewModelProviderFactory =
+                object : ViewModelProvider.Factory {
+                  @Suppress("UNCHECKED_CAST")
+                  override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                      when {
+                        modelClass.isAssignableFrom(SeeTextsViewModel::class.java) ->
+                            SeeTextsViewModel() as T
+                        modelClass.isAssignableFrom(MediaCardViewModel::class.java) ->
+                            MediaCardViewModel(
+                                profileRepository,
+                                circleRepository,
+                                activeCircleRepository,
+                            )
+                                as T
+                        else -> error("Unexpected ViewModel: ${modelClass.name}")
+                      }
+                }
+          }
+
+      composeTestRule.setContent {
+        CompositionLocalProvider(LocalViewModelStoreOwner provides previewOwner) {
+          SeeTextsScreenPreview()
+        }
+      }
+      composeTestRule.waitForIdle()
+      composeTestRule
+          .onNodeWithTag(SeeTextsTestTags.NO_TEXTS)
+          .assertIsDisplayed()
+          .assertTextEquals(string(R.string.seeTextsEmpty))
+    } finally {
+      unmockkObject(
+          MediaRepositoryProvider,
+          CareCircleRepositoryProvider.default,
+          ProfileRepositoryProvider.default,
+      )
+    }
   }
 }
