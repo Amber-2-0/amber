@@ -11,15 +11,67 @@ import androidx.compose.ui.unit.sp
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import java.time.DayOfWeek
+import java.time.LocalDateTime
 import java.time.YearMonth
+import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Tests [calendarCells]: the layout of a month in a grid; and [calendarIconSize] */
+/**
+ * Tests [calendarCells]: the layout of a month in a grid; [calendarIconSize]; and the texts of the
+ * appointment details popup: [appointmentDateText], [appointmentClockText] and
+ * [appointmentEndText].
+ */
 class CalendarUtilsTest {
+  // ---------- appointmentDateText ----------
+
+  // Monday 30 November 2026, 10:00.
+  private val appointmentStart = LocalDateTime.of(2026, 11, 30, 10, 0)
+
+  @Test
+  fun dateTextIsTheFullDayWithACapitalInFrench() {
+    assertEquals("Lundi 30 novembre 2026", appointmentDateText(appointmentStart, Locale.FRENCH))
+  }
+
+  @Test
+  fun dateTextFollowsTheLanguage() {
+    assertNotEquals(
+        appointmentDateText(appointmentStart, Locale.FRENCH),
+        appointmentDateText(appointmentStart, Locale.US),
+    )
+  }
+
+  // ---------- appointmentClockText ----------
+
+  @Test
+  fun clockTextIsTheTimeAloneInFrench() {
+    assertEquals("10:00", appointmentClockText(appointmentStart, Locale.FRENCH))
+  }
+
+  // ---------- appointmentEndText ----------
+
+  @Test
+  fun endTextIsTheClockTimeWhenItEndsTheSameDay() {
+    val end = appointmentStart.plusHours(1)
+    assertEquals(
+        appointmentClockText(end, Locale.FRENCH),
+        appointmentEndText(appointmentStart, end, Locale.FRENCH),
+    )
+  }
+
+  @Test
+  fun endTextHasTheDayWhenItEndsAnotherDay() {
+    val end = appointmentStart.plusHours(15)
+    assertNotEquals(
+        appointmentClockText(end, Locale.FRENCH),
+        appointmentEndText(appointmentStart, end, Locale.FRENCH),
+    )
+  }
+
   // ---------- calendarCells ----------
 
   // November 2026 has 30 days and starts on a Sunday.

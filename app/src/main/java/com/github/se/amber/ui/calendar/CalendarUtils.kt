@@ -9,7 +9,11 @@ import androidx.compose.ui.unit.Dp
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import java.time.DayOfWeek
+import java.time.LocalDateTime
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 /**
  * Text style of the month and year at the top of the calendar.
@@ -75,3 +79,54 @@ internal fun calendarCells(
 
   return beforeFirstDay + days + afterLastDay
 }
+
+/**
+ * The day of an appointment, written in full as the language of [locale] writes it, with a capital
+ * first letter ("Monday, November 30, 2026" / "Lundi 30 novembre 2026").
+ *
+ * @param dateTime when the appointment starts.
+ * @param locale the app language.
+ * @return the day, to show under the title of the appointment.
+ */
+internal fun appointmentDateText(
+    dateTime: LocalDateTime = LocalDateTime.now(),
+    locale: Locale = Locale.getDefault(),
+): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+        .withLocale(locale)
+        .format(dateTime)
+        // e.g. lowercase in French ("lundi"), which looks wrong at the start of a line.
+        .replaceFirstChar { it.titlecase(locale) }
+
+/**
+ * The clock time of [dateTime], as the language of [locale] writes it ("10:00 AM" / "10:00").
+ *
+ * @param dateTime the time to write.
+ * @param locale the app language.
+ * @return the clock time, without the day.
+ */
+internal fun appointmentClockText(
+    dateTime: LocalDateTime = LocalDateTime.now(),
+    locale: Locale = Locale.getDefault(),
+): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(dateTime)
+
+/**
+ * The end of an appointment, as the language of [locale] writes it. It is the clock time alone when
+ * the appointment ends on the day it starts. Otherwise the day is written too, so that an
+ * appointment ending after midnight isn't read as ending before it starts.
+ *
+ * @param start when the appointment starts.
+ * @param end when the appointment ends.
+ * @param locale the app language.
+ * @return the end, to show after the start time.
+ */
+internal fun appointmentEndText(
+    start: LocalDateTime = LocalDateTime.now(),
+    end: LocalDateTime = start,
+    locale: Locale = Locale.getDefault(),
+): String =
+    if (end.toLocalDate() == start.toLocalDate()) appointmentClockText(end, locale)
+    else
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withLocale(locale)
+            .format(end)
