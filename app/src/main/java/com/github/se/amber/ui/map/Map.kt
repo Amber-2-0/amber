@@ -42,7 +42,6 @@ import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -171,6 +170,8 @@ fun MapScreen(
       // Extract card height to adapt the position card size
       val density = LocalDensity.current
       var cardHeight by remember { mutableStateOf<Dp>(0.dp) }
+      // Measured, so the zoom controls stay above the recenter button whatever its size
+      var recenterButtonHeight by remember { mutableStateOf<Dp>(0.dp) }
 
       GoogleMap(
           modifier = Modifier.fillMaxSize().testTag(MapScreenTestTags.GOOGLE_MAP),
@@ -185,7 +186,7 @@ fun MapScreen(
           contentPadding =
               PaddingValues(
                   end = PATIENT_PADDING_MINI,
-                  bottom = cardHeight + PATIENT_BUTTON_HEIGHT_SMALL + PATIENT_PADDING_SMALL,
+                  bottom = cardHeight + recenterButtonHeight + PATIENT_PADDING_SMALL,
               ),
       )
       MapSearchField(
@@ -220,7 +221,9 @@ fun MapScreen(
           // On the right side, just above the position card
           modifier =
               Modifier.align(Alignment.BottomEnd)
-                  .padding(end = PATIENT_PADDING_SMALL, bottom = cardHeight),
+                  .padding(end = PATIENT_PADDING_SMALL, bottom = cardHeight)
+                  // After the padding, so only the button itself is measured
+                  .onSizeChanged { recenterButtonHeight = with(density) { it.height.toDp() } },
           onRecenter = {
             focusManager.clearFocus()
             // The ViewModel chooses an action; the UI performs the permission or camera API call

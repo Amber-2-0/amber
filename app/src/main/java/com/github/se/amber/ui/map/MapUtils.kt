@@ -41,7 +41,7 @@ import com.github.se.amber.R
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.patient.DisplayPatientButton
-import com.github.se.amber.ui.patient.DisplayPatientCircularIconButton
+import com.github.se.amber.ui.patient.DisplayPatientIconButton
 import com.github.se.amber.ui.patient.DisplayPatientTextField
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
@@ -227,7 +227,7 @@ private fun MapSearchHint(text: String = "") {
  */
 @Composable
 internal fun MapRecenterButton(modifier: Modifier = Modifier, onRecenter: () -> Unit = {}) {
-  DisplayPatientCircularIconButton(
+  DisplayPatientIconButton(
       modifier = modifier,
       icon = Icons.Outlined.MyLocation,
       description = stringResource(R.string.patientMapRecenter),
@@ -274,7 +274,6 @@ internal fun MapPositionCard(
         horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-      // Give the status text the space left beside the recenter button
       Column(
           modifier = Modifier.weight(WEIGHT_ONE),
           verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),

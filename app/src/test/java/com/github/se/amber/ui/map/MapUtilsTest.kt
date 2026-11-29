@@ -329,7 +329,7 @@ class MapUtilsTest {
   }
 
   @Test
-  fun previews_renderDefaultSearchFieldAndSearchingPositionCard() {
+  fun previews_renderDefaultSearchFieldSearchingPositionCardAndRecenterButton() {
     composeTestRule.setContent {
       Column {
         MapSearchFieldPreview()

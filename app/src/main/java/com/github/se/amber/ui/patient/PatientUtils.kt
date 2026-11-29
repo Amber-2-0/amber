@@ -226,7 +226,7 @@ fun DisplayPatientButton(
  * @param spinnerTestTag test tag of the spinner. No tag is set when empty.
  */
 @Composable
-fun DisplayPatientCircularIconButton(
+fun DisplayPatientIconButton(
     modifier: Modifier = Modifier,
     icon: ImageVector = Icons.Default.Add,
     description: String = "",
@@ -431,7 +431,7 @@ internal fun DisplayPatientButtonsPreview() {
           fillWidth = false,
           onClick = {},
       )
-      DisplayPatientCircularIconButton(
+      DisplayPatientIconButton(
           description = "Add patient",
           onClick = {},
       )
@@ -464,7 +464,7 @@ internal fun DisplayPatientButtonsDarkPreview() {
           fillWidth = false,
           onClick = {},
       )
-      DisplayPatientCircularIconButton(
+      DisplayPatientIconButton(
           description = "Add patient",
           onClick = {},
       )
