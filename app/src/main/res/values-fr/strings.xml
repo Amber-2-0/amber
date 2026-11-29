@@ -513,11 +513,6 @@
     <string name="appointmentDetailsNoNote">Aucune note</string>
     <string name="appointmentDetailsRemindersIcon">Rappels</string>
     <string name="appointmentDetailsNoReminder">Aucun rappel</string>
-    <plurals name="appointmentDetailsReminderMinutes">
-        <item quantity="one">%1$d minute avant</item>
-        <item quantity="many">%1$d minutes avant</item>
-        <item quantity="other">%1$d minutes avant</item>
-    </plurals>
     <plurals name="appointmentDetailsReminderHours">
         <item quantity="one">%1$d heure avant</item>
         <item quantity="many">%1$d heures avant</item>
