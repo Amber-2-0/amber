@@ -851,19 +851,19 @@ class PatientUtilsTest {
         if (isQuestionOnly) {
           // As the guidance asks "Stop the guidance?": no message nor detail given
           DisplayPatientDialog(
-              title = "Stop?",
-              confirmText = "Stop",
-              dismissText = "Keep going",
+              title = DIALOG_TITLE,
+              confirmText = DIALOG_CONFIRM_TEXT,
+              dismissText = DIALOG_DISMISS_TEXT,
               onConfirm = { confirms++ },
               onDismiss = { dismisses++ },
           )
         } else {
           DisplayPatientDialog(
-              title = "Stop?",
-              message = "Really",
-              detail = "Details",
-              confirmText = "Stop",
-              dismissText = "Keep going",
+              title = DIALOG_TITLE,
+              message = DIALOG_MESSAGE,
+              detail = DIALOG_DETAIL,
+              confirmText = DIALOG_CONFIRM_TEXT,
+              dismissText = DIALOG_DISMISS_TEXT,
               onConfirm = { confirms++ },
               onDismiss = { dismisses++ },
           )
@@ -872,27 +872,38 @@ class PatientUtilsTest {
     }
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG).assertIsDisplayed()
-    composeTestRule.onNodeWithText("Stop?").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Really").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Details").assertIsDisplayed()
+    composeTestRule.onNodeWithText(DIALOG_TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithText(DIALOG_MESSAGE).assertIsDisplayed()
+    composeTestRule.onNodeWithText(DIALOG_DETAIL).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(PatientUtilsTestTags.DIALOG_CONFIRM)
-        .assertTextEquals("Stop")
+        .assertTextEquals(DIALOG_CONFIRM_TEXT)
         .performClick()
     assertEquals(1 to 0, confirms to dismisses)
     composeTestRule
         .onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS)
-        .assertTextEquals("Keep going")
+        .assertTextEquals(DIALOG_DISMISS_TEXT)
         .performClick()
     assertEquals(1 to 1, confirms to dismisses)
 
     // Like "Stop the guidance?": only the title and the buttons
     isQuestionOnly = true
-    composeTestRule.onNodeWithText("Really").assertDoesNotExist()
-    composeTestRule.onNodeWithText("Details").assertDoesNotExist()
+    composeTestRule.onNodeWithText(DIALOG_MESSAGE).assertDoesNotExist()
+    composeTestRule.onNodeWithText(DIALOG_DETAIL).assertDoesNotExist()
     // No empty line left in their place
     composeTestRule.onAllNodes(hasText("")).assertCountEquals(0)
-    composeTestRule.onNodeWithText("Stop?").assertIsDisplayed()
+    composeTestRule.onNodeWithText(DIALOG_TITLE).assertIsDisplayed()
+  }
+
+  // Only for the 95% coverage gate: every parameter must have a default (UI conventions), and only
+  // a call that leaves them out reaches the branches Compose generates for those defaults
+  @Test
+  fun dialog_givenNothing_stillShowsItsTwoButtons() {
+    composeTestRule.setContent { AmberAppTheme { DisplayPatientDialog() } }
+
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG_CONFIRM).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS).performClick()
   }
 
   @Test
@@ -907,5 +918,14 @@ class PatientUtilsTest {
     composeTestRule
         .onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS)
         .assertTextEquals(context.getString(R.string.guidanceKeepGoing))
+  }
+
+  private companion object {
+    // What the dialog test shows: a question, a message, a detail line and its two buttons
+    const val DIALOG_TITLE = "Stop?"
+    const val DIALOG_MESSAGE = "Really"
+    const val DIALOG_DETAIL = "Details"
+    const val DIALOG_CONFIRM_TEXT = "Stop"
+    const val DIALOG_DISMISS_TEXT = "Keep going"
   }
 }
