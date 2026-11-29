@@ -3,6 +3,9 @@
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -42,66 +45,48 @@ class SavedPlacesScreenTest {
           ),
       )
 
-  private fun setBody(
-      uiState: SavedPlacesUIState,
-      onRetry: () -> Unit = {},
-  ) {
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) { SavedPlacesBody(uiState = uiState, onRetry = onRetry) }
-    }
-  }
-
   @Test
-  fun loadingStateShowsSpinner() {
-    setBody(SavedPlacesUIState.Loading)
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.LOADING).assertIsDisplayed()
-  }
-
-  @Test
-  fun blockingErrorShowsMessageAndRetry() {
+  fun bodySwitchesAcrossAllStatesAndRetryWorks() {
     var retries = 0
-    setBody(
-        SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad),
-        onRetry = { retries++ },
-    )
+    var state by mutableStateOf<SavedPlacesUIState>(SavedPlacesUIState.Loading)
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        SavedPlacesBody(uiState = state, onRetry = { retries++ })
+      }
+    }
 
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.LOADING).assertIsDisplayed()
+
+    composeTestRule.runOnIdle {
+      state = SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad)
+    }
     composeTestRule
         .onNodeWithTag(SavedPlacesTestTags.ERROR)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.savedPlacesErrorLoad))
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).performClick()
-    assertEquals(1, retries)
-  }
 
-  @Test
-  fun emptyContentShowsEmptyMessage() {
-    setBody(SavedPlacesUIState.Content(places = emptyList()))
+    composeTestRule.runOnIdle { state = SavedPlacesUIState.Content(places = emptyList()) }
     composeTestRule
         .onNodeWithTag(SavedPlacesTestTags.EMPTY)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.savedPlacesEmpty))
-  }
 
-  @Test
-  fun contentListsPlacesByRowTag() {
-    setBody(SavedPlacesUIState.Content(places = samplePlaces))
+    val withBlankAddress = samplePlaces + Place(id = "no-address", name = "No address")
+    composeTestRule.runOnIdle { state = SavedPlacesUIState.Content(places = withBlankAddress) }
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.LIST).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("home")).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("doctor")).assertIsDisplayed()
-  }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("no-address")).assertIsDisplayed()
 
-  @Test
-  fun feedLostShowsStoppedMessageAndRetry() {
-    var retries = 0
-    setBody(
-        SavedPlacesUIState.Content(places = samplePlaces, feedLost = true),
-        onRetry = { retries++ },
-    )
+    composeTestRule.runOnIdle {
+      state = SavedPlacesUIState.Content(places = samplePlaces, feedLost = true)
+    }
 
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.FEED_LOST).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("home")).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).performClick()
-    assertEquals(1, retries)
+    assertEquals(2, retries)
   }
 
   @Test
