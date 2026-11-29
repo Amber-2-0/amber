@@ -124,19 +124,20 @@ fun GuidanceScreen(
         )
       },
   ) { paddingValues ->
-    // Phases other than guiding: centered when they fit, scrolled when they don't
-    val centered: @Composable (@Composable ColumnScope.() -> Unit) -> Unit = { content ->
-      Box(
-          Modifier.fillMaxSize().padding(paddingValues).padding(PATIENT_PADDING_SMALL),
-          contentAlignment = Alignment.Center,
-      ) {
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
-            content = content,
-        )
-      }
-    }
+    // Phases other than guiding: placed as asked when they fit, scrolled when they don't
+    val placed: @Composable (Alignment, @Composable ColumnScope.() -> Unit) -> Unit =
+        { alignment, content ->
+          Box(
+              Modifier.fillMaxSize().padding(paddingValues).padding(PATIENT_PADDING_SMALL),
+              contentAlignment = alignment,
+          ) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+                content = content,
+            )
+          }
+        }
     when (phase) {
       is GuidancePhase.Guiding ->
           // The map fills the screen, the step and Stop float over it, as on the map screen
@@ -163,10 +164,11 @@ fun GuidanceScreen(
                 onClick = { isStopDialogOpen = true },
             )
           }
-      // The confirm dialog shows over the places, which stay where they were
+      // The confirm dialog shows over the places, which stay where they were. A list reads from
+      // the top, and stays put when search results come and go
       GuidancePhase.Choosing,
       is GuidancePhase.Confirming ->
-          centered {
+          placed(Alignment.TopCenter) {
             GuidanceChoosing(
                 state = uiState,
                 onQueryChange = viewModel::setSearchQuery,
@@ -175,14 +177,14 @@ fun GuidanceScreen(
             )
           }
       is GuidancePhase.LoadingRoute ->
-          centered {
+          placed(Alignment.Center) {
             GuidanceLoading(phase.destination.name)
             StopButton(onClick = viewModel::stop)
           }
       is GuidancePhase.Arrived ->
-          centered { GuidanceArrived(phase.destination.name, onDone = leave) }
+          placed(Alignment.Center) { GuidanceArrived(phase.destination.name, onDone = leave) }
       is GuidancePhase.Problem ->
-          centered {
+          placed(Alignment.Center) {
             GuidanceProblemContent(
                 problem = phase.problem,
                 onAction = {

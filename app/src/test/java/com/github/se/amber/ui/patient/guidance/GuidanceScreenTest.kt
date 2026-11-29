@@ -21,7 +21,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -242,13 +241,9 @@ class GuidanceScreenTest {
   @Test
   fun choosingAPlace_asksToConfirmWithTheWalkTime_cancelOrGo_thenStopAsksFirst() {
     setScreen()
-    // Each place shows what kind it is, for screen readers
-    composeTestRule
-        .onNodeWithContentDescription(string(R.string.guidanceKindSavedPlace))
-        .assertIsDisplayed()
-    composeTestRule
-        .onNodeWithContentDescription(string(R.string.guidanceKindMemory))
-        .assertIsDisplayed()
+    // Each place says what kind it is under its name
+    composeTestRule.onNodeWithText(string(R.string.guidanceKindSavedPlace)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.guidanceKindMemory)).assertIsDisplayed()
 
     choosePharmacy()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS).performClick()

@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.github.se.amber.R
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.Route
@@ -59,7 +60,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
+import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
@@ -120,8 +121,8 @@ object GuidanceTestTags {
 }
 
 /**
- * Lets the patient choose where to go: one big button per place of theirs, the usual way, then an
- * address search, whose places show as they type.
+ * Lets the patient choose where to go: their places in a card, one row each saying what kind of
+ * place it is, then an address search, whose places show as they type in a card of the same rows.
  *
  * @param state the guidance state, for the places, the search and its results.
  * @param onQueryChange called when the patient types in the search field.
@@ -137,13 +138,6 @@ internal fun GuidanceChoosing(
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL)) {
     Text(
-        text = stringResource(R.string.guidanceChooseHeader),
-        modifier = Modifier.fillMaxWidth(),
-        style = MaterialTheme.typography.headlineSmall,
-        color = MaterialTheme.colorScheme.onBackground,
-        textAlign = TextAlign.Center,
-    )
-    Text(
         text = stringResource(R.string.guidanceYourPlaces),
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onBackground,
@@ -153,8 +147,18 @@ internal fun GuidanceChoosing(
           stringResource(R.string.guidanceNoDestinations),
           GuidanceTestTags.NO_DESTINATIONS,
       )
+    } else {
+      GuidancePlacesCard(state.destinations) { destination ->
+        val (icon, kindRes) = destination.kind.iconAndLabel()
+        GuidancePlaceRow(
+            icon = icon,
+            title = destination.name,
+            subtitle = stringResource(kindRes),
+            onClick = { onChoose(destination) },
+            testTag = GuidanceTestTags.destination(destination),
+        )
+      }
     }
-    state.destinations.forEach { GuidanceDestinationButton(it, onChoose) }
     DisplayPatientTextField(
         value = state.searchQuery,
         onValueChange = onQueryChange,
@@ -186,19 +190,25 @@ internal fun GuidanceChoosing(
               stringResource(R.string.guidanceNoSearchResults),
               GuidanceTestTags.NO_SEARCH_RESULTS,
           )
-      state.searchResults.isNotEmpty() -> GuidanceSearchResults(state.searchResults, onChoose)
+      state.searchResults.isNotEmpty() ->
+          GuidancePlacesCard(state.searchResults) { result ->
+            GuidancePlaceRow(
+                icon = Icons.Outlined.LocationOn,
+                // The addresses tell the results apart: they all carry what the patient typed
+                title = result.address ?: result.name,
+                onClick = { onChoose(result) },
+                testTag = GuidanceTestTags.destination(result),
+            )
+          }
     }
   }
 }
 
-/**
- * The places found for the typed address, in a card under the search field, as in the media upload:
- * one row per place, to tap to choose it.
- */
+/** A card of places, one [row] each, divided by lines, as in the media upload's search. */
 @Composable
-private fun GuidanceSearchResults(
-    results: List<GuidanceDestination> = emptyList(),
-    onChoose: (GuidanceDestination) -> Unit = {},
+private fun GuidancePlacesCard(
+    places: List<GuidanceDestination> = emptyList(),
+    row: @Composable (GuidanceDestination) -> Unit = {},
 ) {
   Card(
       modifier = Modifier.fillMaxWidth(),
@@ -206,42 +216,46 @@ private fun GuidanceSearchResults(
       colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
       elevation = CardDefaults.cardElevation(defaultElevation = PATIENT_PADDING_MINI),
   ) {
-    results.forEachIndexed { index, result ->
+    places.forEachIndexed { index, place ->
       if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
-      Row(
-          modifier =
-              Modifier.fillMaxWidth()
-                  .clickable { onChoose(result) }
-                  .padding(PATIENT_PADDING_SMALL)
-                  .testTag(GuidanceTestTags.destination(result)),
-          horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
-          verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Icon(Icons.Outlined.LocationOn, contentDescription = null) // the name says it all
-        // The addresses tell the results apart: they all carry what the patient typed
-        Text(text = result.address ?: result.name, style = MaterialTheme.typography.titleMedium)
-      }
+      row(place)
     }
   }
 }
 
-/** A big button with the place's name and an icon saying where it comes from. */
+/**
+ * One place to tap: its icon in a yellow box, its name, and under it [subtitle] when there is one,
+ * such as the kind of place.
+ */
 @Composable
-private fun GuidanceDestinationButton(
-    destination: GuidanceDestination = emptyDestination,
-    onChoose: (GuidanceDestination) -> Unit = {},
+private fun GuidancePlaceRow(
+    icon: ImageVector = Icons.Outlined.LocationOn,
+    title: String = "",
+    subtitle: String? = null,
+    onClick: () -> Unit = {},
+    testTag: String = "",
 ) {
-  val (icon, kindRes) = destination.kind.iconAndLabel()
-  DisplayPatientButton(
-      buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-      text = destination.name,
-      // Smaller than the default: a found address can be long, and must fit the button
-      textStyle = MaterialTheme.typography.titleLarge,
-      icon = icon,
-      description = stringResource(kindRes),
-      onClick = { onChoose(destination) },
-      testTag = GuidanceTestTags.destination(destination),
-  )
+  Row(
+      modifier =
+          Modifier.fillMaxWidth()
+              .clickable(onClick = onClick)
+              .padding(PATIENT_PADDING_SMALL)
+              .testTag(testTag),
+      horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+      verticalAlignment = Alignment.CenterVertically,
+  ) {
+    GuidanceIconBox(icon, SURFACE_MEDIUM, PATIENT_ICON_SIZE)
+    Column(modifier = Modifier.weight(WEIGHT_ONE)) {
+      Text(text = title, style = MaterialTheme.typography.titleLarge)
+      subtitle?.let {
+        Text(
+            text = it,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    }
+  }
 }
 
 /** "Finding the way to …", while the position and then the route are found. */
@@ -419,21 +433,25 @@ private fun GuidanceMessage(text: String = "", testTag: String = "", isWarning: 
 }
 
 /**
- * An icon in a yellow box, as on the map's recenter button. Decorative: the text next to it says
- * the same.
+ * An icon in a yellow box, as on the map's recenter button, [boxSize] wide. Decorative: the text
+ * next to it says the same.
  */
 @Composable
-private fun GuidanceIconBox(icon: ImageVector = Icons.Outlined.Flag) {
+private fun GuidanceIconBox(
+    icon: ImageVector = Icons.Outlined.Flag,
+    boxSize: Dp = SURFACE_BIG,
+    iconSize: Dp = SURFACE_MEDIUM,
+) {
   Box(
       modifier =
-          Modifier.size(SURFACE_BIG)
+          Modifier.size(boxSize)
               .background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(ROUND_CORNER)),
       contentAlignment = Alignment.Center,
   ) {
     Icon(
         icon,
         contentDescription = null,
-        modifier = Modifier.size(SURFACE_MEDIUM),
+        modifier = Modifier.size(iconSize),
         tint = MaterialTheme.colorScheme.onTertiary,
     )
   }

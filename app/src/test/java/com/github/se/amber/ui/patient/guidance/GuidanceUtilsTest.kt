@@ -11,7 +11,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -77,7 +76,7 @@ class GuidanceUtilsTest {
     composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_FIELD).performImeAction()
     assertEquals(1, searches)
 
-    // One place of each kind, each saying what kind it is, for screen readers
+    // One place of each kind, each saying what kind it is under its name
     val kinds =
         mapOf(
             GuidanceDestinationKind.APPOINTMENT to R.string.guidanceKindAppointment,
@@ -92,9 +91,7 @@ class GuidanceUtilsTest {
         }
     state = state.copy(destinations = places, isSearching = true)
     composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCHING).assertIsDisplayed()
-    kinds.values.forEach {
-      composeTestRule.onNodeWithContentDescription(string(it)).assertIsDisplayed()
-    }
+    kinds.values.forEach { composeTestRule.onNodeWithText(string(it)).assertIsDisplayed() }
     composeTestRule.onNodeWithTag(GuidanceTestTags.destination(pharmacy)).performClick()
 
     state = state.copy(isSearching = false, searchErrorRes = R.string.guidanceSearchError)

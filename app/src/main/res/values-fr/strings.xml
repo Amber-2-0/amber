@@ -472,7 +472,6 @@
     <string name="guidanceProblemUnknown">Le chemin n\'a pas pu être trouvé</string>
     <string name="guidanceSearchError">La recherche n\'a pas marché</string>
     <string name="guidanceGoSomewhere">Aller quelque part</string>
-    <string name="guidanceChooseHeader">Où voulez-vous aller&#160;?</string>
     <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessous.</string>
     <string name="guidanceSearchHint">Chercher une adresse</string>
     <string name="guidanceSearching">Recherche des lieux…</string>
