@@ -22,7 +22,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
-import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -36,7 +35,6 @@ import com.github.se.amber.ui.theme.PICTURE_NO_ZOOM
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -148,7 +146,7 @@ class MediaUtilsTest {
 
   // ---------- Picture zoom ----------
 
-  private val card = IntSize(CARD_PX, CARD_PX)
+  private val card = IntSize(STATE_CARD_PX, STATE_CARD_PX)
 
   @Test
   fun zoom_staysBetweenTheNormalSizeAndTheLimit_andNeverMovesPastTheCard() {
@@ -158,8 +156,8 @@ class MediaUtilsTest {
     assertEquals(PICTURE_MAX_ZOOM, state.scale)
 
     // Zoomed 4 times, the picture goes 1.5 cards past each edge, so it moves at most that far
-    state.transform(pan = Offset(CARD_PX * 10f, -CARD_PX * 10f), size = card)
-    val maxOffset = CARD_PX * (PICTURE_MAX_ZOOM - PICTURE_NO_ZOOM) / 2
+    state.transform(pan = Offset(STATE_CARD_PX * 10f, -STATE_CARD_PX * 10f), size = card)
+    val maxOffset = STATE_CARD_PX * (PICTURE_MAX_ZOOM - PICTURE_NO_ZOOM) / 2
     assertEquals(Offset(maxOffset, -maxOffset), state.offset)
 
     // Back to the normal size, it isn't moved any more
@@ -170,20 +168,47 @@ class MediaUtilsTest {
   }
 
   @Test
+  fun zoomingOut_bringsAMovedPictureBackInsideTheCard() {
+    val state = PictureZoomState()
+    state.transform(zoom = PICTURE_MAX_ZOOM, pan = Offset(STATE_CARD_PX * 10f, 0f), size = card)
+
+    state.transform(zoom = PICTURE_DOUBLE_TAP_ZOOM / PICTURE_MAX_ZOOM, size = card)
+
+    assertEquals(PICTURE_DOUBLE_TAP_ZOOM, state.scale)
+    assertEquals(
+        Offset(STATE_CARD_PX * (PICTURE_DOUBLE_TAP_ZOOM - PICTURE_NO_ZOOM) / 2, 0f),
+        state.offset,
+    )
+  }
+
+  @Test
+  fun zoom_keepsThePointUnderTheFingersUnderThem() {
+    val state = PictureZoomState()
+    val middle = Offset(STATE_CARD_PX / 2f, STATE_CARD_PX / 2f)
+    // Between the fingers: halfway from the middle of the card to its bottom right corner
+    val fingers = middle * (PICTURE_DOUBLE_TAP_ZOOM - PICTURE_NO_ZOOM / 2)
+
+    state.transform(zoom = PICTURE_DOUBLE_TAP_ZOOM, size = card, centroid = fingers)
+
+    // The point of the picture that was under the fingers is drawn there still
+    assertEquals(fingers, middle + (fingers - middle) * state.scale + state.offset)
+  }
+
+  @Test
   fun toggle_zoomsIn_thenBackToTheNormalSize() {
     val state = PictureZoomState()
 
     state.toggle()
     assertEquals(PICTURE_DOUBLE_TAP_ZOOM, state.scale)
 
-    state.transform(pan = Offset(CARD_PX.toFloat(), 0f), size = card)
+    state.transform(pan = Offset(STATE_CARD_PX.toFloat(), 0f), size = card)
     state.toggle()
     assertEquals(PICTURE_NO_ZOOM, state.scale)
     assertEquals(Offset.Zero, state.offset)
   }
 
   @Test
-  fun gestures_pinchZooms_oneFingerScrollsTheListUnlessZoomed_andDoubleTapZoomsInAndOut() {
+  fun gestures_pinchZoomsTowardTheFingers_oneFingerScrollsTheListUnlessZoomed_andDoubleTapZoomsInAndOut() {
     val state = PictureZoomState()
     val scroll = ScrollState(0)
     composeTestRule.setContent {
@@ -210,19 +235,31 @@ class MediaUtilsTest {
     assertTrue(state.isZoomed)
 
     // Zoomed, one finger moves the picture, not the list
-    composeTestRule.onNodeWithTag(PICTURE).performTouchInput { swipeLeft() }
-    assertNotEquals(Offset.Zero, state.offset)
+    composeTestRule.onNodeWithTag(PICTURE).performTouchInput { swipeUp() }
+    assertTrue(state.offset.y < 0f)
     assertEquals(0, scroll.value)
 
     composeTestRule.onNodeWithTag(PICTURE).performTouchInput { doubleClick() }
     assertFalse(state.isZoomed)
     composeTestRule.onNodeWithTag(PICTURE).performTouchInput { doubleClick() }
     assertEquals(PICTURE_DOUBLE_TAP_ZOOM, state.scale)
+
+    // A pinch in the bottom right quarter zooms toward it: the picture moves up and left
+    composeTestRule.onNodeWithTag(PICTURE).performTouchInput {
+      val corner = center + (bottomRight - center) / 2f
+      pinch(
+          start0 = corner - Offset(FINGER_GAP_PX, 0f),
+          end0 = corner - Offset(FINGER_GAP_PX * 2, 0f),
+          start1 = corner + Offset(FINGER_GAP_PX, 0f),
+          end1 = corner + Offset(FINGER_GAP_PX * 2, 0f),
+      )
+    }
+    assertTrue(state.offset.x < 0f && state.offset.y < 0f)
   }
 
   private companion object {
     const val PICTURE = "test_picture"
-    const val CARD_PX = 100
+    const val STATE_CARD_PX = 100
     const val FINGER_GAP_PX = 10f
     val CARD_DP = 200.dp
   }
