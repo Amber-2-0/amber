@@ -7,8 +7,8 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
- * The latest [Recurrence.untilAt]: the last millisecond of the year 9999, in UTC. Firestore can't
- * store a later date, and the rules can add a duration to it without overflowing.
+ * The latest [Recurrence.untilAt]: the last millisecond of the year 9999, in UTC. It keeps untilAt
+ * plus a duration far below the largest long, so the rules can add them without overflowing.
  */
 const val MAX_UNTIL_AT = 253_402_300_799_999L
 
