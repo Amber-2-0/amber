@@ -34,7 +34,7 @@
     <string name="screenTitlePatientSeeMediasSpecificPerson">Voir les médias avec une personne</string>
     <string name="screenTitlePatientMap">Carte</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
-    <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soin</string>
+    <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soins</string>
 
     <!-- EmailSignIn -->
     <string name="signInWelcome">Bienvenue sur Amber</string>
@@ -381,7 +381,7 @@
     <!-- PatientHome -->
     <string name="patientHomeTitle">Accueil</string>
     <string name="patientHomeGreeting">Bonjour %1$s&#160;!</string>
-    <string name="patientHomeBoardOfPeopleButton">Toutes les personnes dans mon cercle de soin</string>
+    <string name="patientHomeBoardOfPeopleButton">Voir vos proches</string>
     <string name="patientHomeBoardOfPeopleButtonIcon">recherche personne</string>
     <string name="patientHomeErrorNoProfile">Aucun profil trouvé.</string>
     <string name="patientHomeErrorLoadProfile">Impossible de charger le profil.</string>

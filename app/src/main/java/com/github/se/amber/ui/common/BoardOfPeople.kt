@@ -43,14 +43,14 @@ object BoardOfPeopleTestTags {
  * Displays the board of all the people of the care circle.
  *
  * @param viewModel The view model that manages the screen state and actions.
- * @param goBack The callback invoked when the user cancels.
+ * @param onBack The callback invoked when the user cancels.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @NonRestartableComposable
 @Composable
 fun BoardOfPeopleScreen(
     viewModel: BoardOfPeopleViewModel = viewModel(),
-    goBack: () -> Unit = {},
+    onBack: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -61,7 +61,7 @@ fun BoardOfPeopleScreen(
               Column(modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_SMALL)) {
                 // This screen will need to have the TopNavigationAction.GO_BACK once it's
                 // implemented
-                TopNavigationMenu(Modifier, TopNavigationAction.CANCEL, goBack)
+                TopNavigationMenu(Modifier, TopNavigationAction.CANCEL, onBack)
                 DisplayCaregiverTitle(
                     Modifier.testTag(BoardOfPeopleTestTags.TITLE),
                     stringResource(R.string.boardOfPeopleTitle),

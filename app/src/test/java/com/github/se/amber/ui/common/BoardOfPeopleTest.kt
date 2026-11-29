@@ -111,7 +111,7 @@ class BoardOfPeopleScreenTest {
     var goBackClicks = 0
     val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty)
     composeTestRule.setContent {
-      BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow), goBack = { goBackClicks++ })
+      BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow), onBack = { goBackClicks++ })
     }
 
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
@@ -144,7 +144,7 @@ class BoardOfPeopleScreenTest {
     composeTestRule.setContent {
       // Reading the trigger recomposes this lambda each time it changes
       val goBack = if (recompositionTrigger < 2) firstGoBack else secondGoBack
-      BoardOfPeopleScreen(viewModel = viewModel, goBack = goBack)
+      BoardOfPeopleScreen(viewModel = viewModel, onBack = goBack)
     }
 
     // Same parameters: Compose skips the screen

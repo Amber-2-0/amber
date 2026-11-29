@@ -123,7 +123,7 @@ fun AmberApp(
   ) {
     composable(route = CommonScreen.BoardOfPeople.route) {
       BoardOfPeopleScreen(
-          goBack = { navigationActions.goBack() },
+          onBack = { navigationActions.goBack() },
       )
     }
 
