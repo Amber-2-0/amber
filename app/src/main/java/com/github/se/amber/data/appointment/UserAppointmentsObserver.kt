@@ -35,7 +35,9 @@ data class AppointmentWindow(val firstDay: LocalDate = LocalDate.now(), val days
  * by any ViewModel that shows appointments.
  *
  * The repositories are given as functions, so they are only built once the appointments are
- * watched. A failure to build one then reaches the collector, like any other loading error.
+ * watched. A failure to build one then reaches the collector, like any other loading error. The
+ * auth repository is the exception: when it can't be built or read, the user is treated as signed
+ * out and the list is empty, as the screens already report their own sign-in errors.
  *
  * @param appointmentRepo gives the repository used to watch the appointments.
  * @param authRepo gives the repository used to access the currently authenticated user.
@@ -74,16 +76,18 @@ open class UserAppointmentsObserver(
   open fun observeUserAppointments(
       isPatient: Boolean = true,
       windows: Flow<AppointmentWindow> = flowOf(AppointmentWindow()),
-  ): Flow<Result<List<Appointment>>> = flow {
-    emitAll(
-        circleIds(isPatient).flatMapLatest { circleId ->
-          windows.flatMapLatest { window -> observeWindow(circleId, window) }
-        }
-    )
-  }
-      .catch { emit(Result.failure(it)) }
+  ): Flow<Result<List<Appointment>>> =
+      circleIds(isPatient)
+          .flatMapLatest { circleId ->
+            windows.flatMapLatest { window -> observeWindow(circleId, window) }
+          }
+          .catch { emit(Result.failure(it)) }
 
-  /** Watches the appointments of the circle [circleId] during [window]. */
+  /**
+   * Watches the appointments of the circle [circleId] during [window].
+   *
+   * Its parameters have no default: it is only called with the circle and window being watched.
+   */
   private fun observeWindow(
       circleId: String?,
       window: AppointmentWindow,
@@ -106,18 +110,24 @@ open class UserAppointmentsObserver(
   /**
    * The id of the care circle whose appointments are watched, or null when there is none.
    *
-   * Throws when the profile can't be read: that is a failure, not a missing circle.
+   * The user and the profile are read when the flow is collected. A user that can't be read gives
+   * null, like a signed-out one. The flow fails when the profile can't be read: that is a failure,
+   * not a missing circle.
    */
-  private suspend fun circleIds(isPatient: Boolean): Flow<String?> {
+  private fun circleIds(isPatient: Boolean): Flow<String?> = flow {
     // Without a known user there is nothing to show. It is not reported as a failure: the screens
     // already report their own sign-in and profile errors, and this one would hide them.
-    val uid =
-        runCatching { authRepo().currentUser?.uid }
-            .onFailure { Log.e(TAG, "Reading the signed-in user failed", it) }
-            .getOrNull() ?: return flowOf(null)
-    val profile = profileRepo().getProfile(uid).getOrThrow() ?: return flowOf(null)
-    return if (isPatient) flowOf(profile.circleIds.firstOrNull { it.isNotBlank() })
-    else activeCircleRepo().activeCircleId(uid, profile.circleIds)
+    val uid = runCatching {
+      authRepo().currentUser?.uid
+    }
+        .onFailure { Log.e(TAG, "Reading the signed-in user failed", it) }
+        .getOrNull()
+    val profile = uid?.let { profileRepo().getProfile(it).getOrThrow() }
+    when {
+      uid == null || profile == null -> emit(null)
+      isPatient -> emit(profile.circleIds.firstOrNull { it.isNotBlank() })
+      else -> emitAll(activeCircleRepo().activeCircleId(uid, profile.circleIds))
+    }
   }
 
   private companion object {
