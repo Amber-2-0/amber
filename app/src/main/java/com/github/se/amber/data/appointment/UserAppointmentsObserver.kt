@@ -63,7 +63,11 @@ open class UserAppointmentsObserver(
    *
    * A patient only has one care circle. A caregiver sees the appointments of the active one, and
    * the list follows when they switch to another circle. The list is empty when there is no
-   * signed-in user, no profile or no care circle. It is also empty while a window loads.
+   * signed-in user, no profile or no care circle.
+   *
+   * When a window or a circle replaces another, the list is first empty while the new one loads.
+   * The first window watched replaces nothing, so no empty list comes before its appointments. A
+   * collector that collects again can then keep what it shows until they arrive.
    *
    * @param isPatient whether the signed-in user is a patient.
    * @param windows the windows to watch. Each one replaces the one before. For a single window, use
@@ -76,21 +80,30 @@ open class UserAppointmentsObserver(
   open fun observeUserAppointments(
       isPatient: Boolean = true,
       windows: Flow<AppointmentWindow> = flowOf(AppointmentWindow()),
-  ): Flow<Result<List<Appointment>>> =
-      circleIds(isPatient)
-          .flatMapLatest { circleId ->
-            windows.flatMapLatest { window -> observeWindow(circleId, window) }
+  ): Flow<Result<List<Appointment>>> = flow {
+    var isFirstWatch = true
+    emitAll(
+        circleIds(isPatient).flatMapLatest { circleId ->
+          windows.flatMapLatest { window ->
+            val startsEmpty = !isFirstWatch
+            isFirstWatch = false
+            observeWindow(circleId, window, startsEmpty)
           }
-          .catch { emit(Result.failure(it)) }
+        }
+    )
+  }
+      .catch { emit(Result.failure(it)) }
 
   /**
-   * Watches the appointments of the circle [circleId] during [window].
+   * Watches the appointments of the circle [circleId] during [window]. When [startsEmpty] is true,
+   * an empty list comes first, to remove the appointments of the previous window or circle.
    *
    * Its parameters have no default: it is only called with the circle and window being watched.
    */
   private fun observeWindow(
       circleId: String?,
       window: AppointmentWindow,
+      startsEmpty: Boolean,
   ): Flow<Result<List<Appointment>>> {
     if (circleId == null) return flowOf(Result.success(emptyList()))
     return flow {
@@ -102,7 +115,7 @@ open class UserAppointmentsObserver(
       )
     }
         // The list of the previous window or circle is dropped while this one loads.
-        .onStart { emit(Result.success(emptyList())) }
+        .onStart { if (startsEmpty) emit(Result.success(emptyList())) }
         // Caught here, so that the next window is still watched.
         .catch { emit(Result.failure(it)) }
   }

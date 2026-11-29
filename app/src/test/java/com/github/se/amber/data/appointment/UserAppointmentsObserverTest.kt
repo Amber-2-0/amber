@@ -94,10 +94,21 @@ class UserAppointmentsObserverTest {
   // ---------- what is in the list ----------
 
   @Test
-  fun theListIsEmptyWhileAWindowLoads() = runTest {
+  fun noEmptyListComesBeforeTheFirstAppointments() = runTest {
     save(FIRST_CIRCLE, "first", LocalDate.of(2026, 11, 12))
     val first = observer().observeUserAppointments(true, flowOf(november)).first()
-    assertEquals(emptyList<String>(), first.ids())
+    assertEquals(listOf("first"), first.ids())
+  }
+
+  @Test
+  fun theListIsEmptiedWhileTheNextWindowLoads() = runTest {
+    save(FIRST_CIRCLE, "november", LocalDate.of(2026, 11, 12))
+    save(FIRST_CIRCLE, "december", LocalDate.of(2026, 12, 5))
+    val windows = MutableStateFlow(november)
+    val results = collectInBackground(observer().observeUserAppointments(true, windows))
+    windows.value = december
+    val lists = results.map { it.ids() }
+    assertEquals(listOf(listOf("november"), emptyList(), listOf("december")), lists)
   }
 
   @Test

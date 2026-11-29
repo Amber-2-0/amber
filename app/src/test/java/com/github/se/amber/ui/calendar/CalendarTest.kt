@@ -50,7 +50,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /**
  * Tests [Calendar]: the box, the month navigation, the weekdays, the days and the circles of the
@@ -426,16 +425,19 @@ class CalendarTest {
     assertEquals(listOf(false), observer.roles)
   }
 
+  // The message appears and disappears in one test, to launch the screen only once.
   @Test
-  fun showsAMessageWhenTheAppointmentsCannotBeLoaded() {
-    ShadowToast.reset()
-    launchWithAppointments(
-        FakeUserAppointmentsObserver { flowOf(Result.failure(IllegalStateException())) }
-    )
-    assertEquals(
-        composeTestRule.activity.getString(R.string.calendarErrorLoadAppointments),
-        ShadowToast.getTextOfLatestToast(),
-    )
+  fun showsAMessageUntilTheAppointmentsAreLoaded() {
+    val appointments = MutableStateFlow(appointmentsOn())
+    launchWithAppointments(FakeUserAppointmentsObserver { appointments })
+    val message = composeTestRule.onNodeWithTag(CalendarTestTags.ERROR_MESSAGE)
+    message.assertDoesNotExist()
+    appointments.value = Result.failure(IllegalStateException())
+    composeTestRule.waitForIdle()
+    message.assertIsDisplayed()
+    appointments.value = appointmentsOn()
+    composeTestRule.waitForIdle()
+    message.assertDoesNotExist()
   }
 
   // ---------- modifier ----------

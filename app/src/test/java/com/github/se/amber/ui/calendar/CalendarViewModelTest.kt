@@ -160,7 +160,24 @@ class CalendarViewModelTest {
     assertEquals(1, month(NOVEMBER_FIRST).subscriptionCount.value)
   }
 
+  @Test
+  fun loadingAgainKeepsTheDaysUntilTheNewAppointmentsArrive() {
+    month(NOVEMBER_FIRST).value = appointmentsOn(LocalDate.of(2026, 11, 12))
+    val viewModel = loadedViewModel()
+    observer.answer = { emptyFlow() }
+    viewModel.loadAppointments()
+    assertEquals(setOf(12), viewModel.uiState.value.appointmentDays)
+  }
+
   // ---------- failures ----------
+
+  @Test
+  fun aLoadingFailureRemovesTheDays() {
+    month(NOVEMBER_FIRST).value = appointmentsOn(LocalDate.of(2026, 11, 12))
+    val viewModel = loadedViewModel()
+    month(NOVEMBER_FIRST).value = Result.failure(IllegalStateException())
+    assertEquals(emptySet<Int>(), viewModel.uiState.value.appointmentDays)
+  }
 
   @Test
   fun aLoadingFailureShowsAnError() {
@@ -170,11 +187,29 @@ class CalendarViewModelTest {
   }
 
   @Test
-  fun clearErrorMsgRemovesTheError() {
+  fun appointmentsThatLoadRemoveTheError() {
     month(NOVEMBER_FIRST).value = Result.failure(IllegalStateException())
     val viewModel = loadedViewModel()
-    viewModel.clearErrorMsg()
+    month(NOVEMBER_FIRST).value = Result.success(emptyList())
     assertNull(viewModel.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun changingMonthRemovesTheError() {
+    month(NOVEMBER_FIRST).value = Result.failure(IllegalStateException())
+    val viewModel = loadedViewModel()
+    observer.answer = { emptyFlow() }
+    viewModel.showNextMonth()
+    assertNull(viewModel.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun loadingAgainKeepsTheErrorWhileNothingHasArrived() {
+    month(NOVEMBER_FIRST).value = Result.failure(IllegalStateException())
+    val viewModel = loadedViewModel()
+    observer.answer = { emptyFlow() }
+    viewModel.loadAppointments()
+    assertEquals(R.string.calendarErrorLoadAppointments, viewModel.uiState.value.errorMsgRes)
   }
 
   @Test

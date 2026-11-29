@@ -2,7 +2,6 @@
 
 package com.github.se.amber.ui.calendar
 
-import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -30,8 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +60,7 @@ internal object CalendarTestTags {
   const val NEXT_MONTH_BUTTON = "calendar_next_month_button"
   const val PREVIOUS_MONTH_ICON = "calendar_previous_month_icon"
   const val NEXT_MONTH_ICON = "calendar_next_month_icon"
+  const val ERROR_MESSAGE = "calendar_error_message"
 
   fun weekday(index: Int) = "calendar_weekday_$index"
 
@@ -79,7 +77,8 @@ private const val MONTH_TITLE_PATTERN = "LLLL yyyy"
  * week under it, then every day of the month, week after week.
  *
  * The month names, the weekday names and the first day of the week follow the app language. A day
- * with an appointment is circled with the tertiary color. A click on a day calls [onDayClick].
+ * with an appointment is circled with the tertiary color. A click on a day calls [onDayClick]. When
+ * the appointments can't be loaded, an error is shown under the days.
  *
  * @param modifier modifier applied to the calendar box.
  * @param onDayClick called with the date of the day the user clicks on.
@@ -99,19 +98,9 @@ fun Calendar(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   // The app language decides the month and weekday names and the first day of the week.
   val locale = LocalConfiguration.current.locales[0]
-  val context = LocalContext.current
-  val resources = LocalResources.current
 
   // Loaded each time the calendar is shown, for example when coming back from another screen.
   LaunchedEffect(viewModel, isPatient) { viewModel.loadAppointments(isPatient) }
-
-  val errorMsgRes = uiState.errorMsgRes
-  LaunchedEffect(errorMsgRes) {
-    if (errorMsgRes != null) {
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
-  }
 
   Column(
       modifier =
@@ -143,6 +132,17 @@ fun Calendar(
         isPatient = isPatient,
         appointmentDays = uiState.appointmentDays,
     )
+    // Under the days: the loading error. It stays as long as the ViewModel reports it, so that a
+    // calendar without circles isn't mistaken for a month without appointments.
+    uiState.errorMsgRes?.let { errorMsgRes ->
+      Text(
+          text = stringResource(errorMsgRes),
+          style = calendarBodyTextStyle(isPatient),
+          color = MaterialTheme.colorScheme.error,
+          textAlign = TextAlign.Center,
+          modifier = Modifier.fillMaxWidth().testTag(CalendarTestTags.ERROR_MESSAGE),
+      )
+    }
   }
 }
 

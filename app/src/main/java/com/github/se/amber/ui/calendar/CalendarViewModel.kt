@@ -26,7 +26,8 @@ import kotlinx.coroutines.launch
  *
  * @property month the month currently displayed.
  * @property appointmentDays the days of [month] (1 to 31) on which an appointment starts.
- * @property errorMsgRes the error to display as a message, as a string resource, if any.
+ * @property errorMsgRes the loading error to display, as a string resource, if any. It stays until
+ *   the appointments load or another month is displayed.
  */
 data class CalendarUIState(
     val month: YearMonth = YearMonth.now(),
@@ -64,11 +65,6 @@ class CalendarViewModel(
     showMonth(_uiState.value.month.plusMonths(1))
   }
 
-  /** Clears the current error message from the UI state. */
-  fun clearErrorMsg() {
-    _uiState.update { it.copy(errorMsgRes = null) }
-  }
-
   /**
    * Watches the appointments of the displayed month, and keeps [CalendarUIState.appointmentDays] up
    * to date when an appointment changes or when another month is displayed. Calling it again
@@ -96,18 +92,29 @@ class CalendarViewModel(
    * after a failure, it is tried again.
    */
   private fun showMonth(month: YearMonth) {
-    _uiState.update { it.copy(month = month, appointmentDays = emptySet()) }
+    _uiState.update { it.copy(month = month, appointmentDays = emptySet(), errorMsgRes = null) }
     if (loadJob?.isCompleted == true) loadAppointments(loadedAsPatient)
   }
 
-  /** Marks the days of the displayed month on which one of the [appointments] starts. */
+  /**
+   * Marks the days of the displayed month on which one of the [appointments] starts. A previous
+   * loading error is removed.
+   */
   private fun showAppointments(appointments: List<Appointment>) {
-    _uiState.update { it.copy(appointmentDays = appointmentDays(appointments, it.month, zone)) }
+    _uiState.update {
+      it.copy(
+          appointmentDays = appointmentDays(appointments, it.month, zone),
+          errorMsgRes = null,
+      )
+    }
   }
 
+  /** Shows the loading error. The days shown before may be outdated, so they are removed. */
   private fun showLoadError(error: Throwable) {
     Log.e(TAG, "Loading the appointments failed", error)
-    _uiState.update { it.copy(errorMsgRes = R.string.calendarErrorLoadAppointments) }
+    _uiState.update {
+      it.copy(appointmentDays = emptySet(), errorMsgRes = R.string.calendarErrorLoadAppointments)
+    }
   }
 
   private companion object {
