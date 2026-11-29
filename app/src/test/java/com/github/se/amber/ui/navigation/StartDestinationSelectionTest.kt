@@ -2,9 +2,8 @@
 
 package com.github.se.amber.ui.navigation
 
+import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.user.Role
-import com.google.firebase.auth.FirebaseUser
-import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -20,7 +19,7 @@ class StartDestinationSelectionTest {
   fun signedInUser_goesToRoleLoading() =
       assertEquals(
           TransitionScreen.RoleLoading.route,
-          startDestinationForAuthState(mockk<FirebaseUser>()),
+          startDestinationForAuthState(AuthUser("some-uid")),
       )
 
   @Test
