@@ -50,11 +50,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 
 /**
- * Tests the email sign-in screen's rendering, input, loading state, and callbacks with Compose.
+ * Tests the sign-in screen's rendering, loading state, and callbacks with Compose.
  *
- * A real [com.github.se.amber.ui.authentication.signIn.EmailSignInViewModel] covers email entry,
- * the Continue button state, and existing-user navigation. Mocked ViewModels isolate Google button
- * clicks and error-clearing behavior.
+ * A real [com.github.se.amber.ui.authentication.signIn.EmailSignInViewModel] covers existing-user
+ * navigation. Mocked ViewModels isolate Google button clicks and error-clearing behavior.
  */
 @RunWith(RobolectricTestRunner::class)
 class EmailSignInScreenTest {

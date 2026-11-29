@@ -45,8 +45,7 @@ internal object EmailSignInTestTags {
 }
 
 /**
- * Displays the initial authentication screen where the user can enter an email address or
- * authenticate using Google.
+ * Displays the initial authentication screen where the user can authenticate using Google.
  *
  * Authentication state is provided by [EmailSignInViewModel]. Navigation is handled outside this
  * composable through callbacks.
@@ -116,7 +115,6 @@ internal fun EmailSignInContent(
     onAcceptTerms: () -> Unit = {},
     onDeclineTerms: () -> Unit = {},
 ) {
-  // Parameter spacing spaces the layout content (heading, email field, action group)
   AuthenticationLayout(modifier = modifier, spacing = CAREGIVER_PADDING_REGULAR) {
     AuthenticationText(
         modifier = Modifier.testTag(EmailSignInTestTags.TAGLINE),
