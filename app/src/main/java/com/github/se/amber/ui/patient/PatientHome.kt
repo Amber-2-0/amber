@@ -45,6 +45,7 @@ import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
@@ -129,6 +130,7 @@ fun PatientHomeScreen(
           )
           DisplayPatientButton(
               modifier = Modifier.padding(top = PATIENT_PADDING_BIG),
+              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.patientHomeBoardOfPeopleButton),
               icon = Icons.Outlined.PersonSearch,
               description = stringResource(R.string.patientHomeBoardOfPeopleButtonIcon),
