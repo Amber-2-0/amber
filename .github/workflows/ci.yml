@@ -77,7 +77,8 @@ jobs:
       # Robolectric downloads an Android jar from repo1.maven.org the first time a unit test needs
       # it, and saves it in ~/.m2. When that download fails, every Robolectric test fails, so we
       # cache the jars. The key changes with the Robolectric version (libs.versions.toml) or the
-      # SDK the tests run on (robolectric.properties), since each needs another jar.
+      # SDK the tests run on (robolectric.properties), since each needs another jar. The jar is
+      # still downloaded once after such a change, and when GitHub removes a cache unused for 7 days.
       - name: Robolectric cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6
         with:
