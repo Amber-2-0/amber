@@ -60,7 +60,6 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
-import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
@@ -91,6 +90,9 @@ private val emptyRoute =
 
 /** Zoom of the route map: a few streets around the patient, so the turns can be seen. */
 private const val GUIDANCE_MAP_ZOOM = 17f
+
+/** How much of its box an icon box's icon fills, whatever the size of the box. */
+private val ICON_IN_BOX = SURFACE_MEDIUM / SURFACE_BIG
 
 /** Width of the route line on the map, in pixels. */
 private const val GUIDANCE_ROUTE_WIDTH = 16f
@@ -148,16 +150,7 @@ internal fun GuidanceChoosing(
           GuidanceTestTags.NO_DESTINATIONS,
       )
     } else {
-      GuidancePlacesCard(state.destinations) { destination ->
-        val (icon, kindRes) = destination.kind.iconAndLabel()
-        GuidancePlaceRow(
-            icon = icon,
-            title = destination.name,
-            subtitle = stringResource(kindRes),
-            onClick = { onChoose(destination) },
-            testTag = GuidanceTestTags.destination(destination),
-        )
-      }
+      GuidancePlacesCard(state.destinations, onChoose = onChoose)
     }
     DisplayPatientTextField(
         value = state.searchQuery,
@@ -191,24 +184,25 @@ internal fun GuidanceChoosing(
               GuidanceTestTags.NO_SEARCH_RESULTS,
           )
       state.searchResults.isNotEmpty() ->
-          GuidancePlacesCard(state.searchResults) { result ->
-            GuidancePlaceRow(
-                icon = Icons.Outlined.LocationOn,
-                // The addresses tell the results apart: they all carry what the patient typed
-                title = result.address ?: result.name,
-                onClick = { onChoose(result) },
-                testTag = GuidanceTestTags.destination(result),
-            )
-          }
+          GuidancePlacesCard(state.searchResults, areSearchResults = true, onChoose = onChoose)
     }
   }
 }
 
-/** A card of places, one [row] each, divided by lines, as in the media upload's search. */
+/**
+ * A card of places, one row each to tap to choose it: its icon in a yellow box, its name, and under
+ * it the kind of place. Search results show their address instead, which tells them apart since
+ * they all carry what the patient typed, with no kind: they are all addresses.
+ *
+ * @param places the places, in the order shown.
+ * @param areSearchResults whether [places] were found by the address search.
+ * @param onChoose called with the place the patient tapped.
+ */
 @Composable
 private fun GuidancePlacesCard(
     places: List<GuidanceDestination> = emptyList(),
-    row: @Composable (GuidanceDestination) -> Unit = {},
+    areSearchResults: Boolean = false,
+    onChoose: (GuidanceDestination) -> Unit = {},
 ) {
   Card(
       modifier = Modifier.fillMaxWidth(),
@@ -218,41 +212,30 @@ private fun GuidancePlacesCard(
   ) {
     places.forEachIndexed { index, place ->
       if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
-      row(place)
-    }
-  }
-}
-
-/**
- * One place to tap: its icon in a yellow box, its name, and under it [subtitle] when there is one,
- * such as the kind of place.
- */
-@Composable
-private fun GuidancePlaceRow(
-    icon: ImageVector = Icons.Outlined.LocationOn,
-    title: String = "",
-    subtitle: String? = null,
-    onClick: () -> Unit = {},
-    testTag: String = "",
-) {
-  Row(
-      modifier =
-          Modifier.fillMaxWidth()
-              .clickable(onClick = onClick)
-              .padding(PATIENT_PADDING_SMALL)
-              .testTag(testTag),
-      horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    GuidanceIconBox(icon, SURFACE_MEDIUM, PATIENT_ICON_SIZE)
-    Column(modifier = Modifier.weight(WEIGHT_ONE)) {
-      Text(text = title, style = MaterialTheme.typography.titleLarge)
-      subtitle?.let {
-        Text(
-            text = it,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+      val (icon, kindRes) = place.kind.iconAndLabel()
+      Row(
+          modifier =
+              Modifier.fillMaxWidth()
+                  .clickable { onChoose(place) }
+                  .padding(PATIENT_PADDING_SMALL)
+                  .testTag(GuidanceTestTags.destination(place)),
+          horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+          verticalAlignment = Alignment.CenterVertically,
+      ) {
+        GuidanceIconBox(if (areSearchResults) Icons.Outlined.LocationOn else icon, SURFACE_MEDIUM)
+        Column(modifier = Modifier.weight(WEIGHT_ONE)) {
+          Text(
+              text = if (areSearchResults) place.address ?: place.name else place.name,
+              style = MaterialTheme.typography.titleLarge,
+          )
+          if (!areSearchResults) {
+            Text(
+                text = stringResource(kindRes),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
       }
     }
   }
@@ -437,11 +420,7 @@ private fun GuidanceMessage(text: String = "", testTag: String = "", isWarning: 
  * next to it says the same.
  */
 @Composable
-private fun GuidanceIconBox(
-    icon: ImageVector = Icons.Outlined.Flag,
-    boxSize: Dp = SURFACE_BIG,
-    iconSize: Dp = SURFACE_MEDIUM,
-) {
+private fun GuidanceIconBox(icon: ImageVector = Icons.Outlined.Flag, boxSize: Dp = SURFACE_BIG) {
   Box(
       modifier =
           Modifier.size(boxSize)
@@ -451,7 +430,7 @@ private fun GuidanceIconBox(
     Icon(
         icon,
         contentDescription = null,
-        modifier = Modifier.size(iconSize),
+        modifier = Modifier.size(boxSize * ICON_IN_BOX),
         tint = MaterialTheme.colorScheme.onTertiary,
     )
   }
