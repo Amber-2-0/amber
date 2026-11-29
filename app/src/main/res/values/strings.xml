@@ -418,6 +418,8 @@
     <string name="seeTextsTitle">See Texts</string>
     <string name="seeTextsEmpty">There are no stories yet.</string>
     <string name="seeTextsRetry">Retry</string>
+    <string name="seeTextsShowMore">Show more</string>
+    <string name="seeTextsShowLess">Show less</string>
     <string name="seeTextsErrorNoProfile">No profile found.</string>
     <string name="seeTextsErrorLoadProfile">Failed to load the profile.</string>
     <string name="seeTextsErrorNoCircle">No care circle found for this patient.</string>

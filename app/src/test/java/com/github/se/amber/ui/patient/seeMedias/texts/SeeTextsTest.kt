@@ -1,15 +1,21 @@
 // Written by Yuhan YANG, with assistance from Cursor.
-// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.seeMedias.texts
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -57,7 +63,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Compose tests for the basic [SeeTextsScreen] (navigation + full body, no Show more). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -80,6 +85,10 @@ class SeeTextsScreenTest {
           person = Person(),
           circleIds = listOf("circle1"),
       )
+
+  private val longBody =
+      List(12) { "This is a long line of the story so that Show more appears on screen." }
+          .joinToString("\n")
 
   private val mediaCardOwner =
       object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
@@ -141,9 +150,9 @@ class SeeTextsScreenTest {
   @Test
   fun emptyState_showsThereAreNoStoriesYet() {
     setContent()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.NO_TEXTS).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(SeeTextsTestTags.NO_TEXTS)
-        .assertIsDisplayed()
         .assertTextEquals(string(R.string.seeTextsEmpty))
   }
 
@@ -190,6 +199,33 @@ class SeeTextsScreenTest {
   }
 
   @Test
+  fun showMoreAndShowLess_toggleTheLongStoryBody() {
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        Box(Modifier.width(280.dp)) {
+          DisplayTextStory(
+              text = MediaItem.Text(id = "long", title = "Long story", text = longBody),
+          )
+        }
+      }
+    }
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("long")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.showMore("long")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.showLess("long")).assertDoesNotExist()
+
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.showMore("long")).performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.showLess("long")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.showMore("long")).assertDoesNotExist()
+
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.showLess("long")).performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.showMore("long")).assertIsDisplayed()
+  }
+
+  @Test
   fun navigationCallbacks_andRelatedPerson_work() {
     coEvery { circleRepository.getCircle("circle1") } returns
         Result.success(
@@ -230,5 +266,46 @@ class SeeTextsScreenTest {
     composeTestRule
         .onNodeWithTag(SeeTextsTestTags.NO_TEXTS)
         .assertTextEquals(string(R.string.seeTextsEmpty))
+  }
+
+  @Test
+  fun preview_displays_the_empty_message() {
+    composeTestRule.setContent { SeeTextsScreenPreview() }
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(SeeTextsTestTags.NO_TEXTS)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.seeTextsEmpty))
+  }
+
+  @Test
+  fun loading_error_and_content_previews_show_their_states() {
+    var preview by mutableIntStateOf(0)
+    composeTestRule.setContent {
+      when (preview) {
+        0 -> SeeTextsLoadingPreview()
+        1 -> SeeTextsErrorPreview()
+        else -> SeeTextsContentPreview()
+      }
+    }
+
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.LOADING).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.textCard("sample1")).assertDoesNotExist()
+
+    composeTestRule.runOnIdle { preview = 1 }
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(SeeTextsTestTags.ERROR)
+        .assertTextEquals(string(R.string.seeTextsErrorLoadProfile))
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.LOADING).assertDoesNotExist()
+
+    composeTestRule.runOnIdle { preview = 2 }
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("sample1")).assertExists()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("sample2")).assertExists()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.textCard("sample1")).assertExists()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.textCard("sample2")).assertExists()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.ERROR).assertDoesNotExist()
   }
 }
