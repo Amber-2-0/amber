@@ -278,6 +278,7 @@ internal fun MapPositionCard(
         horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+      // Give the status text the space left beside the Go somewhere button
       Column(
           modifier = Modifier.weight(WEIGHT_ONE),
           verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
