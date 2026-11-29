@@ -476,6 +476,9 @@
     <string name="mediaMapErrorNoCircle">No care circle found.</string>
     <string name="mediaMapErrorLoadMedia">Failed to load the memories of the map.</string>
 
+    <!-- Guidance -->
+    <string name="guidanceSearchError">The search did not work. Try again</string>
+
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
     <string name="appointmentReminderChannel">Appointment reminders</string>
     <string name="appointmentReminderTitle">Upcoming appointment</string>

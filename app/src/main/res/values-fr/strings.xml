@@ -478,6 +478,9 @@
     <string name="mediaMapErrorNoCircle">Aucun cercle de soins trouvé.</string>
     <string name="mediaMapErrorLoadMedia">Impossible de charger les souvenirs de la carte.</string>
 
+    <!-- Guidance -->
+    <string name="guidanceSearchError">La recherche n\'a pas marché. Réessayez</string>
+
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
     <string name="appointmentReminderChannel">Rappels de rendez-vous</string>
     <string name="appointmentReminderTitle">Rendez-vous à venir</string>
