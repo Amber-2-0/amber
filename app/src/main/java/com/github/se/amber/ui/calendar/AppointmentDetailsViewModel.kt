@@ -54,9 +54,10 @@ class AppointmentDetailsViewModel(
   /**
    * Shows the information of [appointment]. It replaces the appointment shown before, if any.
    *
-   * Only the signature for now: the logic comes in the next PR.
-   *
    * @param appointment the appointment to show.
    */
-  @Suppress("UNUSED_PARAMETER") fun showAppointment(appointment: Appointment = Appointment()) {}
+  @Suppress("UNUSED_PARAMETER")
+  fun showAppointment(appointment: Appointment = Appointment()) {
+    // TODO: shows the information of [appointment]
+  }
 }
