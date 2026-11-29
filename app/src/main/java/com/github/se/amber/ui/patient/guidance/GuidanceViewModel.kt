@@ -40,7 +40,7 @@ import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.isSamePlace
 import com.github.se.amber.model.location.pointOrNull
-import com.github.se.amber.ui.caregiver.upload.media.MIN_PLACE_QUERY_LENGTH
+import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.milliseconds
