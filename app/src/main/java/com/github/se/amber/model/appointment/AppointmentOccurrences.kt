@@ -9,6 +9,7 @@ import com.github.se.amber.model.calendar.startDateTime
 import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.model.calendar.toLocalDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 /**
  * The occurrences of this appointment that overlap [window], sorted by start. Each one is a copy of
@@ -21,8 +22,9 @@ import java.time.ZoneId
  * A repeating appointment gives every occurrence that overlaps the window:
  * - the nth occurrence starts at the first start plus [Recurrence.every] times n units. Adding the
  *   units again and again would drift: after 31 January would come 28 February, then 28 March;
- * - the units are added to the clock time in [zone], so a weekly physio at 10:00 stays at 10:00
- *   across a daylight saving change;
+ * - the units are added to the clock time in the zone of the series, [Recurrence.zoneId]. So a
+ *   weekly physio at 10:00 stays at 10:00 across a daylight saving change, and every phone finds
+ *   the same occurrences, wherever it is;
  * - a monthly appointment on the 31st falls on the last day of shorter months, and on the 31st
  *   again after them;
  * - no occurrence starts after [Recurrence.untilAt];
@@ -36,18 +38,21 @@ import java.time.ZoneId
  * reason, the key of a list item must be the id plus [Appointment.startAt], not the id alone.
  *
  * A series with [Recurrence.every] below 1 can only come from a document written by hand, since
- * [validationError] refuses it. It is given as a one-off appointment, at its first start.
+ * [validationError] refuses it. It is given as a one-off appointment, at its first start. A series
+ * without a zone it can read is counted in UTC.
  *
- * @param window the days to show.
- * @param zone the time zone the days and the clock times are counted in, usually the phone's.
+ * @param window the days to show, usually counted in the phone's time zone.
  * @return the occurrences that overlap [window]. The list is empty when there are none.
  */
-fun Appointment.occurrencesIn(window: DayWindow, zone: ZoneId): List<Appointment> {
+fun Appointment.occurrencesIn(window: DayWindow): List<Appointment> {
   val recurrence = validRecurrence() ?: return if (overlaps(window)) listOf(this) else emptyList()
+  val zone = recurrence.zone()
   val untilAt = recurrence.untilAt ?: Long.MAX_VALUE
   val cancelled = recurrence.cancelledStarts.toSet()
-  // Skip the occurrences that are over before the window starts. Start one occurrence early: the
-  // one just before the window may still be going on when the window starts.
+  // unitsUntil finds the last occurrence that starts at or before the start of the window. We begin
+  // one occurrence earlier than that. When the clocks go forward, a day lasts only 23 hours, so an
+  // occurrence of 24 hours that started the day before can still be going on when the window
+  // starts.
   val firstIndex =
       maxOf(0L, unitsUntil(window.startMillis, recurrence, zone) / recurrence.every - 1)
 
@@ -71,14 +76,15 @@ fun Appointment.occurrencesIn(window: DayWindow, zone: ZoneId): List<Appointment
  * [Recurrence.cancelledStarts] are ignored. If the last occurrence is cancelled, the result is its
  * end anyway, which only keeps the series in a window where it has nothing to show.
  *
- * A series with [Recurrence.every] below 1 counts as a one-off appointment, as in [occurrencesIn].
+ * The clock times are counted in the zone of the series, as in [occurrencesIn], so the phone that
+ * saves the series finds the same end as every phone that reads it. A series with
+ * [Recurrence.every] below 1 counts as a one-off appointment, as in [occurrencesIn].
  *
- * @param zone the time zone the clock times are counted in, usually the phone's. It must be the one
- *   [occurrencesIn] uses, so both find the same occurrences.
  * @return the end of the last occurrence, or [Long.MAX_VALUE] for a series without an end.
  */
-fun Appointment.computeLastEndAt(zone: ZoneId): Long {
+fun Appointment.computeLastEndAt(): Long {
   val recurrence = validRecurrence() ?: return endAt()
+  val zone = recurrence.zone()
   val untilAt = recurrence.untilAt ?: return Long.MAX_VALUE
   // An occurrence that starts at or before untilAt. A month may have fewer days than the first one,
   // so it can be one too early: move on while the next occurrence still starts before untilAt.
@@ -102,6 +108,13 @@ fun Appointment.isRepeating(): Boolean = validRecurrence() != null
  * @return [Appointment.recurrence], or null if there is none or its [Recurrence.every] is below 1.
  */
 private fun Appointment.validRecurrence(): Recurrence? = recurrence?.takeIf { it.every >= 1 }
+
+/**
+ * The zone the series counts its clock times in. A series without a zone it can read comes from a
+ * document written by hand, since the repository fills in the zone and [validationError] refuses an
+ * unknown one. It is counted in UTC, so every phone still finds the same occurrences.
+ */
+private fun Recurrence.zone(): ZoneId = zoneOrNull() ?: ZoneOffset.UTC
 
 /**
  * The start of occurrence [index] of the series, counted from the first start at 0.

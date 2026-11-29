@@ -709,6 +709,7 @@ class FirestoreSecurityRulesEmulatorTest {
             "every" to 1,
             "untilAt" to null,
             "cancelledStarts" to listOf<Long>(),
+            "zoneId" to "Europe/Zurich",
         )
     fun endless(id: String, savedBy: String, recurrence: Any? = weekly) =
         appointment(id, savedBy) + ("recurrence" to recurrence) + ("lastEndAt" to Long.MAX_VALUE)
@@ -776,8 +777,8 @@ class FirestoreSecurityRulesEmulatorTest {
         ),
     )
 
-    // Not a map, a wrong unit, a wrong every, a wrong untilAt, an unknown key, or wrong cancelled
-    // starts.
+    // Not a map, a wrong unit, a wrong every, a wrong zone, a wrong untilAt, an unknown key, or
+    // wrong cancelled starts.
     for (bad in
         listOf<Any>(
             "WEEK",
@@ -786,6 +787,10 @@ class FirestoreSecurityRulesEmulatorTest {
             weekly + ("every" to 0),
             weekly + ("every" to 1.5),
             weekly + ("every" to "1"),
+            weekly - "zoneId",
+            weekly + ("zoneId" to null),
+            weekly + ("zoneId" to ""),
+            weekly + ("zoneId" to 1),
             weekly + ("untilAt" to START - 1),
             weekly + ("untilAt" to MAX_UNTIL_AT + 1),
             weekly + ("untilAt" to "x"),

@@ -232,7 +232,7 @@ class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : App
       appointments
           .orEmpty()
           .values
-          .flatMap { it.occurrencesIn(window, zone) }
+          .flatMap { it.occurrencesIn(window) }
           .sortedWith(compareBy({ it.startAt }, { it.id }))
 
   /** Reports an update of [appointmentId] that the real server would refuse with [error]. */

@@ -73,7 +73,8 @@ import kotlinx.coroutines.sync.withLock
  * waits.
  *
  * @param zone the phone's time zone, read at each run to find today. It must be the zone of
- *   [appointmentRepository], which counts the occurrences.
+ *   [appointmentRepository], which counts the days to check in it. A repeating appointment counts
+ *   its occurrences in its own zone.
  * @param nowMillis the current time.
  */
 class AppointmentReminderCheck(

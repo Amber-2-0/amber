@@ -293,7 +293,8 @@ class FirebaseAppointmentRepositoryTest {
     repository.updateAppointment(circleId, appointment.copy(recurrence = endless))
 
     assertEquals(start + 2 * week + 45.minutes.inWholeMilliseconds, saved.getOrThrow().lastEndAt)
-    assertEquals(ending, (added.captured as Appointment).recurrence)
+    // A series without a zone gets the phone's, here UTC.
+    assertEquals(ending.copy(zoneId = "Z"), (added.captured as Appointment).recurrence)
     // Each field of the series is its own path. The cancelled starts are left alone, so a
     // cancellation made meanwhile on another phone is kept.
     assertEquals(
@@ -301,10 +302,27 @@ class FirebaseAppointmentRepositoryTest {
             "recurrence.unit" to "DAY",
             "recurrence.every" to 2,
             "recurrence.untilAt" to null,
+            "recurrence.zoneId" to "Z",
         ),
         updated.captured.filterKeys { it.startsWith("recurrence") },
     )
     assertEquals(Long.MAX_VALUE, updated.captured["lastEndAt"])
+  }
+
+  @Test
+  fun aSeriesKeepsItsOwnZoneWhenSavedFromAnotherZone() = runTest {
+    val added = slot<Any>()
+    val updated = slot<Map<String, Any>>()
+    every { document.set(capture(added)) } returns Tasks.forResult(null)
+    every { document.update(capture(updated)) } returns Tasks.forResult(null)
+    // Created in New York, saved here on a phone in UTC.
+    val series = Recurrence(unit = RecurrenceUnit.WEEK, zoneId = "America/New_York")
+
+    repository.addAppointment(circle, appointment.copy(recurrence = series))
+    repository.updateAppointment(circleId, appointment.copy(recurrence = series))
+
+    assertEquals(series, (added.captured as Appointment).recurrence)
+    assertEquals("America/New_York", updated.captured["recurrence.zoneId"])
   }
 
   @Test
@@ -318,6 +336,7 @@ class FirebaseAppointmentRepositoryTest {
             Recurrence(untilAt = start - 1),
             Recurrence(untilAt = MAX_UNTIL_AT + 1),
             Recurrence(cancelledStarts = List(MAX_CANCELLED_STARTS + 1) { it.toLong() }),
+            Recurrence(zoneId = "Mars/Olympus"),
         )
     for (recurrence in invalid) {
       val invalid = appointment.copy(recurrence = recurrence)
