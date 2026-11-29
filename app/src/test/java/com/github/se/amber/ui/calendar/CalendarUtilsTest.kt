@@ -16,6 +16,7 @@ import java.time.YearMonth
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,6 +71,56 @@ class CalendarUtilsTest {
         appointmentClockText(end, Locale.FRENCH),
         appointmentEndText(appointmentStart, end, Locale.FRENCH),
     )
+  }
+
+  // ---------- Defaults of the formatting helpers ----------
+
+  @Test
+  fun dateTextUsesThePhoneLanguageByDefault() {
+    assertEquals(
+        appointmentDateText(appointmentStart, Locale.getDefault()),
+        appointmentDateText(appointmentStart),
+    )
+  }
+
+  @Test
+  fun dateTextWithoutParametersIsWritten() {
+    assertTrue(appointmentDateText().isNotBlank())
+  }
+
+  @Test
+  fun clockTextUsesThePhoneLanguageByDefault() {
+    assertEquals(
+        appointmentClockText(appointmentStart, Locale.getDefault()),
+        appointmentClockText(appointmentStart),
+    )
+  }
+
+  @Test
+  fun clockTextWithoutParametersIsWritten() {
+    assertTrue(appointmentClockText().isNotBlank())
+  }
+
+  @Test
+  fun endTextEndsAtTheStartByDefault() {
+    assertEquals(
+        appointmentClockText(appointmentStart, Locale.FRENCH),
+        appointmentEndText(start = appointmentStart, locale = Locale.FRENCH),
+    )
+  }
+
+  @Test
+  fun endTextUsesThePhoneLanguageByDefault() {
+    val end = appointmentStart.plusHours(15)
+    assertEquals(
+        appointmentEndText(appointmentStart, end, Locale.getDefault()),
+        appointmentEndText(appointmentStart, end),
+    )
+  }
+
+  @Test
+  fun endTextWithoutParametersIsWritten() {
+    assertTrue(appointmentEndText().isNotBlank())
   }
 
   // ---------- calendarCells ----------

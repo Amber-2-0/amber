@@ -2,14 +2,18 @@
 
 package com.github.se.amber.ui.calendar
 
+import android.content.res.Configuration
+import android.content.res.Resources
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.github.se.amber.R
@@ -28,6 +32,7 @@ import com.github.se.amber.ui.utils.UiText
 import java.time.LocalDateTime
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,12 +86,12 @@ class AppointmentDetailsTest {
           useUnmergedTree = true,
       )
 
-  // ---------- Display ----------
+  // ---------- Filled popup ----------
 
-  // The display checks of the popup are grouped in one test.
   @Test
-  fun everyPartOfThePopupIsDisplayed() {
-    setPopup()
+  fun filledPopupShowsEveryPartAndItsButtonsDismissIt() {
+    var dismissed = 0
+    setPopup(onDismiss = { dismissed++ })
     listOf(
             DIALOG,
             TITLE,
@@ -100,38 +105,45 @@ class AppointmentDetailsTest {
             DONE_BUTTON,
         )
         .forEach { composeTestRule.onNodeWithTag(it).assertIsDisplayed() }
-  }
-
-  @Test
-  fun everyReminderHasItsOwnText() {
-    setPopup()
+    // One text per reminder.
     listOf(
             resources.getQuantityString(R.plurals.appointmentDetailsReminderDays, 1, 1),
             resources.getQuantityString(R.plurals.appointmentDetailsReminderHours, 1, 1),
         )
         .forEach { textInLine(REMINDERS, it).assertIsDisplayed() }
+    // The close button and the OK button both dismiss the popup.
+    composeTestRule.onNodeWithTag(CLOSE_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(DONE_BUTTON).performClick()
+    assertEquals(2, dismissed)
   }
 
   // ---------- Missing information ----------
 
   @Test
-  fun titleIsEventWhenTheTitleIsBlank() {
-    setPopup(filledState.copy(title = " "))
+  fun missingInformationIsSaid() {
+    setPopup(
+        AppointmentDetailsUIState(
+            title = " ",
+            start = null,
+            end = null,
+            location = null,
+            notes = null,
+            reminders = emptyList(),
+        )
+    )
     composeTestRule
         .onNodeWithTag(TITLE)
         .assertTextEquals(resources.getString(R.string.appointmentDetailsNoTitle))
-  }
-
-  @Test
-  fun dateLineSaysThereIsNoDate() {
-    setPopup(filledState.copy(start = null, end = null))
-    textInLine(DATE, resources.getString(R.string.appointmentDetailsNoDate)).assertIsDisplayed()
-  }
-
-  @Test
-  fun timeLineSaysThereIsNoTime() {
-    setPopup(filledState.copy(start = null, end = null))
-    textInLine(TIME, resources.getString(R.string.appointmentDetailsNoTime)).assertIsDisplayed()
+    listOf(
+            DATE to R.string.appointmentDetailsNoDate,
+            TIME to R.string.appointmentDetailsNoTime,
+            LOCATION to R.string.appointmentDetailsNoLocation,
+            NOTES to R.string.appointmentDetailsNoNote,
+            REMINDERS to R.string.appointmentDetailsNoReminder,
+        )
+        .forEach { (lineTag, textRes) ->
+          textInLine(lineTag, resources.getString(textRes)).assertIsDisplayed()
+        }
   }
 
   @Test
@@ -141,57 +153,51 @@ class AppointmentDetailsTest {
         .assertIsDisplayed()
   }
 
+  // ---------- Defaults and preview ----------
+
   @Test
-  fun locationLineSaysThereIsNoLocation() {
-    setPopup(filledState.copy(location = null))
-    textInLine(LOCATION, resources.getString(R.string.appointmentDetailsNoLocation))
-        .assertIsDisplayed()
+  fun popupAndLineWithoutParametersAreDisplayed() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        AppointmentDetailsPopup()
+        AppointmentDetailsLine()
+      }
+    }
+    composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
+    // The date icon of the popup, and the one of the line without parameters.
+    composeTestRule
+        .onAllNodesWithContentDescription(resources.getString(R.string.appointmentDetailsDateIcon))
+        .assertCountEquals(2)
   }
 
   @Test
-  fun notesLineSaysThereIsNoNote() {
-    setPopup(filledState.copy(notes = null))
-    textInLine(NOTES, resources.getString(R.string.appointmentDetailsNoNote)).assertIsDisplayed()
-  }
-
-  @Test
-  fun remindersLineSaysThereIsNoReminder() {
-    setPopup(filledState.copy(reminders = emptyList()))
-    textInLine(REMINDERS, resources.getString(R.string.appointmentDetailsNoReminder))
-        .assertIsDisplayed()
-  }
-
-  // ---------- Closing ----------
-
-  @Test
-  fun closeButtonDismissesThePopup() {
-    var dismissed = 0
-    setPopup(onDismiss = { dismissed++ })
-    composeTestRule.onNodeWithTag(CLOSE_BUTTON).performClick()
-    assertEquals(1, dismissed)
-  }
-
-  @Test
-  fun doneButtonDismissesThePopup() {
-    var dismissed = 0
-    setPopup(onDismiss = { dismissed++ })
-    composeTestRule.onNodeWithTag(DONE_BUTTON).performClick()
-    assertEquals(1, dismissed)
+  fun previewIsDisplayed() {
+    composeTestRule.setContent { AppointmentDetailsPopupPreview() }
+    composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
   }
 
   // ---------- French ----------
 
   @Test
   @Config(qualifiers = "fr")
-  fun dateIsWrittenInFrench() {
-    setPopup()
+  fun dateAndMissingLocationAreWrittenInFrench() {
+    setPopup(filledState.copy(location = null))
     textInLine(DATE, appointmentDateText(start, Locale.FRENCH)).assertIsDisplayed()
+    textInLine(LOCATION, "Aucun lieu indiqué").assertIsDisplayed()
+    // The texts shown differ from the English ones, so they are really translated.
+    assertNotEquals(
+        appointmentDateText(start, Locale.ENGLISH),
+        appointmentDateText(start, resources.configuration.locales[0]),
+    )
+    assertNotEquals(
+        englishResources().getString(R.string.appointmentDetailsNoLocation),
+        resources.getString(R.string.appointmentDetailsNoLocation),
+    )
   }
 
-  @Test
-  @Config(qualifiers = "fr")
-  fun missingLocationIsSaidInFrench() {
-    setPopup(filledState.copy(location = null))
-    textInLine(LOCATION, "Aucun lieu indiqué").assertIsDisplayed()
+  /** The resources of the app in English, whatever the language of the test. */
+  private fun englishResources(): Resources {
+    val english = Configuration(resources.configuration).apply { setLocale(Locale.ENGLISH) }
+    return composeTestRule.activity.createConfigurationContext(english).resources
   }
 }

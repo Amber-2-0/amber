@@ -180,7 +180,7 @@ fun AppointmentDetailsPopup(
  * @param testTag the test tag of the line.
  */
 @Composable
-private fun AppointmentDetailsLine(
+internal fun AppointmentDetailsLine(
     icon: ImageVector = Icons.Outlined.CalendarToday,
     @StringRes contentDescriptionRes: Int = R.string.appointmentDetailsDateIcon,
     sentences: List<String> = emptyList(),
