@@ -1,35 +1,27 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.seeMedias.texts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.navigation.Tab
-import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMedias
 import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasConfig
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
-import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
+import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
-import com.github.se.amber.ui.theme.SEE_TEXTS_COLLAPSED_MAX_LINES
 
 /** Test tags for the title, messages, and text cards on [SeeTextsScreen]. */
 object SeeTextsTestTags {
@@ -46,12 +38,6 @@ object SeeTextsTestTags {
 
   /** Test tag of the story body text. */
   fun storyBody(id: String = "") = "see_texts_story_body_$id"
-
-  /** Test tag of the Show more button for a long story. */
-  fun showMore(id: String = "") = "see_texts_show_more_$id"
-
-  /** Test tag of the Show less button for an expanded story. */
-  fun showLess(id: String = "") = "see_texts_show_less_$id"
 }
 
 /** Texts and test tags of the texts screen, given to [SeeGeneralMedias]. */
@@ -68,9 +54,9 @@ private val textsScreenConfig =
     )
 
 /**
- * Displays approved text stories in a scrollable list. Each item shows the story title, a large
- * body with Show more / Show less, then the shared [com.github.se.amber.ui.media.MediaCard] for
- * people, date and place.
+ * Displays approved text stories in a scrollable list. Each item shows the story title, the full
+ * body in large text, then the shared [com.github.se.amber.ui.media.MediaCard] for people, date and
+ * place.
  *
  * @param textViewModel provides list states for text media only.
  * @param onBackClick called when the top navigation action is selected.
@@ -101,17 +87,16 @@ fun SeeTextsScreen(
 }
 
 /**
- * Shows one text story: optional title, large body, and Show more / Show less when the body is
- * longer than [SEE_TEXTS_COLLAPSED_MAX_LINES] lines.
+ * Shows one text story: optional title and the full body.
  *
  * @param text the approved text memory to display.
  * @param modifier width and layout constraints from [SeeGeneralMedias].
  */
 @Composable
-fun DisplayTextStory(text: MediaItem.Text, modifier: Modifier = Modifier) {
-  var expanded by rememberSaveable(text.id) { mutableStateOf(false) }
-  var canToggle by rememberSaveable(text.id) { mutableStateOf(false) }
-
+fun DisplayTextStory(
+    text: MediaItem.Text = MediaItem.Text(id = "", text = ""),
+    modifier: Modifier = Modifier,
+) {
   Column(
       modifier = modifier,
       verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
@@ -128,32 +113,14 @@ fun DisplayTextStory(text: MediaItem.Text, modifier: Modifier = Modifier) {
         text = text.text,
         color = MaterialTheme.colorScheme.onBackground,
         style = MaterialTheme.typography.bodyLarge,
-        maxLines = if (expanded) Int.MAX_VALUE else SEE_TEXTS_COLLAPSED_MAX_LINES,
-        overflow = TextOverflow.Ellipsis,
-        onTextLayout = { layout ->
-          if (!expanded && layout.hasVisualOverflow) {
-            canToggle = true
-          }
-        },
         modifier = Modifier.fillMaxWidth().testTag(SeeTextsTestTags.storyBody(text.id)),
     )
-    if (canToggle || expanded) {
-      val showMore = !expanded
-      DisplayPatientButton(
-          modifier = Modifier.padding(start = PATIENT_PADDING_MINI),
-          buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
-          buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-          fillWidth = false,
-          text =
-              stringResource(
-                  if (showMore) R.string.seeTextsShowMore else R.string.seeTextsShowLess,
-              ),
-          textStyle = MaterialTheme.typography.titleMedium,
-          onClick = { expanded = !expanded },
-          testTag =
-              if (showMore) SeeTextsTestTags.showMore(text.id)
-              else SeeTextsTestTags.showLess(text.id),
-      )
-    }
   }
+}
+
+/** Preview of [SeeTextsScreen] using the Amber application theme (like See Pictures). */
+@Preview(showBackground = true)
+@Composable
+fun SeeTextsScreenPreview() {
+  AmberAppTheme { SeeTextsScreen(onBackClick = {}, onTabSelected = {}) }
 }

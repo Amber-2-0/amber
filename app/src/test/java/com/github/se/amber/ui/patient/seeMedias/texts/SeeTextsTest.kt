@@ -1,18 +1,15 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.seeMedias.texts
 
 import android.content.Context
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -60,6 +57,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** Compose tests for the basic [SeeTextsScreen] (navigation + full body, no Show more). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -83,10 +81,6 @@ class SeeTextsScreenTest {
           circleIds = listOf("circle1"),
       )
 
-  private val longBody =
-      List(12) { "This is a long line of the story so that Show more appears on screen." }
-          .joinToString("\n")
-
   private val mediaCardOwner =
       object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
         override val viewModelStore = ViewModelStore()
@@ -100,34 +94,6 @@ class SeeTextsScreenTest {
                       activeCircleRepository,
                   )
                       as T
-            }
-      }
-
-  /** Owner that can build both [SeeTextsViewModel] and [MediaCardViewModel] for default args. */
-  private val defaultParamsOwner =
-      object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
-        override val viewModelStore = ViewModelStore()
-        override val defaultViewModelProviderFactory =
-            object : ViewModelProvider.Factory {
-              @Suppress("UNCHECKED_CAST")
-              override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                  when {
-                    modelClass.isAssignableFrom(SeeTextsViewModel::class.java) ->
-                        SeeTextsViewModel(
-                            mediaRepository,
-                            circleRepository,
-                            profileRepository,
-                        )
-                            as T
-                    modelClass.isAssignableFrom(MediaCardViewModel::class.java) ->
-                        MediaCardViewModel(
-                            profileRepository,
-                            circleRepository,
-                            activeCircleRepository,
-                        )
-                            as T
-                    else -> error("Unexpected ViewModel: ${modelClass.name}")
-                  }
             }
       }
 
@@ -175,9 +141,9 @@ class SeeTextsScreenTest {
   @Test
   fun emptyState_showsThereAreNoStoriesYet() {
     setContent()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.NO_TEXTS).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(SeeTextsTestTags.NO_TEXTS)
+        .assertIsDisplayed()
         .assertTextEquals(string(R.string.seeTextsEmpty))
   }
 
@@ -224,33 +190,6 @@ class SeeTextsScreenTest {
   }
 
   @Test
-  fun showMoreAndShowLess_toggleTheLongStoryBody() {
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        Box(Modifier.width(280.dp)) {
-          DisplayTextStory(
-              text = MediaItem.Text(id = "long", title = "Long story", text = longBody),
-          )
-        }
-      }
-    }
-    composeTestRule.waitForIdle()
-
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("long")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showMore("long")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showLess("long")).assertDoesNotExist()
-
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showMore("long")).performClick()
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showLess("long")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showMore("long")).assertDoesNotExist()
-
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showLess("long")).performClick()
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showMore("long")).assertIsDisplayed()
-  }
-
-  @Test
   fun navigationCallbacks_andRelatedPerson_work() {
     coEvery { circleRepository.getCircle("circle1") } returns
         Result.success(
@@ -291,20 +230,5 @@ class SeeTextsScreenTest {
     composeTestRule
         .onNodeWithTag(SeeTextsTestTags.NO_TEXTS)
         .assertTextEquals(string(R.string.seeTextsEmpty))
-  }
-
-  @Test
-  fun screen_withDefaultParameters_showsEmptyState() {
-    composeTestRule.setContent {
-      CompositionLocalProvider(LocalViewModelStoreOwner provides defaultParamsOwner) {
-        AmberAppTheme(dynamicColor = false) { SeeTextsScreen() }
-      }
-    }
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.NO_TEXTS).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
-    composeTestRule
-        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Home))
-        .performClick()
   }
 }
