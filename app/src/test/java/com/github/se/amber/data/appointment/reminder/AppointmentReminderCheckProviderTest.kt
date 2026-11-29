@@ -109,7 +109,7 @@ class AppointmentReminderCheckProviderTest {
             .scheduledAlarms
             .single()
             .triggerAtMs
-    val recheck = AppointmentReminderCheck.RECHECK_MILLIS
+    val recheck = AppointmentReminderCheck.RECHECK.inWholeMilliseconds
     assertTrue(at in before + recheck..System.currentTimeMillis() + recheck)
   }
 }

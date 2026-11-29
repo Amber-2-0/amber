@@ -89,10 +89,13 @@ class AndroidAppointmentReminderNotifier(context: Context) : AppointmentReminder
               PackageManager.PERMISSION_GRANTED
 
   internal companion object {
+    /** The notification channel the reminders are shown in. */
     const val CHANNEL_ID = "appointment-reminders"
-    // Each occurrence has its own tag, so they can share an id
+
+    /** Each occurrence has its own tag, so they can share an id. */
     const val NOTIFICATION_ID = 1
-    // The app has a single intent for every reminder, so one request code is enough
+
+    /** The app has a single intent for every reminder, so one request code is enough. */
     const val OPEN_APP_REQUEST_CODE = 0
   }
 }

@@ -9,10 +9,8 @@ import com.github.se.amber.data.appointment.AppointmentsRead
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.appointment.PlannedReminder
 import com.github.se.amber.model.appointment.isLinkedTo
-import com.github.se.amber.model.appointment.occurrencesIn
 import com.github.se.amber.model.appointment.planReminders
 import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.calendar.dayWindow
 import com.github.se.amber.model.calendar.occurrenceKey
 import com.github.se.amber.model.calendar.toLocalDate
 import java.time.LocalDate
@@ -30,9 +28,8 @@ import kotlinx.coroutines.sync.withLock
  * The one place that decides which reminders this phone shows, and when its timer goes off.
  *
  * Only the timer's receiver runs it: when a reminder is due, every 6 hours, and when the app opens
- * or saves an appointment, which set the timer for now. Each [run] reads the appointments of every
- * circle of the signed-in user, keeps the ones the user is linked to, and expands them with
- * `occurrencesIn`. Then it:
+ * or saves an appointment, which set the timer for now. Each [run] reads the occurrences of every
+ * circle of the signed-in user, and keeps the ones the user is linked to. Then it:
  * 1. shows every reminder due since the user's last check, through [poster], unless it already
  *    showed it;
  * 2. stores the current time as the user's last check;
@@ -45,11 +42,11 @@ import kotlinx.coroutines.sync.withLock
  * Every circle is read, not only the one on screen, since a reminder must come whatever the user is
  * looking at. The circles are read at the same time, so they share the wait for the server.
  *
- * It reads the appointments with `getAppointments`, which asks the server first. That is how a
- * check sees the changes made on other phones while this app was closed. It waits for the server
- * for at most 5 seconds, since the alarm that runs it only has a few seconds. Offline, or when the
- * server is too slow, it plans from what the phone has already loaded, and sets the timer 15
- * minutes ahead at the latest, to ask the server again soon.
+ * It reads the occurrences with `getOccurrences`, which asks the server first. That is how a check
+ * sees the changes made on other phones while this app was closed. It waits for the server for at
+ * most [AppointmentRepository.SERVER_WAIT], since the alarm that runs it only has a few seconds.
+ * Offline, or when the server is too slow, it plans from what the phone has already loaded, and
+ * sets the timer [RETRY] ahead at the latest, to ask the server again soon.
  *
  * What the phone has loaded can miss an appointment saved on another phone. So after a read from
  * the cache, the check shows what is due but keeps the last check, and only a read from the server
@@ -75,7 +72,8 @@ import kotlinx.coroutines.sync.withLock
  * wouldn't help, and it would hold back the other circles. Two runs never overlap: the second
  * waits.
  *
- * @param zone the phone's time zone, read at each run.
+ * @param zone the phone's time zone, read at each run to find today. It must be the zone of
+ *   [appointmentRepository], which counts the occurrences.
  * @param nowMillis the current time.
  */
 class AppointmentReminderCheck(
@@ -101,7 +99,7 @@ class AppointmentReminderCheck(
    */
   suspend fun run(): Unit = mutex.withLock {
     val now = nowMillis()
-    var timerAt = now + RETRY_MILLIS
+    var timerAt = now + RETRY.inWholeMilliseconds
     try {
       timerAt = showDueAndPlan(now)
     } finally {
@@ -119,8 +117,8 @@ class AppointmentReminderCheck(
    *   profile or the appointments can't be read.
    */
   private suspend fun showDueAndPlan(now: Long): Long {
-    val recheckAt = now + RECHECK_MILLIS
-    val retryAt = now + RETRY_MILLIS
+    val recheckAt = now + RECHECK.inWholeMilliseconds
+    val retryAt = now + RETRY.inWholeMilliseconds
     val uid = authRepository.currentUser?.uid ?: return recheckAt
     val profile =
         profileRepository.getCurrentProfile().getOrElse {
@@ -130,16 +128,13 @@ class AppointmentReminderCheck(
     if (profile.circleIds.isEmpty()) return recheckAt
     val last = store.lastCheckedAt(uid) ?: now
     val alreadyShown = store.shownSinceLastCheck(uid)
-    val zone = zone()
-    val today = now.toLocalDate(zone)
+    val today = now.toLocalDate(zone())
     val reads = readEveryCircle(profile.circleIds, today) ?: return retryAt
-    val window = dayWindow(today, WINDOW_DAYS, zone)
 
     var timerAt = recheckAt
     val shown = mutableSetOf<String>()
     for ((circleId, read) in reads) {
-      val occurrences =
-          read.appointments.filter { it.isLinkedTo(uid) }.flatMap { it.occurrencesIn(window, zone) }
+      val occurrences = read.occurrences.filter { it.isLinkedTo(uid) }
       planReminders(occurrences, last, now)
           .filter { it.occurrence.startAt > now }
           // soonest first, so the last one of each occurrence is the latest
@@ -169,7 +164,7 @@ class AppointmentReminderCheck(
     get() = "${occurrence.occurrenceKey()}@$minutesBefore"
 
   /**
-   * Reads the appointments of [circleIds] at the same time.
+   * Reads the occurrences of [circleIds] at the same time.
    *
    * @return the read of each circle by id, without the circles the user can't read. Null if a
    *   circle failed for another reason, so the check tries again.
@@ -181,7 +176,7 @@ class AppointmentReminderCheck(
     val results = coroutineScope {
       circleIds
           .map { id ->
-            async { id to appointmentRepository.getAppointments(id, today, WINDOW_DAYS) }
+            async { id to appointmentRepository.getOccurrences(id, today, WINDOW_DAYS) }
           }
           .awaitAll()
     }
@@ -219,13 +214,13 @@ class AppointmentReminderCheck(
      * The longest time between two checks. Without a reminder sooner, the timer goes off then, so
      * the changes made on other phones are seen within this time.
      */
-    val RECHECK_MILLIS = 6.hours.inWholeMilliseconds
+    val RECHECK = 6.hours
 
     /**
      * How soon the check tries again after it couldn't read the profile, the last check or the
      * appointments, or after it read them from the cache.
      */
-    val RETRY_MILLIS = 15.minutes.inWholeMilliseconds
+    val RETRY = 15.minutes
 
     /**
      * How many days of appointments are read, from today. A due reminder belongs to an appointment
