@@ -90,6 +90,9 @@ class CalendarViewModel(
   /**
    * Displays [month]. The days of the previous month are forgotten. If the loading has stopped
    * after a failure, it is tried again.
+   *
+   * [month] intentionally has no default value: the caller must choose another month. Passing the
+   * displayed one during loading would remove its days without reloading them.
    */
   private fun showMonth(month: YearMonth) {
     _uiState.update { it.copy(month = month, appointmentDays = emptySet(), errorMsgRes = null) }
@@ -99,6 +102,9 @@ class CalendarViewModel(
   /**
    * Marks the days of the displayed month on which one of the [appointments] starts. A previous
    * loading error is removed.
+   *
+   * [appointments] intentionally has no default value: an empty list would remove all the marked
+   * days and the error, as if the loading had found no appointment.
    */
   private fun showAppointments(appointments: List<Appointment>) {
     _uiState.update {
@@ -109,7 +115,12 @@ class CalendarViewModel(
     }
   }
 
-  /** Shows the loading error. The days shown before may be outdated, so they are removed. */
+  /**
+   * Shows the loading error. The days shown before may be outdated, so they are removed.
+   *
+   * [error] intentionally has no default value: a made-up one would hide the real cause of the
+   * failure in the logs.
+   */
   private fun showLoadError(error: Throwable) {
     Log.e(TAG, "Loading the appointments failed", error)
     _uiState.update {

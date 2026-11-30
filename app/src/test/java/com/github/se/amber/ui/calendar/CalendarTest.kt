@@ -2,6 +2,7 @@
 
 package com.github.se.amber.ui.calendar
 
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -88,13 +89,16 @@ class CalendarTest {
     }
   }
 
-  /** The text of the month title, to see that it changes without depending on its exact value. */
-  private fun monthTitle(): String =
+  /** The text shown by the node tagged [tag], to compare it without writing its exact value. */
+  private fun textOf(tag: String = MONTH_TITLE): String =
       composeTestRule
-          .onNodeWithTag(MONTH_TITLE)
+          .onNodeWithTag(tag)
           .fetchSemanticsNode()
           .config[SemanticsProperties.Text]
           .joinToString { it.text }
+
+  /** The text of the month title, to see that it changes without depending on its exact value. */
+  private fun monthTitle(): String = textOf(MONTH_TITLE)
 
   // The display checks of the calendar are grouped in one test, to launch the screen only once.
   @Test
@@ -438,6 +442,29 @@ class CalendarTest {
     appointments.value = appointmentsOn()
     composeTestRule.waitForIdle()
     message.assertDoesNotExist()
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun showsTheLoadingErrorInFrench() {
+    launchWithAppointments(
+        FakeUserAppointmentsObserver { flowOf(Result.failure(IllegalStateException())) }
+    )
+    composeTestRule.onNodeWithTag(CalendarTestTags.ERROR_MESSAGE).assertExists()
+    // The exact French wording is not asserted, so it can change without breaking the test.
+    // A missing French string would fall back to the English one, which this comparison catches.
+    assertNotEquals(
+        englishString(R.string.calendarErrorLoadAppointments),
+        textOf(CalendarTestTags.ERROR_MESSAGE),
+    )
+  }
+
+  /** The English version of the string [id], even when the app is in another language. */
+  private fun englishString(id: Int = R.string.calendarErrorLoadAppointments): String {
+    val activity = composeTestRule.activity
+    val english = Configuration(activity.resources.configuration)
+    english.setLocale(Locale.ENGLISH)
+    return activity.createConfigurationContext(english).getString(id)
   }
 
   // ---------- modifier ----------

@@ -86,9 +86,10 @@ class UserAppointmentsObserverTest {
     val active = MutableStateFlow(SECOND_CIRCLE)
     every { activeCircleRepo.activeCircleId(UID, any()) } returns active
     val results = collectInBackground(observer().observeUserAppointments(false, flowOf(november)))
-    assertEquals(listOf("second"), results.last().ids())
     active.value = FIRST_CIRCLE
-    assertEquals(listOf("first"), results.last().ids())
+    // The empty list in between removes the appointments of the circle that was left.
+    val lists = results.map { it.ids() }
+    assertEquals(listOf(listOf("second"), emptyList(), listOf("first")), lists)
   }
 
   // ---------- what is in the list ----------
@@ -98,6 +99,14 @@ class UserAppointmentsObserverTest {
     save(FIRST_CIRCLE, "first", LocalDate.of(2026, 11, 12))
     val first = observer().observeUserAppointments(true, flowOf(november)).first()
     assertEquals(listOf("first"), first.ids())
+  }
+
+  @Test
+  fun noEmptyListComesFirstWhenTheSameFlowIsCollectedAgain() = runTest {
+    save(FIRST_CIRCLE, "first", LocalDate.of(2026, 11, 12))
+    val flow = observer().observeUserAppointments(true, flowOf(november))
+    flow.first()
+    assertEquals(listOf("first"), flow.first().ids())
   }
 
   @Test
