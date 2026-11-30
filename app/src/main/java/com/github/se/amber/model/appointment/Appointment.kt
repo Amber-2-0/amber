@@ -29,9 +29,11 @@ import com.github.se.amber.model.location.GeoLocation
  * - it passes the checks of `validationError`: [title] isn't blank, [startAt] is set,
  *   [durationMinutes] is null or between 1 and 1440, and [reminderMinutesBefore] holds at most 5
  *   values from 0 to 7 days;
- * - [lastEndAt] is [startAt] plus [durationMinutes], or plus 60 minutes when it is null;
- * - [recurrence] is null. The check of [lastEndAt] above only fits a one-off appointment, so the
- *   rules refuse a series;
+ * - [lastEndAt] fits the end, which is [startAt] plus [durationMinutes], or plus 60 minutes when it
+ *   is null. For a one-off appointment, it is that end. For a series without an end, it is
+ *   Long.MAX_VALUE. For a series with one, it lies between that end and [Recurrence.untilAt] plus
+ *   the duration;
+ * - [recurrence] is null or a valid series, as `validationError` checks, with a known unit;
  * - every field has the type this class expects, so the app can read it back;
  * - [updatedBy] is the user saving it;
  * - every attendee is a member of the circle.
@@ -49,7 +51,8 @@ import com.github.se.amber.model.location.GeoLocation
  * Recurrence: an appointment with a [recurrence] repeats, such as physio every Tuesday. It is
  * stored once, as one document for the whole series. Read appointments through `occurrencesIn`,
  * which gives each occurrence in a window of days as a copy with its own [startAt]. Edit or delete
- * the appointment itself, never a copy (see `occurrencesIn`).
+ * the appointment itself, never a copy (see `occurrencesIn`). A single occurrence is cancelled with
+ * `cancelOccurrence`.
  *
  * New fields must get a default value, so documents written before they existed can still be read.
  * Computed values must be extension functions, like [validationError]. Firestore stores every

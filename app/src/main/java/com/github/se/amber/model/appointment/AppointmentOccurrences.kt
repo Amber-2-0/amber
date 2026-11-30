@@ -33,10 +33,9 @@ import java.time.ZoneOffset
  * An occurrence that started before the window and isn't over is given too.
  *
  * Each occurrence is a copy, for display and reminders only. The copies of one series share their
- * [Appointment.id] and differ by [Appointment.startAt]. Edits and cancellations take the
- * appointment from `observeAppointments`, never a copy: saving a copy moves the whole series to
- * that day. For the same reason, the key of a list item must be the id plus [Appointment.startAt],
- * not the id alone.
+ * [Appointment.id] and differ by [Appointment.startAt]. Edits take the appointment from
+ * `observeAppointments`, never a copy: saving a copy moves the whole series to that day. For the
+ * same reason, the key of a list item must be the id plus [Appointment.startAt], not the id alone.
  *
  * A series with [Recurrence.every] below 1 can only come from a document written by hand, since
  * [validationError] refuses it. It is given as a one-off appointment, at its first start. A series
