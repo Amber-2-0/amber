@@ -9,24 +9,36 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+// The screens are tall so that the whole grid is composed: a LazyVerticalGrid only composes the
+// items that fit on the screen, and the others would not exist for the test.
+private const val PHONE_SCREEN = "w360dp-h1200dp"
+private const val NARROW_SCREEN = "w320dp-h1200dp"
+private const val WIDE_SCREEN = "w900dp-h1200dp"
+private const val FRENCH_PHONE_SCREEN = "fr-w360dp-h1200dp"
 
 @RunWith(RobolectricTestRunner::class)
 class BoardOfPeopleScreenTest {
@@ -52,10 +64,29 @@ class BoardOfPeopleScreenTest {
     return mocked
   }
 
+  /** Shows the screen with a mocked ViewModel that stays in [state]. Returns the mock. */
+  private fun setScreen(
+      state: BoardOfPeopleUIState,
+      onPersonClick: (String) -> Unit = {},
+  ): BoardOfPeopleViewModel {
+    val mocked = mockedViewModel(MutableStateFlow(state))
+    composeTestRule.setContent {
+      BoardOfPeopleScreen(viewModel = mocked, onPersonClick = onPersonClick)
+    }
+    return mocked
+  }
+
+  private fun makePerson(id: String, firstName: String, nickname: String? = null) =
+      Person(id = id, firstName = firstName, nickname = nickname)
+
+  private fun topOf(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
+
   @Before
   fun setUp() {
     viewModel = BoardOfPeopleViewModel()
   }
+
+  // ---------- States ----------
 
   @Test
   fun screen_showsEmptyMessageThenTheCareCircleName_whenTheStateChanges() {
@@ -89,11 +120,7 @@ class BoardOfPeopleScreenTest {
   @Test
   fun screen_showsTheCareCircleName_whenTheStateIsContentFromTheStart() {
     val circleName = "Arthur's family"
-    val stateFlow =
-        MutableStateFlow<BoardOfPeopleUIState>(
-            BoardOfPeopleUIState.Content(careCircleName = circleName)
-        )
-    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
+    setScreen(BoardOfPeopleUIState.Content(careCircleName = circleName))
 
     composeTestRule
         .onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
@@ -105,6 +132,238 @@ class BoardOfPeopleScreenTest {
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.boardOfPeopleTitle))
   }
+
+  @Test
+  fun screen_showsOnlyTheLoadingIndicator_whenTheStateIsLoading() {
+    setScreen(BoardOfPeopleUIState.Loading)
+
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.LOADING).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.ERROR).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.EMPTY).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME).assertDoesNotExist()
+  }
+
+  @Test
+  fun screen_showsTheErrorAndTheRetryButton_whenTheStateIsBlockingError() {
+    setScreen(BoardOfPeopleUIState.BlockingError(R.string.mediaCardErrorLoadCircle))
+
+    composeTestRule
+        .onNodeWithTag(BoardOfPeopleTestTags.ERROR)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.mediaCardErrorLoadCircle))
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.RETRY).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.boardOfPeopleRetry)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.LOADING).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME).assertDoesNotExist()
+  }
+
+  @Test
+  fun screen_showsTheTitle_inEveryState() {
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Loading)
+    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
+
+    val states =
+        listOf(
+            BoardOfPeopleUIState.Loading,
+            BoardOfPeopleUIState.BlockingError(R.string.mediaCardErrorLoadCircle),
+            BoardOfPeopleUIState.Empty,
+            BoardOfPeopleUIState.Content(careCircleName = "Family circle"),
+        )
+    for (state in states) {
+      stateFlow.value = state
+      composeTestRule.waitForIdle()
+
+      composeTestRule
+          .onNodeWithTag(BoardOfPeopleTestTags.TITLE)
+          .assertIsDisplayed()
+          .assertTextEquals(string(R.string.boardOfPeopleTitle))
+    }
+  }
+
+  @Test
+  fun screen_goesFromLoadingToContent_whenTheCareCircleIsLoaded() {
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Loading)
+    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
+
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.LOADING).assertIsDisplayed()
+
+    stateFlow.value = BoardOfPeopleUIState.Content(careCircleName = "Family circle")
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.LOADING).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME).assertIsDisplayed()
+  }
+
+  // ---------- load() ----------
+
+  @Test
+  fun screen_loadsTheCareCircle_whenItIsShown() {
+    val mocked = setScreen(BoardOfPeopleUIState.Loading)
+    composeTestRule.waitForIdle()
+
+    verify(exactly = 1) { mocked.load() }
+  }
+
+  @Test
+  fun retryButton_loadsTheCareCircleAgain() {
+    val mocked = setScreen(BoardOfPeopleUIState.BlockingError(R.string.mediaCardErrorLoadCircle))
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { mocked.load() }
+
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.RETRY).performClick()
+
+    verify(exactly = 2) { mocked.load() }
+  }
+
+  // ---------- Content ----------
+
+  @Test
+  @Config(qualifiers = PHONE_SCREEN)
+  fun screen_showsEverySectionWithItsPeople_whenTheStateIsContent() {
+    setScreen(
+        BoardOfPeopleUIState.Content(
+            careCircleName = "Family circle",
+            patient = makePerson("p", "Arthur", nickname = "Papi"),
+            caregivers = listOf(makePerson("c1", "Alice"), makePerson("c2", "Bob")),
+            others = listOf(makePerson("o1", "Claire")),
+        )
+    )
+
+    composeTestRule
+        .onNodeWithTag(BoardOfPeopleTestTags.PATIENT_TITLE)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.boardOfPeoplePatientSection))
+    composeTestRule
+        .onNodeWithTag(BoardOfPeopleTestTags.CAREGIVERS_TITLE)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.boardOfPeopleCaregiversSection))
+    composeTestRule
+        .onNodeWithTag(BoardOfPeopleTestTags.OTHERS_TITLE)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.boardOfPeopleOthersSection))
+    for (id in listOf("p", "c1", "c2", "o1")) {
+      composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.person(id)).assertIsDisplayed()
+    }
+    // The nickname is shown instead of the first name
+    composeTestRule.onNodeWithText("Papi").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Arthur").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Alice").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Bob").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Claire").assertIsDisplayed()
+  }
+
+  @Test
+  @Config(qualifiers = PHONE_SCREEN)
+  fun screen_showsTheSectionsInOrder_patientThenCaregiversThenOthers() {
+    setScreen(
+        BoardOfPeopleUIState.Content(
+            careCircleName = "Family circle",
+            patient = makePerson("p", "Arthur"),
+            caregivers = listOf(makePerson("c1", "Alice")),
+            others = listOf(makePerson("o1", "Claire")),
+        )
+    )
+
+    val circleName = topOf(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
+    val patientTitle = topOf(BoardOfPeopleTestTags.PATIENT_TITLE)
+    val caregiversTitle = topOf(BoardOfPeopleTestTags.CAREGIVERS_TITLE)
+    val othersTitle = topOf(BoardOfPeopleTestTags.OTHERS_TITLE)
+
+    assertTrue(circleName < patientTitle)
+    assertTrue(patientTitle < caregiversTitle)
+    assertTrue(caregiversTitle < othersTitle)
+  }
+
+  @Test
+  @Config(qualifiers = PHONE_SCREEN)
+  fun screen_hidesTheSectionsWithoutPeople() {
+    // The patient has not joined yet and nobody is without an account
+    setScreen(
+        BoardOfPeopleUIState.Content(
+            careCircleName = "Family circle",
+            patient = null,
+            caregivers = listOf(makePerson("c1", "Alice")),
+            others = emptyList(),
+        )
+    )
+
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CAREGIVERS_TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.PATIENT_TITLE).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.OTHERS_TITLE).assertDoesNotExist()
+  }
+
+  @Test
+  @Config(qualifiers = PHONE_SCREEN)
+  fun screen_showsNoSection_whenTheCareCircleHasNoPerson() {
+    setScreen(BoardOfPeopleUIState.Content(careCircleName = "Family circle"))
+
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.PATIENT_TITLE).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CAREGIVERS_TITLE).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.OTHERS_TITLE).assertDoesNotExist()
+  }
+
+  @Test
+  @Config(qualifiers = PHONE_SCREEN)
+  fun clickingAPerson_callsOnPersonClickWithItsId() {
+    val clicked = mutableListOf<String>()
+    setScreen(
+        BoardOfPeopleUIState.Content(
+            careCircleName = "Family circle",
+            patient = makePerson("p", "Arthur"),
+            caregivers = listOf(makePerson("c1", "Alice"), makePerson("c2", "Bob")),
+            others = listOf(makePerson("o1", "Claire")),
+        ),
+        onPersonClick = { clicked.add(it) },
+    )
+
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.person("c2")).performClick()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.person("p")).performClick()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.person("o1")).performClick()
+
+    assertEquals(listOf("c2", "p", "o1"), clicked)
+  }
+
+  // ---------- Grid columns ----------
+
+  @Test
+  @Config(qualifiers = NARROW_SCREEN)
+  fun grid_putsFewPeopleOnARow_onANarrowScreen() {
+    setScreen(threeCaregivers())
+
+    // Two columns fit: the third person goes to the next row
+    val first = topOf(BoardOfPeopleTestTags.person("c1"))
+    val second = topOf(BoardOfPeopleTestTags.person("c2"))
+    val third = topOf(BoardOfPeopleTestTags.person("c3"))
+    assertEquals(first, second)
+    assertTrue(third > first)
+  }
+
+  @Test
+  @Config(qualifiers = WIDE_SCREEN)
+  fun grid_putsMorePeopleOnARow_onAWideScreen() {
+    setScreen(threeCaregivers())
+
+    // All three fit on the same row
+    val first = topOf(BoardOfPeopleTestTags.person("c1"))
+    val second = topOf(BoardOfPeopleTestTags.person("c2"))
+    val third = topOf(BoardOfPeopleTestTags.person("c3"))
+    assertEquals(first, second)
+    assertEquals(first, third)
+  }
+
+  private fun threeCaregivers() =
+      BoardOfPeopleUIState.Content(
+          careCircleName = "Family circle",
+          caregivers =
+              listOf(
+                  makePerson("c1", "Alice"),
+                  makePerson("c2", "Bob"),
+                  makePerson("c3", "Claire"),
+              ),
+      )
+
+  // ---------- Navigation and parameters ----------
 
   @Test
   fun screen_callsGoBack_inBothStates() {
@@ -167,6 +426,8 @@ class BoardOfPeopleScreenTest {
         .assertTextEquals(string(R.string.boardOfPeopleTitle))
   }
 
+  // ---------- French ----------
+
   @Test
   @Config(qualifiers = "fr")
   fun screenIsShownInFrench_whenEmpty() {
@@ -180,19 +441,21 @@ class BoardOfPeopleScreenTest {
         .onNodeWithTag(BoardOfPeopleTestTags.EMPTY)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.boardOfPeopleEmpty))
-    assertNotEquals(englishString(R.string.boardOfPeopleTitle), string(R.string.boardOfPeopleTitle))
-    assertNotEquals(englishString(R.string.boardOfPeopleEmpty), string(R.string.boardOfPeopleEmpty))
+    assertNotEquals(
+        englishString(R.string.boardOfPeopleTitle),
+        string(R.string.boardOfPeopleTitle),
+    )
+    assertNotEquals(
+        englishString(R.string.boardOfPeopleEmpty),
+        string(R.string.boardOfPeopleEmpty),
+    )
   }
 
   @Test
   @Config(qualifiers = "fr")
   fun screenIsShownInFrench_whenContent_andTheCircleNameIsNotTranslated() {
     val circleName = "Famille d'Arthur"
-    val stateFlow =
-        MutableStateFlow<BoardOfPeopleUIState>(
-            BoardOfPeopleUIState.Content(careCircleName = circleName)
-        )
-    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
+    setScreen(BoardOfPeopleUIState.Content(careCircleName = circleName))
 
     composeTestRule
         .onNodeWithTag(BoardOfPeopleTestTags.TITLE)
@@ -202,5 +465,43 @@ class BoardOfPeopleScreenTest {
         .onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
         .assertIsDisplayed()
         .assertTextEquals(circleName)
+  }
+
+  @Test
+  @Config(qualifiers = FRENCH_PHONE_SCREEN)
+  fun sectionTitlesAreShownInFrench_withANonBreakingSpaceBeforeTheColon() {
+    setScreen(
+        BoardOfPeopleUIState.Content(
+            careCircleName = "Famille d'Arthur",
+            patient = makePerson("p", "Arthur"),
+            caregivers = listOf(makePerson("c1", "Alice")),
+            others = listOf(makePerson("o1", "Claire")),
+        )
+    )
+
+    val titles =
+        mapOf(
+            BoardOfPeopleTestTags.PATIENT_TITLE to R.string.boardOfPeoplePatientSection,
+            BoardOfPeopleTestTags.CAREGIVERS_TITLE to R.string.boardOfPeopleCaregiversSection,
+            BoardOfPeopleTestTags.OTHERS_TITLE to R.string.boardOfPeopleOthersSection,
+        )
+    for ((tag, res) in titles) {
+      composeTestRule.onNodeWithTag(tag).assertIsDisplayed().assertTextEquals(string(res))
+      assertTrue(string(res).endsWith("\u00A0:"))
+      assertNotEquals(englishString(res), string(res))
+    }
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun retryButtonIsShownInFrench_whenTheStateIsBlockingError() {
+    setScreen(BoardOfPeopleUIState.BlockingError(R.string.mediaCardErrorLoadCircle))
+
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.RETRY).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.boardOfPeopleRetry)).assertIsDisplayed()
+    assertNotEquals(
+        englishString(R.string.boardOfPeopleRetry),
+        string(R.string.boardOfPeopleRetry),
+    )
   }
 }
