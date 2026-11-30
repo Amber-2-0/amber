@@ -20,20 +20,18 @@ import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
-import com.github.se.amber.model.appointment.occurrencesIn
 import com.github.se.amber.model.calendar.CalendarStatus
-import com.github.se.amber.model.calendar.dayWindow
 import com.github.se.amber.model.calendar.statusAt
 import com.github.se.amber.model.directions.RoutePoint
+import com.github.se.amber.model.directions.isSamePlaceAs
+import com.github.se.amber.model.directions.toRoutePointOrNull
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.Place
-import com.github.se.amber.model.location.isSamePlace
 import com.github.se.amber.model.location.pointOrNull
 import com.github.se.amber.model.validation.InputValidation
-import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
+import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import java.time.Instant
-import java.time.ZoneId
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -54,6 +52,11 @@ import kotlinx.coroutines.launch
 
 /** How many days, from today, the next appointment is looked for in. Today only. */
 internal const val GUIDANCE_APPOINTMENT_DAYS = 1
+
+/** How long the patient must stop typing before their search is sent. */
+private val SEARCH_DEBOUNCE = 300.milliseconds
+
+private const val TAG = "GuidanceViewModel"
 
 /** Where a destination comes from, so the screen can show it with its own icon. */
 enum class GuidanceDestinationKind {
@@ -86,7 +89,10 @@ data class GuidanceDestination(
  * UI state of the guidance screen.
  *
  * @param destinations the places to choose from: today's next appointment with a place, then the
- *   saved places, then the memory places, each by name.
+ *   saved places, then the memory places, each by name. A place listed earlier hides a later one at
+ *   the same spot.
+ * @param destinationsErrorRes why some places are missing (the profile, or one of the places, could
+ *   not be read), as a string resource, or null.
  * @param searchQuery the address typed in the search field.
  * @param searchResults the places found for the typed address.
  * @param isSearching whether a search is waiting for the patient to stop typing, or running.
@@ -95,6 +101,7 @@ data class GuidanceDestination(
  */
 data class GuidanceUIState(
     val destinations: List<GuidanceDestination> = emptyList(),
+    @param:StringRes val destinationsErrorRes: Int? = null,
     val searchQuery: String = "",
     val searchResults: List<GuidanceDestination> = emptyList(),
     val isSearching: Boolean = false,
@@ -113,7 +120,6 @@ data class GuidanceUIState(
  * @param profileRepository gives the signed-in patient's circles.
  * @param activeCircleRepository picks which of their circles to use.
  * @param nowMillis gives the current time, so tests can choose it.
- * @param zone the time zone "today" is counted in.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GuidanceViewModel(
@@ -129,7 +135,6 @@ class GuidanceViewModel(
     private val activeCircleRepository: ActiveCircleRepository =
         ActiveCircleRepositoryProvider.default.repository,
     private val nowMillis: () -> Long = System::currentTimeMillis,
-    private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(GuidanceUIState())
@@ -153,7 +158,7 @@ class GuidanceViewModel(
   fun setSearchQuery(query: String) {
     searchJob?.cancel()
     val cleaned = InputValidation.PLACE_QUERY.clean(query)
-    val willSearch = cleaned.isLongEnoughToSearch()
+    val willSearch = isPlaceQueryLongEnough(cleaned)
     _uiState.update {
       it.copy(
           searchQuery = cleaned,
@@ -171,12 +176,16 @@ class GuidanceViewModel(
     }
   }
 
-  /** Searches the typed address now, e.g. to try again after a failed search. */
-  fun search() {
+  /**
+   * Searches the typed address now, without waiting for the patient to stop typing. The screen
+   * calls it for "Try again" after a failed search and for the keyboard's search key; typing goes
+   * through [setSearchQuery].
+   */
+  fun retryPlaceSearch() {
     val query = _uiState.value.searchQuery
-    if (!query.isLongEnoughToSearch()) return
+    if (!isPlaceQueryLongEnough(query)) return
     searchJob?.cancel()
-    _uiState.update { it.copy(isSearching = true, searchErrorRes = null) }
+    _uiState.update { it.copy(isSearching = true, searchErrorRes = null, noSearchResults = false) }
     searchJob = viewModelScope.launch { searchPlaces(query) }
   }
 
@@ -200,18 +209,27 @@ class GuidanceViewModel(
         }
   }
 
-  /** Follows the active circle and keeps [GuidanceUIState.destinations] up to date. */
+  /**
+   * Follows the active circle and keeps [GuidanceUIState.destinations] up to date. Without a
+   * profile, no place is listed and [GuidanceUIState.destinationsErrorRes] says so.
+   */
   private fun loadDestinations() {
     viewModelScope.launch {
       val profile =
-          profileRepository.getCurrentProfile().getOrElse { e ->
-            Log.e(TAG, "Error fetching profile", e)
-            null
-          } ?: return@launch
+          profileRepository
+              .getCurrentProfile()
+              .onFailure { e -> Log.e(TAG, "Error fetching profile", e) }
+              .getOrNull()
+      if (profile == null) {
+        showDestinationsError()
+        return@launch
+      }
       activeCircleRepository
           .activeCircleId(profile.uid, profile.circleIds)
           .distinctUntilChanged()
           .flatMapLatest { circleId ->
+            // A new circle loads its own places: an error of the previous one no longer applies
+            _uiState.update { it.copy(destinationsErrorRes = null) }
             if (circleId == null) flowOf(emptyList()) else destinationsOf(circleId)
           }
           .collect { destinations -> _uiState.update { it.copy(destinations = destinations) } }
@@ -220,7 +238,8 @@ class GuidanceViewModel(
 
   /**
    * The destinations of [circleId], in the order of [GuidanceUIState.destinations]. Each source
-   * shows as soon as it loads, and one that fails is left out without stopping the others.
+   * shows as soon as it loads. One that fails is left out without stopping the others, and sets
+   * [GuidanceUIState.destinationsErrorRes].
    */
   private fun destinationsOf(circleId: String): Flow<List<GuidanceDestination>> =
       combine(
@@ -229,61 +248,53 @@ class GuidanceViewModel(
           mediaLocationRepository.observeMarkers(circleId).orOnError(emptyList(), "memory places"),
       ) { appointment, places, pins ->
         val saved = places.mapNotNull { it.toDestination() }.sortedBy { it.name }
-        // A memory at a saved place would show the same place twice
-        val memories =
-            pins
-                .mapNotNull { it.toDestination() }
-                .filter { memory -> saved.none { it.point.isSamePlaceAs(memory.point) } }
-                .sortedBy { it.name }
-        listOfNotNull(appointment?.toDestination()) + saved + memories
+        val memories = pins.mapNotNull { it.toDestination() }.sortedBy { it.name }
+        (listOfNotNull(appointment?.toDestination()) + saved + memories).withoutSamePlaces()
       }
 
   /**
    * Today's next appointment that isn't over and has a place. It follows the appointments as they
-   * change. The day and the time are read when the screen opens and on each change, not on a timer,
-   * so one that ends while the screen stays open is listed until the next change.
+   * change. Today is read once, when the list starts (when the screen opens or the circle changes),
+   * in the repository's zone. The time is read on each change, not on a timer, so one that ends
+   * while the screen stays open is listed until the next change.
    */
   private fun nextAppointment(circleId: String): Flow<Appointment?> {
-    val today = Instant.ofEpochMilli(nowMillis()).atZone(zone).toLocalDate()
-    val window = dayWindow(today, GUIDANCE_APPOINTMENT_DAYS, zone)
+    val today = Instant.ofEpochMilli(nowMillis()).atZone(appointmentRepository.zone()).toLocalDate()
     return appointmentRepository
-        .observeAppointments(circleId, today, GUIDANCE_APPOINTMENT_DAYS)
-        .map { appointments ->
+        .observeOccurrences(circleId, today, GUIDANCE_APPOINTMENT_DAYS)
+        .map { occurrences ->
           val now = nowMillis()
-          appointments
-              .flatMap { it.value.occurrencesIn(window) }
-              .sortedBy { it.startAt }
+          occurrences
+              .map { it.value }
               .firstOrNull {
                 it.statusAt(now) != CalendarStatus.PASSED && it.location?.pointOrNull() != null
               }
         }
   }
 
-  /** Starts with [fallback], and goes on with it, logged, if the flow fails. */
+  /**
+   * Starts with [fallback], so the other sources show without waiting for this one. If the flow
+   * fails, it goes on with [fallback], logged, and the screen is told some places are missing.
+   */
   private fun <T> Flow<T>.orOnError(fallback: T, what: String): Flow<T> = onStart {
     emit(fallback)
   }
       .catch { e ->
         Log.e(TAG, "Error loading the $what", e)
+        showDestinationsError()
         emit(fallback)
       }
 
-  private companion object {
-    const val TAG = "GuidanceViewModel"
-
-    /** How long the patient must stop typing before their search is sent. */
-    val SEARCH_DEBOUNCE = 300.milliseconds
+  private fun showDestinationsError() {
+    _uiState.update { it.copy(destinationsErrorRes = R.string.guidanceDestinationsError) }
   }
 }
 
-/** Whether this query is long enough to search, as in the media upload. */
-private fun String.isLongEnoughToSearch() = trim().length >= MIN_PLACE_QUERY_LENGTH
-
-private fun GeoLocation.toRoutePointOrNull(): RoutePoint? =
-    pointOrNull()?.let { (lat, lng) -> RoutePoint(lat, lng) }
-
-private fun RoutePoint.isSamePlaceAs(other: RoutePoint) =
-    isSamePlace(lat, lng, other.lat, other.lng)
+/** Keeps the first destination at each place, in the order of the list. */
+private fun List<GuidanceDestination>.withoutSamePlaces(): List<GuidanceDestination> =
+    fold(emptyList()) { kept, next ->
+      if (kept.any { it.point.isSamePlaceAs(next.point) }) kept else kept + next
+    }
 
 private fun Appointment.toDestination(): GuidanceDestination? =
     location?.toRoutePointOrNull()?.let {

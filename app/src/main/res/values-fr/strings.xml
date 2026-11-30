@@ -484,6 +484,7 @@
 
     <!-- Guidance -->
     <string name="guidanceSearchError">La recherche n\'a pas marché. Réessayez</string>
+    <string name="guidanceDestinationsError">Certains de vos lieux n\'ont pas pu être chargés</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
     <string name="appointmentReminderChannel">Rappels de rendez-vous</string>

@@ -482,6 +482,7 @@
 
     <!-- Guidance -->
     <string name="guidanceSearchError">The search did not work. Try again</string>
+    <string name="guidanceDestinationsError">Some of your places could not be loaded</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
     <string name="appointmentReminderChannel">Appointment reminders</string>
