@@ -2,14 +2,14 @@
 
 package com.github.se.amber.ui.navigation
 
+import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.user.Role
-import com.google.firebase.auth.FirebaseUser
 
 /**
  * Navigation to the sign in screen if not connected, or to the loading screen the time to get the
  * role of the user
  */
-fun startDestinationForAuthState(user: FirebaseUser?): String =
+fun startDestinationForAuthState(user: AuthUser?): String =
     if (user == null) NavGraphs.AUTH else TransitionScreen.RoleLoading.route
 
 /** Navigation to the Graph once we know the role */
