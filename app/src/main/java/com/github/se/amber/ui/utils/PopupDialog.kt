@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.utils
 
@@ -73,12 +74,16 @@ fun PopupDialog(
     content: @Composable () -> Unit = {},
 ) {
   Dialog(onDismissRequest = onDismiss, properties = properties) {
-    val minHeight =
-        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } *
-            POPUP_DIALOG_MIN_HEIGHT_FRACTION
+    // When the content grows, the dialog does not grow beyond the screen
+    val availableHeight =
+        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val minHeight = availableHeight * POPUP_DIALOG_MIN_HEIGHT_FRACTION
     Surface(
         modifier =
-            modifier.fillMaxWidth(DIALOG_WIDTH).heightIn(min = minHeight).testTag(dialogTestTag),
+            modifier
+                .fillMaxWidth(DIALOG_WIDTH)
+                .heightIn(min = minHeight, max = availableHeight)
+                .testTag(dialogTestTag),
         shape = RoundedCornerShape(ROUND_CORNER),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,

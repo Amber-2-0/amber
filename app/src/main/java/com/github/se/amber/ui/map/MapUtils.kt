@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.map
 
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -40,6 +43,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.MediaMarker
+import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.ui.media.DisplayBox
+import com.github.se.amber.ui.media.MediaCard
+import com.github.se.amber.ui.media.MediaImage
+import com.github.se.amber.ui.media.aspectRatioOf
+import com.github.se.amber.ui.media.audio.AudioPlaybackState
+import com.github.se.amber.ui.media.audio.DisplayAudioPlayback
+import com.github.se.amber.ui.media.geoLocationIntoString
+import com.github.se.amber.ui.media.pinchToZoom
+import com.github.se.amber.ui.media.rememberPictureZoomState
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientIconButton
 import com.github.se.amber.ui.patient.DisplayPatientTextField
@@ -53,6 +68,93 @@ import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.WEIGHT_ONE
+import com.github.se.amber.ui.utils.PopupDialog
+
+/** Stable tags for the place popup and each media/card pair. */
+object MapMediaPopupTestTags {
+  const val DIALOG = "map_media_popup"
+  const val TITLE = "map_media_popup_title"
+  fun media(id: String = "") = "map_media_popup_media_$id"
+  fun card(id: String = "") = "map_media_popup_card_$id"
+}
+
+/**
+ * Renders every memory of one place and its matching information card. [PopupDialog] provides the
+ * bounded scroll area; picture height follows its aspect ratio inside that area, so tall pictures
+ * can be reached from top to bottom by scrolling.
+ */
+@Composable
+fun MapMediaPopup(
+    marker: MediaMarker = MediaMarker("", 0.0, 0.0, null, emptyList()),
+    circle: CareCircle = CareCircle(),
+    playbackStates: Map<String, AudioPlaybackState> = emptyMap(),
+    onPlayPause: (MediaItem.Audio) -> Unit = {},
+    onRestart: (MediaItem.Audio) -> Unit = {},
+    onDismiss: () -> Unit = {},
+) {
+  val address =
+      marker.placeName?.takeIf { it.isNotBlank() }
+          ?: geoLocationIntoString(GeoLocation(lat = marker.lat, lng = marker.lng))
+          ?: stringResource(R.string.mediaCardUnknownLocation)
+  PopupDialog(
+      title = address,
+      onDismiss = onDismiss,
+      actionText = stringResource(R.string.popupDialogClose),
+      onAction = onDismiss,
+      dialogTestTag = MapMediaPopupTestTags.DIALOG,
+      titleTestTag = MapMediaPopupTestTags.TITLE,
+  ) {
+    Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL)) {
+      marker.media.forEach { media ->
+        key(media.id) {
+          // The media and its card share a column, preserving the pin's newest-first order
+          Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL)) {
+            when (media) {
+              is MediaItem.Picture ->
+                  MediaImage(
+                      circle = circle,
+                      picture = media,
+                      modifier =
+                          Modifier.fillMaxWidth()
+                              .aspectRatioOf(media)
+                              .pinchToZoom(rememberPictureZoomState())
+                              .testTag(MapMediaPopupTestTags.media(media.id)),
+                      loading = { CircularProgressIndicator() },
+                  )
+              is MediaItem.Audio ->
+                  DisplayAudioPlayback(
+                      modifier = Modifier.testTag(MapMediaPopupTestTags.media(media.id)),
+                      state =
+                          playbackStates[media.id]
+                              ?: AudioPlaybackState.Idle(durationMs = media.durationMs),
+                      waveform = media.waveform,
+                      onPlayPause = { onPlayPause(media) },
+                      onRestart = { onRestart(media) },
+                      onRetry = { onPlayPause(media) },
+                  )
+
+              // FIXME call the see text helper when the corresponding PR will be merged
+              is MediaItem.Text ->
+                  DisplayBox(modifier = Modifier.testTag(MapMediaPopupTestTags.media(media.id))) {
+                    Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL)) {
+                      if (media.title.isNotBlank()) {
+                        Text(text = media.title, style = MaterialTheme.typography.titleMedium)
+                      }
+                      Text(text = media.text, style = MaterialTheme.typography.bodyMedium)
+                    }
+                  }
+            }
+            MediaCard(
+                modifier = Modifier.fillMaxWidth(),
+                media = media,
+                testTag = MapMediaPopupTestTags.card(media.id),
+            )
+          }
+        }
+      }
+    }
+  }
+}
 
 /**
  * Decision produced for one location update.

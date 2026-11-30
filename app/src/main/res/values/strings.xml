@@ -478,6 +478,7 @@
     <string name="mediaMapErrorNoProfile">No profile found.</string>
     <string name="mediaMapErrorLoadProfile">Failed to load the profile.</string>
     <string name="mediaMapErrorNoCircle">No care circle found.</string>
+    <string name="mediaMapErrorLoadCircle">Failed to load the care circle.</string>
     <string name="mediaMapErrorLoadMedia">Failed to load the memories of the map.</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
