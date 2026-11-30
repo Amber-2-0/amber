@@ -5,8 +5,8 @@
 
 package com.github.se.amber.ui.map
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,10 +43,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
-import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.media.MediaCard
 import com.github.se.amber.ui.media.MediaImage
@@ -64,8 +64,8 @@ import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
-import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
@@ -76,7 +76,9 @@ import com.github.se.amber.ui.utils.PopupDialog
 object MapMediaPopupTestTags {
   const val DIALOG = "map_media_popup"
   const val TITLE = "map_media_popup_title"
+
   fun media(id: String = "") = "map_media_popup_media_$id"
+
   fun card(id: String = "") = "map_media_popup_card_$id"
 }
 
@@ -119,49 +121,50 @@ fun MapMediaPopup(
                 modifier = Modifier.padding(PATIENT_PADDING_SMALL),
                 verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
             ) {
-            when (media) {
-              is MediaItem.Picture ->
-                  MediaImage(
-                      circle = circle,
-                      picture = media,
-                      modifier =
-                          Modifier.fillMaxWidth()
-                              .aspectRatioOf(media)
-                              .pinchToZoom(rememberPictureZoomState())
-                              .testTag(MapMediaPopupTestTags.media(media.id)),
-                      contentScale = ContentScale.Fit,
-                      loading = { CircularProgressIndicator() },
-                  )
-              is MediaItem.Audio ->
-                  DisplayAudioPlayback(
-                      modifier = Modifier.testTag(MapMediaPopupTestTags.media(media.id)),
-                      state =
-                          playbackStates[media.id]
-                              ?: AudioPlaybackState.Idle(durationMs = media.durationMs),
-                      waveform = media.waveform,
-                      onPlayPause = { onPlayPause(media) },
-                      onRestart = { onRestart(media) },
-                      onRetry = { onPlayPause(media) },
-                  )
+              when (media) {
+                is MediaItem.Picture ->
+                    MediaImage(
+                        circle = circle,
+                        picture = media,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .aspectRatioOf(media)
+                                .pinchToZoom(rememberPictureZoomState())
+                                .testTag(MapMediaPopupTestTags.media(media.id)),
+                        contentScale = ContentScale.Fit,
+                        loading = { CircularProgressIndicator() },
+                    )
+                is MediaItem.Audio ->
+                    DisplayAudioPlayback(
+                        modifier = Modifier.testTag(MapMediaPopupTestTags.media(media.id)),
+                        state =
+                            playbackStates[media.id]
+                                ?: AudioPlaybackState.Idle(durationMs = media.durationMs),
+                        waveform = media.waveform,
+                        onPlayPause = { onPlayPause(media) },
+                        onRestart = { onRestart(media) },
+                        onRetry = { onPlayPause(media) },
+                    )
 
-              // FIXME call the see text helper when the corresponding PR will be merged
-              is MediaItem.Text ->
-                  Column(
-                      modifier = Modifier.fillMaxWidth().testTag(MapMediaPopupTestTags.media(media.id)),
-                      verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
-                  ) {
+                // FIXME call the see text helper when the corresponding PR will be merged
+                is MediaItem.Text ->
+                    Column(
+                        modifier =
+                            Modifier.fillMaxWidth().testTag(MapMediaPopupTestTags.media(media.id)),
+                        verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+                    ) {
                       if (media.title.isNotBlank()) {
                         Text(text = media.title, style = MaterialTheme.typography.titleMedium)
                       }
                       Text(text = media.text, style = MaterialTheme.typography.bodyMedium)
-                  }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            MediaCard(
-                modifier = Modifier.fillMaxWidth(),
-                media = media,
-                testTag = MapMediaPopupTestTags.card(media.id),
-            )
+                    }
+              }
+              HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+              MediaCard(
+                  modifier = Modifier.fillMaxWidth(),
+                  media = media,
+                  testTag = MapMediaPopupTestTags.card(media.id),
+              )
             }
           }
         }

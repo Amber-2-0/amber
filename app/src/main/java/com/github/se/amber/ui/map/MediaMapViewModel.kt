@@ -478,17 +478,19 @@ class MediaMapViewModel(
             _careCircle.value = null
             playback.onItemsChanged(emptyList())
             if (circleId == null) flowOf(Loaded.Failed(R.string.mediaMapErrorNoCircle))
-            else flow<Loaded> {
-              // Photos and audio files need the circle's storage details. Load it before exposing
-              // this circle's pins, so an opened popup can render its media immediately.
-              val circle = circleRepository.getCircle(circleId).getOrNull()
-              if (circle == null) {
-                emit(Loaded.Failed(R.string.mediaMapErrorLoadCircle))
-              } else {
-                _careCircle.value = circle
-                emitAll(markersOf(circleId))
-              }
-            }
+            else
+                flow<Loaded> {
+                  // Photos and audio files need the circle's storage details. Load it before
+                  // exposing
+                  // this circle's pins, so an opened popup can render its media immediately.
+                  val circle = circleRepository.getCircle(circleId).getOrNull()
+                  if (circle == null) {
+                    emit(Loaded.Failed(R.string.mediaMapErrorLoadCircle))
+                  } else {
+                    _careCircle.value = circle
+                    emitAll(markersOf(circleId))
+                  }
+                }
           }
           .collect { next ->
             val open = (next as? Loaded.Markers)?.markers?.openPin(selectedMediaIds.value)

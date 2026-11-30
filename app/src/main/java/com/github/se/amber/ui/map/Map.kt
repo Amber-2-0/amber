@@ -83,7 +83,6 @@ private const val SEARCH_ZOOM = 16f
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@NonRestartableComposable
 fun MapScreen(
     modifier: Modifier = Modifier,
     onTabSelected: (Tab) -> Unit = {},
