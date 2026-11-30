@@ -251,7 +251,7 @@ class GuidanceViewModel(
         .map { appointments ->
           val now = nowMillis()
           appointments
-              .flatMap { it.value.occurrencesIn(window, zone) }
+              .flatMap { it.value.occurrencesIn(window) }
               .sortedBy { it.startAt }
               .firstOrNull {
                 it.statusAt(now) != CalendarStatus.PASSED && it.location?.pointOrNull() != null
