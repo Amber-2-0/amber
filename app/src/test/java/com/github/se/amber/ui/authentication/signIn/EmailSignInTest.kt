@@ -202,6 +202,8 @@ class EmailSignInScreenTest {
     setScreen(mockViewModel(EmailSignInUIState(error = error)))
     composeTestRule.waitForIdle()
 
+    // Don't assert on the exact text, so rewording it doesn't break the test. The test checks that
+    // a toast is shown and that it isn't in English, which is the default fallback.
     val context = ApplicationProvider.getApplicationContext<Context>()
     val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
     val englishText =
