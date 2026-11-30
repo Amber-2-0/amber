@@ -13,7 +13,8 @@ import com.github.se.amber.model.appointment.occurrencesIn
 import com.github.se.amber.model.appointment.planReminders
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.calendar.dayWindow
-import com.github.se.amber.model.calendar.localDateOf
+import com.github.se.amber.model.calendar.occurrenceKey
+import com.github.se.amber.model.calendar.toLocalDate
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.coroutines.cancellation.CancellationException
@@ -74,7 +75,8 @@ import kotlinx.coroutines.sync.withLock
  * wouldn't help, and it would hold back the other circles. Two runs never overlap: the second
  * waits.
  *
- * @param zone the phone's time zone, read at each run.
+ * @param zone the phone's time zone, read at each run to find today and the days to check. A
+ *   repeating appointment counts its occurrences in its own zone.
  * @param nowMillis the current time.
  */
 class AppointmentReminderCheck(
@@ -130,7 +132,7 @@ class AppointmentReminderCheck(
     val last = store.lastCheckedAt(uid) ?: now
     val alreadyShown = store.shownSinceLastCheck(uid)
     val zone = zone()
-    val today = localDateOf(now, zone)
+    val today = now.toLocalDate(zone)
     val reads = readEveryCircle(profile.circleIds, today) ?: return retryAt
     val window = dayWindow(today, WINDOW_DAYS, zone)
 
@@ -138,7 +140,7 @@ class AppointmentReminderCheck(
     val shown = mutableSetOf<String>()
     for ((circleId, read) in reads) {
       val occurrences =
-          read.appointments.filter { it.isLinkedTo(uid) }.flatMap { it.occurrencesIn(window, zone) }
+          read.appointments.filter { it.isLinkedTo(uid) }.flatMap { it.occurrencesIn(window) }
       planReminders(occurrences, last, now)
           .filter { it.occurrence.startAt > now }
           // soonest first, so the last one of each occurrence is the latest
@@ -165,7 +167,7 @@ class AppointmentReminderCheck(
 
   /** Names the reminder, so the store can tell it was shown. */
   private val PlannedReminder.key: String
-    get() = "${occurrence.id}@${occurrence.startAt}@$minutesBefore"
+    get() = "${occurrence.occurrenceKey()}@$minutesBefore"
 
   /**
    * Reads the appointments of [circleIds] at the same time.
