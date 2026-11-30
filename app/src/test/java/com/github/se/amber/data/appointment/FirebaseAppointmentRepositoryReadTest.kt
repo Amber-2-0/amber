@@ -4,6 +4,8 @@ package com.github.se.amber.data.appointment
 
 import com.github.se.amber.data.Synced
 import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.Recurrence
+import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.CollectionReference
@@ -25,6 +27,7 @@ import io.mockk.verify
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -81,6 +84,18 @@ class FirebaseAppointmentRepositoryReadTest {
           lastEndAt = dayStart + 1.hours.inWholeMilliseconds,
       )
 
+  // Every day at 09:00, from ten days before. Only its occurrence of the day is in the window.
+  private val daily =
+      Appointment(
+          id = "daily",
+          title = "Medication",
+          startAt = dayStart - 10.days.inWholeMilliseconds + 9.hours.inWholeMilliseconds,
+          durationMinutes = 30,
+          recurrence = Recurrence(unit = RecurrenceUnit.DAY),
+          lastEndAt = Long.MAX_VALUE,
+      )
+  private val dailyOfTheDay = daily.copy(startAt = dayStart + 9.hours.inWholeMilliseconds)
+
   private lateinit var firestore: FirebaseFirestore
   private lateinit var appointments: CollectionReference
   private lateinit var repository: FirebaseAppointmentRepository
@@ -100,16 +115,16 @@ class FirebaseAppointmentRepositoryReadTest {
             firestore,
             auth = mockk(),
             now = { 0L },
-            zone = { ZoneId.of("Europe/Zurich") },
+            phoneZone = { ZoneId.of("Europe/Zurich") },
         )
   }
 
   @Test
-  fun observeAppointmentsListsTheDaySortedByStart() = runTest {
+  fun observeOccurrencesListsTheDaySortedByStart() = runTest {
     val listener = stubWindowQuery()
     val lists = mutableListOf<List<Synced<Appointment>>>()
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-      repository.observeAppointments(circleId, day, days = 1).toList(lists)
+      repository.observeOccurrences(circleId, day, days = 1).toList(lists)
     }
 
     // Firestore's order: by end. The physio was edited offline, so it isn't synced yet.
@@ -137,17 +152,34 @@ class FirebaseAppointmentRepositoryReadTest {
   }
 
   @Test
-  fun observeAppointmentsChecksItsInputAndEndsWithAnAppointmentError() = runTest {
-    val invalidId = runCatching { repository.observeAppointments("a/b", day, days = 1).collect() }
+  fun observeOccurrencesExpandsASeriesAndKeepsItsSyncFlag() = runTest {
+    val listener = stubWindowQuery()
+    val lists = mutableListOf<List<Synced<Appointment>>>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      repository.observeOccurrences(circleId, day, days = 1).toList(lists)
+    }
+
+    listener.captured.onEvent(queryResult(document(physio), document(daily, pending = true)), null)
+    runCurrent()
+
+    assertEquals(
+        listOf(listOf(Synced(dailyOfTheDay, isSynced = false), Synced(physio, isSynced = true))),
+        lists,
+    )
+  }
+
+  @Test
+  fun observeOccurrencesChecksItsInputAndEndsWithAnAppointmentError() = runTest {
+    val invalidId = runCatching { repository.observeOccurrences("a/b", day, days = 1).collect() }
     assertEquals(AppointmentError.InvalidCircleId(), invalidId.exceptionOrNull())
-    val noDay = runCatching { repository.observeAppointments(circleId, day, days = 0) }
+    val noDay = runCatching { repository.observeOccurrences(circleId, day, days = 0) }
     assertTrue(noDay.exceptionOrNull() is IllegalArgumentException)
     verify(exactly = 0) { firestore.collection(any()) }
 
     val listener = stubWindowQuery()
     val denied =
         async(UnconfinedTestDispatcher(testScheduler)) {
-          runCatching { repository.observeAppointments(circleId, day, days = 1).collect() }
+          runCatching { repository.observeOccurrences(circleId, day, days = 1).collect() }
               .exceptionOrNull()
         }
     listener.captured.onEvent(
@@ -159,15 +191,102 @@ class FirebaseAppointmentRepositoryReadTest {
   }
 
   @Test
-  fun getAppointmentsGivesTheServersAnswerSortedByStart() = runTest {
+  fun getOccurrencesGivesTheServersAnswerSortedByStart() = runTest {
     val query = windowQuery()
     every { query.get(Source.SERVER) } returns
         Tasks.forResult(queryResult(document(physio), unreadableDocument(), document(checkUp)))
 
-    val read = repository.getAppointments(circleId, day, days = 1).getOrThrow()
+    val read = repository.getOccurrences(circleId, day, days = 1).getOrThrow()
 
-    assertEquals(AppointmentsRead(listOf(checkUp, physio), isFromCache = false), read)
+    assertEquals(OccurrencesRead(listOf(checkUp, physio), isFromCache = false), read)
     verify(exactly = 0) { query.get(Source.CACHE) }
+  }
+
+  @Test
+  fun getOccurrencesExpandsASeriesFromTheServer() = runTest {
+    val query = windowQuery()
+    every { query.get(Source.SERVER) } returns Tasks.forResult(queryResult(document(daily)))
+
+    assertEquals(
+        OccurrencesRead(listOf(dailyOfTheDay), isFromCache = false),
+        repository.getOccurrences(circleId, day, days = 1).getOrThrow(),
+    )
+  }
+
+  @Test
+  fun occurrencesWithTheSameStartAreSortedById() = runTest {
+    // The daily series and a one-off appointment both start at 09:00 on the day.
+    val sameStart = physio.copy(id = "a-first", startAt = dailyOfTheDay.startAt)
+    val listener = stubWindowQuery()
+    val lists = mutableListOf<List<Synced<Appointment>>>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      repository.observeOccurrences(circleId, day, days = 1).toList(lists)
+    }
+    listener.captured.onEvent(queryResult(document(daily), document(sameStart)), null)
+    runCurrent()
+
+    val expected = listOf(sameStart, dailyOfTheDay)
+    assertEquals(listOf(expected.map { Synced(it, isSynced = true) }), lists)
+    // The one-time read sorts the same way.
+    val query = windowQuery()
+    every { query.get(Source.SERVER) } returns
+        Tasks.forResult(queryResult(document(daily), document(sameStart)))
+    assertEquals(
+        expected,
+        repository.getOccurrences(circleId, day, days = 1).getOrThrow().occurrences,
+    )
+  }
+
+  @Test
+  fun getAppointmentGivesTheStoredSeriesOrNullWhenItIsMissing() = runTest {
+    val stored = documentReference("daily")
+    every { stored.get() } returns Tasks.forResult(document(daily))
+    val missing = documentReference("gone")
+    // A document that doesn't exist maps to null.
+    every { missing.get() } returns Tasks.forResult(document(null))
+
+    // The series itself, at its first start, not an occurrence.
+    assertEquals(daily, repository.getAppointment(circleId, "daily").getOrThrow())
+    assertNull(repository.getAppointment(circleId, "gone").getOrThrow())
+  }
+
+  @Test
+  fun getAppointmentFailsOnADocumentThisVersionCantRead() = runTest {
+    val stored = documentReference("daily")
+    every { stored.get() } returns Tasks.forResult(unreadableDocument())
+
+    // Not null: the appointment exists, so it must not look deleted.
+    assertEquals(
+        AppointmentError.Unreadable(),
+        repository.getAppointment(circleId, "daily").exceptionOrNull(),
+    )
+  }
+
+  @Test
+  fun getAppointmentChecksItsIdsAndMapsAFailure() = runTest {
+    assertEquals(
+        AppointmentError.InvalidCircleId(),
+        repository.getAppointment("a/b", "daily").exceptionOrNull(),
+    )
+    assertEquals(
+        AppointmentError.InvalidAppointmentId(),
+        repository.getAppointment(circleId, " ").exceptionOrNull(),
+    )
+    verify(exactly = 0) { firestore.collection(any()) }
+
+    val denied = documentReference("daily")
+    every { denied.get() } returns
+        Tasks.forException(
+            FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
+        )
+    assertEquals(
+        AppointmentError.PermissionDenied(),
+        repository.getAppointment(circleId, "daily").exceptionOrNull(),
+    )
+
+    every { denied.get() } returns Tasks.forCanceled()
+    val stopped = runCatching { repository.getAppointment(circleId, "daily") }
+    assertTrue(stopped.exceptionOrNull() is CancellationException)
   }
 
   @Test
@@ -177,25 +296,26 @@ class FirebaseAppointmentRepositoryReadTest {
     every { query.get(Source.SERVER) } returns TaskCompletionSource<QuerySnapshot>().task
     every { query.get(Source.CACHE) } returns Tasks.forResult(queryResult(document(overnight)))
 
-    val read = repository.getAppointments(circleId, day, days = 1)
+    val read = repository.getOccurrences(circleId, day, days = 1)
 
-    assertEquals(AppointmentsRead(listOf(overnight), isFromCache = true), read.getOrThrow())
+    assertEquals(OccurrencesRead(listOf(overnight), isFromCache = true), read.getOrThrow())
     // Written out: the repository waits 5 seconds for the server, then reads the cache
     assertEquals(5_000L, currentTime)
   }
 
   @Test
-  fun offlineGivesTheCache() = runTest {
+  fun offlineGivesTheCacheWithItsSeriesExpanded() = runTest {
     val query = windowQuery()
     every { query.get(Source.SERVER) } returns
         Tasks.forException(
             FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE)
         )
-    every { query.get(Source.CACHE) } returns Tasks.forResult(queryResult(document(physio)))
+    every { query.get(Source.CACHE) } returns
+        Tasks.forResult(queryResult(document(physio), document(daily)))
 
     assertEquals(
-        AppointmentsRead(listOf(physio), isFromCache = true),
-        repository.getAppointments(circleId, day, days = 1).getOrThrow(),
+        OccurrencesRead(listOf(dailyOfTheDay, physio), isFromCache = true),
+        repository.getOccurrences(circleId, day, days = 1).getOrThrow(),
     )
   }
 
@@ -204,16 +324,16 @@ class FirebaseAppointmentRepositoryReadTest {
     val query = windowQuery()
     every { query.get(Source.SERVER) } returns Tasks.forCanceled()
 
-    val stopped = runCatching { repository.getAppointments(circleId, day, days = 1) }
+    val stopped = runCatching { repository.getOccurrences(circleId, day, days = 1) }
 
     assertTrue(stopped.exceptionOrNull() is CancellationException)
   }
 
   @Test
-  fun getAppointmentsChecksItsInputAndReportsARefusalWithoutReadingTheCache() = runTest {
+  fun getOccurrencesChecksItsInputAndReportsARefusalWithoutReadingTheCache() = runTest {
     assertEquals(
         AppointmentError.InvalidCircleId(),
-        repository.getAppointments("a/b", day, days = 1).exceptionOrNull(),
+        repository.getOccurrences("a/b", day, days = 1).exceptionOrNull(),
     )
     verify(exactly = 0) { firestore.collection(any()) }
 
@@ -223,7 +343,7 @@ class FirebaseAppointmentRepositoryReadTest {
             FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
         )
 
-    val read = repository.getAppointments(circleId, day, days = 1)
+    val read = repository.getOccurrences(circleId, day, days = 1)
 
     assertEquals(AppointmentError.PermissionDenied(), read.exceptionOrNull())
     assertNull(read.getOrNull())
@@ -258,12 +378,22 @@ class FirebaseAppointmentRepositoryReadTest {
     return listener
   }
 
+  /** @return the reference of the appointment [appointmentId], whose reads a test stubs. */
+  private fun documentReference(appointmentId: String): DocumentReference {
+    val reference = mockk<DocumentReference>()
+    every { appointments.document(appointmentId) } returns reference
+    return reference
+  }
+
   private fun queryResult(vararg documents: DocumentSnapshot): QuerySnapshot = mockk {
     every { this@mockk.documents } returns documents.toList()
   }
 
-  /** @return a document holding [appointment], with a write not confirmed yet if [pending]. */
-  private fun document(appointment: Appointment, pending: Boolean = false): DocumentSnapshot =
+  /**
+   * @return a document holding [appointment], or one that doesn't exist for null, with a write not
+   *   confirmed yet if [pending].
+   */
+  private fun document(appointment: Appointment?, pending: Boolean = false): DocumentSnapshot =
       mockk {
         every { toObject(Appointment::class.java) } returns appointment
         every { metadata.hasPendingWrites() } returns pending

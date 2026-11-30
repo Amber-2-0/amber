@@ -56,6 +56,7 @@ import com.github.se.amber.ui.theme.PADDING_BIG
 import com.github.se.amber.ui.theme.PADDING_MEDIUM
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
+import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.DisplayInformation
 
 /** Test tags of [SavedPlacesScreen]. */
@@ -256,7 +257,7 @@ private fun SavedPlaceRow(place: Place) {
           tint = MaterialTheme.colorScheme.onTertiary,
       )
     }
-    Column(modifier = Modifier.weight(1f)) {
+    Column(modifier = Modifier.weight(WEIGHT_ONE)) {
       Text(
           text = place.name,
           color = MaterialTheme.colorScheme.onBackground,

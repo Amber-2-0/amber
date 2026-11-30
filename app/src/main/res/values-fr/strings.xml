@@ -35,13 +35,13 @@
     <string name="screenTitlePatientSeeMediasSpecificPerson">Voir les médias avec une personne</string>
     <string name="screenTitlePatientMap">Carte</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
+    <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soins</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Vos souvenirs, à portée de main</string>
     <string name="signInDescription">Photos, voix, lieux et rendez-vous, gardés près de vous avec les personnes qui prennent soin de vous.</string>
     <string name="signInGoogle">Se connecter avec Google</string>
     <string name="signInGoogleLoading">Connexion…</string>
-    <string name="signInErrorEmailRequired">Veuillez saisir votre adresse e-mail.</string>
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
     <string name="signInErrorFailed">La connexion a échoué. Veuillez réessayer.</string>
     <string name="signInTermsFooter">En vous connectant, vous acceptez nos %1$s et notre %2$s.</string>
@@ -99,7 +99,6 @@
     </plurals>
     <string name="inputErrorFormat">Ce champ contient des caractères non autorisés</string>
     <string name="inputErrorNameFormat">Utilisez uniquement des lettres, des espaces, des traits d\'union (-) et des apostrophes (\')</string>
-    <string name="inputErrorEmailFormat">Saisissez une adresse e-mail valide</string>
     <string name="inputErrorInvitationCodeFormat">Les codes n\'utilisent que des lettres majuscules et les chiffres de 2 à 9, sans I ni O</string>
 
     <!-- Onboarding -->
@@ -169,6 +168,7 @@
 
     <!-- CaregiverParameter -->
     <string name="caregiverParameterTitle">Paramètres</string>
+    <string name="caregiverParameterBoardOfPeople">Toutes les personnes dans mon cercle de soin</string>
     <string name="caregiverParameterCreateCareCircle">Créer un nouveau cercle de soins</string>
     <string name="caregiverParameterSwitchCareCircle">Changer de cercle de soins</string>
     <string name="caregiverParameterSavedPlaces">Lieux enregistrés</string>
@@ -396,6 +396,8 @@
     <!-- PatientHome -->
     <string name="patientHomeTitle">Accueil</string>
     <string name="patientHomeGreeting">Bonjour %1$s&#160;!</string>
+    <string name="patientHomeBoardOfPeopleButton">Voir mes proches</string>
+    <string name="patientHomeBoardOfPeopleButtonIcon">recherche personne</string>
     <string name="patientHomeErrorNoProfile">Aucun profil trouvé.</string>
     <string name="patientHomeErrorLoadProfile">Impossible de charger le profil.</string>
 
@@ -506,6 +508,7 @@
     <string name="addAppointmentErrorMissingStart">L\'événement doit avoir une date de début</string>
     <string name="addAppointmentErrorInvalidDuration">Impossible d\'ajouter l\'événement : sa durée doit être comprise entre 1 minute et 24 heures.</string>
     <string name="addAppointmentErrorInvalidReminders">Impossible d\'ajouter l\'événement : ses rappels ne sont pas valides.</string>
+    <string name="addAppointmentErrorInvalidRecurrence">Impossible d\'ajouter l\'événement : sa répétition n\'est pas valide.</string>
     <string name="addAppointmentErrorNoPatient">Le patient n\'a pas encore rejoint le cercle de soins.</string>
     <string name="addAppointmentErrorNotFound">Cet événement n\'existe plus</string>
     <string name="addAppointmentErrorPermissionDenied">Vous n\'avez pas la permission d\'ajouter un événement</string>
@@ -515,6 +518,10 @@
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Mois précédent</string>
     <string name="calendarNextMonth">Mois suivant</string>
+
+    <!-- BoardOfPeople -->
+    <string name="boardOfPeopleTitle">Toutes les personnes dans le cercle de soins</string>
+    <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucun cercle de soins.</string>
 
     <!-- Lieux enregistrés (aidant) : erreurs -->
     <!-- Saved places (caregiver) -->

@@ -22,8 +22,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
 /**
- * A span of whole days to watch the appointments of. See
- * [AppointmentRepository.observeAppointments] for how it is counted.
+ * A span of whole days to watch the appointments of. See [AppointmentRepository.observeOccurrences]
+ * for how it is counted.
  *
  * @property firstDay the first day of the window. It is included.
  * @property days how many days the window holds. It must be at least 1.
@@ -95,7 +95,7 @@ open class UserAppointmentsObserver(
     if (circleId == null) return flowOf(Result.success(emptyList()))
     return flow {
       emitAll(
-          appointmentRepo().observeAppointments(circleId, window.firstDay, window.days).map {
+          appointmentRepo().observeOccurrences(circleId, window.firstDay, window.days).map {
               appointments ->
             Result.success(appointments.map { it.value })
           }

@@ -39,13 +39,13 @@
     <string name="screenTitlePatientSeeMediasSpecificPerson">See Medias with a person</string>
     <string name="screenTitlePatientMap">Map</string>
     <string name="screenTitlePatientParameters">Parameters</string>
+    <string name="screenTitleCommonBoardOfPeople">See people in my care circle</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Your memories, close at hand</string>
     <string name="signInDescription">Photos, voices, places and appointments, kept close with the people who care for you.</string>
     <string name="signInGoogle">Sign in with Google</string>
     <string name="signInGoogleLoading">Signing in…</string>
-    <string name="signInErrorEmailRequired">Please enter your email address.</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
     <string name="signInErrorFailed">Sign-in failed. Please try again.</string>
     <string name="signInTermsFooter">By signing in, you agree to our %1$s and %2$s.</string>
@@ -99,7 +99,6 @@
     </plurals>
     <string name="inputErrorFormat">This has characters that aren\'t allowed</string>
     <string name="inputErrorNameFormat">Use only letters, spaces, hyphens (-) and apostrophes (\')</string>
-    <string name="inputErrorEmailFormat">Enter a valid email address</string>
     <string name="inputErrorInvitationCodeFormat">Codes only use capital letters and the digits 2 to 9, without I or O</string>
 
     <!-- Onboarding -->
@@ -169,6 +168,7 @@
 
     <!-- CaregiverParameter -->
     <string name="caregiverParameterTitle">Parameters</string>
+    <string name="caregiverParameterBoardOfPeople">All people in my care circle</string>
     <string name="caregiverParameterCreateCareCircle">Create a new care circle</string>
     <string name="caregiverParameterSwitchCareCircle">Switch Care Circle</string>
     <string name="caregiverParameterSavedPlaces">Saved places</string>
@@ -393,6 +393,8 @@
     <!-- PatientHome -->
     <string name="patientHomeTitle">Home</string>
     <string name="patientHomeGreeting">Hello %1$s!</string>
+    <string name="patientHomeBoardOfPeopleButton">See my loved ones</string>
+    <string name="patientHomeBoardOfPeopleButtonIcon">Search people</string>
     <string name="patientHomeErrorNoProfile">No profile found.</string>
     <string name="patientHomeErrorLoadProfile">Failed to load the profile.</string>
 
@@ -508,6 +510,7 @@
     <string name="addAppointmentErrorMissingStart">The event needs a start date</string>
     <string name="addAppointmentErrorInvalidDuration">We couldn\'t add the event: its duration must be between 1 minute and 24 hours.</string>
     <string name="addAppointmentErrorInvalidReminders">We couldn\'t add the event: its reminders aren\'t valid.</string>
+    <string name="addAppointmentErrorInvalidRecurrence">We couldn\'t add the event: how it repeats isn\'t valid.</string>
     <string name="addAppointmentErrorNoPatient">The patient hasn\'t joined the care circle yet.</string>
     <string name="addAppointmentErrorNotFound">This event no longer exists</string>
     <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
@@ -517,6 +520,10 @@
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>
     <string name="calendarNextMonth">Next month</string>
+
+    <!-- BoardOfPeople -->
+    <string name="boardOfPeopleTitle">All people in the care circle</string>
+    <string name="boardOfPeopleEmpty">You don\'t belong to any care circle.</string>
 
     <!-- Saved places (caregiver) -->
     <string name="savedPlacesTitle">Saved places</string>
