@@ -344,10 +344,18 @@ class MediaMapViewModel(
     playback.onItemsChanged(emptyList())
   }
 
-  /** Starts, pauses, or retries playback of an audio shown in the open place popup. */
+  /**
+   * Starts, pauses, or retries playback of [audio] shown in the open place popup.
+   *
+   * @param audio the audio whose playback control was pressed.
+   */
   fun onPlayPause(audio: MediaItem.Audio) = playback.onPlayPause(audio)
 
-  /** Restarts the audio currently playing in the open place popup. */
+  /**
+   * Restarts [audio] when it is the currently loaded audio in the popup.
+   *
+   * @param audio the audio whose restart control was pressed.
+   */
   fun onRestart(audio: MediaItem.Audio) = playback.onRestart(audio)
 
   /**

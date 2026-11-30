@@ -75,6 +75,15 @@ class MapMediaPopupTest {
           mockk<ActiveCircleRepository>(relaxed = true),
       )
 
+  /**
+   * Composes one popup with local card dependencies.
+   *
+   * @param marker place and media shown in the popup.
+   * @param playbackStates audio state to render, keyed by media ID.
+   * @param onPlayPause records a play, pause, or retry tap in tests that supply it.
+   * @param onRestart records a restart tap in tests that supply it.
+   * @param onDismiss records popup dismissal in tests that supply it.
+   */
   private fun show(
       marker: MediaMarker,
       playbackStates: Map<String, AudioPlaybackState> = emptyMap(),

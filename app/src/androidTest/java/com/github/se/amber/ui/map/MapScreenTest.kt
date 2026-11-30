@@ -86,7 +86,14 @@ class MapScreenTest {
 
   private val place = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
 
-  /** Supplies controlled location and permission states without starting device services. */
+  /**
+   * Supplies local map dependencies without starting location or media services.
+   *
+   * @param updates position updates emitted to the screen.
+   * @param permissionStatus current location permission answer.
+   * @param markers place groups returned to the map.
+   * @param online whether the fake connectivity monitor reports a connection.
+   */
   private fun createViewModel(
       updates: Flow<LocationUpdate> = MutableStateFlow(LocationUpdate.Searching),
       permissionStatus: () -> Boolean = { true },

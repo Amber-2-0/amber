@@ -77,8 +77,10 @@ object MapMediaPopupTestTags {
   const val DIALOG = "map_media_popup"
   const val TITLE = "map_media_popup_title"
 
+  /** Tag of the rendered item with [id]. */
   fun media(id: String = "") = "map_media_popup_media_$id"
 
+  /** Tag of the information card belonging to the item with [id]. */
   fun card(id: String = "") = "map_media_popup_card_$id"
 }
 
@@ -86,6 +88,13 @@ object MapMediaPopupTestTags {
  * Renders every memory of one place and its matching information card. [PopupDialog] provides the
  * bounded scroll area; picture height follows its aspect ratio inside that area, so tall pictures
  * can be reached from top to bottom by scrolling.
+ *
+ * @param marker selected place group, including its display name and newest-first media.
+ * @param circle active circle used by the picture loader to find the media files.
+ * @param playbackStates current playback state indexed by audio ID.
+ * @param onPlayPause called with the selected audio when its play, pause, or retry control is used.
+ * @param onRestart called with the selected audio when its restart control is used.
+ * @param onDismiss closes the popup from the close icon or system back action.
  */
 @Composable
 fun MapMediaPopup(
