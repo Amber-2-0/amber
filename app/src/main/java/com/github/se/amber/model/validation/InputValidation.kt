@@ -1,6 +1,7 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.model.validation
 
@@ -164,25 +165,6 @@ object InputValidation {
 
   /** A place typed to be searched for. */
   val PLACE_QUERY = InputRule(maxLength = PLACE_QUERY_MAX_LENGTH, required = false)
-
-  /**
-   * An email address. Stricter than android.util.Patterns.EMAIL_ADDRESS (which doesn't exist in
-   * local unit tests anyway): the part before the @ holds at most 64 characters (RFC 5321) and has
-   * no dot at its start, at its end or next to another, and the domain's dots and hyphens each sit
-   * between two letters or digits. Spaces are kept as typed, so that "i love@otters.com" is refused
-   * rather than silently turned into another address; [InputRule.check] still trims the ends.
-   */
-  val EMAIL =
-      InputRule(
-          maxLength = EMAIL_MAX_LENGTH,
-          format =
-              Regex(
-                  "(?=[^@]{1,64}@)[a-zA-Z0-9+_%\\-]+(\\.[a-zA-Z0-9+_%\\-]+)*" +
-                      "@" +
-                      // Words joined by single dots or hyphens, ending in a dot and a last word
-                      "([a-zA-Z0-9]+[.\\-])*[a-zA-Z0-9]+\\.[a-zA-Z0-9]+"
-              ),
-      )
 
   /** An invitation code, in capitals and without spaces, as they are generated. */
   val INVITATION_CODE =

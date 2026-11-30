@@ -44,7 +44,6 @@
     <string name="signInDescription">Photos, voices, places and appointments, kept close with the people who care for you.</string>
     <string name="signInGoogle">Sign in with Google</string>
     <string name="signInGoogleLoading">Signing in…</string>
-    <string name="signInErrorEmailRequired">Please enter your email address.</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
     <string name="signInErrorFailed">Sign-in failed. Please try again.</string>
     <string name="signInTermsFooter">By signing in, you agree to our %1$s and %2$s.</string>
@@ -98,7 +97,6 @@
     </plurals>
     <string name="inputErrorFormat">This has characters that aren\'t allowed</string>
     <string name="inputErrorNameFormat">Use only letters, spaces, hyphens (-) and apostrophes (\')</string>
-    <string name="inputErrorEmailFormat">Enter a valid email address</string>
     <string name="inputErrorInvitationCodeFormat">Codes only use capital letters and the digits 2 to 9, without I or O</string>
 
     <!-- Onboarding -->

@@ -99,8 +99,6 @@ fun EmailSignInScreen(
 /**
  * Stateless content of [EmailSignInScreen], rendered from [uiState] only.
  *
- * Only Google sign-in is shown until email sign-in is implemented.
- *
  * @param modifier Modifier applied to the root authentication layout.
  * @param uiState State to display.
  * @param onGoogleSignIn Called when the user presses the Google sign-in button.
@@ -153,11 +151,11 @@ internal fun EmailSignInContent(
   }
 }
 
-/** Preview of [EmailSignInContent] with an entered email, using the Amber application theme. */
+/** Preview of [EmailSignInContent] with the Google sign-in, using the Amber application theme. */
 @Preview(showBackground = true)
 @Composable
 internal fun EmailSignInContentPreview() {
-  AmberAppTheme { EmailSignInContent(uiState = EmailSignInUIState(email = "person@example.com")) }
+  AmberAppTheme { EmailSignInContent() }
 }
 
 /** What Amber keeps, in the order the description says it: photos, voices, places, appointments. */

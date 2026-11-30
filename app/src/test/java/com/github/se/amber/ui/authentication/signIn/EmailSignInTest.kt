@@ -107,7 +107,7 @@ class EmailSignInScreenTest {
   }
 
   @Test
-  fun theScreenSaysWhatAmberIsFor_andGoogleIsTheOnlySignInOption() {
+  fun theScreenSaysWhatAmberIsFor_andShowsTheGoogleButton() {
     setScreen()
 
     composeTestRule
