@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
@@ -101,6 +102,10 @@ val TEXT_FIELD_BIG = 200.dp
 
 // ------- MIN -------
 const val MIN_PLACE_QUERY_LENGTH = 3 // The fewest characters a place search needs before it is sent
+
+/** Whether [query] is long enough to send as a place search; shorter ones match too many places. */
+fun isPlaceQueryLongEnough(query: String): Boolean = query.trim().length >= MIN_PLACE_QUERY_LENGTH
+
 const val MIN_LINE_DEFAULT = 1
 
 // ------- MAX -------
