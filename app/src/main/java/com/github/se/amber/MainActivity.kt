@@ -137,7 +137,6 @@ fun AmberApp(
       composable(route = AuthScreen.Auth.route) {
         EmailSignInScreen(
             credentialManager = credentialManager,
-            // onContinue will be implemented in M3
             onGoogleSignIn = { navigationActions.navigateTo(TransitionScreen.RoleLoading) },
         )
       }

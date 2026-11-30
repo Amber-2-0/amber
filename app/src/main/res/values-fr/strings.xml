@@ -41,7 +41,6 @@
     <string name="signInDescription">Photos, voix, lieux et rendez-vous, gardés près de vous avec les personnes qui prennent soin de vous.</string>
     <string name="signInGoogle">Se connecter avec Google</string>
     <string name="signInGoogleLoading">Connexion…</string>
-    <string name="signInErrorEmailRequired">Veuillez saisir votre adresse e-mail.</string>
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
     <string name="signInErrorFailed">La connexion a échoué. Veuillez réessayer.</string>
     <string name="signInTermsFooter">En vous connectant, vous acceptez nos %1$s et notre %2$s.</string>
@@ -99,7 +98,6 @@
     </plurals>
     <string name="inputErrorFormat">Ce champ contient des caractères non autorisés</string>
     <string name="inputErrorNameFormat">Utilisez uniquement des lettres, des espaces, des traits d\'union (-) et des apostrophes (\')</string>
-    <string name="inputErrorEmailFormat">Saisissez une adresse e-mail valide</string>
     <string name="inputErrorInvitationCodeFormat">Les codes n\'utilisent que des lettres majuscules et les chiffres de 2 à 9, sans I ni O</string>
 
     <!-- Onboarding -->

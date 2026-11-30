@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 package com.github.se.amber.ui.utils
 
 import android.content.Context
@@ -101,8 +102,6 @@ class InputValidationErrorTextTest {
             InputValidation.NAME.errorText("Ada!", formatRes = R.string.inputErrorNameFormat) to
                 "Utilisez uniquement des lettres, des espaces, des traits d'union (-) et des " +
                     "apostrophes (')",
-            InputValidation.EMAIL.errorText("a@", formatRes = R.string.inputErrorEmailFormat) to
-                "Saisissez une adresse e-mail valide",
         )
 
     expected.forEach { (text, french) -> assertEquals(french, text?.asString(resources)) }
