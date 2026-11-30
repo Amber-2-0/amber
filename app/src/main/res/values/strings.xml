@@ -488,7 +488,7 @@
     <string name="guidanceNoDestinations">No places saved yet. Look up an address below.</string>
     <string name="guidanceSearchHint">Look up an address</string>
     <string name="guidanceSearching">Looking for places…</string>
-    <string name="guidanceNoSearchResults">No place found. Try other words.</string>
+    <string name="guidanceNoSearchResults">No place found. Try another search.</string>
     <string name="guidanceYourPlaces">Your places</string>
     <string name="guidanceKindAppointment">Appointment</string>
     <string name="guidanceKindSavedPlace">Saved place</string>

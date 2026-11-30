@@ -1,10 +1,10 @@
 // Written by LaMaier.
-// Modified by nehachak1, with assistance from Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.theme
 
@@ -92,6 +92,9 @@ val BORDER_THICKNESS_PATIENT = 3.dp
 val SURFACE_SMALL = 24.dp
 val SURFACE_MEDIUM = 48.dp
 val SURFACE_BIG = 84.dp
+
+/** How much of its box an icon in a box fills, whatever the size of the box. */
+val ICON_IN_BOX = SURFACE_MEDIUM / SURFACE_BIG
 
 // ------- TEXT_FIELD -------
 // 56.dp is the minimum height required for the letters to be displayed in full
