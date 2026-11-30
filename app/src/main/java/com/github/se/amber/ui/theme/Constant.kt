@@ -144,6 +144,16 @@ const val DIALOG_WIDTH = 0.8f
  */
 const val POPUP_DIALOG_MIN_HEIGHT_FRACTION = 0.5f
 
+// ------- PICTURE ZOOM -------
+/** Scale of a picture at its normal size, not zoomed. */
+const val PICTURE_NO_ZOOM = 1f
+
+/** How far a picture can be zoomed in its card: enough to see a face in a group photo. */
+const val PICTURE_MAX_ZOOM = 4f
+
+/** How far a double tap zooms a picture. */
+const val PICTURE_DOUBLE_TAP_ZOOM = 2f
+
 // ------- AUDIO PLAYBACK -------
 /** Opacity Material uses for a disabled control. */
 const val DISABLED_ALPHA = 0.38f

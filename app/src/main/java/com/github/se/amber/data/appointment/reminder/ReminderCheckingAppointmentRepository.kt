@@ -11,8 +11,8 @@ import com.github.se.amber.model.circle.CareCircle
  * An [AppointmentRepository] that runs the reminder check after each save made on this phone.
  *
  * A new appointment, or an edit, can bring a reminder sooner than the timer, or one already due.
- * The check sees it at once instead of at the next check, up to 6 hours later. A deletion needs
- * nothing: the next check leaves the appointment out.
+ * The check sees it right away instead of at the next check, up to 6 hours later. A deletion or a
+ * cancelled occurrence needs nothing: the next check leaves it out.
  *
  * The check only runs after the save, and a failure to run it is only logged. So a save that worked
  * is always reported as a success, as the repository promises.
