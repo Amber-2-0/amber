@@ -97,6 +97,7 @@ object MapMediaPopupTestTags {
  * @param onDismiss closes the popup from the close icon or system back action.
  */
 @Composable
+@NonRestartableComposable
 fun MapMediaPopup(
     marker: MediaMarker = MediaMarker("", 0.0, 0.0, null, emptyList()),
     circle: CareCircle = CareCircle(),
@@ -107,8 +108,8 @@ fun MapMediaPopup(
 ) {
   val address =
       marker.placeName?.takeIf { it.isNotBlank() }
-          ?: geoLocationIntoString(GeoLocation(lat = marker.lat, lng = marker.lng))
-          ?: stringResource(R.string.mediaCardUnknownLocation)
+          // Map pins always have both coordinates, so this formatter cannot return null here.
+          ?: geoLocationIntoString(GeoLocation(lat = marker.lat, lng = marker.lng))!!
   PopupDialog(
       title = address,
       onDismiss = onDismiss,
