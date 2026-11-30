@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.Dp
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.occurrencesIn
 import com.github.se.amber.model.calendar.dayWindow
-import com.github.se.amber.model.calendar.localDateOf
+import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import java.time.DayOfWeek
@@ -97,8 +97,9 @@ internal fun appointmentDays(
 ): Set<Int> {
   val window = dayWindow(month.atDay(1), month.lengthOfMonth(), zone)
   return appointments
-      .flatMap { it.occurrencesIn(window, zone) }
-      .map { localDateOf(it.startAt, zone) }
+      .asSequence()
+      .flatMap { it.occurrencesIn(window) }
+      .map { it.startAt.toLocalDate(zone) }
       .filter { YearMonth.from(it) == month }
       .map { it.dayOfMonth }
       .toSet()
