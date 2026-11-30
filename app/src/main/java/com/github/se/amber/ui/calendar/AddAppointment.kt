@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -24,7 +23,6 @@ import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -35,10 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.caregiver.DisplayTextField
-import com.github.se.amber.ui.navigation.TopNavigationAction
-import com.github.se.amber.ui.navigation.TopNavigationMenu
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -99,16 +95,11 @@ fun AddAppointmentScreen(
 
   Scaffold(
       topBar = {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_SMALL),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-          TopNavigationMenu(Modifier, TopNavigationAction.CANCEL, goBack)
-          DisplayCaregiverTitle(
-              Modifier.testTag(AddAppointmentTestTags.TITLE),
-              stringResource(R.string.addAppointmentTitle),
-          )
-        }
+        CancelTopBar(
+            title = stringResource(R.string.addAppointmentTitle),
+            titleTestTag = AddAppointmentTestTags.TITLE,
+            onBackClick = goBack,
+        )
       },
       content = { paddingValues ->
         Column(

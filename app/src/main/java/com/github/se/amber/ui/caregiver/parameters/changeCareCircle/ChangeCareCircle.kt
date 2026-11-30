@@ -38,9 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
-import com.github.se.amber.ui.navigation.TopNavigationAction
-import com.github.se.amber.ui.navigation.TopNavigationMenu
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -104,19 +102,11 @@ fun ChangeCareCircleScreen(
 
   Scaffold(
       topBar = {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_SMALL),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-          TopNavigationMenu(
-              action = TopNavigationAction.CANCEL,
-              onBackClick = onBackClick,
-          )
-          DisplayCaregiverTitle(
-              modifier = Modifier.testTag(ChangeCareCircleTestTags.TITLE),
-              title = stringResource(R.string.changeCareCircleTitle),
-          )
-        }
+        CancelTopBar(
+            title = stringResource(R.string.changeCareCircleTitle),
+            titleTestTag = ChangeCareCircleTestTags.TITLE,
+            onBackClick = onBackClick,
+        )
       }
   ) { paddingValues ->
     when (uiState.status) {

@@ -1,8 +1,7 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by MeiliV, with assistance from OpenAI Codex
-// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver.parameters.createInvitation
 
@@ -46,14 +45,11 @@ import com.github.se.amber.R
 import com.github.se.amber.data.invitation.InvitationStatus
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverIconButton
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.Tab
-import com.github.se.amber.ui.navigation.TopNavigationAction
-import com.github.se.amber.ui.navigation.TopNavigationMenu
-import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_HEIGHT_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
@@ -111,20 +107,11 @@ fun CreateInvitationScreen(
   }
   Scaffold(
       topBar = {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_SMALL),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-          TopNavigationMenu(
-              modifier = Modifier.testTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU),
-              action = TopNavigationAction.CANCEL,
-              onBackClick = checkout,
-          )
-          DisplayCaregiverTitle(
-              Modifier.testTag(CreateInvitationTestTags.TITLE),
-              stringResource(R.string.createInvitationTitle),
-          )
-        }
+        CancelTopBar(
+            title = stringResource(R.string.createInvitationTitle),
+            titleTestTag = CreateInvitationTestTags.TITLE,
+            onBackClick = checkout,
+        )
       },
       bottomBar = {
         BottomNavigationMenu(

@@ -17,7 +17,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -33,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -50,7 +48,6 @@ import com.github.se.amber.model.media.AudioRecordingState
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreenTestTags.SELECT_DATE
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreenTestTags.UPLOAD_BUTTON
@@ -60,8 +57,7 @@ import com.github.se.amber.ui.caregiver.upload.media.DisplayScrollableDatePicker
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.media.audio.DisplayAudioRecorder
-import com.github.se.amber.ui.navigation.TopNavigationAction
-import com.github.se.amber.ui.navigation.TopNavigationMenu
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -181,16 +177,11 @@ fun UploadAudioScreen(
 
   Scaffold(
       topBar = {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_SMALL),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-          TopNavigationMenu(Modifier, TopNavigationAction.CANCEL, cancel)
-          DisplayCaregiverTitle(
-              Modifier.testTag(UploadAudioScreenTestTags.TITLE),
-              stringResource(R.string.uploadAudioTitle),
-          )
-        }
+        CancelTopBar(
+            title = stringResource(R.string.uploadAudioTitle),
+            titleTestTag = UploadAudioScreenTestTags.TITLE,
+            onBackClick = cancel,
+        )
       },
       content = { paddingValues ->
         Column(

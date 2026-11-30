@@ -35,12 +35,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.authentication.DisplayAuthenticationButton
 import com.github.se.amber.ui.authentication.authenticationTextStyle
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
-import com.github.se.amber.ui.navigation.TopNavigationAction
-import com.github.se.amber.ui.navigation.TopNavigationMenu
-import com.github.se.amber.ui.patient.DisplayPatientTitle
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
-import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_FIFTEENTH
 import com.github.se.amber.ui.utils.asString
@@ -93,28 +89,13 @@ fun DeleteAccountScreen(
   }
   Scaffold(
       topBar = {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_SMALL),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-          if (!uiState.isDeleting) {
-            TopNavigationMenu(
-                action = TopNavigationAction.CANCEL,
-                onBackClick = onBack,
-            )
-          }
-          if (isPatient) {
-            DisplayPatientTitle(
-                title = stringResource(R.string.deleteAccountTitle),
-                testTag = DeleteAccountTestTags.TITLE,
-            )
-          } else {
-            DisplayCaregiverTitle(
-                modifier = Modifier.testTag(DeleteAccountTestTags.TITLE),
-                title = stringResource(R.string.deleteAccountTitle),
-            )
-          }
-        }
+        CancelTopBar(
+            title = stringResource(R.string.deleteAccountTitle),
+            titleTestTag = DeleteAccountTestTags.TITLE,
+            isPatient = isPatient,
+            showCancel = !uiState.isDeleting,
+            onBackClick = onBack,
+        )
       },
       content = { paddingValues ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(paddingValues)) {

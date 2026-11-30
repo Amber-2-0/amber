@@ -3,6 +3,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -11,10 +12,13 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
@@ -27,13 +31,23 @@ import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
 class CaregiverHomeScreenTest {
+
+  /**
+   * Max allowed distance in dp between the title’s horizontal midpoint and the screen midpoint.
+   * Layout can land a fraction of a dp off true center because of rounding.
+   */
+  private companion object {
+    const val TITLE_CENTER_TOLERANCE_DP = 8f
+  }
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -72,6 +86,16 @@ class CaregiverHomeScreenTest {
   fun title_isDisplayed() {
     setScreen()
     composeTestRule.onNodeWithTag(CaregiverHomeTestTags.TITLE).assertIsDisplayed()
+  }
+
+  @Test
+  fun title_isHorizontallyCentered() {
+    setScreen()
+    val titleBounds =
+        composeTestRule.onNodeWithTag(CaregiverHomeTestTags.TITLE).getUnclippedBoundsInRoot()
+    val rootMid = composeTestRule.onRoot().getUnclippedBoundsInRoot().width / 2f
+    val titleMid = (titleBounds.left + titleBounds.right) / 2f
+    assertTrue(abs(titleMid.value - rootMid.value) < TITLE_CENTER_TOLERANCE_DP)
   }
 
   @Test

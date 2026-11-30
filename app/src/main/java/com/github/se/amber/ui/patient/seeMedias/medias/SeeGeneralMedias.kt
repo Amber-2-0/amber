@@ -35,13 +35,10 @@ import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.media.MediaCard
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
-import com.github.se.amber.ui.navigation.TopNavigationAction
-import com.github.se.amber.ui.navigation.TopNavigationMenu
-import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.DisplayPatientButton
-import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
@@ -128,20 +125,12 @@ fun <T : MediaItem> SeeGeneralMedias(
 
   Scaffold(
       topBar = {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-          TopNavigationMenu(
-              modifier = Modifier.testTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU),
-              action = TopNavigationAction.CANCEL,
-              onBackClick = onBackClick,
-          )
-          DisplayPatientTitle(
-              title = stringResource(config.titleRes, *titleArgs.toTypedArray()),
-              testTag = config.titleTag,
-          )
-        }
+        CancelTopBar(
+            title = stringResource(config.titleRes, *titleArgs.toTypedArray()),
+            titleTestTag = config.titleTag,
+            isPatient = true,
+            onBackClick = onBackClick,
+        )
       },
       bottomBar = {
         BottomNavigationMenu(

@@ -10,6 +10,8 @@ package com.github.se.amber.ui.navigation
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,12 +23,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
+import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
+import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 
 /** Stable tags for the top bar, its action label, the back control, and the divider. */
@@ -109,4 +115,52 @@ fun TopNavigationMenu(
 internal fun TopNavigationMenuPreview() {
   // Omit [action] so the default CANCEL branch is exercised by preview/tests.
   AmberAppTheme(dynamicColor = false) { TopNavigationMenu() }
+}
+
+/** Stable tags for [CancelTopBar]. */
+object CancelTopBarTestTags {
+  const val TITLE = "cancel_top_bar_title"
+}
+
+/**
+ * Top bar of the screens that can be cancelled: the Cancel menu, then the centered title.
+ * [showCancel] hides the menu (e.g. while an account is being deleted); the status-bar padding
+ * keeps the title below the system bar either way.
+ *
+ * @param modifier Modifier applied to the outer column.
+ * @param title Text shown under the cancel menu.
+ * @param titleTestTag Test tag applied to the title.
+ * @param isPatient When true, uses the patient title style; otherwise the caregiver title.
+ * @param showCancel When false, hides [TopNavigationMenu] (e.g. during account deletion).
+ * @param onBackClick Called when Cancel is tapped.
+ */
+@Composable
+fun CancelTopBar(
+    modifier: Modifier = Modifier,
+    title: String = "",
+    titleTestTag: String = CancelTopBarTestTags.TITLE,
+    isPatient: Boolean = false,
+    showCancel: Boolean = true,
+    onBackClick: () -> Unit = {},
+) {
+  Column(
+      modifier = modifier.fillMaxWidth().statusBarsPadding().padding(CAREGIVER_PADDING_SMALL),
+      horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    if (showCancel) {
+      TopNavigationMenu(action = TopNavigationAction.CANCEL, onBackClick = onBackClick)
+    }
+    if (isPatient) {
+      DisplayPatientTitle(title = title, testTag = titleTestTag)
+    } else {
+      DisplayCaregiverTitle(modifier = Modifier.testTag(titleTestTag), title = title)
+    }
+  }
+}
+
+/** Preview of [CancelTopBar] using the Amber application theme. */
+@Preview
+@Composable
+internal fun CancelTopBarPreview() {
+  AmberAppTheme(dynamicColor = false) { CancelTopBar(title = "Title") }
 }
