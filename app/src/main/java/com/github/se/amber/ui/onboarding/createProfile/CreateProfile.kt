@@ -6,15 +6,26 @@
 
 package com.github.se.amber.ui.onboarding.createProfile
 
+import android.content.ActivityNotFoundException
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Photo
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -22,18 +33,25 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
 import com.github.se.amber.R
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.user.Person
@@ -42,6 +60,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleRepository
 import com.github.se.amber.ui.authentication.signOut.PreviewSignOutAuthRepository
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
+import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenu
 import com.github.se.amber.ui.onboarding.AmberHeader
@@ -51,7 +70,9 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.theme.SURFACE_BIG
 import com.github.se.amber.ui.utils.asString
+import java.io.File
 
 /** Stable tags for locating the form controls and validation messages in UI tests. */
 object CreateProfileTestTags {
@@ -63,6 +84,9 @@ object CreateProfileTestTags {
   const val NICKNAME_ERROR = "CreateProfile_test_tag_nickname_error"
   const val CAREGIVER_BUTTON = "CreateProfile_test_tag_caregiver_button"
   const val SUBMIT_ERROR = "CreateProfile_test_tag_submit_error"
+  const val PHOTO_PREVIEW = "CreateProfile_test_tag_photo_preview"
+  const val TAKE_PHOTO = "CreateProfile_test_tag_take_photo"
+  const val CHOOSE_PHOTO = "CreateProfile_test_tag_choose_photo"
 }
 
 /**
@@ -74,7 +98,9 @@ object CreateProfileTestTags {
  * renders [viewModel] state and forwards user actions. [onProfileCreated] should navigate to the
  * next onboarding step. The top Sign out action ends the session without saving a profile.
  * [onSignedOut] runs after that succeeds. Sign out does nothing while a profile save is in
- * progress, and the role buttons do nothing while sign-out is in progress.
+ * progress, and the role buttons do nothing while sign-out is in progress. A photo can be taken or
+ * chosen from the gallery; the circle shows that session preview. Taking or choosing a photo does
+ * nothing while the profile is saving or sign-out is in progress.
  *
  * @param modifier Modifier applied to the root profile layout.
  * @param onProfileCreated called with the saved [Role] after a successful create.
@@ -97,6 +123,9 @@ fun CreateProfileScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val signOutState by signOutViewModel.uiState.collectAsStateWithLifecycle()
 
+  fun photoActionsBlocked(): Boolean =
+      viewModel.uiState.value.isSaving || signOutViewModel.uiState.value.isSigningOut
+
   LaunchedEffect(signOutState.errorMsgRes) {
     signOutState.errorMsgRes?.let { errorMsgRes ->
       Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
@@ -104,8 +133,49 @@ fun CreateProfileScreen(
     }
   }
 
+  LaunchedEffect(uiState.photoErrorRes) {
+    uiState.photoErrorRes?.let { photoErrorRes ->
+      Toast.makeText(context, resources.getString(photoErrorRes), Toast.LENGTH_SHORT).show()
+      viewModel.clearPhotoError()
+    }
+  }
+
   val currentOnSignedOut by rememberUpdatedState(onSignedOut)
   LaunchedEffect(signOutState.signedOut) { if (signOutState.signedOut) currentOnSignedOut() }
+
+  // Kept because the camera result only says whether it saved, not which file that was for.
+  var pendingCaptureUri by rememberSaveable { mutableStateOf<String?>(null) }
+  val cameraLauncher =
+      rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val uri = pendingCaptureUri ?: return@rememberLauncherForActivityResult
+        pendingCaptureUri = null
+        if (saved && !photoActionsBlocked()) viewModel.onPictureCaptured(uri)
+        else viewModel.onCaptureCancelled(uri)
+      }
+  val galleryLauncher =
+      rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null && !photoActionsBlocked()) viewModel.selectPicture(uri.toString())
+      }
+  LaunchedEffect(cameraLauncher) {
+    viewModel.cameraRequests.collect { uri ->
+      fun cameraUnavailable() {
+        pendingCaptureUri = null
+        viewModel.onCameraUnavailable(uri)
+      }
+      if (photoActionsBlocked()) {
+        viewModel.onCaptureCancelled(uri)
+        return@collect
+      }
+      pendingCaptureUri = uri
+      try {
+        cameraLauncher.launch(uri.toUri())
+      } catch (_: ActivityNotFoundException) {
+        cameraUnavailable()
+      } catch (_: SecurityException) {
+        cameraUnavailable()
+      }
+    }
+  }
 
   Scaffold(
       modifier = modifier.fillMaxSize(),
@@ -146,6 +216,50 @@ fun CreateProfileScreen(
           style = MaterialTheme.typography.titleMedium,
           textAlign = TextAlign.Center,
           color = MaterialTheme.colorScheme.secondary,
+      )
+
+      val photoPath = uiState.photoPreviewPath
+      if (photoPath != null) {
+        AsyncImage(
+            model = File(photoPath),
+            contentDescription = stringResource(R.string.createProfilePhoto),
+            modifier =
+                Modifier.size(SURFACE_BIG)
+                    .clip(CircleShape)
+                    .testTag(CreateProfileTestTags.PHOTO_PREVIEW),
+            contentScale = ContentScale.Crop,
+        )
+      } else {
+        Icon(
+            imageVector = Icons.Outlined.AccountCircle,
+            contentDescription = stringResource(R.string.createProfilePhotoEmpty),
+            modifier =
+                Modifier.size(SURFACE_BIG)
+                    .clip(CircleShape)
+                    .testTag(CreateProfileTestTags.PHOTO_PREVIEW),
+        )
+      }
+      val takePhoto = stringResource(R.string.createProfileTakePhoto)
+      val choosePhoto = stringResource(R.string.createProfileChoosePhoto)
+      DisplayBoxWithIconText(
+          modifier = Modifier.testTag(CreateProfileTestTags.TAKE_PHOTO),
+          icon = Icons.Outlined.PhotoCamera,
+          contentDescription = takePhoto,
+          text = takePhoto,
+          onClick = { if (!photoActionsBlocked()) viewModel.onTakePicture() },
+      )
+      DisplayBoxWithIconText(
+          modifier = Modifier.testTag(CreateProfileTestTags.CHOOSE_PHOTO),
+          icon = Icons.Outlined.Photo,
+          contentDescription = choosePhoto,
+          text = choosePhoto,
+          onClick = {
+            if (!photoActionsBlocked()) {
+              galleryLauncher.launch(
+                  PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+              )
+            }
+          },
       )
 
       ProfileNameField(

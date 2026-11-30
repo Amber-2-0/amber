@@ -10,6 +10,9 @@ import android.util.Log
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoError
+import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
@@ -30,6 +33,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -71,7 +75,13 @@ class CaregiverHomeViewModelTest {
   @After fun tearDown() = unmockkAll()
 
   // The ViewModel loads in init, so stubs must be set before creating it.
-  private fun createVm() = CaregiverHomeViewModel(profileRepo, circleRepo, activeCircleRepository)
+  private fun createVm(photoRepository: PersonPhotoRepository = FakePersonPhotoRepository()) =
+      CaregiverHomeViewModel(
+          profileRepo,
+          circleRepo,
+          activeCircleRepository,
+          photoRepository,
+      )
 
   @Test
   fun load_success_fillsCaregiverCircleAndPatient() {
@@ -202,5 +212,23 @@ class CaregiverHomeViewModelTest {
     vm.clearErrorMsg()
 
     assertNull(vm.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun load_uploadsThePendingPhotoAfterGetCircleAndAFailedUploadLeavesTheError() {
+    val photos = FakePersonPhotoRepository().apply { error = PersonPhotoError.Network }
+    coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
+    coEvery { circleRepo.getCircle("circle1") } answers
+        {
+          assertTrue(photos.calls.isEmpty())
+          Result.success(circle)
+        }
+    coEvery { profileRepo.getProfile("p1") } returns Result.success(patient)
+
+    val state = createVm(photos).uiState.value
+
+    assertEquals(listOf("uploadPendingPhoto circle1"), photos.calls)
+    assertNull(state.errorMsgRes)
+    assertEquals(patient, state.patient)
   }
 }

@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -10,6 +11,13 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.media.picture.CapturedPictureSource
+import com.github.se.amber.data.media.picture.PersonPhotoError
+import com.github.se.amber.data.media.picture.PersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
+import com.github.se.amber.data.media.picture.SelectedPictureReader
+import com.github.se.amber.data.media.picture.capturedPictures
+import com.github.se.amber.data.media.picture.reader
 import com.github.se.amber.data.profile.ProfileCreationError
 import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
@@ -21,12 +29,20 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
+import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -43,6 +59,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param isSaving true while a create-profile request is in flight.
  * @param isLoading true while the saved profile is being read, before the role buttons can be used.
  * @param errorMsgRes actionable repository failure message, or null when there is none.
+ * @param photoPreviewPath local preview file, or null. Not the repository's pending copy.
+ * @param isPhotoBusy true while a photo is being picked, captured, or saved.
+ * @param photoErrorRes why the last photo attempt failed, or null.
  */
 data class CreateProfileUIState(
     val name: String = "",
@@ -52,6 +71,9 @@ data class CreateProfileUIState(
     val isSaving: Boolean = false,
     val isLoading: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
+    val photoPreviewPath: String? = null,
+    val isPhotoBusy: Boolean = false,
+    @param:StringRes val photoErrorRes: Int? = null,
 ) {
   /** Why [name] is refused, or null; a blank or unfinished one only once validation ran. */
   val nameError: UiText?
@@ -97,13 +119,30 @@ data class CreateProfileUIState(
  * that read ends.
  *
  * @param profileRepository source of profile create/read operations.
+ * @param photoRepository pending-photo store. Null uses the app one, created on the first pick.
  */
 class CreateProfileViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
+    photoRepository: PersonPhotoRepository? = null,
+    pictureReader: SelectedPictureReader? = null,
+    capturedPictureSource: CapturedPictureSource? = null,
+    private val cleanupScope: CoroutineScope = CoroutineScope(Dispatchers.IO),
 ) : ViewModel() {
+
+  private val personPhotoRepository by lazy {
+    photoRepository ?: PersonPhotoRepositoryProvider.default.repository
+  }
+  private val selectedPictureReader by lazy { pictureReader ?: reader }
+  private val cameraPictures by lazy { capturedPictureSource ?: capturedPictures }
 
   private val _uiState = MutableStateFlow(CreateProfileUIState(isLoading = true))
   val uiState: StateFlow<CreateProfileUIState> = _uiState.asStateFlow()
+
+  private val _cameraRequests = Channel<String>(Channel.BUFFERED)
+  val cameraRequests: Flow<String> = _cameraRequests.receiveAsFlow()
+
+  private var selectedCaptureUri: String? = null
+  private var pendingCaptureUri: String? = null
 
   private var savedProfile: SavedOnboardingProfile? = null
 
@@ -330,6 +369,133 @@ class CreateProfileViewModel(
       )
     }
   }
+
+  /** Copies the gallery picture at [uri] into the pending profile photo and shows that file. */
+  fun selectPicture(uri: String) {
+    if (_uiState.value.isPhotoBusy || _uiState.value.isSaving) return
+    saveReadPicture(capturedUri = null) { selectedPictureReader.read(uri).file }
+  }
+
+  /** Prepares a camera file and emits its URI on [cameraRequests]. Ignored while busy or saving. */
+  fun onTakePicture() {
+    if (_uiState.value.isPhotoBusy || _uiState.value.isSaving) return
+    _uiState.update { it.copy(isPhotoBusy = true, photoErrorRes = null) }
+    viewModelScope.launch {
+      try {
+        val uri = cameraPictures.newCaptureUri(keeping = selectedCaptureUri)
+        pendingCaptureUri = uri
+        _cameraRequests.send(uri)
+      } catch (e: CancellationException) {
+        _uiState.update { it.copy(isPhotoBusy = false) }
+        throw e
+      } catch (e: Exception) {
+        pendingCaptureUri?.let { failed ->
+          pendingCaptureUri = null
+          cameraPictures.discard(failed)
+        }
+        showPhotoError(e)
+        _uiState.update { it.copy(isPhotoBusy = false) }
+      }
+    }
+  }
+
+  /** Saves the camera picture at [uri]. A profile save, or another attempt, drops the file. */
+  fun onPictureCaptured(uri: String) {
+    val ours = pendingCaptureUri == uri
+    if (_uiState.value.isSaving || (_uiState.value.isPhotoBusy && !ours)) {
+      if (ours) pendingCaptureUri = null
+      viewModelScope.launch { cameraPictures.discard(uri) }
+      if (ours) _uiState.update { it.copy(isPhotoBusy = false) }
+      return
+    }
+    pendingCaptureUri = null
+    saveReadPicture(uri) { cameraPictures.read(uri).file }
+  }
+
+  fun onCaptureCancelled(uri: String) {
+    if (pendingCaptureUri == uri) pendingCaptureUri = null
+    viewModelScope.launch {
+      try {
+        cameraPictures.discard(uri)
+      } finally {
+        _uiState.update { it.copy(isPhotoBusy = false) }
+      }
+    }
+  }
+
+  fun onCameraUnavailable(uri: String) {
+    _uiState.update { it.copy(photoErrorRes = R.string.createProfileErrorPhoto) }
+    onCaptureCancelled(uri)
+  }
+
+  /** Clears [CreateProfileUIState.photoErrorRes] once its toast has been shown. */
+  fun clearPhotoError() {
+    _uiState.update { it.copy(photoErrorRes = null) }
+  }
+
+  /** Deletes this screen's preview file. The repository's pending copy stays. */
+  override fun onCleared() {
+    val previewPath = _uiState.value.photoPreviewPath
+    val savedCapture = selectedCaptureUri
+    val pendingCapture = pendingCaptureUri
+    if (previewPath != null || savedCapture != null || pendingCapture != null) {
+      cleanupScope.launch {
+        if (savedCapture != null) cameraPictures.discard(savedCapture)
+        if (pendingCapture != null && pendingCapture != savedCapture) {
+          cameraPictures.discard(pendingCapture)
+        }
+        if (savedCapture == null && previewPath != null) deleteSessionFile(previewPath)
+      }
+    }
+    super.onCleared()
+  }
+
+  private fun saveReadPicture(capturedUri: String?, read: suspend () -> File) {
+    _uiState.update { it.copy(isPhotoBusy = true, photoErrorRes = null) }
+    viewModelScope.launch {
+      try {
+        val file = read()
+        personPhotoRepository
+            .savePendingPhoto(file)
+            .fold(
+                onSuccess = { keepPreview(file, capturedUri) },
+                onFailure = { error ->
+                  if (capturedUri != null) cameraPictures.discard(capturedUri)
+                  else if (file.path != _uiState.value.photoPreviewPath)
+                      deleteSessionFile(file.path)
+                  showPhotoError(error)
+                },
+            )
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        if (capturedUri != null) cameraPictures.discard(capturedUri)
+        showPhotoError(e)
+      } finally {
+        _uiState.update { it.copy(isPhotoBusy = false) }
+      }
+    }
+  }
+
+  private suspend fun keepPreview(file: File, capturedUri: String?) {
+    val previousPath = _uiState.value.photoPreviewPath
+    val previousCapture = selectedCaptureUri
+    selectedCaptureUri = capturedUri
+    _uiState.update { it.copy(photoPreviewPath = file.path, photoErrorRes = null) }
+    if (previousCapture != null && previousCapture != capturedUri) {
+      cameraPictures.discard(previousCapture)
+    } else if (previousPath != null && previousCapture == null && previousPath != file.path) {
+      deleteSessionFile(previousPath)
+    }
+  }
+
+  private suspend fun deleteSessionFile(path: String) {
+    withContext(Dispatchers.IO) { File(path).delete() }
+  }
+
+  private fun showPhotoError(error: Throwable) {
+    _uiState.update { it.copy(photoErrorRes = error.toPhotoErrorRes()) }
+  }
 }
 
 /**
@@ -364,3 +530,8 @@ private fun Throwable.errorMessage(): Int =
       is ProfileReadError.Network -> R.string.createProfileErrorOffline
       else -> R.string.createProfileErrorUnknown
     }
+
+@StringRes
+private fun Throwable.toPhotoErrorRes(): Int =
+    if (this is PersonPhotoError.CannotPreparePhoto) R.string.createProfileErrorCannotPreparePhoto
+    else R.string.createProfileErrorPhoto

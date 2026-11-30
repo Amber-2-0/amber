@@ -9,11 +9,16 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.media.picture.PersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,7 +51,15 @@ data class PatientHomeUIState(
  */
 class PatientHomeViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
+    circleRepository: CareCircleRepository? = null,
+    photoRepository: PersonPhotoRepository? = null,
 ) : ViewModel() {
+  private val careCircleRepository by lazy {
+    circleRepository ?: CareCircleRepositoryProvider.default.repository
+  }
+  private val personPhotoRepository by lazy {
+    photoRepository ?: PersonPhotoRepositoryProvider.default.repository
+  }
 
   // Home UI state
   private val _uiState = MutableStateFlow(PatientHomeUIState())
@@ -75,6 +88,7 @@ class PatientHomeViewModel(
               onSuccess = { profile ->
                 if (profile != null) {
                   _uiState.update { it.copy(patientProfile = profile) }
+                  uploadPendingPhoto(profile)
                 } else {
                   setErrorMsg(R.string.patientHomeErrorNoProfile)
                 }
@@ -85,5 +99,31 @@ class PatientHomeViewModel(
               },
           )
     }
+  }
+
+  /**
+   * Stores the signed-in user's pending photo when this profile belongs to exactly one circle.
+   * Failure is logged. This screen still opens, and nothing is said when there is no photo to send.
+   */
+  private suspend fun uploadPendingPhoto(profile: UserProfile) {
+    val circleId = profile.circleIds.singleOrNull() ?: return
+    try {
+      val circle =
+          careCircleRepository.getCircle(circleId).getOrElse { error ->
+            Log.e(TAG, "Couldn't upload the pending photo", error)
+            return
+          }
+      personPhotoRepository.uploadPendingPhoto(circle).onFailure { error ->
+        Log.e(TAG, "Couldn't upload the pending photo", error)
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.e(TAG, "Couldn't upload the pending photo", e)
+    }
+  }
+
+  private companion object {
+    const val TAG = "PatientHomeViewModel"
   }
 }

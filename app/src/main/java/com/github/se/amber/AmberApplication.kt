@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor
 
 package com.github.se.amber
 
@@ -13,6 +14,8 @@ import com.github.se.amber.data.account.DeletionMarker
 import com.github.se.amber.data.account.SharedPreferencesDeletionMarker
 import com.github.se.amber.data.media.image.MediaPictureFetcher
 import com.github.se.amber.data.media.image.MediaPictureKeyer
+import com.github.se.amber.data.media.picture.PersonPhotoFetcher
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.work.AmberWorkerFactory
 import com.github.se.amber.model.media.MediaRepositoryProvider
 import kotlinx.coroutines.CoroutineScope
@@ -66,6 +69,7 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
           .components {
             add(MediaPictureKeyer())
             add(MediaPictureFetcher.Factory { MediaRepositoryProvider.repository })
+            add(PersonPhotoFetcher.Factory { PersonPhotoRepositoryProvider.default.repository })
           }
           // The media repository's cache is the only place media files are kept on disk: they are
           // private photos, so Coil must never keep its own copy. Our fetcher doesn't write to
