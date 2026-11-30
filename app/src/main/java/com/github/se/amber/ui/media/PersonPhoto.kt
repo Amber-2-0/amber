@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor
 // Modified by Alaabrine, with assistance from Cursor
+// Modified by Alaabrine, with assistance from Cursor
 
 package com.github.se.amber.ui.media
 
@@ -128,4 +129,4 @@ private fun loadedPhoto(model: Any): AsyncImagePainter? {
 
 @Preview(showBackground = true)
 @Composable
-private fun PersonPhotoPreview() = AmberAppTheme { PersonPhoto(name = "Alice") }
+internal fun PersonPhotoPreview() = AmberAppTheme { PersonPhoto(name = "Alice") }

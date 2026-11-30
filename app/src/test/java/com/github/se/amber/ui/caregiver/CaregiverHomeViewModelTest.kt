@@ -14,6 +14,7 @@ import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoError
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
@@ -21,10 +22,12 @@ import com.github.se.amber.model.user.UserProfile
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -263,5 +266,33 @@ class CaregiverHomeViewModelTest {
     assertEquals(patient, state.patient)
     assertNull(state.errorMsgRes)
     verify { Log.e("CaregiverHomeViewModel", "Couldn't upload the pending photo", failure) }
+  }
+
+  @Test
+  fun load_withNoPhotoRepository_aCancelledUploadIsNotLoggedAndHomeStillOpens() {
+    val failure = CancellationException("stopped")
+    var uploaded = false
+    val photos =
+        object : PersonPhotoRepository by FakePersonPhotoRepository() {
+          override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> {
+            uploaded = true
+            throw failure
+          }
+        }
+    mockkObject(PersonPhotoRepositoryProvider.default)
+    every { PersonPhotoRepositoryProvider.default.repository } returns photos
+    coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
+    coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
+    coEvery { profileRepo.getProfile("p1") } returns Result.success(patient)
+
+    val state =
+        CaregiverHomeViewModel(profileRepo, circleRepo, activeCircleRepository).uiState.value
+
+    assertTrue(uploaded)
+    assertEquals(patient, state.patient)
+    assertNull(state.errorMsgRes)
+    verify(exactly = 0) {
+      Log.e("CaregiverHomeViewModel", "Couldn't upload the pending photo", failure)
+    }
   }
 }

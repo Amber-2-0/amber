@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor
 // Modified by Alaabrine, with assistance from Cursor
+// Modified by Alaabrine, with assistance from Cursor
 
 package com.github.se.amber.ui.media
 
@@ -153,6 +154,23 @@ class PersonPhotoTest {
 
     waitFor(photoOf("Ada"))
     composeTestRule.onNodeWithText("A").assertDoesNotExist()
+  }
+
+  @Test
+  fun anExplicitlyEmptyPhotoStillShowsTheInitial() {
+    composeTestRule.setContent {
+      AmberAppTheme { PersonPhoto(previewFile = null, onClickLabel = null, name = "Ada") }
+    }
+
+    composeTestRule.onNodeWithText("A", useUnmergedTree = true).assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription(photoOf("Ada")).assertDoesNotExist()
+  }
+
+  @Test
+  fun previewShowsTheInitial() {
+    composeTestRule.setContent { PersonPhotoPreview() }
+
+    composeTestRule.onNodeWithText("A", useUnmergedTree = true).assertIsDisplayed()
   }
 
   @Test

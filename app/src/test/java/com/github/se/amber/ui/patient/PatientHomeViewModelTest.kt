@@ -1,14 +1,18 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
 import android.util.Log
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoError
+import com.github.se.amber.data.media.picture.PersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
@@ -18,9 +22,11 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -281,5 +287,34 @@ class PatientHomeViewModelTest {
     assertEquals(signedIn, vm.uiState.value.patientProfile)
     assertNull(vm.uiState.value.errorMsgRes)
     verify { Log.e("PatientHomeViewModel", "Couldn't upload the pending photo", failure) }
+  }
+
+  @Test
+  fun `a cancelled upload uses the app repositories and is not shown`() = runTest {
+    val failure = CancellationException("stopped")
+    var uploaded = false
+    val photos =
+        object : PersonPhotoRepository by FakePersonPhotoRepository() {
+          override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> {
+            uploaded = true
+            throw failure
+          }
+        }
+    val circles = mockk<CareCircleRepository>()
+    mockkObject(PersonPhotoRepositoryProvider.default, CareCircleRepositoryProvider.default)
+    every { PersonPhotoRepositoryProvider.default.repository } returns photos
+    every { CareCircleRepositoryProvider.default.repository } returns circles
+    val signedIn = profile.copy(circleIds = listOf("circle1"))
+    coEvery { profileRepo.getCurrentProfile() } returns Result.success(signedIn)
+    coEvery { circles.getCircle("circle1") } returns Result.success(CareCircle(id = "circle1"))
+
+    val vm = PatientHomeViewModel(profileRepo)
+
+    assertTrue(uploaded)
+    assertEquals(signedIn, vm.uiState.value.patientProfile)
+    assertNull(vm.uiState.value.errorMsgRes)
+    verify(exactly = 0) {
+      Log.e("PatientHomeViewModel", "Couldn't upload the pending photo", failure)
+    }
   }
 }

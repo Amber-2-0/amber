@@ -69,6 +69,7 @@ import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -862,6 +863,185 @@ class CreateProfileUITests {
   }
 
   @Test
+  fun aTakePhotoClickDuringASaveDoesNotOpenTheCamera() {
+    var captures = 0
+    val camera =
+        object : CapturedPictureSource {
+          override suspend fun newCaptureUri(keeping: String?) = "content://capture/${++captures}"
+
+          override suspend fun read(uri: String) = error("unused")
+
+          override suspend fun discard(uri: String) = Unit
+        }
+    val gate = openPhotoMenuThenStartSaving(camera)
+    try {
+      composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performClick()
+      composeTestRule.waitForIdle()
+
+      assertEquals(0, captures)
+    } finally {
+      gate.cancel()
+    }
+  }
+
+  @Test
+  fun aChoosePhotoClickDuringASaveDoesNotOpenTheGallery() {
+    val registry = FakePhotoResults(galleryResult = Uri.parse("content://gallery/late"))
+    val gate = openPhotoMenuThenStartSaving(registry = registry)
+    try {
+      composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).performClick()
+      composeTestRule.waitForIdle()
+
+      assertTrue(registry.launched.isEmpty())
+    } finally {
+      gate.cancel()
+    }
+  }
+
+  @Test
+  fun aGalleryResultDuringASaveIsNotKept() {
+    val gate = CompletableDeferred<Unit>()
+    val photos = FakePersonPhotoRepository()
+    val file = File.createTempFile("held-gallery-", ".jpg")
+    val registry = HeldGalleryResult(Uri.parse("content://gallery/held"))
+    val viewModel =
+        CreateProfileViewModel(
+            profileRepository =
+                profileRepository { _, _ ->
+                  gate.await()
+                  Result.success(Unit)
+                },
+            photoRepository = photos,
+            pictureReader = SelectedPictureReader { PickedImage(file, PREVIEW_EDGE, PREVIEW_EDGE) },
+        )
+    try {
+      viewModel.onNameChange(NAME)
+      viewModel.onSurnameChange(SURNAME)
+      setCreateProfile(viewModel, registry = registry)
+      openPhotoMenu()
+      composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).performClick()
+      composeTestRule.waitForIdle()
+      assertEquals(1, registry.launched.size)
+
+      viewModel.onRoleSelected(Role.PATIENT) {}
+      composeTestRule.waitForIdle()
+      assertTrue(viewModel.uiState.value.isSaving)
+      registry.deliver()
+      composeTestRule.waitForIdle()
+
+      assertTrue(photos.calls.isEmpty())
+      assertNull(viewModel.uiState.value.photoPreviewPath)
+    } finally {
+      gate.cancel()
+      file.delete()
+    }
+  }
+
+  @Test
+  fun aSavedCameraWhileBlockedDropsTheCapture() {
+    val discarded = mutableListOf<String>()
+    val camera =
+        object : CapturedPictureSource {
+          val uri = "content://capture/blocked"
+
+          override suspend fun newCaptureUri(keeping: String?) = uri
+
+          override suspend fun read(uri: String) = error("not saved")
+
+          override suspend fun discard(uri: String) {
+            discarded += uri
+          }
+        }
+    val viewModel =
+        CreateProfileViewModel(
+            profileRepository = profileRepository(),
+            photoRepository = FakePersonPhotoRepository(),
+            capturedPictureSource = camera,
+        )
+    viewModel.onTakePicture()
+    composeTestRule.waitForIdle()
+
+    deliverCameraResult(camera.uri, saved = true, blocked = true, viewModel = viewModel)
+    composeTestRule.waitForIdle()
+
+    assertEquals(listOf(camera.uri), discarded)
+    assertNull(viewModel.uiState.value.photoPreviewPath)
+    assertFalse(viewModel.uiState.value.isPhotoBusy)
+  }
+
+  @Test
+  fun aCameraRequestWhileSigningOutIsDropped() {
+    val gate = CompletableDeferred<Unit>()
+    val discarded = mutableListOf<String>()
+    val viewModel =
+        CreateProfileViewModel(
+            profileRepository = profileRepository(),
+            photoRepository = FakePersonPhotoRepository(),
+            capturedPictureSource =
+                object : CapturedPictureSource {
+                  override suspend fun newCaptureUri(keeping: String?) =
+                      "content://capture/sign-out"
+
+                  override suspend fun read(uri: String) = error("unused")
+
+                  override suspend fun discard(uri: String) {
+                    discarded += uri
+                  }
+                },
+        )
+    val registry = FakePhotoResults()
+    val signOutViewModel =
+        viewModelFor(
+            object : AuthRepository {
+              override val currentUser = AuthUser("uid")
+
+              override suspend fun signInWithGoogle(credential: Credential) = error("unused")
+
+              override suspend fun reauthenticateWithGoogle(credential: Credential) =
+                  error("unused")
+
+              override suspend fun signOut(): Result<Unit> {
+                gate.await()
+                return Result.success(Unit)
+              }
+            }
+        )
+    try {
+      setCreateProfile(viewModel, signOutViewModel = signOutViewModel, registry = registry)
+      signOutViewModel.signOut()
+      composeTestRule.waitForIdle()
+      assertTrue(signOutViewModel.uiState.value.isSigningOut)
+
+      viewModel.onTakePicture()
+      composeTestRule.waitForIdle()
+
+      assertEquals(listOf("content://capture/sign-out"), discarded)
+      assertTrue(registry.launched.isEmpty())
+      assertFalse(viewModel.uiState.value.isPhotoBusy)
+    } finally {
+      gate.cancel()
+    }
+  }
+
+  @Test
+  fun theFormStaysWhenCameraRequestsAreAlreadyClosed() {
+    val viewModel =
+        CreateProfileViewModel(
+            profileRepository = profileRepository(),
+            photoRepository = FakePersonPhotoRepository(),
+        )
+    val requests = CreateProfileViewModel::class.java.getDeclaredField("_cameraRequests")
+    requests.isAccessible = true
+    @Suppress("UNCHECKED_CAST") (requests.get(viewModel) as Channel<String>).close()
+    setCreateProfile(viewModel)
+
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
+        .assertContentDescriptionEquals(string(R.string.createProfilePhotoEmpty))
+  }
+
+  @Test
   @Config(qualifiers = "fr")
   fun validationErrorIsInFrenchWhenThePhoneIsInFrench() {
     setCreateProfile()
@@ -879,6 +1059,39 @@ class CreateProfileUITests {
 
   private fun openPhotoMenu() {
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
+  }
+
+  /** Opens the photo menu, then starts a profile save that stays in progress. */
+  private fun openPhotoMenuThenStartSaving(
+      camera: CapturedPictureSource =
+          object : CapturedPictureSource {
+            override suspend fun newCaptureUri(keeping: String?) = error("no camera")
+
+            override suspend fun read(uri: String) = error("unused")
+
+            override suspend fun discard(uri: String) = Unit
+          },
+      registry: ActivityResultRegistry = FakePhotoResults(),
+  ): CompletableDeferred<Unit> {
+    val gate = CompletableDeferred<Unit>()
+    val viewModel =
+        CreateProfileViewModel(
+            profileRepository =
+                profileRepository { _, _ ->
+                  gate.await()
+                  Result.success(Unit)
+                },
+            photoRepository = FakePersonPhotoRepository(),
+            capturedPictureSource = camera,
+        )
+    viewModel.onNameChange(NAME)
+    viewModel.onSurnameChange(SURNAME)
+    setCreateProfile(viewModel, registry = registry)
+    openPhotoMenu()
+    viewModel.onRoleSelected(Role.PATIENT) {}
+    composeTestRule.waitForIdle()
+    assertTrue(viewModel.uiState.value.isSaving)
+    return gate
   }
 
   private fun photoViewModel(cameraFile: File? = null, galleryFile: File? = null) =
@@ -951,6 +1164,25 @@ class CreateProfileUITests {
     const val SURNAME = "Lovelace"
     const val NICKNAME = "Nana"
     const val PREVIEW_EDGE = 8
+  }
+}
+
+private class HeldGalleryResult(private val uri: Uri) : ActivityResultRegistry() {
+  val launched = mutableListOf<Any?>()
+  private var deliverResult: (() -> Unit)? = null
+
+  fun deliver() {
+    deliverResult?.invoke()
+  }
+
+  override fun <I, O> onLaunch(
+      requestCode: Int,
+      contract: ActivityResultContract<I, O>,
+      input: I,
+      options: ActivityOptionsCompat?,
+  ) {
+    launched += input
+    deliverResult = { @Suppress("UNCHECKED_CAST") dispatchResult(requestCode, uri as O) }
   }
 }
 
