@@ -84,6 +84,7 @@ private const val SEARCH_ZOOM = 16f
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@NonRestartableComposable
 fun MapScreen(
     modifier: Modifier = Modifier,
     onTabSelected: (Tab) -> Unit = {},
@@ -101,10 +102,7 @@ fun MapScreen(
           Marker(
               state = rememberUpdatedMarkerState(position = position),
               title = title,
-              onClick = {
-                select()
-                true
-              },
+              onClick = { selectMapMarker(select) },
           )
         },
 ) {
@@ -212,9 +210,10 @@ fun MapScreen(
         // Selection belongs to the place group, but each media has its own pin and coordinates
         for (group in content?.markers.orEmpty()) {
           for (media in group.media) {
-            val (lat, lng) = media.location?.pointOrNull() ?: continue
+            val location = media.location ?: continue
+            val (lat, lng) = location.pointOrNull() ?: continue
             key(media.id) {
-              mediaPin(LatLng(lat, lng), media.location?.placeName) {
+              mediaPin(LatLng(lat, lng), location.placeName) {
                 focusManager.clearFocus()
                 viewModel.selectMarker(group.id)
               }
@@ -291,6 +290,12 @@ fun MapScreen(
       )
     }
   }
+}
+
+/** Selects a map pin and consumes the Google Maps click event. */
+internal fun selectMapMarker(select: () -> Unit): Boolean {
+  select()
+  return true
 }
 
 /** Preview of the patient map; [viewModel] can be supplied by tests to avoid live repositories. */

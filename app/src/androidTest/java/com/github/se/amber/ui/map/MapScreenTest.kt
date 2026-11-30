@@ -142,9 +142,18 @@ class MapScreenTest {
                 MediaItem.Text(id = "older", location = west, createdAt = 1L),
             )
             .toMediaMarkers()
-    val group = markers.single()
+    // A malformed entry in a supplied group must not hide its valid siblings.
+    val validGroup = markers.single()
+    val group =
+        validGroup.copy(
+            media =
+                listOf(
+                    MediaItem.Text(id = "missing"),
+                    MediaItem.Text(id = "invalid", location = west.copy(lat = 91.0)),
+                ) + validGroup.media
+        )
     val pinCallbacks = mutableMapOf<LatLng, () -> Unit>()
-    val viewModel = createViewModel(markers = markers)
+    val viewModel = createViewModel(markers = listOf(group))
     val alternateViewModel = createViewModel()
     val useAlternateCamera = mutableStateOf(false)
     val firstCamera =
@@ -212,13 +221,40 @@ class MapScreenTest {
         .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Home))
         .performClick()
     assertEquals(PatientTab.Home, chosenTab)
+
+    // Returning to the original screen exercises recomposition with its existing pins.
+    composeTestRule.runOnIdle { useAlternateCamera.value = false }
+    composeTestRule.waitUntil(TIME_OUT) {
+      composeTestRule.runOnUiThread { pinCallbacks.keys == expectedPositions }
+    }
+    composeTestRule.runOnIdle { pinCallbacks.getValue(expectedPositions.first()).invoke() }
+    close.assertIsDisplayed().performClick()
+  }
+
+  @Test
+  fun defaultMarkerClickSelectsAndConsumesTheEvent() {
+    var selected = false
+    val consumed = selectMapMarker { selected = true }
+    assertEquals(true, selected)
+    assertEquals(true, consumed)
   }
 
   @Test
   fun mapPreviewDisplaysMapAndPatientNavigation() {
-    // Arrange: start with the default preview, then supply a model with an existing query.
-    val viewModel = createViewModel().apply { updateSearchQuery("La") }
-    composeTestRule.setContent { MapScreenPreview(viewModel = viewModel) }
+    // Seed the activity's ViewModelStore so the preview's default lookup uses local fixtures.
+    val marker = listOf(MediaItem.Text(id = "preview-pin", location = place)).toMediaMarkers()
+    val viewModel = createViewModel(markers = marker).apply { updateSearchQuery("La") }
+    val replacement = createViewModel().apply { updateSearchQuery("Be") }
+    val replace = mutableStateOf(false)
+    val showScreenDefaults = mutableStateOf(false)
+    composeTestRule.setContent {
+      androidx.lifecycle.viewmodel.compose.viewModel<MediaMapViewModel> { viewModel }
+      when {
+        showScreenDefaults.value -> MapScreen()
+        replace.value -> MapScreenPreview(replacement)
+        else -> MapScreenPreview()
+      }
+    }
 
     // Assert: the default preview renders the map and selects the patient map tab.
     composeTestRule.onNodeWithTag(MapScreenTestTags.GOOGLE_MAP).assertIsDisplayed()
@@ -226,7 +262,11 @@ class MapScreenTest {
         .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
         .assertIsSelected()
 
-    // Act and assert: the preview reflects the supplied model's query after replacement.
+    composeTestRule.onNodeWithTag(MapTestTags.SEARCH).assertTextEquals("La")
+    composeTestRule.runOnIdle { replace.value = true }
+    composeTestRule.onNodeWithTag(MapTestTags.SEARCH).assertTextEquals("Be")
+    composeTestRule.runOnIdle { showScreenDefaults.value = true }
+    composeTestRule.onNodeWithTag(MapScreenTestTags.GOOGLE_MAP).assertIsDisplayed()
     composeTestRule.onNodeWithTag(MapTestTags.SEARCH).assertTextEquals("La")
   }
 
