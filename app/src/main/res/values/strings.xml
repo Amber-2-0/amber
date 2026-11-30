@@ -524,6 +524,11 @@
     <!-- BoardOfPeople -->
     <string name="boardOfPeopleTitle">All people in the care circle</string>
     <string name="boardOfPeopleEmpty">You don\'t belong to any care circle.</string>
+    <string name="boardOfPeopleRetry">Retry</string>
+    <string name="boardOfPeopleErrorNoProfile">No profile found.</string>
+    <string name="boardOfPeopleErrorLoadProfile">Failed to load the profile.</string>
+    <string name="boardOfPeopleErrorLoadCircle">Failed to load the care circle.</string>
+    <string name="boardOfPeopleErrorLoadMembers">Failed to load the people of the care circle.</string>
 
     <!-- Saved places (caregiver): errors -->
     <string name="savedPlacesErrorNoProfile">No profile found.</string>
