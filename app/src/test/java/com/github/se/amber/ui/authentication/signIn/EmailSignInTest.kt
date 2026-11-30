@@ -27,6 +27,7 @@ import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.authentication.signIn.AuthenticationComponentTestTags
+import com.github.se.amber.ui.authentication.signIn.EmailSignInContentPreview
 import com.github.se.amber.ui.authentication.signIn.EmailSignInScreen
 import com.github.se.amber.ui.authentication.signIn.EmailSignInTestTags
 import com.github.se.amber.ui.authentication.signIn.EmailSignInUIState
@@ -147,6 +148,12 @@ class EmailSignInScreenTest {
   fun googleButtonIsEnabledByDefault() {
     setScreen()
     composeTestRule.onNodeWithTag(EmailSignInTestTags.GOOGLE_BUTTON).assertIsEnabled()
+  }
+
+  @Test
+  fun previewShowsTheGoogleButton() {
+    composeTestRule.setContent { EmailSignInContentPreview() }
+    composeTestRule.onNodeWithTag(EmailSignInTestTags.GOOGLE_BUTTON).assertIsDisplayed()
   }
 
   @Test

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -154,6 +155,7 @@ internal fun EmailSignInContent(
 /** Preview of [EmailSignInContent] with the Google sign-in, using the Amber application theme. */
 @Preview(showBackground = true)
 @Composable
+@NonRestartableComposable
 internal fun EmailSignInContentPreview() {
   AmberAppTheme { EmailSignInContent() }
 }
