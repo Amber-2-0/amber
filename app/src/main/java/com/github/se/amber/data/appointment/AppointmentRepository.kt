@@ -7,6 +7,7 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.circle.CareCircle
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
@@ -35,14 +36,23 @@ interface AppointmentRepository {
   // Reads
 
   /**
+   * The phone's time zone, read on each call. The reads count the days of their window in it, so a
+   * caller finds today in it too. A caller that took today from another zone could get a window one
+   * day off. Each series still counts its occurrences in its own zone.
+   *
+   * @return the zone the days of a window are counted in.
+   */
+  fun zone(): ZoneId
+
+  /**
    * Watches the occurrences of the circle [circleId] that happen, at least in part, during the
    * [days] days that start with [firstDay]. Emits the list right away, then again on every change,
    * until the collector stops. This is the read for screens.
    *
    * The window runs from midnight at the start of [firstDay] to midnight at the end of its last
-   * day, in the phone's time zone. For example, Monday 17 November with 7 [days] covers Monday 17
-   * to Sunday 23 November. An occurrence that started before the window and isn't over is listed
-   * too. Every status is listed: use `statusAt` to tell them apart.
+   * day, in [zone]. For example, Monday 17 November with 7 [days] covers Monday 17 to Sunday 23
+   * November. An occurrence that started before the window and isn't over is listed too. Every
+   * status is listed: use `statusAt` to tell them apart.
    *
    * Each item is an occurrence from `occurrencesIn`, sorted by start, then by id. The occurrences
    * of one series share their id, so a list key must be `occurrenceKey()`. To edit, read the
@@ -74,7 +84,7 @@ interface AppointmentRepository {
    * The first list of [observeOccurrences] can't serve: it often comes from the cache, even online.
    * So this read asks only the server, for at most [SERVER_WAIT]. If the server doesn't answer in
    * time, or can't be reached, it reads the phone's cache instead, and says so with
-   * [AppointmentsRead.isFromCache].
+   * [OccurrencesRead.isFromCache].
    *
    * @param circleId the id of the care circle.
    * @param firstDay the first day of the window. It is included.
@@ -87,7 +97,7 @@ interface AppointmentRepository {
       circleId: String,
       firstDay: LocalDate,
       days: Int,
-  ): Result<AppointmentsRead>
+  ): Result<OccurrencesRead>
 
   /**
    * Reads once the appointment [appointmentId] as it is stored: for a series, the whole series with
@@ -97,8 +107,9 @@ interface AppointmentRepository {
    * @param circleId the id of the care circle.
    * @param appointmentId the id of the appointment.
    * @return the appointment, null if it doesn't exist, or a failure with
-   *   [AppointmentError.InvalidCircleId], [AppointmentError.InvalidAppointmentId] or
-   *   [AppointmentError.PermissionDenied].
+   *   [AppointmentError.InvalidCircleId], [AppointmentError.InvalidAppointmentId],
+   *   [AppointmentError.PermissionDenied], or [AppointmentError.Unreadable] when this version of
+   *   the app can't read it.
    */
   suspend fun getAppointment(circleId: String, appointmentId: String): Result<Appointment?>
 
@@ -247,7 +258,7 @@ interface AppointmentRepository {
  * @property isFromCache true when the server didn't answer, so they come from what this phone had
  *   already loaded. They can then be old, or missing.
  */
-data class AppointmentsRead(val occurrences: List<Appointment>, val isFromCache: Boolean)
+data class OccurrencesRead(val occurrences: List<Appointment>, val isFromCache: Boolean)
 
 /** The kinds of writes [AppointmentRepository] makes. */
 enum class AppointmentWrite {
@@ -324,6 +335,15 @@ sealed class AppointmentError(message: String, cause: Throwable? = null) :
 
   /** The security rules refused the write. For example, the user isn't a member of this circle. */
   class PermissionDenied : AppointmentError("You do not have permission to change this appointment")
+
+  /**
+   * The appointment exists, but this version of the app can't read it, for example a unit a newer
+   * version added. A screen can ask to update the app. See [AppointmentRepository.getAppointment].
+   *
+   * @param cause the reading error.
+   */
+  class Unreadable(cause: Throwable? = null) :
+      AppointmentError("This version of the app can't read the appointment", cause)
 
   /** Any other failure. [source] is the original exception, kept as the cause. */
   data class Unknown(val source: Throwable) :

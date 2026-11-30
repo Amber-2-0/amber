@@ -63,15 +63,16 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param auth gives the signed-in user, who is saved as the creator or the last editor.
  * @param now gives the current time in epoch milliseconds, for the created and updated times. Only
  *   tests change it.
- * @param zone gives the phone's time zone. The days of a window are counted in it, and a new series
- *   gets it as its [Recurrence.zoneId]. Each series counts its occurrences in its own zone. It is
- *   read on each call, so a change of zone is followed. Only tests change it.
+ * @param phoneZone gives the phone's time zone, which [zone] returns. The days of a window are
+ *   counted in it, and a new series gets it as its [Recurrence.zoneId]. Each series counts its
+ *   occurrences in its own zone. It is read on each call, so a change of zone is followed. Only
+ *   tests change it.
  */
 class FirebaseAppointmentRepository(
     private val firestore: FirebaseFirestore = Firebase.firestore,
     private val auth: FirebaseAuth = Firebase.auth,
     private val now: () -> Long = System::currentTimeMillis,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val phoneZone: () -> ZoneId = ZoneId::systemDefault,
 ) : AppointmentRepository {
 
   // No replay: a failure nobody collects is dropped. The buffer keeps a slow collector from
@@ -83,6 +84,8 @@ class FirebaseAppointmentRepository(
       )
 
   // Reads
+
+  override fun zone(): ZoneId = phoneZone()
 
   /**
    * Keeps a snapshot listener on the query of the window, and expands each appointment into its
@@ -97,7 +100,7 @@ class FirebaseAppointmentRepository(
     if (!isValidDocumentId(circleId)) return flow { throw AppointmentError.InvalidCircleId() }
 
     return windowQuery(circleId, window)
-        .observeDocuments(map = { it.toAppointment() }, onError = { it.toAppointmentError() })
+        .observeDocuments(map = { it.toListedAppointment() }, onError = { it.toAppointmentError() })
         .map { documents ->
           documents
               .flatMap { document ->
@@ -119,7 +122,7 @@ class FirebaseAppointmentRepository(
       circleId: String,
       firstDay: LocalDate,
       days: Int,
-  ): Result<AppointmentsRead> {
+  ): Result<OccurrencesRead> {
     val window = dayWindow(firstDay, days, zone())
     if (!isValidDocumentId(circleId)) return Result.failure(AppointmentError.InvalidCircleId())
 
@@ -129,14 +132,18 @@ class FirebaseAppointmentRepository(
       val snapshot = server ?: query.get(Source.CACHE).await()
       val occurrences =
           snapshot.documents
-              .mapNotNull { it.toAppointment() }
+              .mapNotNull { it.toListedAppointment() }
               .flatMap { it.occurrencesIn(window) }
               .sortedWith(compareBy({ it.startAt }, { it.id }))
-      AppointmentsRead(occurrences, isFromCache = server == null)
+      OccurrencesRead(occurrences, isFromCache = server == null)
     }
   }
 
-  /** Reads the document with a plain `get()`, which falls back on the cache offline. */
+  /**
+   * Reads the document with a plain `get()`, which falls back on the cache offline. A document this
+   * version of the app can't read fails with [AppointmentError.Unreadable], so it doesn't look
+   * deleted.
+   */
   override suspend fun getAppointment(
       circleId: String,
       appointmentId: String,
@@ -388,15 +395,29 @@ class FirebaseAppointmentRepository(
       appointments(circleId).document(appointmentId)
 
   /**
-   * Reads one appointment document. A document this version of the app can't read is logged and
-   * skipped, so one bad document doesn't break the whole list.
+   * Reads one appointment document.
    *
-   * @return the appointment, or null if the document doesn't exist or can't be read.
+   * @return the appointment, or null if the document doesn't exist.
+   * @throws AppointmentError.Unreadable if this version of the app can't read it, for example a
+   *   unit a newer version added.
    */
   private fun DocumentSnapshot.toAppointment(): Appointment? =
       try {
         toObject(Appointment::class.java)
       } catch (exception: RuntimeException) {
+        throw AppointmentError.Unreadable(exception)
+      }
+
+  /**
+   * Reads one document of a list. A document this version of the app can't read is logged and
+   * skipped, so one bad document doesn't break the whole list.
+   *
+   * @return the appointment, or null if the document doesn't exist or can't be read.
+   */
+  private fun DocumentSnapshot.toListedAppointment(): Appointment? =
+      try {
+        toAppointment()
+      } catch (exception: AppointmentError.Unreadable) {
         Log.w(TAG, "Couldn't read appointment ${reference.path}", exception)
         null
       }
@@ -465,10 +486,12 @@ class FirebaseAppointmentRepository(
   /**
    * Maps a Firestore failure to the error the callers expect.
    *
-   * @return the matching [AppointmentError], or [AppointmentError.Unknown] with this exception.
+   * @return this exception if it is already an [AppointmentError], the matching one, or
+   *   [AppointmentError.Unknown] with this exception.
    */
   private fun Exception.toAppointmentError(): AppointmentError =
       when (this) {
+        is AppointmentError -> this
         is FirebaseFirestoreException ->
             when (code) {
               FirebaseFirestoreException.Code.NOT_FOUND -> AppointmentError.NotFound()

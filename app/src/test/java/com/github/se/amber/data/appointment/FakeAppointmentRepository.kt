@@ -33,15 +33,16 @@ import kotlinx.coroutines.flow.update
  * [emitWriteFailure] to act as if the server refused a write.
  *
  * The reads expand the appointments with `occurrencesIn`, as the real repository does, so
- * [Appointment.lastEndAt] isn't needed. Every occurrence is synced. The days are counted in [zone],
- * UTC unless a test passes another one.
+ * [Appointment.lastEndAt] isn't needed. Every occurrence is synced. The days are counted in
+ * [phoneZone], UTC unless a test passes another one.
  *
  * Like the real repository, an update or a cancellation of an appointment that isn't saved succeeds
  * but changes nothing, and is reported in [writeFailures] as [AppointmentError.NotFound]. An update
  * keeps the saved cancelled starts. A cancellation of an appointment saved without a recurrence is
  * reported as [AppointmentError.PermissionDenied], since the rules refuse it.
  */
-class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : AppointmentRepository {
+class FakeAppointmentRepository(private val phoneZone: ZoneId = ZoneOffset.UTC) :
+    AppointmentRepository {
 
   /** When not null, every write fails with this error and changes nothing. */
   var failWith: AppointmentError? = null
@@ -49,7 +50,7 @@ class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : App
   /** When not null, [getOccurrences] and [getAppointment] fail with this error. */
   var readFailWith: AppointmentError? = null
 
-  /** What [getOccurrences] gives as [AppointmentsRead.isFromCache]. */
+  /** What [getOccurrences] gives as [OccurrencesRead.isFromCache]. */
   var readFromCache = false
 
   /** What [hasUnsyncedWrites] returns. Every write of the fake is synced at once unless set. */
@@ -74,6 +75,9 @@ class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : App
   /** Sends [failure] to the collectors of [writeFailures]. */
   suspend fun emitWriteFailure(failure: AppointmentWriteFailure) = failures.emit(failure)
 
+  /** @return [phoneZone], which the days of a window are counted in. */
+  override fun zone(): ZoneId = phoneZone
+
   /**
    * Watches the occurrences in [circleId] that overlap the [days] days from [firstDay] in [zone].
    * It emits only when this list changes, not when another circle does.
@@ -90,7 +94,7 @@ class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : App
       days: Int,
   ): Flow<List<Synced<Appointment>>> {
     // Computed now, so days <= 0 throws on the call, as in the real repository.
-    val window = dayWindow(firstDay, days, zone)
+    val window = dayWindow(firstDay, days, phoneZone)
     return circles
         .map { all -> occurrencesOf(all[circleId], window).map { Synced(it, isSynced = true) } }
         .distinctUntilChanged()
@@ -106,12 +110,12 @@ class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : App
       circleId: String,
       firstDay: LocalDate,
       days: Int,
-  ): Result<AppointmentsRead> {
+  ): Result<OccurrencesRead> {
     readFailWith?.let {
       return Result.failure(it)
     }
-    val occurrences = occurrencesOf(circles.value[circleId], dayWindow(firstDay, days, zone))
-    return Result.success(AppointmentsRead(occurrences, readFromCache))
+    val occurrences = occurrencesOf(circles.value[circleId], dayWindow(firstDay, days, phoneZone))
+    return Result.success(OccurrencesRead(occurrences, readFromCache))
   }
 
   /** @return the saved appointment, null if there is none, or a failure with [readFailWith]. */

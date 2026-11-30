@@ -137,7 +137,7 @@ class FakeAppointmentRepositoryTest {
     repository.readFromCache = true
 
     assertEquals(
-        AppointmentsRead(listOf(occurrence), isFromCache = true),
+        OccurrencesRead(listOf(occurrence), isFromCache = true),
         repository.getOccurrences("circle", day, days = 1).getOrThrow(),
     )
     assertEquals(weekly, repository.getAppointment("circle", "weekly").getOrThrow())

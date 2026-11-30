@@ -5,7 +5,7 @@ package com.github.se.amber.data.appointment.reminder
 import android.util.Log
 import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
-import com.github.se.amber.data.appointment.AppointmentsRead
+import com.github.se.amber.data.appointment.OccurrencesRead
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.appointment.PlannedReminder
 import com.github.se.amber.model.appointment.isLinkedTo
@@ -14,7 +14,6 @@ import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.calendar.occurrenceKey
 import com.github.se.amber.model.calendar.toLocalDate
 import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -51,11 +50,11 @@ import kotlinx.coroutines.sync.withLock
  * What the phone has loaded can miss an appointment saved on another phone. So after a read from
  * the cache, the check shows what is due but keeps the last check, and only a read from the server
  * moves it. A reminder the cache missed then still comes with the next answer from the server, if
- * its appointment hasn't started. To not show a reminder twice, the store remembers the reminders
+ * its occurrence hasn't started. To not show a reminder twice, the store remembers the reminders
  * shown since the last check, and forgets them when the last check moves. Otherwise each try would
  * show them again, and bring back the ones the user had swiped away.
  *
- * It runs on every member's phone, but shows only the appointments the user is linked to: the
+ * It runs on every member's phone, but shows only the occurrences the user is linked to: the
  * patient gets all of them, a caregiver only the ones they attend.
  *
  * It shows a due reminder only if its occurrence hasn't started. A reminder planned before the
@@ -72,9 +71,6 @@ import kotlinx.coroutines.sync.withLock
  * wouldn't help, and it would hold back the other circles. Two runs never overlap: the second
  * waits.
  *
- * @param zone the phone's time zone, read at each run to find today. It must be the zone of
- *   [appointmentRepository], which counts the days to check in it. A repeating appointment counts
- *   its occurrences in its own zone.
  * @param nowMillis the current time.
  */
 class AppointmentReminderCheck(
@@ -84,7 +80,6 @@ class AppointmentReminderCheck(
     private val poster: AppointmentReminderPoster,
     private val store: ReminderCheckStore,
     private val timer: ReminderTimer,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
   private val mutex = Mutex()
@@ -129,7 +124,8 @@ class AppointmentReminderCheck(
     if (profile.circleIds.isEmpty()) return recheckAt
     val last = store.lastCheckedAt(uid) ?: now
     val alreadyShown = store.shownSinceLastCheck(uid)
-    val today = now.toLocalDate(zone())
+    // Today in the repository's zone, which counts the days of the window
+    val today = now.toLocalDate(appointmentRepository.zone())
     val reads = readEveryCircle(profile.circleIds, today) ?: return retryAt
 
     var timerAt = recheckAt
@@ -173,7 +169,7 @@ class AppointmentReminderCheck(
   private suspend fun readEveryCircle(
       circleIds: List<String>,
       today: LocalDate,
-  ): Map<String, AppointmentsRead>? {
+  ): Map<String, OccurrencesRead>? {
     val results = coroutineScope {
       circleIds
           .map { id ->
@@ -181,7 +177,7 @@ class AppointmentReminderCheck(
           }
           .awaitAll()
     }
-    val reads = mutableMapOf<String, AppointmentsRead>()
+    val reads = mutableMapOf<String, OccurrencesRead>()
     for ((circleId, result) in results) {
       result
           .onSuccess { reads[circleId] = it }
@@ -224,7 +220,7 @@ class AppointmentReminderCheck(
     val RETRY = 15.minutes
 
     /**
-     * How many days of appointments are read, from today. A due reminder belongs to an appointment
+     * How many days of occurrences are read, from today. A due reminder belongs to an occurrence
      * starting within 7 days, its longest reminder. The next one, within 6 hours, belongs to one
      * starting within 7 days and 6 hours. That can end on the 9th day, counting today.
      */

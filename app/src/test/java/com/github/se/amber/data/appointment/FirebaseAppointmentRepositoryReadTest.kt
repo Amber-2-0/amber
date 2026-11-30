@@ -115,7 +115,7 @@ class FirebaseAppointmentRepositoryReadTest {
             firestore,
             auth = mockk(),
             now = { 0L },
-            zone = { ZoneId.of("Europe/Zurich") },
+            phoneZone = { ZoneId.of("Europe/Zurich") },
         )
   }
 
@@ -198,7 +198,7 @@ class FirebaseAppointmentRepositoryReadTest {
 
     val read = repository.getOccurrences(circleId, day, days = 1).getOrThrow()
 
-    assertEquals(AppointmentsRead(listOf(checkUp, physio), isFromCache = false), read)
+    assertEquals(OccurrencesRead(listOf(checkUp, physio), isFromCache = false), read)
     verify(exactly = 0) { query.get(Source.CACHE) }
   }
 
@@ -208,7 +208,7 @@ class FirebaseAppointmentRepositoryReadTest {
     every { query.get(Source.SERVER) } returns Tasks.forResult(queryResult(document(daily)))
 
     assertEquals(
-        AppointmentsRead(listOf(dailyOfTheDay), isFromCache = false),
+        OccurrencesRead(listOf(dailyOfTheDay), isFromCache = false),
         repository.getOccurrences(circleId, day, days = 1).getOrThrow(),
     )
   }
@@ -251,6 +251,18 @@ class FirebaseAppointmentRepositoryReadTest {
   }
 
   @Test
+  fun getAppointmentFailsOnADocumentThisVersionCantRead() = runTest {
+    val stored = documentReference("daily")
+    every { stored.get() } returns Tasks.forResult(unreadableDocument())
+
+    // Not null: the appointment exists, so it must not look deleted.
+    assertEquals(
+        AppointmentError.Unreadable(),
+        repository.getAppointment(circleId, "daily").exceptionOrNull(),
+    )
+  }
+
+  @Test
   fun getAppointmentChecksItsIdsAndMapsAFailure() = runTest {
     assertEquals(
         AppointmentError.InvalidCircleId(),
@@ -286,7 +298,7 @@ class FirebaseAppointmentRepositoryReadTest {
 
     val read = repository.getOccurrences(circleId, day, days = 1)
 
-    assertEquals(AppointmentsRead(listOf(overnight), isFromCache = true), read.getOrThrow())
+    assertEquals(OccurrencesRead(listOf(overnight), isFromCache = true), read.getOrThrow())
     // Written out: the repository waits 5 seconds for the server, then reads the cache
     assertEquals(5_000L, currentTime)
   }
@@ -302,7 +314,7 @@ class FirebaseAppointmentRepositoryReadTest {
         Tasks.forResult(queryResult(document(physio), document(daily)))
 
     assertEquals(
-        AppointmentsRead(listOf(dailyOfTheDay, physio), isFromCache = true),
+        OccurrencesRead(listOf(dailyOfTheDay, physio), isFromCache = true),
         repository.getOccurrences(circleId, day, days = 1).getOrThrow(),
     )
   }

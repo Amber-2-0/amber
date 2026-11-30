@@ -4,8 +4,8 @@ package com.github.se.amber.data.appointment.reminder
 
 import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
-import com.github.se.amber.data.appointment.AppointmentsRead
 import com.github.se.amber.data.appointment.FakeAppointmentRepository
+import com.github.se.amber.data.appointment.OccurrencesRead
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.PlannedReminder
@@ -59,7 +59,6 @@ class AppointmentReminderCheckTest {
           poster,
           store,
           timer,
-          zone = { ZoneOffset.UTC },
           nowMillis = { now },
       )
 
@@ -173,6 +172,24 @@ class AppointmentReminderCheckTest {
     run()
 
     assertEquals(now + 5 * HOUR, timer.setAt)
+  }
+
+  @Test
+  fun todayIsTakenInTheZoneOfTheRepository() {
+    // 23:00 in UTC-10, where the repository counts, is already tomorrow in UTC. A check that took
+    // today from UTC would start its window at midnight and miss tonight's 23:20 to 23:50.
+    val minus10 = ZoneOffset.ofHours(-10)
+    now = LocalDateTime.of(2027, 1, 15, 23, 0).toInstant(minus10).toEpochMilli()
+    store.last = now - 15 * MINUTE
+    val repository = FakeAppointmentRepository(minus10)
+    runBlocking {
+      val late = appointment("late", start = now + 20 * MINUTE, reminders = listOf(30))
+      repository.addAppointment(CIRCLE_WITH_PATIENT, late)
+    }
+
+    runBlocking { checkOn(repository, store).run() }
+
+    assertEquals(listOf("late" to 30), posted.map { it.occurrence.id to it.minutesBefore })
   }
 
   @Test
@@ -369,6 +386,7 @@ class AppointmentReminderCheckTest {
     circles = listOf(CIRCLE, OTHER_CIRCLE, "bad/id")
     save(appointment("here", start = NOW + 55 * MINUTE))
     val repository: AppointmentRepository = mockk {
+      every { zone() } returns ZoneOffset.UTC
       coEvery { getOccurrences(CIRCLE, any(), any()) } coAnswers
           {
             appointments.getOccurrences(CIRCLE, secondArg(), thirdArg())
@@ -478,6 +496,7 @@ class AppointmentReminderCheckTest {
   @Test
   fun aRunStoppedWhileReadingTheAppointmentsStopsAndStillSetsTheTimer() {
     val stopped: AppointmentRepository = mockk {
+      every { zone() } returns ZoneOffset.UTC
       coEvery { getOccurrences(CIRCLE, any(), any()) } throws CancellationException("stopped")
     }
 
@@ -494,9 +513,10 @@ class AppointmentReminderCheckTest {
     // the listener would give the phone's old cache first, without the appointment added meanwhile
     val added = appointment("added", start = NOW + 55 * MINUTE)
     val repository: AppointmentRepository = mockk {
+      every { zone() } returns ZoneOffset.UTC
       every { observeOccurrences(CIRCLE, any(), any()) } returns flowOf(emptyList())
       coEvery { getOccurrences(CIRCLE, any(), any()) } returns
-          Result.success(AppointmentsRead(listOf(added), isFromCache = false))
+          Result.success(OccurrencesRead(listOf(added), isFromCache = false))
     }
 
     runBlocking { checkOn(repository, store).run() }
