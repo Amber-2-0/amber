@@ -52,6 +52,7 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.GoogleMapComposable
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
@@ -79,6 +80,7 @@ private const val SEARCH_ZOOM = 16f
  * @param onTabSelected Called when the user selects a patient navigation tab.
  * @param viewModel Handles location, place search, and recenter actions.
  * @param cameraPositionState Camera state shared with the map; callers can observe camera moves.
+ * @param mediaPin Draws one media pin and forwards taps to its selection callback.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,6 +96,17 @@ fun MapScreen(
               INITIAL_ZOOM,
           )
     },
+    mediaPin: @Composable @GoogleMapComposable (LatLng, String?, () -> Unit) -> Unit =
+        { position, title, select ->
+          Marker(
+              state = rememberUpdatedMarkerState(position = position),
+              title = title,
+              onClick = {
+                select()
+                true
+              },
+          )
+        },
 ) {
   val mediaState by viewModel.uiState.collectAsStateWithLifecycle()
   val content = mediaState as? MediaMapUIState.Content
@@ -201,15 +214,10 @@ fun MapScreen(
           for (media in group.media) {
             val (lat, lng) = media.location?.pointOrNull() ?: continue
             key(media.id) {
-              Marker(
-                  state = rememberUpdatedMarkerState(position = LatLng(lat, lng)),
-                  title = media.location?.placeName,
-                  onClick = {
-                    focusManager.clearFocus()
-                    viewModel.selectMarker(group.id)
-                    true
-                  },
-              )
+              mediaPin(LatLng(lat, lng), media.location?.placeName) {
+                focusManager.clearFocus()
+                viewModel.selectMarker(group.id)
+              }
             }
           }
         }

@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.map
 
@@ -10,6 +11,7 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -35,6 +38,9 @@ import com.github.se.amber.data.location.LocationUpdatesRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.MediaMarker
+import com.github.se.amber.model.location.toMediaMarkers
+import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -78,6 +84,7 @@ class MapScreenTest {
   private fun createViewModel(
       updates: Flow<LocationUpdate> = MutableStateFlow(LocationUpdate.Searching),
       permissionStatus: () -> Boolean = { true },
+      markers: List<MediaMarker> = emptyList(),
   ): MediaMapViewModel {
     val profiles =
         object : ProfileRepository {
@@ -86,7 +93,8 @@ class MapScreenTest {
           override suspend fun updateOnboardingProfile(person: Person, role: Role) =
               Result.success(Unit)
 
-          override suspend fun getCurrentProfile(): Result<UserProfile?> = Result.success(null)
+          override suspend fun getCurrentProfile(): Result<UserProfile?> =
+              Result.success(UserProfile("patient", Role.PATIENT, Person(), listOf("circle")))
 
           override suspend fun getProfile(uid: String): Result<UserProfile?> = Result.success(null)
         }
@@ -104,9 +112,12 @@ class MapScreenTest {
           override fun observeLocation() = updates
         }
     return MediaMapViewModel(
-        mediaLocationRepository = { flowOf(emptyList()) },
+        mediaLocationRepository = { flowOf(markers) },
         profileRepository = profiles,
-        activeCircleRepository = mockk<ActiveCircleRepository>(),
+        activeCircleRepository =
+            mockk<ActiveCircleRepository> {
+              every { activeCircleId("patient", listOf("circle")) } returns flowOf("circle")
+            },
         connectivityMonitor = connectivity,
         locationUpdatesRepository = location,
         placeSearchRepository = { Result.success(listOf(place)) },
@@ -120,12 +131,24 @@ class MapScreenTest {
   }
 
   @Test
-  fun mapDisplaysControlsAndRoutesSearchAndTabActions() {
+  fun mapDisplaysControlsAndRoutesSearchAndTabActionsAndPins() {
     // Render the screen with local repositories and replaceable model/camera state
-    val viewModel = createViewModel()
+    // These entrances are about 19 m apart: one selection group, two distinct map pins.
+    val west = place.copy(placeName = "West entrance")
+    val east = place.copy(lng = 6.63025, placeName = "East entrance")
+    val markers =
+        listOf(
+                MediaItem.Text(id = "newer", location = east, createdAt = 2L),
+                MediaItem.Text(id = "older", location = west, createdAt = 1L),
+            )
+            .toMediaMarkers()
+    val group = markers.single()
+    val pinCallbacks = mutableMapOf<LatLng, () -> Unit>()
+    val viewModel = createViewModel(markers = markers)
     val alternateViewModel = createViewModel()
     val useAlternateCamera = mutableStateOf(false)
-    val firstCamera = CameraPositionState(CameraPosition.fromLatLngZoom(LatLng(0.0, 0.0), 14f))
+    val firstCamera =
+        CameraPositionState(CameraPosition.fromLatLngZoom(LatLng(group.lat, 6.630125), 19f))
     val secondCamera = CameraPositionState(CameraPosition.fromLatLngZoom(LatLng(0.0, 0.0), 14f))
     var chosenTab: Tab? = null
     composeTestRule.setContent {
@@ -136,6 +159,12 @@ class MapScreenTest {
             viewModel = if (useAlternateCamera.value) alternateViewModel else viewModel,
             onTabSelected = { chosenTab = it },
             cameraPositionState = if (useAlternateCamera.value) secondCamera else firstCamera,
+            mediaPin = { position, _, select ->
+              DisposableEffect(position, select) {
+                pinCallbacks[position] = select
+                onDispose { pinCallbacks.remove(position) }
+              }
+            },
         )
       }
     }
@@ -149,6 +178,22 @@ class MapScreenTest {
     composeTestRule
         .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
         .assertIsSelected()
+
+    // The fake records exactly the pins requested by the screen and their real tap callbacks.
+    val expectedPositions = setOf(LatLng(46.52, 6.63), LatLng(46.52, 6.63025))
+    composeTestRule.waitUntil(TIME_OUT) {
+      composeTestRule.runOnUiThread { pinCallbacks.keys == expectedPositions }
+    }
+    val close = composeTestRule.onNodeWithContentDescription(text(R.string.popupDialogClose))
+    for (position in expectedPositions) {
+      composeTestRule.runOnIdle { pinCallbacks.getValue(position).invoke() }
+      composeTestRule.waitUntil(TIME_OUT) {
+        (viewModel.uiState.value as? MediaMapUIState.Content)?.selectedMarker == group
+      }
+      close.assertIsDisplayed().performClick()
+      close.assertDoesNotExist()
+      assertNull((viewModel.uiState.value as MediaMapUIState.Content).selectedMarker)
+    }
 
     // Act and assert: selecting a search suggestion updates the query and closes the popup.
     val search = composeTestRule.onNodeWithTag(MapTestTags.SEARCH)
