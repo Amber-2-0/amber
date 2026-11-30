@@ -30,6 +30,7 @@ import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.isSamePlace
 import com.github.se.amber.model.location.pointOrNull
+import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import java.time.Instant
 import java.time.ZoneId
@@ -145,13 +146,17 @@ class GuidanceViewModel(
    * Stores [query] as the address to search for, and searches it once the patient stops typing, as
    * the media upload does: the search goes over the network, so not on every key. Too short a query
    * clears the results.
+   *
+   * @param query the text typed in the search field, cut at
+   *   [InputValidation.PLACE_QUERY_MAX_LENGTH] as in the media upload.
    */
   fun setSearchQuery(query: String) {
     searchJob?.cancel()
-    val willSearch = query.isLongEnoughToSearch()
+    val cleaned = InputValidation.PLACE_QUERY.clean(query)
+    val willSearch = cleaned.isLongEnoughToSearch()
     _uiState.update {
       it.copy(
-          searchQuery = query,
+          searchQuery = cleaned,
           searchResults = emptyList(),
           isSearching = willSearch,
           searchErrorRes = null,
@@ -161,7 +166,7 @@ class GuidanceViewModel(
     if (willSearch) {
       searchJob = viewModelScope.launch {
         delay(SEARCH_DEBOUNCE)
-        searchPlaces(query)
+        searchPlaces(cleaned)
       }
     }
   }
@@ -298,15 +303,18 @@ private fun MediaMarker.toDestination(): GuidanceDestination? =
 
 /**
  * A search result, named by what the patient searched for: "EPFL" means more to them than the
- * place's address, which is kept to tell results apart.
+ * place's address, which is kept to tell results apart. So one without an address is left out: it
+ * would look the same as the others.
  */
-private fun GeoLocation.toSearchResult(index: Int, query: String): GuidanceDestination? =
-    toRoutePointOrNull()?.let {
-      GuidanceDestination(
-          index.toString(),
-          query.trim(),
-          it,
-          GuidanceDestinationKind.SEARCH,
-          address = placeName?.takeIf { name -> name.isNotBlank() },
-      )
-    }
+private fun GeoLocation.toSearchResult(index: Int, query: String): GuidanceDestination? {
+  val point = toRoutePointOrNull()
+  val address = placeName?.takeIf { it.isNotBlank() }
+  if (point == null || address == null) return null
+  return GuidanceDestination(
+      index.toString(),
+      query.trim(),
+      point,
+      GuidanceDestinationKind.SEARCH,
+      address = address,
+  )
+}
