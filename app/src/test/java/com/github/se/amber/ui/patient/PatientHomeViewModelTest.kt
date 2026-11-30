@@ -266,4 +266,20 @@ class PatientHomeViewModelTest {
       Log.e("PatientHomeViewModel", "Couldn't upload the pending photo", PersonPhotoError.Network)
     }
   }
+
+  @Test
+  fun `an upload that throws is logged and home still opens`() = runTest {
+    val failure = IllegalStateException("down")
+    val photos = FakePersonPhotoRepository().apply { uploadFailure = failure }
+    val circles = mockk<CareCircleRepository>()
+    val signedIn = profile.copy(circleIds = listOf("circle1"))
+    coEvery { profileRepo.getCurrentProfile() } returns Result.success(signedIn)
+    coEvery { circles.getCircle("circle1") } returns Result.success(CareCircle(id = "circle1"))
+
+    val vm = PatientHomeViewModel(profileRepo, circles, photos)
+
+    assertEquals(signedIn, vm.uiState.value.patientProfile)
+    assertNull(vm.uiState.value.errorMsgRes)
+    verify { Log.e("PatientHomeViewModel", "Couldn't upload the pending photo", failure) }
+  }
 }

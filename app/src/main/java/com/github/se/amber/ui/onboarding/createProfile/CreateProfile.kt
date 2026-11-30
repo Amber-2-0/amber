@@ -124,9 +124,6 @@ fun CreateProfileScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val signOutState by signOutViewModel.uiState.collectAsStateWithLifecycle()
 
-  fun photoActionsBlocked(): Boolean =
-      viewModel.uiState.value.isSaving || signOutViewModel.uiState.value.isSigningOut
-
   LaunchedEffect(signOutState.errorMsgRes) {
     signOutState.errorMsgRes?.let { errorMsgRes ->
       Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
@@ -144,44 +141,8 @@ fun CreateProfileScreen(
   val currentOnSignedOut by rememberUpdatedState(onSignedOut)
   LaunchedEffect(signOutState.signedOut) { if (signOutState.signedOut) currentOnSignedOut() }
 
-  // Kept because the camera result only says whether it saved, not which file that was for.
-  var pendingCaptureUri by rememberSaveable { mutableStateOf<String?>(null) }
   var photoMenuOpen by remember { mutableStateOf(false) }
-  val cameraLauncher =
-      rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        val uri = pendingCaptureUri
-        if (uri == null) {
-          viewModel.onCameraResultLost()
-          return@rememberLauncherForActivityResult
-        }
-        pendingCaptureUri = null
-        if (saved && !photoActionsBlocked()) viewModel.onPictureCaptured(uri)
-        else viewModel.onCaptureCancelled(uri)
-      }
-  val galleryLauncher =
-      rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null && !photoActionsBlocked()) viewModel.selectPicture(uri.toString())
-      }
-  LaunchedEffect(cameraLauncher) {
-    viewModel.cameraRequests.collect { uri ->
-      fun cameraUnavailable() {
-        pendingCaptureUri = null
-        viewModel.onCameraUnavailable(uri)
-      }
-      if (photoActionsBlocked()) {
-        viewModel.onCaptureCancelled(uri)
-        return@collect
-      }
-      pendingCaptureUri = uri
-      try {
-        cameraLauncher.launch(uri.toUri())
-      } catch (_: ActivityNotFoundException) {
-        cameraUnavailable()
-      } catch (_: SecurityException) {
-        cameraUnavailable()
-      }
-    }
-  }
+  val photoLaunchers = rememberPhotoLaunchers(viewModel, signOutViewModel)
 
   Scaffold(
       modifier = modifier.fillMaxSize(),
@@ -287,11 +248,7 @@ fun CreateProfileScreen(
                 text = { Text(choosePhoto) },
                 onClick = {
                   photoMenuOpen = false
-                  if (canPickPhoto) {
-                    galleryLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                  }
+                  if (canPickPhoto) photoLaunchers.launchGallery()
                 },
                 leadingIcon = { Icon(Icons.Outlined.Photo, contentDescription = null) },
                 modifier = Modifier.testTag(CreateProfileTestTags.CHOOSE_PHOTO),
@@ -340,6 +297,80 @@ fun CreateProfileScreen(
       }
     }
   }
+}
+
+/**
+ * Camera and gallery launchers for [CreateProfileScreen]. Kept out of that function so its
+ * complexity stays within the Sonar limit. The pending capture URI lives here because the camera
+ * result only says whether it saved, not which file that was.
+ */
+private class PhotoLaunchers(val launchGallery: () -> Unit)
+
+@Composable
+private fun rememberPhotoLaunchers(
+    viewModel: CreateProfileViewModel,
+    signOutViewModel: SignOutViewModel,
+): PhotoLaunchers {
+  fun photoActionsBlocked(): Boolean =
+      viewModel.uiState.value.isSaving || signOutViewModel.uiState.value.isSigningOut
+
+  // Kept because the camera result only says whether it saved, not which file that was for.
+  var pendingCaptureUri by rememberSaveable { mutableStateOf<String?>(null) }
+  val cameraLauncher =
+      rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val uri = pendingCaptureUri
+        pendingCaptureUri = null
+        deliverCameraResult(uri, saved, photoActionsBlocked(), viewModel)
+      }
+  val galleryLauncher =
+      rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null && !photoActionsBlocked()) viewModel.selectPicture(uri.toString())
+      }
+  LaunchedEffect(cameraLauncher) {
+    viewModel.cameraRequests.collect { uri ->
+      fun cameraUnavailable() {
+        pendingCaptureUri = null
+        viewModel.onCameraUnavailable(uri)
+      }
+      if (photoActionsBlocked()) {
+        viewModel.onCaptureCancelled(uri)
+        return@collect
+      }
+      pendingCaptureUri = uri
+      try {
+        cameraLauncher.launch(uri.toUri())
+      } catch (_: ActivityNotFoundException) {
+        cameraUnavailable()
+      } catch (_: SecurityException) {
+        cameraUnavailable()
+      }
+    }
+  }
+  return PhotoLaunchers(
+      launchGallery = {
+        galleryLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
+      }
+  )
+}
+
+/**
+ * Forwards one camera result. A missing [pendingUri] means the screen no longer knows which file
+ * the camera saved, so the capture waiting in [viewModel] is dropped.
+ */
+internal fun deliverCameraResult(
+    pendingUri: String?,
+    saved: Boolean,
+    blocked: Boolean,
+    viewModel: CreateProfileViewModel,
+) {
+  if (pendingUri == null) {
+    viewModel.onCameraResultLost()
+    return
+  }
+  if (saved && !blocked) viewModel.onPictureCaptured(pendingUri)
+  else viewModel.onCaptureCancelled(pendingUri)
 }
 
 /**

@@ -38,6 +38,9 @@ class FakePersonPhotoRepository : PersonPhotoRepository {
   /** Runs before [savePendingPhoto] is recorded. Tests can suspend here. */
   var beforeSave: suspend () -> Unit = {}
 
+  /** When set, [uploadPendingPhoto] throws this instead of returning a failure. */
+  var uploadFailure: Throwable? = null
+
   private var nextPhotoId = 0
 
   override suspend fun setPhoto(circle: CareCircle, personId: String, file: File): Result<Unit> =
@@ -61,8 +64,10 @@ class FakePersonPhotoRepository : PersonPhotoRepository {
     return call("savePendingPhoto") { pendingPhoto = file }
   }
 
-  override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> =
-      call("uploadPendingPhoto ${circle.id}") { pendingPhoto = null }
+  override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> {
+    uploadFailure?.let { throw it }
+    return call("uploadPendingPhoto ${circle.id}") { pendingPhoto = null }
+  }
 
   override suspend fun clearLocalPhotos() {
     record("clearLocalPhotos")

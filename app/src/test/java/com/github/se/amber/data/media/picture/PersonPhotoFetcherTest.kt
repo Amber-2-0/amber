@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor
+// Modified by Alaabrine, with assistance from Cursor
 
 package com.github.se.amber.data.media.picture
 
@@ -9,12 +10,17 @@ import coil3.decode.DataSource
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import com.github.se.amber.model.circle.CareCircle
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import java.io.File
 import java.io.FileNotFoundException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
+import okio.source
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -98,6 +104,22 @@ class PersonPhotoFetcherTest {
     val error = runCatching { fetch.await() }.exceptionOrNull()
 
     assertTrue(error is kotlin.coroutines.cancellation.CancellationException)
+  }
+
+  @Test
+  fun readingTheFileRethrowsCancellation() = runTest {
+    val file = tempFolder.newFile().apply { writeText("photo") }
+    repository.files[photo.storagePath] = file
+    mockkStatic("okio.Okio__JvmOkioKt")
+    every { file.source() } throws CancellationException("stopped")
+    try {
+      val error = runCatching { fetcher().fetch() }.exceptionOrNull()
+
+      assertTrue(error is CancellationException)
+      assertTrue(error !is PersonPhotoUnavailableException)
+    } finally {
+      unmockkStatic("okio.Okio__JvmOkioKt")
+    }
   }
 
   @Test

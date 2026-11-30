@@ -33,12 +33,14 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.unmockkAll
 import java.io.File
+import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -1300,6 +1302,124 @@ class CreateProfileViewModelTests {
     assertEquals(0, created)
     assertFalse(screen.uiState.value.isPhotoBusy)
     gate.cancel()
+  }
+
+  @Test
+  fun aCaptureFileThatCannotBeCreatedSetsAnErrorAndEmitsNothing() = runTest {
+    val camera =
+        object : CapturedPictureSource {
+          override suspend fun newCaptureUri(keeping: String?) = throw IOException("full")
+
+          override suspend fun read(uri: String) = error("unused")
+
+          override suspend fun discard(uri: String) = Unit
+        }
+    val screen = photoScreen(FakePersonPhotoRepository(), camera = camera)
+    val requests = mutableListOf<String>()
+    val collecting = launch { screen.cameraRequests.collect { requests += it } }
+    screen.onTakePicture()
+    advanceUntilIdle()
+
+    assertEquals(R.string.createProfileErrorPhoto, screen.uiState.value.photoErrorRes)
+    assertFalse(screen.uiState.value.isPhotoBusy)
+    assertTrue(requests.isEmpty())
+    collecting.cancel()
+  }
+
+  @Test
+  fun aCancelledCapturePreparationClearsTheBusyFlag() = runTest {
+    val camera =
+        object : CapturedPictureSource {
+          override suspend fun newCaptureUri(keeping: String?) =
+              throw CancellationException("stopped")
+
+          override suspend fun read(uri: String) = error("unused")
+
+          override suspend fun discard(uri: String) = Unit
+        }
+    val screen = photoScreen(FakePersonPhotoRepository(), camera = camera)
+    screen.onTakePicture()
+    advanceUntilIdle()
+
+    assertNull(screen.uiState.value.photoErrorRes)
+    assertFalse(screen.uiState.value.isPhotoBusy)
+  }
+
+  @Test
+  fun aCapturedPhotoThatCannotBeReadIsDiscarded() = runTest {
+    val discarded = mutableListOf<String>()
+    val camera =
+        object : CapturedPictureSource {
+          val uri = "content://capture/unreadable"
+
+          override suspend fun newCaptureUri(keeping: String?) = uri
+
+          override suspend fun read(uri: String): PickedImage = throw IOException("unreadable")
+
+          override suspend fun discard(uri: String) {
+            discarded += uri
+          }
+        }
+    val screen = photoScreen(FakePersonPhotoRepository(), camera = camera)
+    screen.onTakePicture()
+    advanceUntilIdle()
+    screen.onPictureCaptured(camera.uri)
+    awaitNotBusy(screen)
+
+    assertEquals(listOf(camera.uri), discarded)
+    assertEquals(R.string.createProfileErrorPhoto, screen.uiState.value.photoErrorRes)
+    assertNull(screen.uiState.value.photoPreviewPath)
+  }
+
+  @Test
+  fun aSecondCaptureDiscardsTheFirst() = runTest {
+    val discarded = mutableListOf<String>()
+    val files = listOf(tempPhoto("first-capture"), tempPhoto("second-capture"))
+    var created = 0
+    val camera =
+        object : CapturedPictureSource {
+          override suspend fun newCaptureUri(keeping: String?) = "content://capture/${created++}"
+
+          override suspend fun read(uri: String): PickedImage {
+            val index = uri.substringAfterLast('/').toInt()
+            return PickedImage(files[index], CAMERA_WIDTH, CAMERA_HEIGHT)
+          }
+
+          override suspend fun discard(uri: String) {
+            discarded += uri
+          }
+        }
+    val screen = photoScreen(FakePersonPhotoRepository(), camera = camera)
+    try {
+      screen.onTakePicture()
+      advanceUntilIdle()
+      screen.onPictureCaptured("content://capture/0")
+      awaitNotBusy(screen)
+      screen.onTakePicture()
+      advanceUntilIdle()
+      screen.onPictureCaptured("content://capture/1")
+      awaitNotBusy(screen)
+
+      assertEquals(listOf("content://capture/0"), discarded)
+      assertEquals(files[1].path, screen.uiState.value.photoPreviewPath)
+    } finally {
+      files.forEach { it.delete() }
+    }
+  }
+
+  @Test
+  fun clearingTheScreenDiscardsAPendingCapture() = runTest {
+    val discarded = mutableListOf<String>()
+    val camera = recordingCamera(discarded)
+    val screen = photoScreen(FakePersonPhotoRepository(), camera = camera)
+    screen.onTakePicture()
+    advanceUntilIdle()
+    assertTrue(screen.uiState.value.isPhotoBusy)
+
+    clear(screen)
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(listOf(camera.uri), discarded)
   }
 
   /** Picks Patient on a new screen with a valid name and returns the message it shows. */

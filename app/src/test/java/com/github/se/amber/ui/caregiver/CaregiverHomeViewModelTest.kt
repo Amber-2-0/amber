@@ -23,6 +23,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import io.mockk.verify
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -247,5 +248,20 @@ class CaregiverHomeViewModelTest {
     assertNull(photos.pendingPhoto)
     assertNull(state.errorMsgRes)
     assertEquals(patient, state.patient)
+  }
+
+  @Test
+  fun load_anUploadThatThrowsDoesNotBlockHome() {
+    val failure = IllegalStateException("down")
+    val photos = FakePersonPhotoRepository().apply { uploadFailure = failure }
+    coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
+    coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
+    coEvery { profileRepo.getProfile("p1") } returns Result.success(patient)
+
+    val state = createVm(photos).uiState.value
+
+    assertEquals(patient, state.patient)
+    assertNull(state.errorMsgRes)
+    verify { Log.e("CaregiverHomeViewModel", "Couldn't upload the pending photo", failure) }
   }
 }

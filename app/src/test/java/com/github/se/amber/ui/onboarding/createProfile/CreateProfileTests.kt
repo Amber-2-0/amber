@@ -7,7 +7,16 @@
 
 package com.github.se.amber.ui.createProfile
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -27,12 +36,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.core.app.ActivityOptionsCompat
 import androidx.credentials.Credential
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.media.picture.CapturedPictureSource
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoError
 import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileCreationError
@@ -51,6 +62,7 @@ import com.github.se.amber.ui.onboarding.createProfile.CreateProfilePreview
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileScreen
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileTestTags
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileViewModel
+import com.github.se.amber.ui.onboarding.createProfile.deliverCameraResult
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.SURFACE_BIG
 import java.io.File
@@ -62,7 +74,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -95,14 +109,32 @@ class CreateProfileUITests {
       signOutViewModel: SignOutViewModel = viewModelFor(idleAuthRepository()),
       onSignedOut: () -> Unit = {},
       onProfileCreated: (Role) -> Unit = {},
+      registry: ActivityResultRegistry? = null,
   ) {
     composeTestRule.setContent {
-      CreateProfileScreen(
-          onProfileCreated = onProfileCreated,
-          viewModel = viewModel,
-          signOutViewModel = signOutViewModel,
-          onSignedOut = onSignedOut,
-      )
+      if (registry == null) {
+        CreateProfileScreen(
+            onProfileCreated = onProfileCreated,
+            viewModel = viewModel,
+            signOutViewModel = signOutViewModel,
+            onSignedOut = onSignedOut,
+        )
+      } else {
+        val results = registry
+        val owner = remember {
+          object : ActivityResultRegistryOwner {
+            override val activityResultRegistry: ActivityResultRegistry = results
+          }
+        }
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+          CreateProfileScreen(
+              onProfileCreated = onProfileCreated,
+              viewModel = viewModel,
+              signOutViewModel = signOutViewModel,
+              onSignedOut = onSignedOut,
+          )
+        }
+      }
     }
   }
 
@@ -585,6 +617,185 @@ class CreateProfileUITests {
   }
 
   @Test
+  fun aSavedCameraPhotoShowsInTheCircleAndACancelClearsTheBusyFlag() {
+    val file = File.createTempFile("camera-saved-", ".jpg")
+    val registry = FakePhotoResults(cameraSaved = true)
+    val viewModel = photoViewModel(cameraFile = file)
+    try {
+      setCreateProfile(viewModel, registry = registry)
+
+      openPhotoMenu()
+      composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performClick()
+      composeTestRule.waitForIdle()
+
+      assertEquals(1, registry.launched.size)
+      composeTestRule
+          .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
+          .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
+      assertEquals(file.path, viewModel.uiState.value.photoPreviewPath)
+      composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertDoesNotExist()
+    } finally {
+      file.delete()
+    }
+  }
+
+  @Test
+  fun aCancelledCameraClearsTheBusyFlag() {
+    val registry = FakePhotoResults(cameraSaved = false)
+    val viewModel = photoViewModel()
+    setCreateProfile(viewModel, registry = registry)
+
+    openPhotoMenu()
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performClick()
+    composeTestRule.waitForIdle()
+
+    assertEquals(1, registry.launched.size)
+    assertNull(viewModel.uiState.value.photoPreviewPath)
+    assertFalse(viewModel.uiState.value.isPhotoBusy)
+    composeTestRule
+        .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
+        .assertContentDescriptionEquals(string(R.string.createProfilePhotoEmpty))
+  }
+
+  @Test
+  fun choosingAPhotoLaunchesTheGalleryAndShowsThePicture() {
+    val file = File.createTempFile("gallery-picked-", ".jpg")
+    val registry = FakePhotoResults(galleryResult = Uri.parse("content://gallery/ada"))
+    val viewModel = photoViewModel(galleryFile = file)
+    try {
+      setCreateProfile(viewModel, registry = registry)
+
+      openPhotoMenu()
+      composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).performClick()
+      composeTestRule.waitForIdle()
+
+      assertEquals(1, registry.launched.size)
+      composeTestRule
+          .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
+          .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
+    } finally {
+      file.delete()
+    }
+  }
+
+  @Test
+  fun dismissingTheGalleryKeepsTheCircleEmpty() {
+    val registry = FakePhotoResults(galleryResult = null)
+    val viewModel = photoViewModel()
+    setCreateProfile(viewModel, registry = registry)
+
+    openPhotoMenu()
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).performClick()
+    composeTestRule.waitForIdle()
+
+    assertEquals(1, registry.launched.size)
+    assertNull(viewModel.uiState.value.photoPreviewPath)
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertDoesNotExist()
+  }
+
+  @Test
+  fun aCameraRequestDuringAProfileSaveIsDropped() {
+    val gate = CompletableDeferred<Unit>()
+    var discarded = false
+    val viewModel =
+        CreateProfileViewModel(
+            profileRepository =
+                profileRepository { _, _ ->
+                  gate.await()
+                  Result.success(Unit)
+                },
+            photoRepository = FakePersonPhotoRepository(),
+            capturedPictureSource =
+                object : CapturedPictureSource {
+                  override suspend fun newCaptureUri(keeping: String?) = "content://capture/late"
+
+                  override suspend fun read(uri: String) = error("unused")
+
+                  override suspend fun discard(uri: String) {
+                    discarded = true
+                  }
+                },
+        )
+    val registry = FakePhotoResults()
+    viewModel.onNameChange(NAME)
+    viewModel.onSurnameChange(SURNAME)
+    viewModel.onTakePicture()
+    viewModel.onRoleSelected(Role.PATIENT) {}
+    setCreateProfile(viewModel, registry = registry)
+    composeTestRule.waitForIdle()
+
+    assertTrue(discarded)
+    assertTrue(viewModel.uiState.value.isSaving)
+    assertTrue(registry.launched.isEmpty())
+    gate.cancel()
+  }
+
+  @Test
+  fun aMissingCameraShowsTheCameraMessage() {
+    cameraLaunchFailureShowsTheCameraMessage(ActivityNotFoundException())
+  }
+
+  @Test
+  fun aBlockedCameraShowsTheCameraMessage() {
+    cameraLaunchFailureShowsTheCameraMessage(SecurityException("blocked"))
+  }
+
+  @Test
+  fun aFailedPhotoSaveShowsAToastAndClearsTheError() {
+    val file = File.createTempFile("photo-failed-", ".jpg")
+    val photos = FakePersonPhotoRepository().apply { error = PersonPhotoError.Network }
+    val viewModel =
+        CreateProfileViewModel(
+            profileRepository = profileRepository(),
+            photoRepository = photos,
+            pictureReader = SelectedPictureReader { PickedImage(file, PREVIEW_EDGE, PREVIEW_EDGE) },
+        )
+    try {
+      setCreateProfile(viewModel)
+      viewModel.selectPicture("content://gallery/failed")
+      composeTestRule.waitForIdle()
+
+      assertEquals(string(R.string.createProfileErrorPhoto), ShadowToast.getTextOfLatestToast())
+      assertNull(viewModel.uiState.value.photoErrorRes)
+      assertFalse(viewModel.uiState.value.isPhotoBusy)
+    } finally {
+      file.delete()
+    }
+  }
+
+  @Test
+  fun aCameraResultWithNoUriDropsTheWaitingCapture() {
+    val discarded = mutableListOf<String>()
+    val camera =
+        object : CapturedPictureSource {
+          val uri = "content://capture/lost"
+
+          override suspend fun newCaptureUri(keeping: String?) = uri
+
+          override suspend fun read(uri: String) = error("not saved")
+
+          override suspend fun discard(uri: String) {
+            discarded += uri
+          }
+        }
+    val viewModel =
+        CreateProfileViewModel(
+            profileRepository = profileRepository(),
+            photoRepository = FakePersonPhotoRepository(),
+            capturedPictureSource = camera,
+        )
+    viewModel.onTakePicture()
+    composeTestRule.waitForIdle()
+    assertTrue(viewModel.uiState.value.isPhotoBusy)
+
+    deliverCameraResult(pendingUri = null, saved = true, blocked = false, viewModel = viewModel)
+    composeTestRule.waitForIdle()
+
+    assertFalse(viewModel.uiState.value.isPhotoBusy)
+    assertEquals(listOf(camera.uri), discarded)
+  }
+
+  @Test
   fun aChosenPhotoShowsInTheCircle() {
     val file = File.createTempFile("profile-preview-", ".jpg")
     try {
@@ -666,6 +877,47 @@ class CreateProfileUITests {
         .assertTextEquals("Veuillez remplir ce champ")
   }
 
+  private fun openPhotoMenu() {
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
+  }
+
+  private fun photoViewModel(cameraFile: File? = null, galleryFile: File? = null) =
+      CreateProfileViewModel(
+          profileRepository = profileRepository(),
+          photoRepository = FakePersonPhotoRepository(),
+          pictureReader =
+              SelectedPictureReader {
+                PickedImage(galleryFile ?: error("no gallery file"), PREVIEW_EDGE, PREVIEW_EDGE)
+              },
+          capturedPictureSource =
+              object : CapturedPictureSource {
+                override suspend fun newCaptureUri(keeping: String?) = "content://capture/ui"
+
+                override suspend fun read(uri: String) =
+                    PickedImage(
+                        cameraFile ?: error("no camera file"),
+                        PREVIEW_EDGE,
+                        PREVIEW_EDGE,
+                    )
+
+                override suspend fun discard(uri: String) = Unit
+              },
+      )
+
+  private fun cameraLaunchFailureShowsTheCameraMessage(error: Exception) {
+    val registry = FakePhotoResults(launchError = error)
+    val viewModel = photoViewModel()
+    setCreateProfile(viewModel, registry = registry)
+
+    openPhotoMenu()
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performClick()
+    composeTestRule.waitForIdle()
+
+    assertEquals(string(R.string.createProfileErrorCamera), ShadowToast.getTextOfLatestToast())
+    assertNull(viewModel.uiState.value.photoErrorRes)
+    assertFalse(viewModel.uiState.value.isPhotoBusy)
+  }
+
   private fun profileRepository(
       onCreate: suspend (Person, Role) -> Result<Unit> = { _, _ -> Result.success(Unit) },
   ): ProfileRepository =
@@ -699,6 +951,28 @@ class CreateProfileUITests {
     const val SURNAME = "Lovelace"
     const val NICKNAME = "Nana"
     const val PREVIEW_EDGE = 8
+  }
+}
+
+/** Answers the camera and the gallery without leaving the screen. */
+private class FakePhotoResults(
+    private val cameraSaved: Boolean = false,
+    private val galleryResult: Uri? = null,
+    var launchError: Exception? = null,
+) : ActivityResultRegistry() {
+  val launched = mutableListOf<Any?>()
+
+  override fun <I, O> onLaunch(
+      requestCode: Int,
+      contract: ActivityResultContract<I, O>,
+      input: I,
+      options: ActivityOptionsCompat?,
+  ) {
+    launched += input
+    launchError?.let { throw it }
+    val result: Any? =
+        if (contract is ActivityResultContracts.TakePicture) cameraSaved else galleryResult
+    @Suppress("UNCHECKED_CAST") dispatchResult(requestCode, result as O)
   }
 }
 
