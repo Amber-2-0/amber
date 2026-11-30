@@ -15,6 +15,8 @@ import com.github.se.amber.data.media.MediaSendWorker
 import com.github.se.amber.data.media.image.MediaPictureFetcher
 import com.github.se.amber.data.media.picture.PersonPhotoFetcher
 import com.github.se.amber.data.media.picture.PersonPhotoFile
+import com.github.se.amber.data.media.picture.PersonPhotoRef
+import com.github.se.amber.data.media.picture.PersonPhotoRefFetcher
 import com.github.se.amber.data.work.AmberWorkerFactory
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
@@ -90,6 +92,11 @@ class AmberApplicationTest {
     assertTrue(
         imageLoader.components.fetcherFactories.any { (factory, type) ->
           factory is PersonPhotoFetcher.Factory && type == PersonPhotoFile::class
+        }
+    )
+    assertTrue(
+        imageLoader.components.fetcherFactories.any { (factory, type) ->
+          factory is PersonPhotoRefFetcher.Factory && type == PersonPhotoRef::class
         }
     )
   }

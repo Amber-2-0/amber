@@ -12,12 +12,18 @@ import coil3.SingletonImageLoader
 import com.github.se.amber.data.account.AccountDeletionRepositoryProvider
 import com.github.se.amber.data.account.DeletionMarker
 import com.github.se.amber.data.account.SharedPreferencesDeletionMarker
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.media.image.MediaPictureFetcher
 import com.github.se.amber.data.media.image.MediaPictureKeyer
+import com.github.se.amber.data.media.picture.ActivePhotoCircle
 import com.github.se.amber.data.media.picture.PersonPhotoFetcher
 import com.github.se.amber.data.media.picture.PersonPhotoKeyer
+import com.github.se.amber.data.media.picture.PersonPhotoRefFetcher
 import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
+import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.data.work.AmberWorkerFactory
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.media.MediaRepositoryProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +71,19 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
     }
   }
 
+  /**
+   * One cache for every photo looked up by person id. Built on the first photo, not at startup, so
+   * opening the app does not touch Firebase.
+   */
+  private val photoCircle: ActivePhotoCircle by lazy {
+    ActivePhotoCircle(
+        ProfileRepositoryProvider.default.repository,
+        ActiveCircleRepositoryProvider.default.repository,
+        CareCircleRepositoryProvider.default.repository,
+        AuthRepositoryProvider.repository,
+    )
+  }
+
   override fun newImageLoader(context: PlatformContext): ImageLoader =
       ImageLoader.Builder(context)
           .components {
@@ -72,6 +91,12 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
             add(MediaPictureFetcher.Factory { MediaRepositoryProvider.repository })
             add(PersonPhotoKeyer())
             add(PersonPhotoFetcher.Factory { PersonPhotoRepositoryProvider.default.repository })
+            add(
+                PersonPhotoRefFetcher.Factory(
+                    { photoCircle },
+                    { PersonPhotoRepositoryProvider.default.repository },
+                )
+            )
           }
           // The media repository's cache is the only place media files are kept on disk: they are
           // private photos, so Coil must never keep its own copy. Our fetcher doesn't write to

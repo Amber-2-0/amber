@@ -1,9 +1,11 @@
 // Written by Alaabrine, with assistance from Cursor
+// Modified by Alaabrine, with assistance from Cursor
 
 package com.github.se.amber.ui.media
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -18,17 +20,30 @@ import coil3.annotation.DelicateCoilApi
 import coil3.asImage
 import coil3.decode.DecodeResult
 import coil3.decode.Decoder
+import coil3.intercept.Interceptor
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
 import com.github.se.amber.R
+import com.github.se.amber.data.media.picture.ActivePhotoCircle
+import com.github.se.amber.data.media.picture.FakeActiveCircle
+import com.github.se.amber.data.media.picture.FakeCareCircles
+import com.github.se.amber.data.media.picture.FakeCurrentProfile
+import com.github.se.amber.data.media.picture.FakeCurrentUser
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoError
 import com.github.se.amber.data.media.picture.PersonPhotoFetcher
 import com.github.se.amber.data.media.picture.PersonPhotoFile
+import com.github.se.amber.data.media.picture.PersonPhotoRef
+import com.github.se.amber.data.media.picture.PersonPhotoRefFetcher
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
+import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration.Companion.milliseconds
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -38,7 +53,8 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * Checks [PersonPhoto]: a loaded photo replaces the initial, and a missing or failed one does not
- * claim to be a photo. Also checks that a related-person button shows the same circle.
+ * claim to be a photo. Also checks that a related-person button shows the same circle, including
+ * when the photo is found from the person id alone.
  */
 @OptIn(DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -49,13 +65,30 @@ class PersonPhotoTest {
   private val context: Context = ApplicationProvider.getApplicationContext()
   private val repository = FakePersonPhotoRepository()
   private val requested = CopyOnWriteArrayList<String>()
+  private val requests = CopyOnWriteArrayList<ImageRequest>()
+  private val circles = FakeCareCircles()
+  private val cache =
+      ActivePhotoCircle(
+          FakeCurrentProfile(UserProfile(uid = "u1", circleIds = listOf("c1"))),
+          FakeActiveCircle("c1"),
+          circles,
+          FakeCurrentUser("u1"),
+      )
 
   @Before
   fun setUp() {
+    circles.circles["c1"] = CareCircle(id = "c1", storageBucket = "bucket")
     SingletonImageLoader.setUnsafe(
         ImageLoader.Builder(context)
             .components {
+              add(
+                  Interceptor { chain ->
+                    requests += chain.request
+                    chain.proceed()
+                  }
+              )
               add(PersonPhotoFetcher.Factory { repository })
+              add(PersonPhotoRefFetcher.Factory({ cache }, { repository }))
               add(
                   Decoder.Factory { result, _, _ ->
                     Decoder {
@@ -136,6 +169,44 @@ class PersonPhotoTest {
     composeTestRule.onNodeWithText("A", useUnmergedTree = true).assertIsDisplayed()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertTextEquals("Alice")
     composeTestRule.onNodeWithContentDescription(photoOf("Alice")).assertDoesNotExist()
+  }
+
+  @Test
+  fun theButtonShowsThePhotoFromThePersonId() {
+    val file = tempFolder.newFile("ref.jpg").apply { writeText(PHOTO) }
+    repository.files[PATH] = file
+    circles.circles["c1"] =
+        CareCircle(id = "c1", storageBucket = "bucket", personPhotos = mapOf("p" to PATH))
+    composeTestRule.setContent {
+      AmberAppTheme { DisplayRelatedPersonButton(person = Person(id = "p", firstName = "Alice")) }
+    }
+
+    waitFor(photoOf("Alice"))
+    composeTestRule.onNodeWithText("A").assertDoesNotExist()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertTextEquals("Alice")
+  }
+
+  @Test
+  fun aRefSkipsTheMemoryCacheAndAFileDoesNot() {
+    val file = tempFolder.newFile("cache.jpg").apply { writeText(PHOTO) }
+    repository.files[PATH] = file
+    circles.circles["c1"] =
+        CareCircle(id = "c1", storageBucket = "bucket", personPhotos = mapOf("p" to PATH))
+    composeTestRule.setContent {
+      AmberAppTheme {
+        Column {
+          PersonPhoto(model = PersonPhotoRef("p"), name = "Alice")
+          PersonPhoto(model = PersonPhotoFile("c1", "bucket", PATH), name = "Bea")
+        }
+      }
+    }
+    waitFor(photoOf("Alice"))
+    waitFor(photoOf("Bea"))
+
+    val ref = requests.first { it.data is PersonPhotoRef }
+    val stored = requests.first { it.data is PersonPhotoFile }
+    assertEquals(CachePolicy.DISABLED, ref.memoryCachePolicy)
+    assertEquals(CachePolicy.ENABLED, stored.memoryCachePolicy)
   }
 
   @Test
