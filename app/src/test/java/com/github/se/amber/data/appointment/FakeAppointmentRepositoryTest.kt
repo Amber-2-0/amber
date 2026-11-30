@@ -20,7 +20,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -46,6 +48,9 @@ class FakeAppointmentRepositoryTest {
 
   // The occurrence of the weekly series on 17 November.
   private val occurrence = weekly.copy(startAt = tenOClock)
+
+  // The day the reads look at.
+  private val day = LocalDate.of(2026, 11, 17)
 
   @Test
   fun writesChangeTheSavedAppointments() = runTest {
@@ -82,7 +87,7 @@ class FakeAppointmentRepositoryTest {
   }
 
   @Test
-  fun observeAppointmentsListsTheDayAndFollowsTheChanges() = runTest {
+  fun observeOccurrencesListsTheDayAndFollowsTheChanges() = runTest {
     // Written out: 17 November 2026 at 00:00 UTC, the fake's default zone.
     val dayStart = 1_794_873_600_000L
     val hour = 1.hours.inWholeMilliseconds
@@ -110,7 +115,7 @@ class FakeAppointmentRepositoryTest {
     }
     val lists = mutableListOf<List<Synced<Appointment>>>()
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-      repository.observeAppointments("circle", LocalDate.of(2026, 11, 17), days = 1).toList(lists)
+      repository.observeOccurrences("circle", LocalDate.of(2026, 11, 17), days = 1).toList(lists)
     }
 
     // A change in another circle doesn't make this list emit again.
@@ -124,6 +129,39 @@ class FakeAppointmentRepositoryTest {
         },
         lists,
     )
+  }
+
+  @Test
+  fun theReadsGiveTheOccurrencesAndGetAppointmentTheSeries() = runTest {
+    repository.addAppointment(circle, weekly)
+    repository.readFromCache = true
+
+    assertEquals(
+        OccurrencesRead(listOf(occurrence), isFromCache = true),
+        repository.getOccurrences("circle", day, days = 1).getOrThrow(),
+    )
+    assertEquals(weekly, repository.getAppointment("circle", "weekly").getOrThrow())
+    assertNull(repository.getAppointment("circle", "missing").getOrThrow())
+
+    // A cancelled occurrence is left out of the reads.
+    repository.cancelOccurrence("circle", occurrence)
+    assertEquals(
+        emptyList<Appointment>(),
+        repository.getOccurrences("circle", day, days = 1).getOrThrow().occurrences,
+    )
+
+    val error = AppointmentError.PermissionDenied()
+    repository.readFailWith = error
+    assertSame(error, repository.getOccurrences("circle", day, days = 1).exceptionOrNull())
+    assertSame(error, repository.getAppointment("circle", "weekly").exceptionOrNull())
+  }
+
+  @Test
+  fun observeOccurrencesRefusesAnEmptyWindowOnTheCall() {
+    // Like the real repository: on the call, not when the flow is collected.
+    assertThrows(IllegalArgumentException::class.java) {
+      repository.observeOccurrences("circle", day, days = 0)
+    }
   }
 
   @Test

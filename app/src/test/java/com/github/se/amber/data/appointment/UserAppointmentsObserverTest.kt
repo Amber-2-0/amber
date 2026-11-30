@@ -172,7 +172,7 @@ class UserAppointmentsObserverTest {
   fun appointmentsThatCannotBeReadGiveTheirFailure() = runTest {
     val failure = AppointmentError.PermissionDenied()
     val repository = mockk<AppointmentRepository>()
-    every { repository.observeAppointments(any(), any(), any()) } returns flow { throw failure }
+    every { repository.observeOccurrences(any(), any(), any()) } returns flow { throw failure }
     val results = observer(repository).observeUserAppointments(true, flowOf(november)).toList()
     // Not compared by instance: coroutines may copy an exception to complete its stack trace.
     assertTrue(results.last().exceptionOrNull() is AppointmentError.PermissionDenied)
@@ -181,12 +181,12 @@ class UserAppointmentsObserverTest {
   @Test
   fun theNextWindowIsStillWatchedAfterAFailedOne() = runTest {
     val repository = mockk<AppointmentRepository>()
-    every { repository.observeAppointments(any(), november.firstDay, any()) } returns
+    every { repository.observeOccurrences(any(), november.firstDay, any()) } returns
         flow { throw AppointmentError.PermissionDenied() }
     // A real appointment, since an empty list is also what is shown while a window loads.
     save(FIRST_CIRCLE, "annual-visit", december.firstDay)
-    every { repository.observeAppointments(FIRST_CIRCLE, december.firstDay, december.days) } returns
-        appointments.observeAppointments(FIRST_CIRCLE, december.firstDay, december.days)
+    every { repository.observeOccurrences(FIRST_CIRCLE, december.firstDay, december.days) } returns
+        appointments.observeOccurrences(FIRST_CIRCLE, december.firstDay, december.days)
     val windows = MutableStateFlow(november)
     val results = collectInBackground(observer(repository).observeUserAppointments(true, windows))
     assertTrue(results.last().exceptionOrNull() is AppointmentError.PermissionDenied)

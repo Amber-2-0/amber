@@ -97,7 +97,12 @@ class FirebaseAppointmentRepositoryTest {
     stubWrites(Tasks.forResult(null))
 
     repository =
-        FirebaseAppointmentRepository(firestore, auth, now = { now }, zone = { ZoneOffset.UTC })
+        FirebaseAppointmentRepository(
+            firestore,
+            auth,
+            now = { now },
+            phoneZone = { ZoneOffset.UTC },
+        )
   }
 
   @Test
