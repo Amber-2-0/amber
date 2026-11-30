@@ -9,10 +9,10 @@
 
 package com.github.se.amber.firestore
 
+import com.github.se.amber.data.appointment.FirebaseAppointmentRepository
 import com.github.se.amber.data.circle.isValidToSave
 import com.github.se.amber.data.invitation.universalInvitationPayload
 import com.github.se.amber.emulator.FirestoreEmulatorClient
-import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.DEFAULT_REMINDER_MINUTES
 import com.github.se.amber.model.appointment.INVALID_REMINDER_LISTS
 import com.github.se.amber.model.appointment.Recurrence
@@ -785,25 +785,21 @@ class FirestoreSecurityRulesEmulatorTest {
     fs.adminSet("users/$pat", user(pat, "PATIENT", listOf(circleId), "Pat"))
     val path = "careCircles/$circleId/appointments/a1"
     val week = 7 * 24 * HOUR
-    // The repository builds its paths from the property names too.
-    val recurrence = Appointment::recurrence.name
-    // The paths updateAppointment writes for a weekly series.
+    // The repository's own paths, so the test follows any change to them.
+    val repository = FirebaseAppointmentRepository
+    fun updated(savedBy: String) =
+        mapOf(repository.UPDATED_BY_FIELD to savedBy, repository.UPDATED_AT_FIELD to START)
+    // What updateAppointment writes for a weekly series.
     fun edit(savedBy: String, untilAt: Long?) =
-        mapOf(
-            "$recurrence.${Recurrence::unit.name}" to "WEEK",
-            "$recurrence.${Recurrence::every.name}" to 1,
-            "$recurrence.${Recurrence::untilAt.name}" to untilAt,
-            "$recurrence.${Recurrence::zoneId.name}" to "Europe/Zurich",
-            "lastEndAt" to (untilAt?.plus(HOUR) ?: Long.MAX_VALUE),
-            "updatedBy" to savedBy,
-            "updatedAt" to START,
-        )
+        repository.recurrenceFields(Recurrence(untilAt = untilAt, zoneId = "Europe/Zurich")) +
+            (repository.LAST_END_AT_FIELD to (untilAt?.plus(HOUR) ?: Long.MAX_VALUE)) +
+            updated(savedBy)
     // What cancelOccurrence writes for the second occurrence.
     fun cancel(savedBy: String) =
         fs.update(
             path,
-            mapOf("updatedBy" to savedBy, "updatedAt" to START),
-            arrayUnion = "$recurrence.${Recurrence::cancelledStarts.name}" to listOf(START + week),
+            updated(savedBy),
+            arrayUnion = repository.CANCELLED_STARTS_PATH to listOf(START + week),
         )
 
     // A one-off appointment takes no cancellation: its recurrence would have no unit.

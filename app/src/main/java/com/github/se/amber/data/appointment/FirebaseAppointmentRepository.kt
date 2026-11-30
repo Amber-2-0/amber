@@ -179,8 +179,8 @@ class FirebaseAppointmentRepository(
     val fields =
         mapOf(
             CANCELLED_STARTS_PATH to FieldValue.arrayUnion(start),
-            Appointment::updatedBy.name to uid,
-            Appointment::updatedAt.name to now(),
+            UPDATED_BY_FIELD to uid,
+            UPDATED_AT_FIELD to now(),
         )
 
     return startWrite(occurrence.id, AppointmentWrite.UPDATE) {
@@ -435,38 +435,17 @@ class FirebaseAppointmentRepository(
    */
   private fun Appointment.updatedFields(): Map<String, Any?> =
       mapOf(
-          Appointment::title.name to title,
-          Appointment::notes.name to notes,
-          Appointment::startAt.name to startAt,
-          Appointment::durationMinutes.name to durationMinutes,
-          Appointment::location.name to location,
-          Appointment::attendeeIds.name to attendeeIds,
-          Appointment::reminderMinutesBefore.name to reminderMinutesBefore,
-          Appointment::lastEndAt.name to lastEndAt,
-          Appointment::updatedBy.name to updatedBy,
-          Appointment::updatedAt.name to updatedAt,
+          TITLE_FIELD to title,
+          NOTES_FIELD to notes,
+          START_AT_FIELD to startAt,
+          DURATION_MINUTES_FIELD to durationMinutes,
+          LOCATION_FIELD to location,
+          ATTENDEE_IDS_FIELD to attendeeIds,
+          REMINDER_MINUTES_BEFORE_FIELD to reminderMinutesBefore,
+          LAST_END_AT_FIELD to lastEndAt,
+          UPDATED_BY_FIELD to updatedBy,
+          UPDATED_AT_FIELD to updatedAt,
       ) + recurrenceFields(recurrence)
-
-  /**
-   * The paths an edit writes for [recurrence]. Each field of a series is its own path, and the
-   * cancelled starts are left out, so an edit keeps a cancellation made meanwhile on another phone.
-   * When an appointment becomes a series, Firestore creates the map and the cancelled starts read
-   * back empty.
-   *
-   * @return null for the whole recurrence of a one-off appointment, or a path for each field of a
-   *   series except the cancelled starts.
-   */
-  private fun recurrenceFields(recurrence: Recurrence?): Map<String, Any?> =
-      if (recurrence == null) {
-        mapOf(RECURRENCE_FIELD to null)
-      } else {
-        mapOf(
-            "$RECURRENCE_FIELD.${Recurrence::unit.name}" to recurrence.unit.name,
-            "$RECURRENCE_FIELD.${Recurrence::every.name}" to recurrence.every,
-            "$RECURRENCE_FIELD.${Recurrence::untilAt.name}" to recurrence.untilAt,
-            "$RECURRENCE_FIELD.${Recurrence::zoneId.name}" to recurrence.zoneId,
-        )
-      }
 
   /**
    * Maps a Firestore failure to the error the callers expect.
@@ -486,13 +465,27 @@ class FirebaseAppointmentRepository(
         else -> AppointmentError.Unknown(this)
       }
 
-  private companion object {
-    const val TAG = "FirebaseAppointmentRepository"
-    const val CARE_CIRCLES_COLLECTION = "careCircles"
-    const val APPOINTMENTS_COLLECTION = "appointments"
-    const val FAILURE_BUFFER = 16
-    val LAST_END_AT_FIELD = Appointment::lastEndAt.name
-    val START_AT_FIELD = Appointment::startAt.name
+  /**
+   * The field names and paths are internal, so the rules tests send the writes the repository
+   * really makes.
+   */
+  internal companion object {
+    private const val TAG = "FirebaseAppointmentRepository"
+    private const val CARE_CIRCLES_COLLECTION = "careCircles"
+    private const val APPOINTMENTS_COLLECTION = "appointments"
+    private const val FAILURE_BUFFER = 16
+
+    /** The first start, which the calendar's query and an edit use. */
+    @JvmField val START_AT_FIELD = Appointment::startAt.name
+
+    /** The end of the last occurrence, which the calendar's query and an edit use. */
+    @JvmField val LAST_END_AT_FIELD = Appointment::lastEndAt.name
+
+    /** The last editor, which an edit and [cancelOccurrence] set. */
+    @JvmField val UPDATED_BY_FIELD = Appointment::updatedBy.name
+
+    /** The time of the last change, which an edit and [cancelOccurrence] set. */
+    @JvmField val UPDATED_AT_FIELD = Appointment::updatedAt.name
 
     /** The field of the recurrence, whose fields an edit writes one by one. */
     @JvmField val RECURRENCE_FIELD = Appointment::recurrence.name
@@ -500,12 +493,46 @@ class FirebaseAppointmentRepository(
     /** The path of the cancelled starts, which [cancelOccurrence] adds to. */
     @JvmField val CANCELLED_STARTS_PATH = "$RECURRENCE_FIELD.${Recurrence::cancelledStarts.name}"
 
+    // The other fields an edit writes, and the field of each recurrence value. The rules tests
+    // don't need them, so they stay private.
+    private val TITLE_FIELD = Appointment::title.name
+    private val NOTES_FIELD = Appointment::notes.name
+    private val DURATION_MINUTES_FIELD = Appointment::durationMinutes.name
+    private val LOCATION_FIELD = Appointment::location.name
+    private val ATTENDEE_IDS_FIELD = Appointment::attendeeIds.name
+    private val REMINDER_MINUTES_BEFORE_FIELD = Appointment::reminderMinutesBefore.name
+    private val UNIT_PATH = "$RECURRENCE_FIELD.${Recurrence::unit.name}"
+    private val EVERY_PATH = "$RECURRENCE_FIELD.${Recurrence::every.name}"
+    private val UNTIL_AT_PATH = "$RECURRENCE_FIELD.${Recurrence::untilAt.name}"
+    private val ZONE_ID_PATH = "$RECURRENCE_FIELD.${Recurrence::zoneId.name}"
+
     // How long hasUnsyncedWrites waits for the server. Long enough for a write to be sent online,
     // short enough not to keep the user waiting at sign-out.
-    val UNSYNCED_WAIT = 2.seconds
+    private val UNSYNCED_WAIT = 2.seconds
 
     // Runs the failure listener on the thread that completes the task, not on the main thread.
     // tryEmit is safe from any thread, and tests then need no Android looper.
-    val DIRECT_EXECUTOR = Executor(Runnable::run)
+    private val DIRECT_EXECUTOR = Executor(Runnable::run)
+
+    /**
+     * The paths an edit writes for [recurrence]. Each field of a series is its own path, and the
+     * cancelled starts are left out, so an edit keeps a cancellation made meanwhile on another
+     * phone. When an appointment becomes a series, Firestore creates the map and the cancelled
+     * starts read back empty.
+     *
+     * @return null for the whole recurrence of a one-off appointment, or a path for each field of a
+     *   series except the cancelled starts.
+     */
+    fun recurrenceFields(recurrence: Recurrence?): Map<String, Any?> =
+        if (recurrence == null) {
+          mapOf(RECURRENCE_FIELD to null)
+        } else {
+          mapOf(
+              UNIT_PATH to recurrence.unit.name,
+              EVERY_PATH to recurrence.every,
+              UNTIL_AT_PATH to recurrence.untilAt,
+              ZONE_ID_PATH to recurrence.zoneId,
+          )
+        }
   }
 }
