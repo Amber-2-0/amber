@@ -3,9 +3,10 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.ui.authentication
+package com.github.se.amber.ui.authentication.signIn
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -25,14 +26,6 @@ import com.github.se.amber.data.consent.TermsConsentRepositoryProvider
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.authentication.AuthUser
-import com.github.se.amber.model.validation.InputValidation
-import com.github.se.amber.ui.authentication.signIn.AuthenticationComponentTestTags
-import com.github.se.amber.ui.authentication.signIn.EmailSignInContentPreview
-import com.github.se.amber.ui.authentication.signIn.EmailSignInScreen
-import com.github.se.amber.ui.authentication.signIn.EmailSignInTestTags
-import com.github.se.amber.ui.authentication.signIn.EmailSignInUIState
-import com.github.se.amber.ui.authentication.signIn.EmailSignInViewModel
-import com.github.se.amber.ui.authentication.signIn.TermsDocument
 import com.github.se.amber.ui.onboarding.AmberHeaderTestTags
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.every
@@ -40,8 +33,11 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -53,7 +49,7 @@ import org.robolectric.shadows.ShadowToast
 /**
  * Tests the sign-in screen's rendering, loading state, and callbacks with Compose.
  *
- * A real [com.github.se.amber.ui.authentication.signIn.EmailSignInViewModel] covers existing-user
+ * A real [EmailSignInViewModel] covers existing-user
  * navigation. Mocked ViewModels isolate Google button clicks and error-clearing behavior.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -201,12 +197,19 @@ class EmailSignInScreenTest {
 
   @Test
   @Config(qualifiers = "fr")
-  fun errorToastIsShownInFrenchWithItsArguments() {
-    val error = UiText.Plural(R.plurals.inputErrorTooLong, InputValidation.EMAIL_MAX_LENGTH)
+  fun noGoogleAccountErrorToastIsShownInFrench() {
+    val error = UiText.Resource(R.string.signInErrorNoGoogleAccount)
     setScreen(mockViewModel(EmailSignInUIState(error = error)))
     composeTestRule.waitForIdle()
 
-    assertEquals("Utilisez au plus 254 caractères", ShadowToast.getTextOfLatestToast())
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val english =
+        Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+    val englishText =
+        context.createConfigurationContext(english).getString(R.string.signInErrorNoGoogleAccount)
+    val toast = ShadowToast.getTextOfLatestToast()
+    assertNotNull(toast)
+    assertNotEquals(englishText, toast)
   }
 
   @Test

@@ -131,8 +131,6 @@ object InputValidation {
   const val DESCRIPTION_MAX_LENGTH = 750
   const val TEXT_MAX_LENGTH = 5000
   const val PLACE_QUERY_MAX_LENGTH = 100
-  // The longest address SMTP allows (RFC 5321)
-  const val EMAIL_MAX_LENGTH = 254
 
   // The codes FirebaseInvitationCreationRepository generates: no I, O, 0 or 1, which are easy to
   // mix up when read aloud or copied by hand

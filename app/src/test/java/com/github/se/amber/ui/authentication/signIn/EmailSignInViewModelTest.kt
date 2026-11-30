@@ -217,6 +217,7 @@ class EmailSignInViewModelTest {
         IllegalStateException("Credential provider unavailable")
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
+    assertEquals(UiText.Resource(R.string.signInErrorFailed), viewModel.uiState.value.error)
 
     viewModel.clearError()
 
@@ -244,6 +245,7 @@ class EmailSignInViewModelTest {
         IllegalStateException("Credential provider unavailable")
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
+    assertEquals(UiText.Resource(R.string.signInErrorFailed), viewModel.uiState.value.error)
     val pending = CompletableDeferred<Unit>()
     coEvery { credentialManager.getCredential(context, any<GetCredentialRequest>()) } coAnswers
         {
