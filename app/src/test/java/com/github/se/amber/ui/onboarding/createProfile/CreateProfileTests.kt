@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.createProfile
 
@@ -15,8 +16,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -28,6 +27,7 @@ import androidx.credentials.Credential
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.media.picture.CapturedPictureSource
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.media.picture.SelectedPictureReader
@@ -518,25 +518,61 @@ class CreateProfileUITests {
   }
 
   @Test
-  fun choosePhotoIsPresentAndAPreviewPathShowsThePreview() {
+  fun thePhotoCircleStartsEmptyAndOffersTakeAndChoose() {
+    var captures = 0
+    val camera =
+        object : CapturedPictureSource {
+          override suspend fun newCaptureUri(keeping: String?): String {
+            captures++
+            return "content://capture/$captures"
+          }
+
+          override suspend fun read(uri: String) = error("not saved")
+
+          override suspend fun discard(uri: String) = Unit
+        }
+    val viewModel =
+        CreateProfileViewModel(
+            profileRepository = profileRepository(),
+            photoRepository = FakePersonPhotoRepository(),
+            capturedPictureSource = camera,
+        )
+    setCreateProfile(viewModel)
+
+    composeTestRule
+        .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
+        .assertIsDisplayed()
+        .assertContentDescriptionEquals(string(R.string.createProfilePhotoEmpty))
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).assertDoesNotExist()
+
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput("Ada")
+    composeTestRule.onNodeWithText("A", useUnmergedTree = true).assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.createProfileChoosePhoto))
+
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performClick()
+    composeTestRule.waitForIdle()
+
+    assertEquals(1, captures)
+  }
+
+  @Test
+  fun aChosenPhotoShowsInTheCircle() {
     val file = File.createTempFile("profile-preview-", ".jpg")
     try {
       val viewModel =
           CreateProfileViewModel(
               profileRepository = profileRepository(),
               photoRepository = FakePersonPhotoRepository(),
-              pictureReader = SelectedPictureReader { PickedImage(file, 8, 8) },
+              pictureReader =
+                  SelectedPictureReader { PickedImage(file, PREVIEW_EDGE, PREVIEW_EDGE) },
           )
       setCreateProfile(viewModel)
-
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).assertIsDisplayed()
-      composeTestRule
-          .onNode(
-              hasAnyAncestor(hasTestTag(CreateProfileTestTags.CHOOSE_PHOTO)) and
-                  hasText(string(R.string.createProfileChoosePhoto)),
-              useUnmergedTree = true,
-          )
-          .assertIsDisplayed()
 
       viewModel.selectPicture("content://gallery/ada")
       composeTestRule.waitForIdle()
@@ -546,6 +582,47 @@ class CreateProfileUITests {
           .assertIsDisplayed()
           .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
     } finally {
+      file.delete()
+    }
+  }
+
+  @Test
+  fun signOutWhileAPhotoIsSaving_doesNotSignOut() {
+    val gate = CompletableDeferred<Unit>()
+    var signOutCalls = 0
+    val file = File.createTempFile("profile-busy-", ".jpg")
+    val photos = FakePersonPhotoRepository().apply { beforeSave = { gate.await() } }
+    val viewModel =
+        CreateProfileViewModel(
+            profileRepository = profileRepository(),
+            photoRepository = photos,
+            pictureReader = SelectedPictureReader { PickedImage(file, PREVIEW_EDGE, PREVIEW_EDGE) },
+        )
+    setCreateProfile(
+        viewModel = viewModel,
+        signOutViewModel =
+            viewModelFor(
+                countingAuthRepository(
+                    signOutResult = Result.success(Unit),
+                    onSignOut = { signOutCalls++ },
+                ),
+                PreviewActiveCircleRepository,
+            ),
+    )
+
+    try {
+      viewModel.selectPicture("content://gallery/busy")
+      composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertIsDisplayed()
+
+      composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+      composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
+
+      assertEquals(0, signOutCalls)
+      composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).assertDoesNotExist()
+    } finally {
+      gate.cancel()
       file.delete()
     }
   }
@@ -598,6 +675,7 @@ class CreateProfileUITests {
     const val NAME = "Ada"
     const val SURNAME = "Lovelace"
     const val NICKNAME = "Nana"
+    const val PREVIEW_EDGE = 8
   }
 }
 

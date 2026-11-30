@@ -1,6 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
@@ -48,6 +49,9 @@ data class PatientHomeUIState(
  * Responsible for managing the UI state
  *
  * @property profileRepository The repository used to fetch the Profile.
+ * @param circleRepository source of the patient's circle. Null uses the app one, created on the
+ *   first upload.
+ * @param photoRepository pending-photo store. Null uses the app one, created on the first upload.
  */
 class PatientHomeViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
@@ -103,7 +107,10 @@ class PatientHomeViewModel(
 
   /**
    * Stores the signed-in user's pending photo when this profile belongs to exactly one circle.
-   * Failure is logged. This screen still opens, and nothing is said when there is no photo to send.
+   *
+   * No circle means there is nowhere to put it yet. More than one would mean guessing which family
+   * the photo belongs to, so the file stays on the phone. Failure is logged. This screen still
+   * opens, and nothing is said when there is no photo to send.
    */
   private suspend fun uploadPendingPhoto(profile: UserProfile) {
     val circleId = profile.circleIds.singleOrNull() ?: return

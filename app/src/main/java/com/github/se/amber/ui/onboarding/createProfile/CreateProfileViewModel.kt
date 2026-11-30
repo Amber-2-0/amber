@@ -32,6 +32,7 @@ import com.github.se.amber.ui.utils.errorText
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -60,7 +61,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param isLoading true while the saved profile is being read, before the role buttons can be used.
  * @param errorMsgRes actionable repository failure message, or null when there is none.
  * @param photoPreviewPath local preview file, or null. Not the repository's pending copy.
- * @param isPhotoBusy true while a photo is being picked, captured, or saved.
+ * @param isPhotoBusy true while the camera capture is open or a photo is being saved. The gallery
+ *   picker is another screen, so this stays false until the chosen picture comes back. The photo
+ *   circle shows progress and ignores taps while this is true.
  * @param photoErrorRes why the last photo attempt failed, or null.
  */
 data class CreateProfileUIState(
@@ -120,14 +123,17 @@ data class CreateProfileUIState(
  *
  * @param profileRepository source of profile create/read operations.
  * @param photoRepository pending-photo store. Null uses the app one, created on the first pick.
+ * @param ioDispatcher runs preview deletion after this screen is gone. Tests pass their own.
  */
 class CreateProfileViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
     photoRepository: PersonPhotoRepository? = null,
     pictureReader: SelectedPictureReader? = null,
     capturedPictureSource: CapturedPictureSource? = null,
-    private val cleanupScope: CoroutineScope = CoroutineScope(Dispatchers.IO),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
+
+  private val cleanupScope = CoroutineScope(ioDispatcher)
 
   private val personPhotoRepository by lazy {
     photoRepository ?: PersonPhotoRepositoryProvider.default.repository
@@ -424,7 +430,16 @@ class CreateProfileViewModel(
   }
 
   fun onCameraUnavailable(uri: String) {
-    _uiState.update { it.copy(photoErrorRes = R.string.createProfileErrorPhoto) }
+    _uiState.update { it.copy(photoErrorRes = R.string.createProfileErrorCamera) }
+    onCaptureCancelled(uri)
+  }
+
+  /**
+   * The camera came back without the URI this screen launched. Drops that capture so the buttons
+   * work again. Does nothing while a photo is already being saved: that save is not this capture.
+   */
+  fun onCameraResultLost() {
+    val uri = pendingCaptureUri ?: return
     onCaptureCancelled(uri)
   }
 
@@ -447,7 +462,6 @@ class CreateProfileViewModel(
         if (savedCapture == null && previewPath != null) deleteSessionFile(previewPath)
       }
     }
-    super.onCleared()
   }
 
   private fun saveReadPicture(capturedUri: String?, read: suspend () -> File) {
@@ -490,7 +504,7 @@ class CreateProfileViewModel(
   }
 
   private suspend fun deleteSessionFile(path: String) {
-    withContext(Dispatchers.IO) { File(path).delete() }
+    withContext(ioDispatcher) { File(path).delete() }
   }
 
   private fun showPhotoError(error: Throwable) {

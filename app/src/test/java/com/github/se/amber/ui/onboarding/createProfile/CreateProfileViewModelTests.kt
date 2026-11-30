@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.createProfile
 
@@ -35,7 +36,6 @@ import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -986,7 +986,12 @@ class CreateProfileViewModelTests {
     val queued = ArrayDeque(listOf(first, second))
     val photos = FakePersonPhotoRepository()
     val screen =
-        photoScreen(photos, SelectedPictureReader { PickedImage(queued.removeFirst(), 1, 1) })
+        photoScreen(
+            photos,
+            SelectedPictureReader {
+              PickedImage(queued.removeFirst(), REJECTED_EDGE, REJECTED_EDGE)
+            },
+        )
     screen.selectPicture("content://gallery/1")
     awaitNotBusy(screen)
 
@@ -1004,7 +1009,7 @@ class CreateProfileViewModelTests {
   }
 
   @Test
-  fun anyOtherPhotoErrorSetsTheGenericMessageAndCancellationIsRethrown() = runTest {
+  fun anyOtherPhotoErrorSetsTheGenericMessage() = runTest {
     val errors =
         listOf(
             PersonPhotoError.NotAuthenticated,
@@ -1013,71 +1018,288 @@ class CreateProfileViewModelTests {
             PersonPhotoError.Network,
             PersonPhotoError.Unknown(IllegalStateException("photo")),
         )
-    errors.forEach { error ->
-      val photos = FakePersonPhotoRepository().apply { this.error = error }
-      val screen = photoScreen(photos, galleryFile(tempPhoto("rejected")))
-      screen.selectPicture("content://gallery/rejected")
-      awaitNotBusy(screen)
-      assertEquals(
-          error.toString(),
-          R.string.createProfileErrorPhoto,
-          screen.uiState.value.photoErrorRes,
-      )
-      assertNull(screen.uiState.value.photoPreviewPath)
-      assertTrue(photos.calls == listOf("savePendingPhoto") && photos.pendingPhoto == null)
+    val files = mutableListOf<File>()
+    try {
+      errors.forEach { error ->
+        val file = tempPhoto("rejected")
+        files += file
+        val photos = FakePersonPhotoRepository().apply { this.error = error }
+        val screen = photoScreen(photos, galleryFile(file))
+        screen.selectPicture("content://gallery/rejected")
+        awaitNotBusy(screen)
+        assertEquals(
+            error.toString(),
+            R.string.createProfileErrorPhoto,
+            screen.uiState.value.photoErrorRes,
+        )
+        assertNull(screen.uiState.value.photoPreviewPath)
+        assertEquals(listOf("savePendingPhoto"), photos.calls)
+        assertNull(photos.pendingPhoto)
+      }
+    } finally {
+      files.forEach { it.delete() }
     }
+  }
 
+  @Test
+  fun aCancelledReadSetsNoErrorAndSavesNothing() = runTest {
     val photos = FakePersonPhotoRepository()
     val screen =
         photoScreen(photos, SelectedPictureReader { throw CancellationException("stopped") })
     screen.selectPicture("content://gallery/cancel")
     awaitNotBusy(screen)
+
     assertNull(screen.uiState.value.photoErrorRes)
+    assertNull(screen.uiState.value.photoPreviewPath)
     assertTrue(photos.calls.isEmpty())
+    assertFalse(screen.uiState.value.isPhotoBusy)
   }
 
   @Test
   fun clearingTheViewModelDiscardsTheSessionPreviewFile() = runTest {
     val file = tempPhoto("session")
     val photos = FakePersonPhotoRepository()
-    val screen =
-        photoScreen(
-            photos,
-            galleryFile(file),
-            cleanup = CoroutineScope(Dispatchers.Unconfined),
-        )
+    val screen = photoScreen(photos, galleryFile(file))
     screen.selectPicture("content://gallery/session")
     awaitNotBusy(screen)
     assertTrue(file.exists())
 
     clear(screen)
-    val deadline = System.nanoTime() + 2_000_000_000L
-    while (file.exists() && System.nanoTime() < deadline) {
-      advanceUntilIdle()
-      Thread.sleep(10)
-    }
+    testDispatcher.scheduler.advanceUntilIdle()
 
     assertFalse(file.exists())
     assertSame(file, photos.pendingPhoto)
   }
 
   @Test
-  fun aProfileSaveWithNoPhotoStillCallsTheProfileRepository() = runTest {
+  fun aPhotoSaveInProgressDoesNotBlockOrLoseTheProfileSave() = runTest {
+    val gate = CompletableDeferred<Unit>()
+    val file = tempPhoto("during-save")
+    val photos = FakePersonPhotoRepository().apply { beforeSave = { gate.await() } }
     coEvery { profileRepository.createProfile(any(), any()) } returns Result.success(Unit)
-    val photos = FakePersonPhotoRepository()
-    viewModel = photoScreen(photos)
-    fillValidNameAndSurname()
-    viewModel.onRoleSelected(Role.PATIENT, onSuccess)
+    val screen = photoScreen(photos, galleryFile(file))
+    screen.selectPicture("content://gallery/during")
+    runCurrent()
+    assertTrue(screen.uiState.value.isPhotoBusy)
+
+    screen.onNameChange(NAME)
+    screen.onSurnameChange(SURNAME)
+    screen.onRoleSelected(Role.PATIENT, onSuccess)
     advanceUntilIdle()
 
     assertEquals(1, successCount)
     assertTrue(photos.calls.isEmpty())
-    coVerify(exactly = 1) {
-      profileRepository.createProfile(
-          person = Person(firstName = NAME, lastName = SURNAME),
-          role = Role.PATIENT,
-      )
+    gate.complete(Unit)
+    awaitNotBusy(screen)
+    assertEquals(listOf("savePendingPhoto"), photos.calls)
+    assertEquals(file.path, screen.uiState.value.photoPreviewPath)
+    file.delete()
+  }
+
+  @Test
+  fun aSecondGalleryPhotoDeletesThePreviousPreviewFile() = runTest {
+    val first = tempPhoto("first-kept")
+    val second = tempPhoto("second-kept")
+    try {
+      val queued = ArrayDeque(listOf(first, second))
+      val photos = FakePersonPhotoRepository()
+      val screen =
+          photoScreen(
+              photos,
+              SelectedPictureReader {
+                PickedImage(queued.removeFirst(), GALLERY_WIDTH, GALLERY_HEIGHT)
+              },
+          )
+      screen.selectPicture("content://gallery/1")
+      awaitNotBusy(screen)
+      screen.selectPicture("content://gallery/2")
+      awaitNotBusy(screen)
+
+      assertFalse(first.exists())
+      assertTrue(second.exists())
+      assertEquals(second.path, screen.uiState.value.photoPreviewPath)
+    } finally {
+      first.delete()
+      second.delete()
     }
+  }
+
+  @Test
+  fun aSecondPickWhileASaveIsInProgressIsDropped() = runTest {
+    val gate = CompletableDeferred<Unit>()
+    val first = tempPhoto("first-busy")
+    val second = tempPhoto("second-busy")
+    try {
+      val photos = FakePersonPhotoRepository().apply { beforeSave = { gate.await() } }
+      val queued = ArrayDeque(listOf(first, second))
+      val screen =
+          photoScreen(
+              photos,
+              SelectedPictureReader {
+                PickedImage(queued.removeFirst(), GALLERY_WIDTH, GALLERY_HEIGHT)
+              },
+          )
+      screen.selectPicture("content://gallery/1")
+      runCurrent()
+      screen.selectPicture("content://gallery/2")
+      gate.complete(Unit)
+      awaitNotBusy(screen)
+
+      assertEquals(listOf("savePendingPhoto"), photos.calls)
+      assertEquals(first.path, screen.uiState.value.photoPreviewPath)
+      assertTrue(second.exists())
+    } finally {
+      first.delete()
+      second.delete()
+    }
+  }
+
+  @Test
+  fun aCancelledCaptureClearsTheBusyFlagAndDiscardsTheFile() = runTest {
+    val discarded = mutableListOf<String>()
+    val camera = recordingCamera(discarded)
+    val screen = photoScreen(FakePersonPhotoRepository(), camera = camera)
+    screen.onTakePicture()
+    advanceUntilIdle()
+    assertTrue(screen.uiState.value.isPhotoBusy)
+
+    screen.onCaptureCancelled(camera.uri)
+    advanceUntilIdle()
+
+    assertFalse(screen.uiState.value.isPhotoBusy)
+    assertEquals(listOf(camera.uri), discarded)
+    assertNull(screen.uiState.value.photoPreviewPath)
+  }
+
+  @Test
+  fun aCameraThatCannotOpenSetsTheCameraMessageAndClearsTheBusyFlag() = runTest {
+    val discarded = mutableListOf<String>()
+    val camera = recordingCamera(discarded)
+    val screen = photoScreen(FakePersonPhotoRepository(), camera = camera)
+    screen.onTakePicture()
+    advanceUntilIdle()
+
+    screen.onCameraUnavailable(camera.uri)
+    advanceUntilIdle()
+
+    assertEquals(R.string.createProfileErrorCamera, screen.uiState.value.photoErrorRes)
+    assertFalse(screen.uiState.value.isPhotoBusy)
+    assertEquals(listOf(camera.uri), discarded)
+  }
+
+  @Test
+  fun aCameraResultWithNoUriClearsAWaitingCaptureAndNotASave() = runTest {
+    val discarded = mutableListOf<String>()
+    val camera = recordingCamera(discarded)
+    val screen = photoScreen(FakePersonPhotoRepository(), camera = camera)
+    screen.onTakePicture()
+    advanceUntilIdle()
+
+    screen.onCameraResultLost()
+    advanceUntilIdle()
+
+    assertFalse(screen.uiState.value.isPhotoBusy)
+    assertEquals(listOf(camera.uri), discarded)
+
+    val gate = CompletableDeferred<Unit>()
+    val file = tempPhoto("lost-during-save")
+    val photos = FakePersonPhotoRepository().apply { beforeSave = { gate.await() } }
+    val saving = photoScreen(photos, galleryFile(file))
+    saving.selectPicture("content://gallery/lost")
+    runCurrent()
+    saving.onCameraResultLost()
+    assertTrue(saving.uiState.value.isPhotoBusy)
+    gate.complete(Unit)
+    awaitNotBusy(saving)
+    assertEquals(file.path, saving.uiState.value.photoPreviewPath)
+    file.delete()
+  }
+
+  @Test
+  fun aSecondTakeWhileBusyIsIgnored() = runTest {
+    var created = 0
+    val camera =
+        object : CapturedPictureSource {
+          override suspend fun newCaptureUri(keeping: String?): String {
+            created++
+            return "content://capture/$created"
+          }
+
+          override suspend fun read(uri: String) = error("not saved")
+
+          override suspend fun discard(uri: String) = Unit
+        }
+    val screen = photoScreen(FakePersonPhotoRepository(), camera = camera)
+    screen.onTakePicture()
+    screen.onTakePicture()
+    advanceUntilIdle()
+
+    assertEquals(1, created)
+    assertTrue(screen.uiState.value.isPhotoBusy)
+  }
+
+  @Test
+  fun aCaptureWhileTheProfileIsSavingIsDiscarded() = runTest {
+    val gate = CompletableDeferred<Unit>()
+    coEvery { profileRepository.createProfile(any(), any()) } coAnswers
+        {
+          gate.await()
+          Result.success(Unit)
+        }
+    val discarded = mutableListOf<String>()
+    val camera = recordingCamera(discarded)
+    val photos = FakePersonPhotoRepository()
+    val screen = photoScreen(photos, camera = camera)
+    screen.onNameChange(NAME)
+    screen.onSurnameChange(SURNAME)
+    screen.onTakePicture()
+    advanceUntilIdle()
+    screen.onRoleSelected(Role.PATIENT, onSuccess)
+    advanceUntilIdle()
+    assertTrue(screen.uiState.value.isSaving)
+
+    screen.onPictureCaptured(camera.uri)
+    advanceUntilIdle()
+
+    assertEquals(listOf(camera.uri), discarded)
+    assertTrue(photos.calls.isEmpty())
+    assertNull(screen.uiState.value.photoPreviewPath)
+    assertFalse(screen.uiState.value.isPhotoBusy)
+    gate.cancel()
+  }
+
+  @Test
+  fun takingAPhotoWhileTheProfileIsSavingDoesNothing() = runTest {
+    val gate = CompletableDeferred<Unit>()
+    coEvery { profileRepository.createProfile(any(), any()) } coAnswers
+        {
+          gate.await()
+          Result.success(Unit)
+        }
+    var created = 0
+    val camera =
+        object : CapturedPictureSource {
+          override suspend fun newCaptureUri(keeping: String?): String {
+            created++
+            return "content://capture/$created"
+          }
+
+          override suspend fun read(uri: String) = error("not saved")
+
+          override suspend fun discard(uri: String) = Unit
+        }
+    val screen = photoScreen(FakePersonPhotoRepository(), camera = camera)
+    screen.onNameChange(NAME)
+    screen.onSurnameChange(SURNAME)
+    screen.onRoleSelected(Role.PATIENT, onSuccess)
+    advanceUntilIdle()
+
+    screen.onTakePicture()
+    advanceUntilIdle()
+
+    assertEquals(0, created)
+    assertFalse(screen.uiState.value.isPhotoBusy)
+    gate.cancel()
   }
 
   /** Picks Patient on a new screen with a valid name and returns the message it shows. */
@@ -1098,7 +1320,6 @@ class CreateProfileViewModelTests {
       photos: FakePersonPhotoRepository,
       reader: SelectedPictureReader = SelectedPictureReader { error("no gallery file") },
       camera: CapturedPictureSource = UnusedCamera,
-      cleanup: CoroutineScope = CoroutineScope(testDispatcher),
   ): CreateProfileViewModel {
     val screen =
         CreateProfileViewModel(
@@ -1106,24 +1327,35 @@ class CreateProfileViewModelTests {
             photoRepository = photos,
             pictureReader = reader,
             capturedPictureSource = camera,
-            cleanupScope = cleanup,
+            ioDispatcher = testDispatcher,
         )
     advanceUntilIdle()
     return screen
   }
 
-  /** Waits until a photo attempt has finished, including a delete that hops to [Dispatchers.IO]. */
+  /** Waits until a photo attempt has finished, including a delete on [testDispatcher]. */
   private fun TestScope.awaitNotBusy(screen: CreateProfileViewModel) {
-    val deadline = System.nanoTime() + 2_000_000_000L
-    while (screen.uiState.value.isPhotoBusy && System.nanoTime() < deadline) {
-      advanceUntilIdle()
-      Thread.sleep(10)
-    }
     advanceUntilIdle()
+    testDispatcher.scheduler.advanceUntilIdle()
     assertFalse(screen.uiState.value.isPhotoBusy)
   }
 
-  private fun galleryFile(file: File) = SelectedPictureReader { PickedImage(file, 2, 2) }
+  private fun galleryFile(file: File) = SelectedPictureReader {
+    PickedImage(file, GALLERY_WIDTH, GALLERY_HEIGHT)
+  }
+
+  private fun recordingCamera(discarded: MutableList<String>) =
+      object : CapturedPictureSource {
+        val uri = "content://capture/recorded"
+
+        override suspend fun newCaptureUri(keeping: String?) = uri
+
+        override suspend fun read(uri: String) = error("not saved")
+
+        override suspend fun discard(uri: String) {
+          discarded += uri
+        }
+      }
 
   private fun tempPhoto(name: String) = File.createTempFile("profile-$name-", ".jpg")
 
@@ -1170,6 +1402,9 @@ class CreateProfileViewModelTests {
     const val NAME = "Ada"
     const val SURNAME = "Lovelace"
     const val NICKNAME = "Nana"
+    const val GALLERY_WIDTH = 2
+    const val GALLERY_HEIGHT = 2
+    const val REJECTED_EDGE = 1
   }
 }
 
@@ -1179,10 +1414,13 @@ private class CameraFiles(private val file: File) : CapturedPictureSource {
 
   override suspend fun newCaptureUri(keeping: String?) = uri
 
-  override suspend fun read(uri: String) = PickedImage(file, 4, 6)
+  override suspend fun read(uri: String) = PickedImage(file, CAMERA_WIDTH, CAMERA_HEIGHT)
 
   override suspend fun discard(uri: String) = Unit
 }
+
+private const val CAMERA_WIDTH = 4
+private const val CAMERA_HEIGHT = 6
 
 private object UnusedCamera : CapturedPictureSource {
   override suspend fun newCaptureUri(keeping: String?) = error("no camera")

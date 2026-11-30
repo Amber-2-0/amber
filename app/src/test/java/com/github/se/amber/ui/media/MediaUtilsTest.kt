@@ -1,4 +1,5 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.media
 
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.github.se.amber.model.user.Person
@@ -49,6 +51,14 @@ class MediaUtilsTest {
   }
 
   // ---------- DisplayRelatedPersonButton ----------
+
+  @Test
+  fun showsTheInitialAboveTheNameWhenThereIsNoPhoto() {
+    setContent(Person(id = "1", firstName = "Alice"))
+
+    composeTestRule.onNodeWithTag(PersonPhotoTestTags.PHOTO).assertIsDisplayed()
+    composeTestRule.onNodeWithText("A", useUnmergedTree = true).assertIsDisplayed()
+  }
 
   @Test
   fun displaysNickname_whenNicknameIsSet() {

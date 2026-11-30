@@ -3,6 +3,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -22,6 +23,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -215,7 +217,7 @@ class CaregiverHomeViewModelTest {
   }
 
   @Test
-  fun load_uploadsThePendingPhotoAfterGetCircleAndAFailedUploadLeavesTheError() {
+  fun load_uploadsThePendingPhotoAfterGetCircleAndAFailedUploadDoesNotBlockHome() {
     val photos = FakePersonPhotoRepository().apply { error = PersonPhotoError.Network }
     coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
     coEvery { circleRepo.getCircle("circle1") } answers
@@ -228,6 +230,21 @@ class CaregiverHomeViewModelTest {
     val state = createVm(photos).uiState.value
 
     assertEquals(listOf("uploadPendingPhoto circle1"), photos.calls)
+    assertNull(state.errorMsgRes)
+    assertEquals(patient, state.patient)
+  }
+
+  @Test
+  fun load_aSuccessfulUploadClearsThePendingPhoto() {
+    val photos = FakePersonPhotoRepository().apply { pendingPhoto = File("pending.jpg") }
+    coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
+    coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
+    coEvery { profileRepo.getProfile("p1") } returns Result.success(patient)
+
+    val state = createVm(photos).uiState.value
+
+    assertEquals(listOf("uploadPendingPhoto circle1"), photos.calls)
+    assertNull(photos.pendingPhoto)
     assertNull(state.errorMsgRes)
     assertEquals(patient, state.patient)
   }

@@ -139,6 +139,7 @@
     <string name="createProfileErrorUnknown">Couldn\'t create your profile. Please try again.</string>
     <string name="createProfileErrorCannotPreparePhoto">This photo can\'t be used. Choose a different one.</string>
     <string name="createProfileErrorPhoto">Couldn\'t save your photo. Please try again.</string>
+    <string name="createProfileErrorCamera">Could not open the camera</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">New care circle</string>
