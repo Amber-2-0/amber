@@ -5,7 +5,11 @@ package com.github.se.amber.data.appointment
 
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
+import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
 import com.github.se.amber.model.appointment.MAX_REMINDERS
+import com.github.se.amber.model.appointment.MAX_UNTIL_AT
+import com.github.se.amber.model.appointment.Recurrence
+import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.google.android.gms.tasks.Task
@@ -15,13 +19,18 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkStatic
 import io.mockk.verify
+import java.time.ZoneOffset
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -62,6 +71,9 @@ class FirebaseAppointmentRepositoryTest {
           attendeeIds = listOf(uid),
       )
 
+  // The first occurrence of a weekly series.
+  private val occurrence = appointment.copy(recurrence = Recurrence())
+
   private lateinit var firestore: FirebaseFirestore
   private lateinit var auth: FirebaseAuth
   private lateinit var circles: CollectionReference
@@ -84,7 +96,8 @@ class FirebaseAppointmentRepositoryTest {
     signIn(uid)
     stubWrites(Tasks.forResult(null))
 
-    repository = FirebaseAppointmentRepository(firestore, auth, now = { now })
+    repository =
+        FirebaseAppointmentRepository(firestore, auth, now = { now }, zone = { ZoneOffset.UTC })
   }
 
   @Test
@@ -208,6 +221,7 @@ class FirebaseAppointmentRepositoryTest {
             "notes" to appointment.notes,
             "startAt" to newStart,
             "durationMinutes" to 90,
+            "recurrence" to null,
             "location" to appointment.location,
             "attendeeIds" to appointment.attendeeIds,
             "reminderMinutesBefore" to appointment.reminderMinutesBefore,
@@ -262,6 +276,146 @@ class FirebaseAppointmentRepositoryTest {
 
     assertEquals(listOf(60, 1440), (added.captured as Appointment).reminderMinutesBefore)
     assertEquals(emptyList<Int>(), updated.captured["reminderMinutesBefore"])
+  }
+
+  @Test
+  fun addAndUpdateWriteTheRecurrenceAndTheEndOfItsLastOccurrence() = runTest {
+    val added = slot<Any>()
+    val updated = slot<Map<String, Any>>()
+    every { document.set(capture(added)) } returns Tasks.forResult(null)
+    every { document.update(capture(updated)) } returns Tasks.forResult(null)
+    val week = 7.days.inWholeMilliseconds
+    // The last occurrence starts on untilAt, two weeks after the first, and lasts 45 minutes.
+    val ending = Recurrence(unit = RecurrenceUnit.WEEK, untilAt = start + 2 * week)
+    val endless = Recurrence(unit = RecurrenceUnit.DAY, every = 2, cancelledStarts = listOf(start))
+
+    val saved = repository.addAppointment(circle, appointment.copy(recurrence = ending))
+    repository.updateAppointment(circleId, appointment.copy(recurrence = endless))
+
+    assertEquals(start + 2 * week + 45.minutes.inWholeMilliseconds, saved.getOrThrow().lastEndAt)
+    // A series without a zone gets the phone's, here UTC.
+    assertEquals(ending.copy(zoneId = "Z"), (added.captured as Appointment).recurrence)
+    // Each field of the series is its own path. The cancelled starts are left alone, so a
+    // cancellation made meanwhile on another phone is kept.
+    assertEquals(
+        mapOf(
+            "recurrence.unit" to "DAY",
+            "recurrence.every" to 2,
+            "recurrence.untilAt" to null,
+            "recurrence.zoneId" to "Z",
+        ),
+        updated.captured.filterKeys { it.startsWith("recurrence") },
+    )
+    assertEquals(Long.MAX_VALUE, updated.captured["lastEndAt"])
+  }
+
+  @Test
+  fun aSeriesKeepsItsOwnZoneWhenSavedFromAnotherZone() = runTest {
+    val added = slot<Any>()
+    val updated = slot<Map<String, Any>>()
+    every { document.set(capture(added)) } returns Tasks.forResult(null)
+    every { document.update(capture(updated)) } returns Tasks.forResult(null)
+    // Created in New York, saved here on a phone in UTC.
+    val series = Recurrence(unit = RecurrenceUnit.WEEK, zoneId = "America/New_York")
+
+    repository.addAppointment(circle, appointment.copy(recurrence = series))
+    repository.updateAppointment(circleId, appointment.copy(recurrence = series))
+
+    assertEquals(series, (added.captured as Appointment).recurrence)
+    assertEquals("America/New_York", updated.captured["recurrence.zoneId"])
+  }
+
+  @Test
+  fun anInvalidRecurrenceIsRefusedBeforeWriting() = runTest {
+    val expected =
+        AppointmentError.InvalidAppointment(AppointmentValidationError.INVALID_RECURRENCE)
+
+    val invalid =
+        listOf(
+            Recurrence(every = 0),
+            Recurrence(untilAt = start - 1),
+            Recurrence(untilAt = MAX_UNTIL_AT + 1),
+            Recurrence(cancelledStarts = List(MAX_CANCELLED_STARTS + 1) { it.toLong() }),
+            Recurrence(zoneId = "Mars/Olympus"),
+        )
+    for (recurrence in invalid) {
+      val invalid = appointment.copy(recurrence = recurrence)
+      assertError(expected, repository.addAppointment(circle, invalid))
+      assertError(expected, repository.updateAppointment(circleId, invalid))
+    }
+    verifyNoWrite()
+  }
+
+  @Test
+  fun cancelOccurrenceAddsTheStartAndSetsTheUpdateFields() = runTest {
+    val written = slot<Map<String, Any>>()
+    every { document.update(capture(written)) } returns Tasks.forResult(null)
+    val occurrenceStart = start + 7.days.inWholeMilliseconds
+    val union = mockk<FieldValue>()
+    mockkStatic(FieldValue::class)
+    try {
+      every { FieldValue.arrayUnion(occurrenceStart) } returns union
+
+      val second = occurrence.copy(startAt = occurrenceStart)
+      assertTrue(repository.cancelOccurrence(circleId, second).isSuccess)
+    } finally {
+      unmockkStatic(FieldValue::class)
+    }
+
+    // Only the cancelled starts of the recurrence change, so its other fields stay as stored.
+    assertEquals(
+        mapOf(
+            "recurrence.cancelledStarts" to union,
+            "updatedBy" to uid,
+            "updatedAt" to now,
+        ),
+        written.captured,
+    )
+  }
+
+  @Test
+  fun cancelOccurrenceChecksItsInputLikeDelete() = runTest {
+    assertError(
+        AppointmentError.InvalidCircleId(),
+        repository.cancelOccurrence("a/b", occurrence),
+    )
+    assertError(
+        AppointmentError.InvalidAppointmentId(),
+        repository.cancelOccurrence(circleId, occurrence.copy(id = "")),
+    )
+    signIn(null)
+    assertError(
+        AppointmentError.NotAuthenticated(),
+        repository.cancelOccurrence(circleId, occurrence),
+    )
+
+    verifyNoWrite()
+  }
+
+  @Test
+  fun anAppointmentThatDoesNotRepeatIsNeverCancelled() = runTest {
+    // Writing it would turn the appointment into a weekly series on this phone until the server
+    // refuses it, so it throws before anything is written.
+    val thrown = runCatching { repository.cancelOccurrence(circleId, appointment) }
+
+    assertTrue(thrown.exceptionOrNull() is IllegalArgumentException)
+
+    verifyNoWrite()
+  }
+
+  @Test
+  fun aFullSeriesTakesNoNewCancellation() = runTest {
+    val full = List(MAX_CANCELLED_STARTS) { start + it }
+    val fullSeries = occurrence.copy(recurrence = Recurrence(cancelledStarts = full))
+
+    assertError(
+        AppointmentError.InvalidAppointment(AppointmentValidationError.INVALID_RECURRENCE),
+        repository.cancelOccurrence(circleId, fullSeries.copy(startAt = start - 1)),
+    )
+    verifyNoWrite()
+
+    // A start already cancelled adds nothing, so it is still accepted.
+    assertTrue(repository.cancelOccurrence(circleId, fullSeries).isSuccess)
   }
 
   @Test
@@ -335,12 +489,18 @@ class FirebaseAppointmentRepositoryTest {
 
     repository.addAppointment(circle, appointment).getOrThrow()
     repository.updateAppointment(circleId, appointment).getOrThrow()
+    repository.cancelOccurrence(circleId, occurrence).getOrThrow()
     repository.deleteAppointment(circleId, appointmentId).getOrThrow()
 
+    // A cancellation is an update of the series.
     assertEquals(
-        listOf(AppointmentWrite.ADD, AppointmentWrite.UPDATE, AppointmentWrite.DELETE).map {
-          AppointmentWriteFailure(appointmentId, it, AppointmentError.NotFound())
-        },
+        listOf(
+                AppointmentWrite.ADD,
+                AppointmentWrite.UPDATE,
+                AppointmentWrite.UPDATE,
+                AppointmentWrite.DELETE,
+            )
+            .map { AppointmentWriteFailure(appointmentId, it, AppointmentError.NotFound()) },
         failures,
     )
   }
@@ -476,6 +636,10 @@ class FirebaseAppointmentRepositoryTest {
     val thrown = runCatching { repository.deleteAppointment(circleId, appointmentId) }
 
     assertTrue(thrown.exceptionOrNull() is CancellationException)
+
+    every { firestore.waitForPendingWrites() } throws CancellationException("cancelled")
+    val waiting = runCatching { repository.hasUnsyncedWrites() }
+    assertTrue(waiting.exceptionOrNull() is CancellationException)
   }
 
   /** Collects [FirebaseAppointmentRepository.writeFailures] from now on, without delay. */
