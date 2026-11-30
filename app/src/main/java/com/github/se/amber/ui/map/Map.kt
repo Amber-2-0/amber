@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.map
 
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,6 +46,7 @@ import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.utils.PopupDialog
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -51,7 +54,9 @@ import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlinx.coroutines.launch
 
 /** Stable tag used by UI tests to locate the Google Maps view. */
@@ -90,6 +95,8 @@ fun MapScreen(
           )
     },
 ) {
+  val mediaState by viewModel.uiState.collectAsStateWithLifecycle()
+  val content = mediaState as? MediaMapUIState.Content
   val placeSearchState by viewModel.placeSearchState.collectAsStateWithLifecycle()
   val locationState by viewModel.locationState.collectAsStateWithLifecycle()
   val userPosition = (locationState as? MediaMapLocationState.Located)?.position
@@ -188,7 +195,33 @@ fun MapScreen(
                   end = PATIENT_PADDING_MINI,
                   bottom = cardHeight + recenterButtonHeight + PATIENT_PADDING_SMALL,
               ),
-      )
+      ) {
+        // Selection belongs to the place group, but each media has its own pin and coordinates
+        for (group in content?.markers.orEmpty()) {
+          for (media in group.media) {
+            val (lat, lng) = media.location?.pointOrNull() ?: continue
+            key(media.id) {
+              Marker(
+                  state = rememberUpdatedMarkerState(position = LatLng(lat, lng)),
+                  title = media.location?.placeName,
+                  onClick = {
+                    focusManager.clearFocus()
+                    viewModel.selectMarker(group.id)
+                    true
+                  },
+              )
+            }
+          }
+        }
+      }
+      // Display a popup when the user clicks on the media
+      if (content?.selectedMarker != null) {
+        PopupDialog(
+            onDismiss = viewModel::dismissMarker,
+            actionText = stringResource(R.string.popupDialogClose),
+            onAction = viewModel::dismissMarker,
+        )
+      }
       MapSearchField(
           modifier = Modifier.align(Alignment.TopCenter).padding(PATIENT_PADDING_SMALL),
           state = placeSearchState,
