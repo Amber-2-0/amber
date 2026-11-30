@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -68,6 +69,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.theme.SURFACE_BIG
 import com.github.se.amber.ui.utils.asString
 import java.io.File
 
@@ -253,45 +255,54 @@ fun CreateProfileScreen(
       val canPickPhoto = !uiState.isPhotoBusy && !uiState.isSaving && !signOutState.isSigningOut
       val takePhoto = stringResource(R.string.createProfileTakePhoto)
       val choosePhoto = stringResource(R.string.createProfileChoosePhoto)
-      Box(contentAlignment = Alignment.Center) {
-        PersonPhoto(
-            name = uiState.name,
-            previewFile = photoPath?.let(::File),
-            contentDescription =
-                stringResource(
-                    if (photoPath != null) R.string.createProfilePhoto
-                    else R.string.createProfilePhotoEmpty
-                ),
-            onClick = if (canPickPhoto) ({ photoMenuOpen = true }) else null,
-            modifier = Modifier.testTag(CreateProfileTestTags.PHOTO_PREVIEW),
+      val addPhoto = stringResource(R.string.createProfileAddPhoto)
+      Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(contentAlignment = Alignment.Center) {
+          PersonPhoto(
+              name = uiState.name,
+              previewFile = photoPath?.let(::File),
+              contentDescription =
+                  stringResource(
+                      if (photoPath != null) R.string.createProfilePhoto
+                      else R.string.createProfilePhotoEmpty
+                  ),
+              onClick = if (canPickPhoto) ({ photoMenuOpen = true }) else null,
+              onClickLabel = addPhoto,
+              modifier = Modifier.size(SURFACE_BIG).testTag(CreateProfileTestTags.PHOTO_PREVIEW),
+          )
+          if (uiState.isPhotoBusy) {
+            CircularProgressIndicator(Modifier.testTag(CreateProfileTestTags.PHOTO_BUSY))
+          }
+          DropdownMenu(expanded = photoMenuOpen, onDismissRequest = { photoMenuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(takePhoto) },
+                onClick = {
+                  photoMenuOpen = false
+                  if (canPickPhoto) viewModel.onTakePicture()
+                },
+                leadingIcon = { Icon(Icons.Outlined.PhotoCamera, contentDescription = null) },
+                modifier = Modifier.testTag(CreateProfileTestTags.TAKE_PHOTO),
+            )
+            DropdownMenuItem(
+                text = { Text(choosePhoto) },
+                onClick = {
+                  photoMenuOpen = false
+                  if (canPickPhoto) {
+                    galleryLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                  }
+                },
+                leadingIcon = { Icon(Icons.Outlined.Photo, contentDescription = null) },
+                modifier = Modifier.testTag(CreateProfileTestTags.CHOOSE_PHOTO),
+            )
+          }
+        }
+        Text(
+            text = stringResource(R.string.createProfileAddPhotoOptional),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.outline,
         )
-        if (uiState.isPhotoBusy) {
-          CircularProgressIndicator(Modifier.testTag(CreateProfileTestTags.PHOTO_BUSY))
-        }
-        DropdownMenu(expanded = photoMenuOpen, onDismissRequest = { photoMenuOpen = false }) {
-          DropdownMenuItem(
-              text = { Text(takePhoto) },
-              onClick = {
-                photoMenuOpen = false
-                if (canPickPhoto) viewModel.onTakePicture()
-              },
-              leadingIcon = { Icon(Icons.Outlined.PhotoCamera, contentDescription = null) },
-              modifier = Modifier.testTag(CreateProfileTestTags.TAKE_PHOTO),
-          )
-          DropdownMenuItem(
-              text = { Text(choosePhoto) },
-              onClick = {
-                photoMenuOpen = false
-                if (canPickPhoto) {
-                  galleryLauncher.launch(
-                      PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                  )
-                }
-              },
-              leadingIcon = { Icon(Icons.Outlined.Photo, contentDescription = null) },
-              modifier = Modifier.testTag(CreateProfileTestTags.CHOOSE_PHOTO),
-          )
-        }
       }
 
       Text(

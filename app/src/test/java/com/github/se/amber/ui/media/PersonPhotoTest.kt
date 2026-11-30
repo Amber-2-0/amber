@@ -1,9 +1,16 @@
 // Written by Alaabrine, with assistance from Cursor
+// Modified by Alaabrine, with assistance from Cursor
 
 package com.github.se.amber.ui.media
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -38,7 +45,8 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * Checks [PersonPhoto]: a loaded photo replaces the initial, and a missing or failed one does not
- * claim to be a photo. Also checks that a related-person button shows the same circle.
+ * claim to be a photo. A blank name shows a person icon. A tappable circle is a button with a click
+ * label. Also checks that a related-person button shows the same circle.
  */
 @OptIn(DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -82,9 +90,30 @@ class PersonPhotoTest {
   fun noPhotoShowsTheInitialAndDoesNotCallItAPhoto() {
     composeTestRule.setContent { AmberAppTheme { PersonPhoto(name = "Alice") } }
 
-    composeTestRule.onNodeWithTag(PersonPhotoTestTags.PHOTO).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PersonPhotoTestTags.PHOTO)
+        .assertIsDisplayed()
+        .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
     composeTestRule.onNodeWithText("A", useUnmergedTree = true).assertIsDisplayed()
     composeTestRule.onNodeWithContentDescription(photoOf("Alice")).assertDoesNotExist()
+  }
+
+  @Test
+  fun aBlankNameShowsAPersonIconAndTheClickLabel() {
+    composeTestRule.setContent {
+      AmberAppTheme { PersonPhoto(name = " ", onClick = {}, onClickLabel = "Add a photo") }
+    }
+
+    composeTestRule
+        .onNodeWithTag(PersonPhotoTestTags.PHOTO)
+        .assertIsDisplayed()
+        .assert(
+            SemanticsMatcher("click label is Add a photo") { node ->
+              node.config.getOrNull(SemanticsActions.OnClick)?.label == "Add a photo"
+            }
+        )
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+    composeTestRule.onNodeWithText("A", useUnmergedTree = true).assertDoesNotExist()
   }
 
   @Test

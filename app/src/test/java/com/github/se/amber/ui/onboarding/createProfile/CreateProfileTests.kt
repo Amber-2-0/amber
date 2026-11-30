@@ -8,14 +8,18 @@
 package com.github.se.amber.ui.createProfile
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -48,6 +52,7 @@ import com.github.se.amber.ui.onboarding.createProfile.CreateProfileScreen
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileTestTags
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileViewModel
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
+import com.github.se.amber.ui.theme.SURFACE_BIG
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -103,6 +108,17 @@ class CreateProfileUITests {
 
   private fun hasErrorSemantics(): SemanticsMatcher =
       SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
+
+  private fun hasClickLabel(label: String): SemanticsMatcher =
+      SemanticsMatcher("click label is $label") { node ->
+        node.config.getOrNull(SemanticsActions.OnClick)?.label == label
+      }
+
+  private fun hasButtonRole(): SemanticsMatcher =
+      SemanticsMatcher.expectValue(
+          SemanticsProperties.Role,
+          androidx.compose.ui.semantics.Role.Button,
+      )
 
   // ---------- Valid submit ----------
 
@@ -542,7 +558,14 @@ class CreateProfileUITests {
     composeTestRule
         .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
         .assertIsDisplayed()
+        .assertWidthIsEqualTo(SURFACE_BIG)
+        .assertHeightIsEqualTo(SURFACE_BIG)
         .assertContentDescriptionEquals(string(R.string.createProfilePhotoEmpty))
+        .assert(hasClickLabel(string(R.string.createProfileAddPhoto)))
+        .assert(hasButtonRole())
+    composeTestRule
+        .onNodeWithText(string(R.string.createProfileAddPhotoOptional))
+        .assertIsDisplayed()
     composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).assertDoesNotExist()
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput("Ada")

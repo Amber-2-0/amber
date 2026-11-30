@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +24,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,14 +47,18 @@ object PersonPhotoTestTags {
  *
  * [model] is a photo already stored for a circle. [previewFile] is a local file, used on create
  * profile before that photo is uploaded. The initial is not described as a photo: TalkBack reads
- * the letter, and the name is on the control next to it. A loaded photo is "Photo of {name}".
+ * the letter, and the name is on the control next to it. A loaded photo is "Photo of {name}". A
+ * blank [name] shows a person icon. The circle uses the theme button colors. When [onClick] is set,
+ * TalkBack treats the circle as a button and reads [onClickLabel].
  *
- * @param modifier applied to the circle.
+ * @param modifier applied to the circle. A size here overrides the default, because this modifier
+ *   is outside the circle's own size.
  * @param model stored photo, or null when this person has none.
  * @param previewFile local file shown instead of [model], or null.
  * @param name the person's name. The circle shows its first letter when no photo is visible.
  * @param contentDescription replaces the default description when set.
  * @param onClick called when the circle is tapped, or null when it is not a button.
+ * @param onClickLabel what TalkBack says the tap does. Used only when [onClick] is set.
  * @param testTag test tag of the circle.
  */
 @Composable
@@ -61,6 +69,7 @@ fun PersonPhoto(
     name: String = "",
     contentDescription: String? = null,
     onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
     testTag: String = PersonPhotoTestTags.PHOTO,
 ) {
   val source = previewFile ?: model
@@ -73,8 +82,18 @@ fun PersonPhoto(
       modifier
           .size(SURFACE_MEDIUM)
           .clip(CircleShape)
-          .background(MaterialTheme.colorScheme.primaryContainer)
-          .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+          .background(MaterialTheme.colorScheme.tertiary)
+          .then(
+              if (onClick != null) {
+                Modifier.clickable(
+                    onClickLabel = onClickLabel,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+              } else {
+                Modifier
+              }
+          )
           .testTag(testTag)
           .then(
               if (description != null) Modifier.semantics { this.contentDescription = description }
@@ -84,11 +103,17 @@ fun PersonPhoto(
   ) {
     if (painter != null) {
       Image(painter, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    } else if (name.isBlank()) {
+      Icon(
+          Icons.Outlined.Person,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onTertiary,
+      )
     } else {
       Text(
           name.trim().take(1).uppercase(LocalConfiguration.current.locales[0]),
           style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onPrimaryContainer,
+          color = MaterialTheme.colorScheme.onTertiary,
       )
     }
   }

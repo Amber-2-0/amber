@@ -129,6 +129,8 @@
     <string name="createProfileChoosePhoto">Choisir une photo</string>
     <string name="createProfilePhoto">Photo de profil</string>
     <string name="createProfilePhotoEmpty">Aucune photo de profil</string>
+    <string name="createProfileAddPhoto">Ajouter une photo</string>
+    <string name="createProfileAddPhotoOptional">Ajouter une photo (facultatif)</string>
     <string name="createProfileFillOut">Veuillez remplir ce champ</string>
     <string name="createProfileErrorInvalidName">Saisissez votre prénom et votre nom, puis réessayez.</string>
     <string name="createProfileErrorSessionExpired">Votre session a expiré. Connectez-vous, puis réessayez.</string>
