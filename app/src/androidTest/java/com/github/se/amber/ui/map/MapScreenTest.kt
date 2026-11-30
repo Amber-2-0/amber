@@ -85,6 +85,7 @@ class MapScreenTest {
       updates: Flow<LocationUpdate> = MutableStateFlow(LocationUpdate.Searching),
       permissionStatus: () -> Boolean = { true },
       markers: List<MediaMarker> = emptyList(),
+      online: Boolean = true,
   ): MediaMapViewModel {
     val profiles =
         object : ProfileRepository {
@@ -100,7 +101,7 @@ class MapScreenTest {
         }
     val connectivity =
         object : ConnectivityMonitor {
-          override val isOnline = MutableStateFlow(true)
+          override val isOnline = MutableStateFlow(online)
           override val backOnline = emptyFlow<Unit>()
         }
     val location =
@@ -131,34 +132,59 @@ class MapScreenTest {
   }
 
   @Test
+  fun offlinePinsStayAndOpenTheirPopup() {
+    val markers = listOf(MediaItem.Text(id = "only", location = place)).toMediaMarkers()
+    val pinCallbacks = mutableMapOf<LatLng, () -> Unit>()
+    val viewModel = createViewModel(markers = markers, online = false)
+    composeTestRule.setContent {
+      MapScreen(
+          viewModel = viewModel,
+          mediaPin = { position, _, select ->
+            DisposableEffect(position, select) {
+              pinCallbacks[position] = select
+              onDispose { pinCallbacks.remove(position) }
+            }
+          },
+      )
+    }
+
+    val pin = markers.single()
+    composeTestRule.waitUntil(TIME_OUT) {
+      composeTestRule.runOnUiThread { pinCallbacks.keys == setOf(LatLng(pin.lat, pin.lng)) }
+    }
+    assertEquals(true, (viewModel.uiState.value as MediaMapUIState.Content).isOffline)
+    composeTestRule.runOnIdle { pinCallbacks.values.single().invoke() }
+    composeTestRule
+        .onNodeWithContentDescription(text(R.string.popupDialogClose))
+        .assertIsDisplayed()
+  }
+
+  @Test
   fun mapDisplaysControlsAndRoutesSearchAndTabActionsAndPins() {
     // Render the screen with local repositories and replaceable model/camera state
-    // These entrances are about 19 m apart: one selection group, two distinct map pins.
+    // These entrances are about 19 m apart and share one place-group pin.
+    val entranceLongitudeOffset = 0.00025
+    val westLongitude = requireNotNull(place.lng)
     val west = place.copy(placeName = "West entrance")
-    val east = place.copy(lng = 6.63025, placeName = "East entrance")
+    val east =
+        place.copy(lng = westLongitude + entranceLongitudeOffset, placeName = "East entrance")
     val markers =
         listOf(
                 MediaItem.Text(id = "newer", location = east, createdAt = 2L),
                 MediaItem.Text(id = "older", location = west, createdAt = 1L),
             )
             .toMediaMarkers()
-    // A malformed entry in a supplied group must not hide its valid siblings.
-    val validGroup = markers.single()
-    val group =
-        validGroup.copy(
-            media =
-                listOf(
-                    MediaItem.Text(id = "missing"),
-                    MediaItem.Text(id = "invalid", location = west.copy(lat = 91.0)),
-                ) + validGroup.media
-        )
+    val group = markers.single()
+    assertEquals(2, group.media.size)
     val pinCallbacks = mutableMapOf<LatLng, () -> Unit>()
     val viewModel = createViewModel(markers = listOf(group))
     val alternateViewModel = createViewModel()
     val useAlternateCamera = mutableStateOf(false)
+    val cameraZoom = 14f
     val firstCamera =
-        CameraPositionState(CameraPosition.fromLatLngZoom(LatLng(group.lat, 6.630125), 19f))
-    val secondCamera = CameraPositionState(CameraPosition.fromLatLngZoom(LatLng(0.0, 0.0), 14f))
+        CameraPositionState(CameraPosition.fromLatLngZoom(LatLng(group.lat, group.lng), cameraZoom))
+    val secondCamera =
+        CameraPositionState(CameraPosition.fromLatLngZoom(LatLng(0.0, 0.0), cameraZoom))
     var chosenTab: Tab? = null
     composeTestRule.setContent {
       AmberAppTheme {
@@ -188,21 +214,19 @@ class MapScreenTest {
         .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
         .assertIsSelected()
 
-    // The fake records exactly the pins requested by the screen and their real tap callbacks.
-    val expectedPositions = setOf(LatLng(46.52, 6.63), LatLng(46.52, 6.63025))
+    // The fake records the group's one pin and its real tap callback.
+    val expectedPositions = setOf(LatLng(group.lat, group.lng))
     composeTestRule.waitUntil(TIME_OUT) {
       composeTestRule.runOnUiThread { pinCallbacks.keys == expectedPositions }
     }
     val close = composeTestRule.onNodeWithContentDescription(text(R.string.popupDialogClose))
-    for (position in expectedPositions) {
-      composeTestRule.runOnIdle { pinCallbacks.getValue(position).invoke() }
-      composeTestRule.waitUntil(TIME_OUT) {
-        (viewModel.uiState.value as? MediaMapUIState.Content)?.selectedMarker == group
-      }
-      close.assertIsDisplayed().performClick()
-      close.assertDoesNotExist()
-      assertNull((viewModel.uiState.value as MediaMapUIState.Content).selectedMarker)
+    composeTestRule.runOnIdle { pinCallbacks.getValue(expectedPositions.single()).invoke() }
+    composeTestRule.waitUntil(TIME_OUT) {
+      (viewModel.uiState.value as? MediaMapUIState.Content)?.selectedMarker == group
     }
+    close.assertIsDisplayed().performClick()
+    close.assertDoesNotExist()
+    assertNull((viewModel.uiState.value as MediaMapUIState.Content).selectedMarker)
 
     // Act and assert: selecting a search suggestion updates the query and closes the popup.
     val search = composeTestRule.onNodeWithTag(MapTestTags.SEARCH)
@@ -227,8 +251,13 @@ class MapScreenTest {
     composeTestRule.waitUntil(TIME_OUT) {
       composeTestRule.runOnUiThread { pinCallbacks.keys == expectedPositions }
     }
-    composeTestRule.runOnIdle { pinCallbacks.getValue(expectedPositions.first()).invoke() }
-    close.assertIsDisplayed().performClick()
+    composeTestRule.runOnIdle { pinCallbacks.getValue(expectedPositions.single()).invoke() }
+    composeTestRule
+        .onNodeWithText(text(R.string.popupDialogClose))
+        .assertIsDisplayed()
+        .performClick()
+    close.assertDoesNotExist()
+    assertNull((viewModel.uiState.value as MediaMapUIState.Content).selectedMarker)
   }
 
   @Test

@@ -80,7 +80,7 @@ private const val SEARCH_ZOOM = 16f
  * @param onTabSelected Called when the user selects a patient navigation tab.
  * @param viewModel Handles location, place search, and recenter actions.
  * @param cameraPositionState Camera state shared with the map; callers can observe camera moves.
- * @param mediaPin Draws one media pin and forwards taps to its selection callback.
+ * @param mediaPin Draws one place-group pin and forwards taps to its selection callback.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -207,16 +207,12 @@ fun MapScreen(
                   bottom = cardHeight + recenterButtonHeight + PATIENT_PADDING_SMALL,
               ),
       ) {
-        // Selection belongs to the place group, but each media has its own pin and coordinates
-        for (group in content?.markers.orEmpty()) {
-          for (media in group.media) {
-            val location = media.location ?: continue
-            val (lat, lng) = location.pointOrNull() ?: continue
-            key(media.id) {
-              mediaPin(LatLng(lat, lng), location.placeName) {
-                focusManager.clearFocus()
-                viewModel.selectMarker(group.id)
-              }
+        // Each place group has one pin and one selection, even when its media have nearby points.
+        for (marker in content?.markers.orEmpty()) {
+          key(marker.id) {
+            mediaPin(LatLng(marker.lat, marker.lng), marker.placeName) {
+              focusManager.clearFocus()
+              viewModel.selectMarker(marker.id)
             }
           }
         }
