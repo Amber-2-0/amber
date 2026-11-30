@@ -305,16 +305,14 @@ service cloud.firestore {
     // the largest long. A series with an end: between its first end and untilAt plus the duration,
     // since rules can't count occurrences.
     function hasValidLastEndAt(data, durationMillis) {
-      let untilAt = data.get('recurrence', null) == null
-        ? null
-        : data.recurrence.get('untilAt', null);
+      let recurrence = data.get('recurrence', null);
       return data.lastEndAt is int
-        && (data.get('recurrence', null) == null
+        && (recurrence == null
           ? data.lastEndAt == data.startAt + durationMillis
-          : (untilAt == null
+          : (recurrence.get('untilAt', null) == null
             ? data.lastEndAt == maxLong()
             : data.lastEndAt >= data.startAt + durationMillis
-              && data.lastEndAt <= untilAt + durationMillis));
+              && data.lastEndAt <= recurrence.untilAt + durationMillis));
     }
 
     // The reminders of an appointment: a list of at most 5 values, the same limits as

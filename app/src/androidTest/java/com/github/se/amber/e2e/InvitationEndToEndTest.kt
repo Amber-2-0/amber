@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.AmberApp
 import com.github.se.amber.R
+import com.github.se.amber.ui.authentication.signIn.AuthenticationComponentTestTags
 import com.github.se.amber.ui.authentication.signIn.EmailSignInTestTags
 import com.github.se.amber.ui.authentication.signOut.SignOutTestTags
 import com.github.se.amber.ui.caregiver.CaregiverHomeTestTags
@@ -96,7 +97,7 @@ class InvitationEndToEndTest {
    */
   @Test
   fun caregiverSharesCode_secondCaregiverJoinsTheCircle() {
-    signInWithGoogle("ada-$runId@amber.test", "Ada")
+    signInWithGoogle("ada-$runId@amber.test", "Ada", acceptTerms = true)
     createCaregiverProfile(firstName = "Ada", lastName = "Lovelace")
     steps.click(CaregiverChoiceTestTags.CREATE_BUTTON)
     steps.typeInto(CreateCareCircleTestTags.NAME_FIELD, "Family")
@@ -111,7 +112,8 @@ class InvitationEndToEndTest {
     steps.click(SignOutTestTags.BUTTON)
     steps.waitFor(EmailSignInTestTags.GOOGLE_BUTTON)
 
-    signInWithGoogle("bob-$runId@amber.test", "Bob")
+    // the phone remembers that Ada accepted the terms, so Bob isn't asked again
+    signInWithGoogle("bob-$runId@amber.test", "Bob", acceptTerms = false)
     createCaregiverProfile(firstName = "Bob", lastName = "Martin")
 
     steps.click(CaregiverChoiceTestTags.JOIN_BUTTON)
@@ -132,10 +134,12 @@ class InvitationEndToEndTest {
    *
    * @param email the email address to use for the fake account
    * @param name the display name to use for the fake account
+   * @param acceptTerms whether to accept the terms in the popup the first sign-in on a phone opens
    */
-  private fun signInWithGoogle(email: String, name: String) {
+  private fun signInWithGoogle(email: String, name: String, acceptTerms: Boolean) {
     googleAccount.switchTo(email, name)
     steps.click(EmailSignInTestTags.GOOGLE_BUTTON)
+    if (acceptTerms) steps.click(AuthenticationComponentTestTags.CONSENT_ACCEPT)
   }
 
   /**

@@ -107,41 +107,22 @@ class AppointmentTest {
   }
 
   @Test
-  fun aValidRecurrenceHasNoError() {
-    assertNull(valid.copy(recurrence = Recurrence()).validationError())
-    assertNull(valid.copy(recurrence = Recurrence(every = 1, untilAt = null)).validationError())
-    // A series that ends at its first start has one occurrence.
-    assertNull(valid.copy(recurrence = Recurrence(untilAt = valid.startAt)).validationError())
-    // The bounds themselves are allowed.
-    assertNull(valid.copy(recurrence = Recurrence(untilAt = MAX_UNTIL_AT)).validationError())
-    val full = Recurrence(cancelledStarts = List(MAX_CANCELLED_STARTS) { it.toLong() })
-    assertNull(valid.copy(recurrence = full).validationError())
-    RecurrenceUnit.entries.forEach { unit ->
-      assertNull(valid.copy(recurrence = Recurrence(unit = unit, every = 3)).validationError())
+  fun recurrencesAreCheckedOnTheCasesSharedWithTheRules() {
+    validRecurrences(valid.startAt).forEach { recurrence ->
+      assertNull("$recurrence", valid.copy(recurrence = recurrence).validationError())
     }
-    // A zone java.time knows, or none yet: the repository fills it in.
-    assertNull(valid.copy(recurrence = Recurrence(zoneId = "Europe/Zurich")).validationError())
+    // No zone yet is fine: the repository fills it in. The rules never see it.
     assertNull(valid.copy(recurrence = Recurrence(zoneId = null)).validationError())
-  }
 
-  @Test
-  fun anInvalidRecurrenceIsRefused() {
-    listOf(
-            Recurrence(every = 0),
-            Recurrence(every = -1),
-            Recurrence(untilAt = valid.startAt - 1),
-            Recurrence(untilAt = MAX_UNTIL_AT + 1),
-            Recurrence(cancelledStarts = List(MAX_CANCELLED_STARTS + 1) { it.toLong() }),
-            Recurrence(zoneId = "Mars/Olympus"),
-            Recurrence(zoneId = ""),
-        )
-        .forEach { recurrence ->
-          assertEquals(
-              "$recurrence",
-              AppointmentValidationError.INVALID_RECURRENCE,
-              valid.copy(recurrence = recurrence).validationError(),
-          )
-        }
+    // A zone java.time doesn't know: only the app can see it.
+    (invalidRecurrences(valid.startAt) + Recurrence(zoneId = "Mars/Olympus")).forEach { recurrence
+      ->
+      assertEquals(
+          "$recurrence",
+          AppointmentValidationError.INVALID_RECURRENCE,
+          valid.copy(recurrence = recurrence).validationError(),
+      )
+    }
   }
 
   @Test

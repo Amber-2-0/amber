@@ -15,6 +15,9 @@ import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
 import com.github.se.amber.model.appointment.MAX_UNTIL_AT
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.VALID_REMINDER_LISTS
+import com.github.se.amber.model.appointment.fittingLastEndAt
+import com.github.se.amber.model.appointment.invalidRecurrences
+import com.github.se.amber.model.appointment.validRecurrences
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.Invitation
 import com.github.se.amber.model.location.MAX_LATITUDE
@@ -994,23 +997,11 @@ class FirestoreSecurityRulesTest {
             ("updatedBy" to "pat")
     assertTrue(pat.canUpdateAppointment("c1", "a1", endless, cancelled))
     assertTrue(pat.canUpdateAppointment("c1", "a1", endless, created + ("updatedBy" to "pat")))
-    // The bounds themselves: a single occurrence, the latest untilAt, and a full list.
-    assertTrue(
-        care.canCreateAppointment(
-            "c1",
-            "a1",
-            series(created, Recurrence(untilAt = START), START + HOUR),
-        )
-    )
-    assertTrue(
-        care.canCreateAppointment(
-            "c1",
-            "a1",
-            series(created, Recurrence(untilAt = MAX_UNTIL_AT), START + HOUR),
-        )
-    )
-    val full = Recurrence(cancelledStarts = List(MAX_CANCELLED_STARTS) { START + it })
-    assertTrue(care.canCreateAppointment("c1", "a1", series(created, full, Long.MAX_VALUE)))
+    // The cases shared with the app's validation, the bounds included.
+    validRecurrences(START).forEach { recurrence ->
+      val saved = series(created, recurrence, recurrence.fittingLastEndAt(START, HOUR))
+      assertTrue("$recurrence", care.canCreateAppointment("c1", "a1", saved))
+    }
 
     // cancelOccurrence on a one-off appointment would leave a recurrence without a unit.
     assertFalse(
@@ -1024,28 +1015,34 @@ class FirestoreSecurityRulesTest {
         )
     )
 
-    // Not a map, a wrong unit, a wrong every, a wrong zone, a wrong untilAt, an unknown key, or
-    // wrong cancelled starts.
+    // The cases shared with the app's validation. Each has a lastEndAt that fits, so only the
+    // recurrence check can refuse it.
+    invalidRecurrences(START).forEach { recurrence ->
+      val saved = series(created, recurrence, recurrence.fittingLastEndAt(START, HOUR))
+      assertFalse("$recurrence", care.canCreateAppointment("c1", "a1", saved))
+      assertFalse(
+          "$recurrence",
+          pat.canUpdateAppointment("c1", "a1", endless, saved + ("updatedBy" to "pat")),
+      )
+    }
+
+    // What a Recurrence can't hold, so only the rules see it: not a map, a wrong unit, a wrong
+    // type, a missing zone, an unknown key, or cancelled starts that aren't a list.
     @Suppress("UNCHECKED_CAST") val recurrence = endless["recurrence"] as Map<String, Any?>
     for (bad in
         listOf<Any>(
             "WEEK",
             recurrence + ("unit" to "YEAR"),
             recurrence - "unit",
-            recurrence + ("every" to 0),
             recurrence + ("every" to 1.5),
             recurrence + ("every" to "1"),
             recurrence - "zoneId",
             recurrence + ("zoneId" to null),
-            recurrence + ("zoneId" to ""),
             recurrence + ("zoneId" to 1),
-            recurrence + ("untilAt" to START - 1),
-            recurrence + ("untilAt" to MAX_UNTIL_AT + 1),
             recurrence + ("untilAt" to "x"),
             recurrence + ("color" to "red"),
             recurrence + ("cancelledStarts" to "none"),
             recurrence + ("cancelledStarts" to null),
-            recurrence + ("cancelledStarts" to List(MAX_CANCELLED_STARTS + 1) { START + it }),
         )) {
       assertFalse("$bad", care.canCreateAppointment("c1", "a1", endless + ("recurrence" to bad)))
       assertFalse(

@@ -9,14 +9,18 @@
 
 package com.github.se.amber.firestore
 
+import com.github.se.amber.data.appointment.FirebaseAppointmentRepository
 import com.github.se.amber.data.circle.isValidToSave
 import com.github.se.amber.data.invitation.universalInvitationPayload
 import com.github.se.amber.emulator.FirestoreEmulatorClient
 import com.github.se.amber.model.appointment.DEFAULT_REMINDER_MINUTES
 import com.github.se.amber.model.appointment.INVALID_REMINDER_LISTS
-import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
-import com.github.se.amber.model.appointment.MAX_UNTIL_AT
+import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.VALID_REMINDER_LISTS
+import com.github.se.amber.model.appointment.fittingLastEndAt
+import com.github.se.amber.model.appointment.invalidRecurrences
+import com.github.se.amber.model.appointment.validRecurrences
+import com.google.firebase.firestore.util.CustomClassMapper
 import java.net.HttpURLConnection
 import java.net.URL
 import org.junit.Assert.assertEquals
@@ -726,78 +730,31 @@ class FirestoreSecurityRulesEmulatorTest {
                 ("lastEndAt" to START + 2 * week + HOUR),
         ),
     )
-    // The bounds themselves: a single occurrence, the latest untilAt, and a full list.
-    fs.assertSucceeds(
-        care,
-        fs.set(
-            "$path/a4",
-            appointment("a4", care) +
-                ("recurrence" to weekly + ("untilAt" to START)) +
-                ("lastEndAt" to START + HOUR),
-        ),
-    )
-    fs.assertSucceeds(
-        care,
-        fs.set(
-            "$path/a5",
-            appointment("a5", care) +
-                ("recurrence" to weekly + ("untilAt" to MAX_UNTIL_AT)) +
-                ("lastEndAt" to START + HOUR),
-        ),
-    )
-    val full = List(MAX_CANCELLED_STARTS) { START + it }
-    fs.assertSucceeds(
-        care,
-        fs.set("$path/a6", endless("a6", care, weekly + ("cancelledStarts" to full))),
-    )
-    // A cancelled occurrence, as the document looks after cancelOccurrence.
-    fs.assertSucceeds(
-        pat,
-        fs.patch(
-            "$path/a1",
-            mapOf(
-                "recurrence" to weekly + ("cancelledStarts" to listOf(START + week)),
-                "updatedBy" to pat,
-                "updatedAt" to START,
-            ),
-        ),
-    )
+    // The cases shared with the app's validation, the bounds included. Each has a lastEndAt that
+    // fits, so only the recurrence check can refuse a bad one.
+    validRecurrences(START).forEachIndexed { i, recurrence ->
+      fs.assertSucceeds(care, fs.set("$path/v$i", series("v$i", care, recurrence)))
+    }
+    invalidRecurrences(START).forEach { recurrence ->
+      fs.assertFails(care, fs.set("$path/b1", series("b1", care, recurrence)))
+    }
 
-    // cancelOccurrence on a one-off appointment would leave a recurrence without a unit.
-    fs.assertSucceeds(care, fs.set("$path/once", appointment("once", care)))
-    fs.assertFails(
-        pat,
-        fs.patch(
-            "$path/once",
-            mapOf(
-                "recurrence" to mapOf("cancelledStarts" to listOf(START)),
-                "updatedBy" to pat,
-                "updatedAt" to START,
-            ),
-        ),
-    )
-
-    // Not a map, a wrong unit, a wrong every, a wrong zone, a wrong untilAt, an unknown key, or
-    // wrong cancelled starts.
+    // What a Recurrence can't hold, so only the rules see it: not a map, a wrong unit, a wrong
+    // type, a missing zone, an unknown key, or cancelled starts that aren't a list.
     for (bad in
         listOf<Any>(
             "WEEK",
             weekly + ("unit" to "YEAR"),
             weekly - "unit",
-            weekly + ("every" to 0),
             weekly + ("every" to 1.5),
             weekly + ("every" to "1"),
             weekly - "zoneId",
             weekly + ("zoneId" to null),
-            weekly + ("zoneId" to ""),
             weekly + ("zoneId" to 1),
-            weekly + ("untilAt" to START - 1),
-            weekly + ("untilAt" to MAX_UNTIL_AT + 1),
             weekly + ("untilAt" to "x"),
             weekly + ("color" to "red"),
             weekly + ("cancelledStarts" to "none"),
             weekly + ("cancelledStarts" to null),
-            weekly + ("cancelledStarts" to full + (START - 1)),
         )) {
       fs.assertFails(care, fs.set("$path/b1", endless("b1", care, bad)))
     }
@@ -812,6 +769,54 @@ class FirestoreSecurityRulesEmulatorTest {
                 ("lastEndAt" to START + week + 2 * HOUR),
         ),
     )
+  }
+
+  /**
+   * The writes the repository sends for a series, by field path as update() does. Only the given
+   * paths change, so an edit keeps the cancelled starts, and a cancellation keeps the rest.
+   */
+  @Test
+  fun appointments_seriesWritesByFieldPath_enforcedByEmulator() {
+    val circleId = "c-paths"
+    val care = "care"
+    val pat = "pat"
+    fs.adminSet("careCircles/$circleId", circle(circleId, care, listOf(care, pat), patientId = pat))
+    fs.adminSet("users/$care", user(care, "CAREGIVER", listOf(circleId), "Ada"))
+    fs.adminSet("users/$pat", user(pat, "PATIENT", listOf(circleId), "Pat"))
+    val path = "careCircles/$circleId/appointments/a1"
+    val week = 7 * 24 * HOUR
+    // The repository's own paths, so the test follows any change to them.
+    val repository = FirebaseAppointmentRepository
+    fun updated(savedBy: String) =
+        mapOf(repository.UPDATED_BY_FIELD to savedBy, repository.UPDATED_AT_FIELD to START)
+    // What updateAppointment writes for a weekly series.
+    fun edit(savedBy: String, untilAt: Long?) =
+        repository.recurrenceFields(Recurrence(untilAt = untilAt, zoneId = "Europe/Zurich")) +
+            (repository.LAST_END_AT_FIELD to (untilAt?.plus(HOUR) ?: Long.MAX_VALUE)) +
+            updated(savedBy)
+    // What cancelOccurrence writes for the second occurrence.
+    fun cancel(savedBy: String) =
+        fs.update(
+            path,
+            updated(savedBy),
+            arrayUnion = repository.CANCELLED_STARTS_PATH to listOf(START + week),
+        )
+
+    // A one-off appointment takes no cancellation: its recurrence would have no unit.
+    fs.assertSucceeds(care, fs.set(path, appointment("a1", care)))
+    fs.assertFails(pat, cancel(pat))
+
+    // An edit makes it a series: Firestore turns the null recurrence into a map.
+    fs.assertSucceeds(care, fs.update(path, edit(care, untilAt = null)))
+    fs.assertSucceeds(pat, cancel(pat))
+
+    // A later edit gives the series an end, and keeps the cancelled start.
+    fs.assertSucceeds(care, fs.update(path, edit(care, untilAt = START + 2 * week)))
+    val (code, stored) = fs.adminGet(path)
+    assertEquals(200, code)
+    val cancelledStarts = Regex(""""cancelledStarts"[^\]]*""").find(stored)?.value.orEmpty()
+    assertTrue(stored, cancelledStarts.contains("\"${START + week}\""))
+    assertTrue(stored, stored.contains("\"${START + 2 * week}\""))
   }
 
   /**
@@ -1232,6 +1237,17 @@ class FirestoreSecurityRulesEmulatorTest {
             // Firestore writes the null field too, as set() does.
             "recurrence" to null,
         )
+
+    /**
+     * @return appointment [id], as [appointment] gives it, repeating with [recurrence] as the SDK
+     *   stores it, and with a lastEndAt that fits it.
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun series(id: String, savedBy: String, recurrence: Recurrence) =
+        appointment(id, savedBy) +
+            ("recurrence" to
+                CustomClassMapper.convertToPlainJavaTypes(recurrence) as Map<String, Any?>) +
+            ("lastEndAt" to recurrence.fittingLastEndAt(START, HOUR))
 
     private fun media(id: String, authorId: String, storagePath: String) =
         mapOf(
