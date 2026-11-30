@@ -2,19 +2,28 @@
 
 package com.github.se.amber.ui.common
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,10 +34,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
+import com.github.se.amber.ui.media.DisplayRelatedPersonButton
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenu
+import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.BOARD_OF_PEOPLE_MIN_CELL_WIDTH
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 
@@ -37,6 +50,14 @@ object BoardOfPeopleTestTags {
   const val TITLE = "board_of_people_title"
   const val CARE_CIRCLE_NAME = "board_of_people_care_circle_name"
   const val EMPTY = "board_of_people_empty"
+  const val LOADING = "board_of_people_loading"
+  const val ERROR = "board_of_people_error"
+  const val RETRY = "board_of_people_retry"
+  const val PATIENT_TITLE = "board_of_people_patient_title"
+  const val CAREGIVERS_TITLE = "board_of_people_caregivers_title"
+  const val OTHERS_TITLE = "board_of_people_others_title"
+
+  fun person(id: String) = "board_of_people_person_$id"
 }
 
 /**
@@ -44,15 +65,18 @@ object BoardOfPeopleTestTags {
  *
  * @param viewModel The view model that manages the screen state and actions.
  * @param onBack The callback invoked when the user cancels.
+ * @param onPersonClick The callback invoked with the id of a person when its button is clicked.
  */
 @OptIn(ExperimentalMaterial3Api::class)
-@NonRestartableComposable
 @Composable
 fun BoardOfPeopleScreen(
     viewModel: BoardOfPeopleViewModel = viewModel(),
     onBack: () -> Unit = {},
+    onPersonClick: (String) -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+  LaunchedEffect(Unit) { viewModel.load() }
 
   Scaffold(
       topBar = {
@@ -72,36 +96,141 @@ fun BoardOfPeopleScreen(
       },
       content = { paddingValues ->
         val state = uiState
-        Column(
+        Box(
             modifier =
                 Modifier.fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
                     .padding(paddingValues)
                     .padding(CAREGIVER_PADDING_MEDIUM)
         ) {
-          if (state is BoardOfPeopleUIState.Content) {
-            Text(
-                text = state.careCircleName,
-                modifier = Modifier.testTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-          } else if (state is BoardOfPeopleUIState.Empty) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-              Text(
-                  text = stringResource(R.string.boardOfPeopleEmpty),
-                  modifier = Modifier.testTag(BoardOfPeopleTestTags.EMPTY),
-                  style = MaterialTheme.typography.bodyLarge,
-                  color = MaterialTheme.colorScheme.onBackground,
-                  textAlign = TextAlign.Center,
-              )
+          when (state) {
+            is BoardOfPeopleUIState.Loading -> {
+              Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    modifier = Modifier.testTag(BoardOfPeopleTestTags.LOADING)
+                )
+              }
             }
-          } else {
-            // TODO add implementation for blocking error and loading states
+
+            is BoardOfPeopleUIState.BlockingError -> {
+              Column(
+                  modifier = Modifier.fillMaxSize(),
+                  verticalArrangement =
+                      Arrangement.spacedBy(CAREGIVER_PADDING_SMALL, Alignment.CenterVertically),
+                  horizontalAlignment = Alignment.CenterHorizontally,
+              ) {
+                Text(
+                    text = stringResource(state.errorMsgRes),
+                    modifier = Modifier.testTag(BoardOfPeopleTestTags.ERROR),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                )
+                DisplayPatientButton(
+                    text = stringResource(R.string.boardOfPeopleRetry),
+                    onClick = viewModel::load,
+                    testTag = BoardOfPeopleTestTags.RETRY,
+                )
+              }
+            }
+
+            is BoardOfPeopleUIState.Empty -> {
+              Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = stringResource(R.string.boardOfPeopleEmpty),
+                    modifier = Modifier.testTag(BoardOfPeopleTestTags.EMPTY),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                )
+              }
+            }
+
+            is BoardOfPeopleUIState.Content -> {
+              LazyVerticalGrid(
+                  columns = GridCells.Adaptive(minSize = BOARD_OF_PEOPLE_MIN_CELL_WIDTH),
+                  modifier = Modifier.fillMaxSize(),
+                  horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+                  verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+              ) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                  Text(
+                      text = state.careCircleName,
+                      modifier =
+                          Modifier.fillMaxWidth().testTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME),
+                      style = MaterialTheme.typography.titleMedium,
+                      color = MaterialTheme.colorScheme.onBackground,
+                      textAlign = TextAlign.Center,
+                  )
+                }
+                peopleSection(
+                    titleRes = R.string.boardOfPeoplePatientSection,
+                    titleTag = BoardOfPeopleTestTags.PATIENT_TITLE,
+                    people = listOfNotNull(state.patient),
+                    withDivider = false,
+                    onPersonClick = onPersonClick,
+                )
+                peopleSection(
+                    titleRes = R.string.boardOfPeopleCaregiversSection,
+                    titleTag = BoardOfPeopleTestTags.CAREGIVERS_TITLE,
+                    people = state.caregivers,
+                    withDivider = true,
+                    onPersonClick = onPersonClick,
+                )
+                peopleSection(
+                    titleRes = R.string.boardOfPeopleOthersSection,
+                    titleTag = BoardOfPeopleTestTags.OTHERS_TITLE,
+                    people = state.others,
+                    withDivider = true,
+                    onPersonClick = onPersonClick,
+                )
+              }
+            }
           }
         }
       },
   )
+}
+
+/**
+ * Adds a section of the board to the grid: an optional divider, the title, then one button per
+ * person. Nothing is added when [people] is empty.
+ *
+ * @param titleRes The string resource of the section title.
+ * @param titleTag The test tag of the section title.
+ * @param people The people of the section.
+ * @param withDivider Whether a divider is drawn above the title.
+ * @param onPersonClick The callback invoked with the id of a person when its button is clicked.
+ */
+private fun LazyGridScope.peopleSection(
+    @StringRes titleRes: Int,
+    titleTag: String,
+    people: List<Person>,
+    withDivider: Boolean,
+    onPersonClick: (String) -> Unit,
+) {
+  if (people.isEmpty()) return
+
+  if (withDivider) {
+    item(span = { GridItemSpan(maxLineSpan) }) { HorizontalDivider() }
+  }
+  item(span = { GridItemSpan(maxLineSpan) }) {
+    Text(
+        text = stringResource(titleRes),
+        modifier = Modifier.testTag(titleTag),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+  }
+  items(people) { person ->
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+      DisplayRelatedPersonButton(
+          person = person,
+          onClick = onPersonClick,
+          testTag = BoardOfPeopleTestTags.person(person.id),
+      )
+    }
+  }
 }
 
 /** Preview of [BoardOfPeopleScreen] using the Amber application theme. */

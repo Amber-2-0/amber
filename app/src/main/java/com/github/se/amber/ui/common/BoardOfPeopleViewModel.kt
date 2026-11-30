@@ -46,4 +46,7 @@ sealed interface BoardOfPeopleUIState {
 class BoardOfPeopleViewModel : ViewModel() {
   private val _uiState = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Loading)
   val uiState: StateFlow<BoardOfPeopleUIState> = _uiState.asStateFlow()
+
+  /** Loads the care circle of the user. Implemented in the ViewModel PR. */
+  fun load() {}
 }

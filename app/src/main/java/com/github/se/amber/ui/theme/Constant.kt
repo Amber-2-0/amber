@@ -185,3 +185,10 @@ const val CALENDAR_WIDTH_FRACTION = 1f
 
 /** A day cell of the calendar is a square. */
 const val CALENDAR_CELL_ASPECT_RATIO = 1f
+
+// ------- BOARD OF PEOPLE -------
+/**
+ * Narrowest a person cell of the board of people gets. The grid fits as many columns as it can with
+ * cells at least this wide.
+ */
+val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp
