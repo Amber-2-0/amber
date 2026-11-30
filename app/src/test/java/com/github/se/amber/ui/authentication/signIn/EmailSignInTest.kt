@@ -49,8 +49,8 @@ import org.robolectric.shadows.ShadowToast
 /**
  * Tests the sign-in screen's rendering, loading state, and callbacks with Compose.
  *
- * A real [EmailSignInViewModel] covers existing-user
- * navigation. Mocked ViewModels isolate Google button clicks and error-clearing behavior.
+ * A real [EmailSignInViewModel] covers existing-user navigation. Mocked ViewModels isolate Google
+ * button clicks and error-clearing behavior.
  */
 @RunWith(RobolectricTestRunner::class)
 class EmailSignInScreenTest {
@@ -203,8 +203,7 @@ class EmailSignInScreenTest {
     composeTestRule.waitForIdle()
 
     val context = ApplicationProvider.getApplicationContext<Context>()
-    val english =
-        Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+    val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
     val englishText =
         context.createConfigurationContext(english).getString(R.string.signInErrorNoGoogleAccount)
     val toast = ShadowToast.getTextOfLatestToast()
