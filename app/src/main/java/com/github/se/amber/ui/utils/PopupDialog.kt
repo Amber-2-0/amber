@@ -116,15 +116,19 @@ fun PopupDialog(
           }
           content()
         }
-        DisplayCaregiverButton(
-            modifier =
-                Modifier.align(Alignment.CenterHorizontally)
-                    .padding(top = CAREGIVER_PADDING_MEDIUM),
-            onClick = onAction,
-            enabled = actionEnabled,
-            text = actionText,
-            buttonTestTag = actionTestTag,
-        )
+
+        // Close button is only displayed when actionText is not blank
+        if (actionText.isNotBlank()) {
+            DisplayCaregiverButton(
+                modifier =
+                    Modifier.align(Alignment.CenterHorizontally)
+                        .padding(top = CAREGIVER_PADDING_MEDIUM),
+                onClick = onAction,
+                enabled = actionEnabled,
+                text = actionText,
+                buttonTestTag = actionTestTag,
+            )
+        }
       }
     }
   }

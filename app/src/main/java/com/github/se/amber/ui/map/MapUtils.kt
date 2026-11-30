@@ -6,6 +6,7 @@
 package com.github.se.amber.ui.map
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -46,7 +48,6 @@ import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.ui.media.DisplayBox
 import com.github.se.amber.ui.media.MediaCard
 import com.github.se.amber.ui.media.MediaImage
 import com.github.se.amber.ui.media.aspectRatioOf
@@ -64,6 +65,7 @@ import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
@@ -99,16 +101,24 @@ fun MapMediaPopup(
   PopupDialog(
       title = address,
       onDismiss = onDismiss,
-      actionText = stringResource(R.string.popupDialogClose),
-      onAction = onDismiss,
       dialogTestTag = MapMediaPopupTestTags.DIALOG,
       titleTestTag = MapMediaPopupTestTags.TITLE,
   ) {
-    Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL)) {
+    Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MEDIUM)) {
       marker.media.forEach { media ->
         key(media.id) {
           // The media and its card share a column, preserving the pin's newest-first order
-          Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL)) {
+          Surface(
+              modifier = Modifier.fillMaxWidth(),
+              shape = RoundedCornerShape(ROUND_CORNER),
+              color = MaterialTheme.colorScheme.surface,
+              contentColor = MaterialTheme.colorScheme.onSurface,
+              border = BorderStroke(DIVIDER_THICKNESS, MaterialTheme.colorScheme.outline),
+          ) {
+            Column(
+                modifier = Modifier.padding(PATIENT_PADDING_SMALL),
+                verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+            ) {
             when (media) {
               is MediaItem.Picture ->
                   MediaImage(
@@ -119,6 +129,7 @@ fun MapMediaPopup(
                               .aspectRatioOf(media)
                               .pinchToZoom(rememberPictureZoomState())
                               .testTag(MapMediaPopupTestTags.media(media.id)),
+                      contentScale = ContentScale.Fit,
                       loading = { CircularProgressIndicator() },
                   )
               is MediaItem.Audio ->
@@ -135,20 +146,23 @@ fun MapMediaPopup(
 
               // FIXME call the see text helper when the corresponding PR will be merged
               is MediaItem.Text ->
-                  DisplayBox(modifier = Modifier.testTag(MapMediaPopupTestTags.media(media.id))) {
-                    Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL)) {
+                  Column(
+                      modifier = Modifier.fillMaxWidth().testTag(MapMediaPopupTestTags.media(media.id)),
+                      verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+                  ) {
                       if (media.title.isNotBlank()) {
                         Text(text = media.title, style = MaterialTheme.typography.titleMedium)
                       }
                       Text(text = media.text, style = MaterialTheme.typography.bodyMedium)
-                    }
                   }
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             MediaCard(
                 modifier = Modifier.fillMaxWidth(),
                 media = media,
                 testTag = MapMediaPopupTestTags.card(media.id),
             )
+            }
           }
         }
       }
