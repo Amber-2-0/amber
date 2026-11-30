@@ -93,6 +93,9 @@ val SURFACE_SMALL = 24.dp
 val SURFACE_MEDIUM = 48.dp
 val SURFACE_BIG = 84.dp
 
+/** How much of its box an icon in a box fills, whatever the size of the box. */
+val ICON_IN_BOX = SURFACE_MEDIUM / SURFACE_BIG
+
 // ------- TEXT_FIELD -------
 // 56.dp is the minimum height required for the letters to be displayed in full
 val TEXT_FIELD_SMALL = 56.dp
