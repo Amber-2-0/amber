@@ -114,12 +114,12 @@ fun DisplayRelatedPersonButton(
   Column(horizontalAlignment = Alignment.CenterHorizontally) {
     PersonPhoto(model = stored, name = nameToUse)
     DisplayPatientButton(
-        modifier = modifier.padding(PADDING_MINI),
         buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
         outlined = true,
         fillWidth = false,
         text = nameToUse,
         textStyle = MaterialTheme.typography.titleMedium,
+        textCloseToButton = true,
         onClick = { onClick(person.id) },
         testTag = testTag,
     )
