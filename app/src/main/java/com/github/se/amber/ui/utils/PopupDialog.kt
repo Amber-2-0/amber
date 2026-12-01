@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -32,8 +33,12 @@ import androidx.compose.ui.window.DialogProperties
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
+import com.github.se.amber.ui.patient.DisplayPatientButton
+import com.github.se.amber.ui.patient.DisplayPatientTitle
+import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.DIALOG_WIDTH
+import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FRACTION
 import com.github.se.amber.ui.theme.ROUND_CORNER
 
@@ -44,7 +49,11 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
  * while the keyboard is open. It is at least [POPUP_DIALOG_MIN_HEIGHT_FRACTION] of the screen high,
  * and taller if its content needs more. Dismissal and action callbacks are owned by the caller.
  *
+ * The title, the close icon and the action button use the patient helpers and sizes when
+ * [isPatient] is true, and the caregiver ones otherwise.
+ *
  * @param modifier modifier applied to the popup surface.
+ * @param isPatient Boolean indicating if the user viewing the popup is a Patient.
  * @param title text shown in the popup header.
  * @param onDismiss called by the close button and system dismissal.
  * @param actionText label for the bottom action button.
@@ -60,6 +69,7 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
 @Composable
 fun PopupDialog(
     modifier: Modifier = Modifier,
+    isPatient: Boolean = true,
     title: String = "",
     onDismiss: () -> Unit = {},
     actionText: String = "",
@@ -94,10 +104,18 @@ fun PopupDialog(
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM)) {
           Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            DisplayCaregiverTitle(
-                modifier = Modifier.weight(1f).testTag(titleTestTag),
-                title = title,
-            )
+            if (isPatient) {
+              DisplayPatientTitle(
+                  modifier = Modifier.weight(1f),
+                  title = title,
+                  testTag = titleTestTag,
+              )
+            } else {
+              DisplayCaregiverTitle(
+                  modifier = Modifier.weight(1f).testTag(titleTestTag),
+                  title = title,
+              )
+            }
             IconButton(
                 onClick = onDismiss,
                 modifier = Modifier.testTag(dismissTestTag),
@@ -105,21 +123,33 @@ fun PopupDialog(
               Icon(
                   Icons.Default.Close,
                   contentDescription = stringResource(R.string.popupDialogClose),
+                  modifier =
+                      Modifier.size(if (isPatient) PATIENT_ICON_SIZE else CAREGIVER_ICON_SIZE),
                   tint = MaterialTheme.colorScheme.onSurface,
               )
             }
           }
           content()
         }
-        DisplayCaregiverButton(
-            modifier =
-                Modifier.align(Alignment.CenterHorizontally)
-                    .padding(top = CAREGIVER_PADDING_MEDIUM),
-            onClick = onAction,
-            enabled = actionEnabled,
-            text = actionText,
-            buttonTestTag = actionTestTag,
-        )
+        val actionModifier =
+            Modifier.align(Alignment.CenterHorizontally).padding(top = CAREGIVER_PADDING_MEDIUM)
+        if (isPatient) {
+          DisplayPatientButton(
+              modifier = actionModifier,
+              onClick = onAction,
+              enabled = actionEnabled,
+              text = actionText,
+              testTag = actionTestTag,
+          )
+        } else {
+          DisplayCaregiverButton(
+              modifier = actionModifier,
+              onClick = onAction,
+              enabled = actionEnabled,
+              text = actionText,
+              buttonTestTag = actionTestTag,
+          )
+        }
       }
     }
   }
