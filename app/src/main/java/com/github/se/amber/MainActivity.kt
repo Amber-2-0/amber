@@ -125,6 +125,7 @@ fun AmberApp(
     composable(route = CommonScreen.BoardOfPeople.route) {
       BoardOfPeopleScreen(
           onBack = { navigationActions.goBack() },
+          onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
       )
     }
 
