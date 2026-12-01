@@ -100,5 +100,13 @@ internal fun Address.toShortAddress(): String? {
     val number = subThoroughfare?.takeIf { it.isNotBlank() }
     return listOfNotNull(street, number).joinToString(" ")
   }
-  return featureName?.takeIf { it.isNotBlank() } ?: locality?.takeIf { it.isNotBlank() }
+  return placeName() ?: locality?.takeIf { it.isNotBlank() }
+}
+
+/**
+ * The place's name, or null. The geocoder sometimes puts only the house number in [featureName]. A
+ * number alone means nothing on the card, so it is skipped and the town is shown instead.
+ */
+private fun Address.placeName(): String? = featureName?.takeIf {
+  it.isNotBlank() && it != subThoroughfare && !it.all(Char::isDigit)
 }

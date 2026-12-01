@@ -94,6 +94,12 @@ class GeocoderAddressLookupRepositoryTest {
   }
 
   @Test
+  fun aPlaceNamedOnlyByItsNumberIsNamedByTheTown() {
+    assertEquals("Lausanne", address(street = null, place = "12").toShortAddress())
+    assertEquals("Lausanne", address(street = null, number = "12a", place = "12a").toShortAddress())
+  }
+
+  @Test
   fun blankPlaceAndTownAreNoName() {
     assertNull(address(street = null, place = " ", town = " ").toShortAddress())
   }
