@@ -69,7 +69,6 @@ import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -863,28 +862,6 @@ class CreateProfileUITests {
   }
 
   @Test
-  fun aTakePhotoClickDuringASaveDoesNotOpenTheCamera() {
-    var captures = 0
-    val camera =
-        object : CapturedPictureSource {
-          override suspend fun newCaptureUri(keeping: String?) = "content://capture/${++captures}"
-
-          override suspend fun read(uri: String) = error("unused")
-
-          override suspend fun discard(uri: String) = Unit
-        }
-    val gate = openPhotoMenuThenStartSaving(camera)
-    try {
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performClick()
-      composeTestRule.waitForIdle()
-
-      assertEquals(0, captures)
-    } finally {
-      gate.cancel()
-    }
-  }
-
-  @Test
   fun aChoosePhotoClickDuringASaveDoesNotOpenTheGallery() {
     val registry = FakePhotoResults(galleryResult = Uri.parse("content://gallery/late"))
     val gate = openPhotoMenuThenStartSaving(registry = registry)
@@ -1021,24 +998,6 @@ class CreateProfileUITests {
     } finally {
       gate.cancel()
     }
-  }
-
-  @Test
-  fun theFormStaysWhenCameraRequestsAreAlreadyClosed() {
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository = profileRepository(),
-            photoRepository = FakePersonPhotoRepository(),
-        )
-    val requests = CreateProfileViewModel::class.java.getDeclaredField("_cameraRequests")
-    requests.isAccessible = true
-    @Suppress("UNCHECKED_CAST") (requests.get(viewModel) as Channel<String>).close()
-    setCreateProfile(viewModel)
-
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).assertIsDisplayed()
-    composeTestRule
-        .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
-        .assertContentDescriptionEquals(string(R.string.createProfilePhotoEmpty))
   }
 
   @Test

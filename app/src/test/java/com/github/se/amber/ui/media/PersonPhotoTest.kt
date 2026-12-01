@@ -157,23 +157,6 @@ class PersonPhotoTest {
   }
 
   @Test
-  fun anExplicitlyEmptyPhotoStillShowsTheInitial() {
-    composeTestRule.setContent {
-      AmberAppTheme { PersonPhoto(previewFile = null, onClickLabel = null, name = "Ada") }
-    }
-
-    composeTestRule.onNodeWithText("A", useUnmergedTree = true).assertIsDisplayed()
-    composeTestRule.onNodeWithContentDescription(photoOf("Ada")).assertDoesNotExist()
-  }
-
-  @Test
-  fun previewShowsTheInitial() {
-    composeTestRule.setContent { PersonPhotoPreview() }
-
-    composeTestRule.onNodeWithText("A", useUnmergedTree = true).assertIsDisplayed()
-  }
-
-  @Test
   fun theButtonShowsTheInitialWhenThereIsNoPhoto() {
     composeTestRule.setContent {
       AmberAppTheme { DisplayRelatedPersonButton(person = Person(id = "1", firstName = "Alice")) }

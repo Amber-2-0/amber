@@ -99,9 +99,10 @@ object CreateProfileTestTags {
  * next onboarding step. The top Sign out action ends the session without saving a profile.
  * [onSignedOut] runs after that succeeds. Sign out does nothing while a profile save or a photo
  * save is in progress, and the role buttons do nothing while sign-out is in progress. A photo is
- * optional. The name fields come first, then a circle with the initial of the typed name, or the
- * picked photo. Tapping the circle offers taking a photo or choosing one from the gallery. Those
- * actions do nothing while the profile is saving, a photo is saving, or sign-out is in progress.
+ * optional. The circle sits under the title, before the name fields, and shows the initial of the
+ * typed name, or the picked photo. Tapping it offers taking a photo or choosing one from the
+ * gallery. Those actions do nothing while the profile is saving, a photo is saving, or sign-out is
+ * in progress.
  *
  * @param modifier Modifier applied to the root profile layout.
  * @param onProfileCreated called with the saved [Role] after a successful create.
@@ -187,6 +188,16 @@ fun CreateProfileScreen(
           color = MaterialTheme.colorScheme.secondary,
       )
 
+      val canPickPhoto = !uiState.isPhotoBusy && !uiState.isSaving && !signOutState.isSigningOut
+      ProfilePhotoPicker(
+          uiState = uiState,
+          canPickPhoto = canPickPhoto,
+          menuOpen = photoMenuOpen,
+          onMenuOpenChange = { photoMenuOpen = it },
+          onTakePhoto = viewModel::onTakePicture,
+          onChooseFromGallery = photoLaunchers.launchGallery,
+      )
+
       ProfileNameField(
           value = uiState.name,
           onValueChange = viewModel::onNameChange,
@@ -211,56 +222,6 @@ fun CreateProfileScreen(
           error = uiState.nicknameError?.asString(LocalResources.current),
           errorTag = CreateProfileTestTags.NICKNAME_ERROR,
       )
-
-      val photoPath = uiState.photoPreviewPath
-      val canPickPhoto = !uiState.isPhotoBusy && !uiState.isSaving && !signOutState.isSigningOut
-      val takePhoto = stringResource(R.string.createProfileTakePhoto)
-      val choosePhoto = stringResource(R.string.createProfileChoosePhoto)
-      val addPhoto = stringResource(R.string.createProfileAddPhoto)
-      Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(contentAlignment = Alignment.Center) {
-          PersonPhoto(
-              name = uiState.name,
-              previewFile = photoPath?.let(::File),
-              contentDescription =
-                  stringResource(
-                      if (photoPath != null) R.string.createProfilePhoto
-                      else R.string.createProfilePhotoEmpty
-                  ),
-              onClick = if (canPickPhoto) ({ photoMenuOpen = true }) else null,
-              onClickLabel = addPhoto,
-              modifier = Modifier.size(SURFACE_BIG).testTag(CreateProfileTestTags.PHOTO_PREVIEW),
-          )
-          if (uiState.isPhotoBusy) {
-            CircularProgressIndicator(Modifier.testTag(CreateProfileTestTags.PHOTO_BUSY))
-          }
-          DropdownMenu(expanded = photoMenuOpen, onDismissRequest = { photoMenuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(takePhoto) },
-                onClick = {
-                  photoMenuOpen = false
-                  if (canPickPhoto) viewModel.onTakePicture()
-                },
-                leadingIcon = { Icon(Icons.Outlined.PhotoCamera, contentDescription = null) },
-                modifier = Modifier.testTag(CreateProfileTestTags.TAKE_PHOTO),
-            )
-            DropdownMenuItem(
-                text = { Text(choosePhoto) },
-                onClick = {
-                  photoMenuOpen = false
-                  if (canPickPhoto) photoLaunchers.launchGallery()
-                },
-                leadingIcon = { Icon(Icons.Outlined.Photo, contentDescription = null) },
-                modifier = Modifier.testTag(CreateProfileTestTags.CHOOSE_PHOTO),
-            )
-          }
-        }
-        Text(
-            text = stringResource(R.string.createProfileAddPhotoOptional),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.outline,
-        )
-      }
 
       Text(
           text = stringResource(R.string.createProfileSelectRole),
@@ -296,6 +257,72 @@ fun CreateProfileScreen(
         )
       }
     }
+  }
+}
+
+/**
+ * Circle for the optional profile photo. It sits under the title, before the name fields.
+ *
+ * Shows the initial of the typed name, or the picked photo. Tapping it offers taking a photo or
+ * choosing one. Taps do nothing while [canPickPhoto] is false, and a spinner shows while a save is
+ * in progress.
+ */
+@Composable
+private fun ProfilePhotoPicker(
+    uiState: CreateProfileUIState,
+    canPickPhoto: Boolean,
+    menuOpen: Boolean,
+    onMenuOpenChange: (Boolean) -> Unit,
+    onTakePhoto: () -> Unit,
+    onChooseFromGallery: () -> Unit,
+) {
+  val photoPath = uiState.photoPreviewPath
+  val takePhoto = stringResource(R.string.createProfileTakePhoto)
+  val choosePhoto = stringResource(R.string.createProfileChoosePhoto)
+  val addPhoto = stringResource(R.string.createProfileAddPhoto)
+  Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(contentAlignment = Alignment.Center) {
+      PersonPhoto(
+          name = uiState.name,
+          previewFile = photoPath?.let(::File),
+          contentDescription =
+              stringResource(
+                  if (photoPath != null) R.string.createProfilePhoto
+                  else R.string.createProfilePhotoEmpty
+              ),
+          onClick = if (canPickPhoto) ({ onMenuOpenChange(true) }) else null,
+          onClickLabel = addPhoto,
+          modifier = Modifier.size(SURFACE_BIG).testTag(CreateProfileTestTags.PHOTO_PREVIEW),
+      )
+      if (uiState.isPhotoBusy) {
+        CircularProgressIndicator(Modifier.testTag(CreateProfileTestTags.PHOTO_BUSY))
+      }
+      DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }) {
+        DropdownMenuItem(
+            text = { Text(takePhoto) },
+            onClick = {
+              onMenuOpenChange(false)
+              if (canPickPhoto) onTakePhoto()
+            },
+            leadingIcon = { Icon(Icons.Outlined.PhotoCamera, contentDescription = null) },
+            modifier = Modifier.testTag(CreateProfileTestTags.TAKE_PHOTO),
+        )
+        DropdownMenuItem(
+            text = { Text(choosePhoto) },
+            onClick = {
+              onMenuOpenChange(false)
+              if (canPickPhoto) onChooseFromGallery()
+            },
+            leadingIcon = { Icon(Icons.Outlined.Photo, contentDescription = null) },
+            modifier = Modifier.testTag(CreateProfileTestTags.CHOOSE_PHOTO),
+        )
+      }
+    }
+    Text(
+        text = stringResource(R.string.createProfileAddPhotoOptional),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.outline,
+    )
   }
 }
 
