@@ -35,6 +35,7 @@
     <string name="screenTitlePatientMap">Carte</string>
     <string name="screenTitlePatientGuidance">Aller quelque part</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
+    <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soins</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Vos souvenirs, à portée de main</string>
@@ -169,6 +170,7 @@
 
     <!-- CaregiverParameter -->
     <string name="caregiverParameterTitle">Paramètres</string>
+    <string name="caregiverParameterBoardOfPeople">Toutes les personnes dans mon cercle de soin</string>
     <string name="caregiverParameterCreateCareCircle">Créer un nouveau cercle de soins</string>
     <string name="caregiverParameterSwitchCareCircle">Changer de cercle de soins</string>
     <string name="caregiverParameterCreateInvitation">Créer une invitation</string>
@@ -395,6 +397,8 @@
     <!-- PatientHome -->
     <string name="patientHomeTitle">Accueil</string>
     <string name="patientHomeGreeting">Bonjour %1$s&#160;!</string>
+    <string name="patientHomeBoardOfPeopleButton">Voir mes proches</string>
+    <string name="patientHomeBoardOfPeopleButtonIcon">recherche personne</string>
     <string name="patientHomeErrorNoProfile">Aucun profil trouvé.</string>
     <string name="patientHomeErrorLoadProfile">Impossible de charger le profil.</string>
 
@@ -487,12 +491,12 @@
     <string name="guidanceProblemNoRoute">Il n\'y a pas de chemin à pied vers ce lieu</string>
     <string name="guidanceProblemDailyLimit">Amber ne peut plus chercher de chemin aujourd\'hui. Réessayez demain</string>
     <string name="guidanceProblemUnknown">Le chemin n\'a pas pu être trouvé</string>
-    <string name="guidanceSearchError">La recherche n\'a pas marché</string>
+    <string name="guidanceSearchError">La recherche n\'a pas fonctionné</string>
     <string name="guidanceGoSomewhere">Aller quelque part</string>
     <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessous.</string>
     <string name="guidanceSearchHint">Chercher une adresse</string>
     <string name="guidanceSearching">Recherche des lieux…</string>
-    <string name="guidanceNoSearchResults">Aucun lieu trouvé. Essayez d\'autres mots.</string>
+    <string name="guidanceNoSearchResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
     <string name="guidanceYourPlaces">Vos lieux</string>
     <string name="guidanceKindAppointment">Rendez-vous</string>
     <string name="guidanceKindSavedPlace">Lieu enregistré</string>
@@ -559,6 +563,7 @@
     <string name="addAppointmentErrorMissingStart">L\'événement doit avoir une date de début</string>
     <string name="addAppointmentErrorInvalidDuration">Impossible d\'ajouter l\'événement : sa durée doit être comprise entre 1 minute et 24 heures.</string>
     <string name="addAppointmentErrorInvalidReminders">Impossible d\'ajouter l\'événement : ses rappels ne sont pas valides.</string>
+    <string name="addAppointmentErrorInvalidRecurrence">Impossible d\'ajouter l\'événement : sa répétition n\'est pas valide.</string>
     <string name="addAppointmentErrorNoPatient">Le patient n\'a pas encore rejoint le cercle de soins.</string>
     <string name="addAppointmentErrorNotFound">Cet événement n\'existe plus</string>
     <string name="addAppointmentErrorPermissionDenied">Vous n\'avez pas la permission d\'ajouter un événement</string>
@@ -568,6 +573,10 @@
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Mois précédent</string>
     <string name="calendarNextMonth">Mois suivant</string>
+
+    <!-- BoardOfPeople -->
+    <string name="boardOfPeopleTitle">Toutes les personnes dans le cercle de soins</string>
+    <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucun cercle de soins.</string>
 
     <!-- Lieux enregistrés (aidant) : erreurs -->
     <string name="savedPlacesErrorNoProfile">Aucun profil trouvé.</string>

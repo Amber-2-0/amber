@@ -43,6 +43,7 @@ import com.github.se.amber.model.location.TestPlaces.movedNorth
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import io.mockk.coEvery
 import io.mockk.every
@@ -479,7 +480,7 @@ class GuidanceViewModelTest {
   }
 
   @Test
-  fun typing_searchesOnceThePatientStops_keepsPlacesWithAPoint_andShowsFailures() {
+  fun typing_searchesOnceThePatientStops_keepsPlacesWithAPointAndAnAddress_andShowsFailures() {
     var searches = 0
     search = PlaceSearchRepository {
       searches++
@@ -500,9 +501,10 @@ class GuidanceViewModelTest {
     assertEquals(0, searches)
     viewModel.type("Lausanne")
     assertEquals(1, searches)
-    // Named by what the patient typed, the address kept to tell them apart
+    // Named by what the patient typed, the address kept to tell them apart: those without one,
+    // which would look the same, are left out
     assertEquals(
-        listOf("Lausanne" to "Lausanne, Switzerland", "Lausanne" to null, "Lausanne" to null),
+        listOf("Lausanne" to "Lausanne, Switzerland"),
         viewModel.uiState.value.searchResults.map { it.name to it.address },
     )
     assertFalse(viewModel.uiState.value.isSearching)
@@ -541,6 +543,22 @@ class GuidanceViewModelTest {
     assertEquals(1, searches)
     assertTrue(viewModel.uiState.value.searchResults.isEmpty())
     assertFalse(viewModel.uiState.value.isSearching)
+  }
+
+  @Test
+  fun aQueryTooLong_isCut_andTheCutQueryIsSearched() {
+    val searched = mutableListOf<String>()
+    search = PlaceSearchRepository {
+      searched += it
+      Result.success(emptyList())
+    }
+    val viewModel = createViewModel()
+    val longest = "L".repeat(InputValidation.PLACE_QUERY_MAX_LENGTH)
+
+    viewModel.type(longest + "ausanne")
+
+    assertEquals(longest, viewModel.uiState.value.searchQuery)
+    assertEquals(listOf(longest), searched)
   }
 
   @Test

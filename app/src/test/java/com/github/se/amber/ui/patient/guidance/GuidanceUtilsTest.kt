@@ -63,7 +63,10 @@ class GuidanceUtilsTest {
       AmberAppTheme {
         GuidanceChoosing(
             state = state,
-            onQueryChange = { typed = it },
+            onQueryChange = {
+              typed = it
+              state = state.copy(searchQuery = it)
+            },
             onSearch = { searches++ },
             onChoose = { chosen += it },
         )
@@ -71,9 +74,10 @@ class GuidanceUtilsTest {
     }
     composeTestRule.onNodeWithTag(GuidanceTestTags.NO_DESTINATIONS).assertIsDisplayed()
 
-    // Typing passes the text on, and the keyboard's search key searches now
+    // Typing passes the text on, the field shows it, and the keyboard's search key searches now
     composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_FIELD).performTextInput(found.name)
     assertEquals(found.name, typed)
+    composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_FIELD).assertTextEquals(found.name)
     composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_FIELD).performImeAction()
     assertEquals(1, searches)
 
@@ -85,6 +89,7 @@ class GuidanceUtilsTest {
             GuidanceDestinationKind.MEMORY to R.string.guidanceKindMemory,
             GuidanceDestinationKind.SEARCH to R.string.guidanceKindSearch,
         )
+    // The map is written by hand: a new kind fails here until its label is checked too
     assertEquals("every kind is listed", GuidanceDestinationKind.entries.toSet(), kinds.keys)
     val places =
         kinds.keys.map {
@@ -105,12 +110,20 @@ class GuidanceUtilsTest {
     state = state.copy(searchErrorRes = null, noSearchResults = true)
     composeTestRule.onNodeWithTag(GuidanceTestTags.NO_SEARCH_RESULTS).assertIsDisplayed()
 
-    // A result shows its address, or its name without one
+    // Each result's row shows its address, or its name without one, and no kind
     val unnamed = found.copy(id = "1", address = null)
     state = state.copy(noSearchResults = false, searchResults = listOf(found, unnamed))
-    composeTestRule.onNodeWithText(found.name).assertIsDisplayed()
-    composeTestRule.onNodeWithText(checkNotNull(found.address)).performClick()
-    assertEquals(listOf(pharmacy, found), chosen)
+    composeTestRule
+        .onNodeWithTag(GuidanceTestTags.destination(found))
+        .assertIsDisplayed()
+        .assertTextEquals(checkNotNull(found.address))
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(GuidanceTestTags.destination(unnamed))
+        .assertIsDisplayed()
+        .assertTextEquals(unnamed.name)
+        .performClick()
+    assertEquals(listOf(pharmacy, found, unnamed), chosen)
   }
 
   @Test

@@ -1,9 +1,9 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified with assistance from GitHub Copilot.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient
@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
+import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -46,6 +47,8 @@ import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
+import com.github.se.amber.ui.theme.PATIENT_PADDING_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 
@@ -65,6 +68,7 @@ private object PreviewPatientHomeProfileRepository : ProfileRepository {
 object PatientHomeTestTags {
   const val GREETINGS = "patient_home_greetings"
   const val TITLE = "patient_home_title"
+  const val BOARD_OF_PEOPLE_BUTTON = "patient_home_board_of_people_button"
   const val GO_SOMEWHERE = "patient_home_go_somewhere"
 }
 
@@ -81,6 +85,7 @@ object PatientHomeTestTags {
 @Composable
 fun PatientHomeScreen(
     homeViewModel: PatientHomeViewModel = viewModel(),
+    onBoardOfPeopleClick: () -> Unit = {},
     onTabSelected: (Tab) -> Unit = {},
     onGoSomewhere: () -> Unit = {},
 ) {
@@ -129,7 +134,17 @@ fun PatientHomeScreen(
               style = MaterialTheme.typography.headlineMedium,
           )
           DisplayPatientButton(
+              modifier = Modifier.padding(top = PATIENT_PADDING_BIG),
+              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
+              text = stringResource(R.string.patientHomeBoardOfPeopleButton),
+              icon = Icons.Outlined.PersonSearch,
+              description = stringResource(R.string.patientHomeBoardOfPeopleButtonIcon),
+              onClick = onBoardOfPeopleClick,
+              testTag = PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON,
+          )
+          DisplayPatientButton(
               modifier = Modifier.padding(top = PATIENT_PADDING_MEDIUM),
+              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.guidanceGoSomewhere),
               icon = Icons.AutoMirrored.Outlined.DirectionsWalk,
               description = stringResource(R.string.guidanceGoSomewhere),

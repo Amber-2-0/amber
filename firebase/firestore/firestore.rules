@@ -239,8 +239,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'title', 'notes', 'startAt', 'durationMinutes', 'location', 'attendeeIds',
           'reminderMinutesBefore', 'patientId', 'lastEndAt', 'createdBy', 'createdAt', 'updatedBy',
-          'updatedAt'
+          'updatedAt', 'recurrence'
         ])
+        && isValidRecurrence(data)
         && data.title is string
         && data.title.trim().size() > 0
         && data.notes is string
@@ -254,21 +255,64 @@ service cloud.firestore {
         && data.attendeeIds.hasOnly(circleDoc(circleId).memberIds);
     }
 
-    // The start is set, the duration is unknown or between 1 minute and 1 day, and lastEndAt is
-    // the end the app computes: the start plus the duration, or plus 60 minutes when it is
-    // unknown. The calendar's query trusts lastEndAt, so a wrong one would show the appointment on
-    // days it doesn't cover. Repeating appointments will be implemented later, with a lastEndAt at
-    // the end of their last occurrence. This check will then have to change.
+    // How an appointment repeats: null for a one-off appointment, or a series with a known unit and
+    // a time zone, with the same checks as validationError() in the app. The repository fills in
+    // the zone, and the rules can only check that it is a non-empty string. A unit the app doesn't know would make
+    // the appointment disappear, so only DAY, WEEK and MONTH are allowed. Rules can't check the type
+    // of each cancelled start, so they only check the list, and its size against
+    // MAX_CANCELLED_STARTS in the app.
+    function isValidRecurrence(data) {
+      let recurrence = data.get('recurrence', null);
+      return recurrence == null
+        || (recurrence is map
+          && recurrence.keys().hasAll(['unit', 'every', 'zoneId'])
+          && recurrence.keys().hasOnly(['unit', 'every', 'untilAt', 'cancelledStarts', 'zoneId'])
+          && recurrence.unit in ['DAY', 'WEEK', 'MONTH']
+          && recurrence.every is int
+          && recurrence.every >= 1
+          && recurrence.zoneId is string
+          && recurrence.zoneId.size() > 0
+          && (recurrence.get('untilAt', null) == null
+            || (recurrence.untilAt is int
+              && recurrence.untilAt >= data.startAt
+              && recurrence.untilAt <= maxUntilAt()))
+          && recurrence.get('cancelledStarts', []) is list
+          && recurrence.get('cancelledStarts', []).size() <= 1000);
+    }
+
+    // MAX_UNTIL_AT in the app: the last millisecond of the year 9999.
+    function maxUntilAt() {
+      return 253402300799999;
+    }
+
+    // The start is set, and the duration is unknown or between 1 minute and 1 day. The end of the
+    // first occurrence is the start plus the duration, or plus 60 minutes when it is unknown.
     function hasValidAppointmentTime(data) {
       let minutes = data.get('durationMinutes', null);
       return data.startAt is int
         && data.startAt > 0
-        && data.lastEndAt is int
-        && ((minutes == null && data.lastEndAt == data.startAt + 60 * 60000)
-          || (minutes is int
-            && minutes >= 1
-            && minutes <= 24 * 60
-            && data.lastEndAt == data.startAt + minutes * 60000));
+        && (minutes == null || (minutes is int && minutes >= 1 && minutes <= 24 * 60))
+        && hasValidLastEndAt(data, (minutes == null ? 60 : minutes) * 60000);
+    }
+
+    // Long.MAX_VALUE in the app: the lastEndAt of a series without an end.
+    function maxLong() {
+      return 9223372036854775807;
+    }
+
+    // Where the last occurrence can end. The calendar's query trusts it, so a wrong one would hide
+    // the appointment on days it covers. A one-off appointment: its end. A series without an end:
+    // the largest long. A series with an end: between its first end and untilAt plus the duration,
+    // since rules can't count occurrences.
+    function hasValidLastEndAt(data, durationMillis) {
+      let recurrence = data.get('recurrence', null);
+      return data.lastEndAt is int
+        && (recurrence == null
+          ? data.lastEndAt == data.startAt + durationMillis
+          : (recurrence.get('untilAt', null) == null
+            ? data.lastEndAt == maxLong()
+            : data.lastEndAt >= data.startAt + durationMillis
+              && data.lastEndAt <= recurrence.untilAt + durationMillis));
     }
 
     // The reminders of an appointment: a list of at most 5 values, the same limits as
