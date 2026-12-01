@@ -3,32 +3,17 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.createProfile
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.net.Uri
-import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.activity.result.ActivityResultRegistry
-import androidx.activity.result.ActivityResultRegistryOwner
-import androidx.activity.result.contract.ActivityResultContract
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertContentDescriptionEquals
-import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -36,16 +21,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.core.app.ActivityOptionsCompat
 import androidx.credentials.Credential
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
-import com.github.se.amber.data.media.picture.CapturedPictureSource
-import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
-import com.github.se.amber.data.media.picture.PersonPhotoError
-import com.github.se.amber.data.media.picture.PickedImage
-import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileCreationError
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.session.SessionRepository
@@ -62,10 +41,7 @@ import com.github.se.amber.ui.onboarding.createProfile.CreateProfilePreview
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileScreen
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileTestTags
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileViewModel
-import com.github.se.amber.ui.onboarding.createProfile.deliverCameraResult
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
-import com.github.se.amber.ui.theme.SURFACE_BIG
-import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -74,9 +50,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -109,48 +83,19 @@ class CreateProfileUITests {
       signOutViewModel: SignOutViewModel = viewModelFor(idleAuthRepository()),
       onSignedOut: () -> Unit = {},
       onProfileCreated: (Role) -> Unit = {},
-      registry: ActivityResultRegistry? = null,
   ) {
     composeTestRule.setContent {
-      if (registry == null) {
-        CreateProfileScreen(
-            onProfileCreated = onProfileCreated,
-            viewModel = viewModel,
-            signOutViewModel = signOutViewModel,
-            onSignedOut = onSignedOut,
-        )
-      } else {
-        val results = registry
-        val owner = remember {
-          object : ActivityResultRegistryOwner {
-            override val activityResultRegistry: ActivityResultRegistry = results
-          }
-        }
-        CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
-          CreateProfileScreen(
-              onProfileCreated = onProfileCreated,
-              viewModel = viewModel,
-              signOutViewModel = signOutViewModel,
-              onSignedOut = onSignedOut,
-          )
-        }
-      }
+      CreateProfileScreen(
+          onProfileCreated = onProfileCreated,
+          viewModel = viewModel,
+          signOutViewModel = signOutViewModel,
+          onSignedOut = onSignedOut,
+      )
     }
   }
 
   private fun hasErrorSemantics(): SemanticsMatcher =
       SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
-
-  private fun hasClickLabel(label: String): SemanticsMatcher =
-      SemanticsMatcher("click label is $label") { node ->
-        node.config.getOrNull(SemanticsActions.OnClick)?.label == label
-      }
-
-  private fun hasButtonRole(): SemanticsMatcher =
-      SemanticsMatcher.expectValue(
-          SemanticsProperties.Role,
-          androidx.compose.ui.semantics.Role.Button,
-      )
 
   // ---------- Valid submit ----------
 
@@ -174,10 +119,9 @@ class CreateProfileUITests {
         .performTextInput(" $SURNAME ")
     composeTestRule
         .onNodeWithTag(CreateProfileTestTags.NICKNAME_INPUT)
-        .performScrollTo()
         .performTextInput(" $NICKNAME ")
 
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performScrollTo().performClick()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
     composeTestRule.waitForIdle()
 
     assertEquals(1, callCount)
@@ -196,7 +140,7 @@ class CreateProfileUITests {
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput(NAME)
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput(SURNAME)
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performScrollTo().performClick()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
     composeTestRule.waitForIdle()
 
     assertEquals(Person(firstName = NAME, lastName = SURNAME, nickname = null), savedPerson)
@@ -213,15 +157,11 @@ class CreateProfileUITests {
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput(NAME)
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput(SURNAME)
-    composeTestRule
-        .onNodeWithTag(CreateProfileTestTags.NICKNAME_INPUT)
-        .performScrollTo()
-        .performTextInput("Ada2")
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.NICKNAME_INPUT).performTextInput("Ada2")
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NICKNAME_INPUT).assert(hasErrorSemantics())
     composeTestRule
         .onNodeWithTag(CreateProfileTestTags.NICKNAME_ERROR, useUnmergedTree = true)
-        .performScrollTo()
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.inputErrorNameFormat))
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertIsNotEnabled()
@@ -265,7 +205,7 @@ class CreateProfileUITests {
   fun pressingPatient_withEmptyFields_highlightsInputsInRedAndAsksToFillOut() {
     setCreateProfile()
 
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performScrollTo().performClick()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
     composeTestRule.waitForIdle()
 
     assertEmptyFieldValidationIsShown()
@@ -289,10 +229,7 @@ class CreateProfileUITests {
     composeTestRule.setContent { CreateProfilePreview() }
 
     composeTestRule.onNodeWithText("Create an account").assertIsDisplayed()
-    composeTestRule
-        .onNodeWithText(string(R.string.createProfileNickname))
-        .performScrollTo()
-        .assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.createProfileNickname)).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
         .assertTextEquals(string(R.string.navigationSignOut))
@@ -566,441 +503,6 @@ class CreateProfileUITests {
   }
 
   @Test
-  fun thePhotoCircleStartsEmptyAndOffersTakeAndChoose() {
-    var captures = 0
-    val camera =
-        object : CapturedPictureSource {
-          override suspend fun newCaptureUri(keeping: String?): String {
-            captures++
-            return "content://capture/$captures"
-          }
-
-          override suspend fun read(uri: String) = error("not saved")
-
-          override suspend fun discard(uri: String) = Unit
-        }
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository = profileRepository(),
-            photoRepository = FakePersonPhotoRepository(),
-            capturedPictureSource = camera,
-        )
-    setCreateProfile(viewModel)
-
-    composeTestRule
-        .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
-        .assertIsDisplayed()
-        .assertWidthIsEqualTo(SURFACE_BIG)
-        .assertHeightIsEqualTo(SURFACE_BIG)
-        .assertContentDescriptionEquals(string(R.string.createProfilePhotoEmpty))
-        .assert(hasClickLabel(string(R.string.createProfileAddPhoto)))
-        .assert(hasButtonRole())
-    composeTestRule
-        .onNodeWithText(string(R.string.createProfileAddPhotoOptional))
-        .assertIsDisplayed()
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).assertDoesNotExist()
-
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput("Ada")
-    composeTestRule.onNodeWithText("A", useUnmergedTree = true).assertIsDisplayed()
-
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).assertIsDisplayed()
-    composeTestRule
-        .onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO)
-        .assertIsDisplayed()
-        .assertTextEquals(string(R.string.createProfileChoosePhoto))
-
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performClick()
-    composeTestRule.waitForIdle()
-
-    assertEquals(1, captures)
-  }
-
-  @Test
-  fun aSavedCameraPhotoShowsInTheCircleAndACancelClearsTheBusyFlag() {
-    val file = File.createTempFile("camera-saved-", ".jpg")
-    val registry = FakePhotoResults(cameraSaved = true)
-    val viewModel = photoViewModel(cameraFile = file)
-    try {
-      setCreateProfile(viewModel, registry = registry)
-
-      openPhotoMenu()
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performClick()
-      composeTestRule.waitForIdle()
-
-      assertEquals(1, registry.launched.size)
-      composeTestRule
-          .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
-          .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
-      assertEquals(file.path, viewModel.uiState.value.photoPreviewPath)
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertDoesNotExist()
-    } finally {
-      file.delete()
-    }
-  }
-
-  @Test
-  fun aCancelledCameraClearsTheBusyFlag() {
-    val registry = FakePhotoResults(cameraSaved = false)
-    val viewModel = photoViewModel()
-    setCreateProfile(viewModel, registry = registry)
-
-    openPhotoMenu()
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performClick()
-    composeTestRule.waitForIdle()
-
-    assertEquals(1, registry.launched.size)
-    assertNull(viewModel.uiState.value.photoPreviewPath)
-    assertFalse(viewModel.uiState.value.isPhotoBusy)
-    composeTestRule
-        .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
-        .assertContentDescriptionEquals(string(R.string.createProfilePhotoEmpty))
-  }
-
-  @Test
-  fun choosingAPhotoLaunchesTheGalleryAndShowsThePicture() {
-    val file = File.createTempFile("gallery-picked-", ".jpg")
-    val registry = FakePhotoResults(galleryResult = Uri.parse("content://gallery/ada"))
-    val viewModel = photoViewModel(galleryFile = file)
-    try {
-      setCreateProfile(viewModel, registry = registry)
-
-      openPhotoMenu()
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).performClick()
-      composeTestRule.waitForIdle()
-
-      assertEquals(1, registry.launched.size)
-      composeTestRule
-          .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
-          .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
-    } finally {
-      file.delete()
-    }
-  }
-
-  @Test
-  fun dismissingTheGalleryKeepsTheCircleEmpty() {
-    val registry = FakePhotoResults(galleryResult = null)
-    val viewModel = photoViewModel()
-    setCreateProfile(viewModel, registry = registry)
-
-    openPhotoMenu()
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).performClick()
-    composeTestRule.waitForIdle()
-
-    assertEquals(1, registry.launched.size)
-    assertNull(viewModel.uiState.value.photoPreviewPath)
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertDoesNotExist()
-  }
-
-  @Test
-  fun aCameraRequestDuringAProfileSaveIsDropped() {
-    val gate = CompletableDeferred<Unit>()
-    var discarded = false
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository =
-                profileRepository { _, _ ->
-                  gate.await()
-                  Result.success(Unit)
-                },
-            photoRepository = FakePersonPhotoRepository(),
-            capturedPictureSource =
-                object : CapturedPictureSource {
-                  override suspend fun newCaptureUri(keeping: String?) = "content://capture/late"
-
-                  override suspend fun read(uri: String) = error("unused")
-
-                  override suspend fun discard(uri: String) {
-                    discarded = true
-                  }
-                },
-        )
-    val registry = FakePhotoResults()
-    viewModel.onNameChange(NAME)
-    viewModel.onSurnameChange(SURNAME)
-    viewModel.onTakePicture()
-    viewModel.onRoleSelected(Role.PATIENT) {}
-    setCreateProfile(viewModel, registry = registry)
-    composeTestRule.waitForIdle()
-
-    assertTrue(discarded)
-    assertTrue(viewModel.uiState.value.isSaving)
-    assertTrue(registry.launched.isEmpty())
-    gate.cancel()
-  }
-
-  @Test
-  fun aMissingCameraShowsTheCameraMessage() {
-    cameraLaunchFailureShowsTheCameraMessage(ActivityNotFoundException())
-  }
-
-  @Test
-  fun aBlockedCameraShowsTheCameraMessage() {
-    cameraLaunchFailureShowsTheCameraMessage(SecurityException("blocked"))
-  }
-
-  @Test
-  fun aFailedPhotoSaveShowsAToastAndClearsTheError() {
-    val file = File.createTempFile("photo-failed-", ".jpg")
-    val photos = FakePersonPhotoRepository().apply { error = PersonPhotoError.Network }
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository = profileRepository(),
-            photoRepository = photos,
-            pictureReader = SelectedPictureReader { PickedImage(file, PREVIEW_EDGE, PREVIEW_EDGE) },
-        )
-    try {
-      setCreateProfile(viewModel)
-      viewModel.selectPicture("content://gallery/failed")
-      composeTestRule.waitForIdle()
-
-      assertEquals(string(R.string.createProfileErrorPhoto), ShadowToast.getTextOfLatestToast())
-      assertNull(viewModel.uiState.value.photoErrorRes)
-      assertFalse(viewModel.uiState.value.isPhotoBusy)
-    } finally {
-      file.delete()
-    }
-  }
-
-  @Test
-  fun aCameraResultWithNoUriDropsTheWaitingCapture() {
-    val discarded = mutableListOf<String>()
-    val camera =
-        object : CapturedPictureSource {
-          val uri = "content://capture/lost"
-
-          override suspend fun newCaptureUri(keeping: String?) = uri
-
-          override suspend fun read(uri: String) = error("not saved")
-
-          override suspend fun discard(uri: String) {
-            discarded += uri
-          }
-        }
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository = profileRepository(),
-            photoRepository = FakePersonPhotoRepository(),
-            capturedPictureSource = camera,
-        )
-    viewModel.onTakePicture()
-    composeTestRule.waitForIdle()
-    assertTrue(viewModel.uiState.value.isPhotoBusy)
-
-    deliverCameraResult(pendingUri = null, saved = true, blocked = false, viewModel = viewModel)
-    composeTestRule.waitForIdle()
-
-    assertFalse(viewModel.uiState.value.isPhotoBusy)
-    assertEquals(listOf(camera.uri), discarded)
-  }
-
-  @Test
-  fun aChosenPhotoShowsInTheCircle() {
-    val file = File.createTempFile("profile-preview-", ".jpg")
-    try {
-      val viewModel =
-          CreateProfileViewModel(
-              profileRepository = profileRepository(),
-              photoRepository = FakePersonPhotoRepository(),
-              pictureReader =
-                  SelectedPictureReader { PickedImage(file, PREVIEW_EDGE, PREVIEW_EDGE) },
-          )
-      setCreateProfile(viewModel)
-
-      viewModel.selectPicture("content://gallery/ada")
-      composeTestRule.waitForIdle()
-
-      composeTestRule
-          .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
-          .assertIsDisplayed()
-          .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
-    } finally {
-      file.delete()
-    }
-  }
-
-  @Test
-  fun signOutWhileAPhotoIsSaving_doesNotSignOut() {
-    val gate = CompletableDeferred<Unit>()
-    var signOutCalls = 0
-    val file = File.createTempFile("profile-busy-", ".jpg")
-    val photos = FakePersonPhotoRepository().apply { beforeSave = { gate.await() } }
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository = profileRepository(),
-            photoRepository = photos,
-            pictureReader = SelectedPictureReader { PickedImage(file, PREVIEW_EDGE, PREVIEW_EDGE) },
-        )
-    setCreateProfile(
-        viewModel = viewModel,
-        signOutViewModel =
-            viewModelFor(
-                countingAuthRepository(
-                    signOutResult = Result.success(Unit),
-                    onSignOut = { signOutCalls++ },
-                ),
-                PreviewActiveCircleRepository,
-            ),
-    )
-
-    try {
-      viewModel.selectPicture("content://gallery/busy")
-      composeTestRule.waitForIdle()
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertIsDisplayed()
-
-      composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
-      composeTestRule.waitForIdle()
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
-
-      assertEquals(0, signOutCalls)
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).assertDoesNotExist()
-    } finally {
-      gate.cancel()
-      file.delete()
-    }
-  }
-
-  @Test
-  fun aChoosePhotoClickDuringASaveDoesNotOpenTheGallery() {
-    val registry = FakePhotoResults(galleryResult = Uri.parse("content://gallery/late"))
-    val gate = openPhotoMenuThenStartSaving(registry = registry)
-    try {
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).performClick()
-      composeTestRule.waitForIdle()
-
-      assertTrue(registry.launched.isEmpty())
-    } finally {
-      gate.cancel()
-    }
-  }
-
-  @Test
-  fun aGalleryResultDuringASaveIsNotKept() {
-    val gate = CompletableDeferred<Unit>()
-    val photos = FakePersonPhotoRepository()
-    val file = File.createTempFile("held-gallery-", ".jpg")
-    val registry = HeldGalleryResult(Uri.parse("content://gallery/held"))
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository =
-                profileRepository { _, _ ->
-                  gate.await()
-                  Result.success(Unit)
-                },
-            photoRepository = photos,
-            pictureReader = SelectedPictureReader { PickedImage(file, PREVIEW_EDGE, PREVIEW_EDGE) },
-        )
-    try {
-      viewModel.onNameChange(NAME)
-      viewModel.onSurnameChange(SURNAME)
-      setCreateProfile(viewModel, registry = registry)
-      openPhotoMenu()
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).performClick()
-      composeTestRule.waitForIdle()
-      assertEquals(1, registry.launched.size)
-
-      viewModel.onRoleSelected(Role.PATIENT) {}
-      composeTestRule.waitForIdle()
-      assertTrue(viewModel.uiState.value.isSaving)
-      registry.deliver()
-      composeTestRule.waitForIdle()
-
-      assertTrue(photos.calls.isEmpty())
-      assertNull(viewModel.uiState.value.photoPreviewPath)
-    } finally {
-      gate.cancel()
-      file.delete()
-    }
-  }
-
-  @Test
-  fun aSavedCameraWhileBlockedDropsTheCapture() {
-    val discarded = mutableListOf<String>()
-    val camera =
-        object : CapturedPictureSource {
-          val uri = "content://capture/blocked"
-
-          override suspend fun newCaptureUri(keeping: String?) = uri
-
-          override suspend fun read(uri: String) = error("not saved")
-
-          override suspend fun discard(uri: String) {
-            discarded += uri
-          }
-        }
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository = profileRepository(),
-            photoRepository = FakePersonPhotoRepository(),
-            capturedPictureSource = camera,
-        )
-    viewModel.onTakePicture()
-    composeTestRule.waitForIdle()
-
-    deliverCameraResult(camera.uri, saved = true, blocked = true, viewModel = viewModel)
-    composeTestRule.waitForIdle()
-
-    assertEquals(listOf(camera.uri), discarded)
-    assertNull(viewModel.uiState.value.photoPreviewPath)
-    assertFalse(viewModel.uiState.value.isPhotoBusy)
-  }
-
-  @Test
-  fun aCameraRequestWhileSigningOutIsDropped() {
-    val gate = CompletableDeferred<Unit>()
-    val discarded = mutableListOf<String>()
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository = profileRepository(),
-            photoRepository = FakePersonPhotoRepository(),
-            capturedPictureSource =
-                object : CapturedPictureSource {
-                  override suspend fun newCaptureUri(keeping: String?) =
-                      "content://capture/sign-out"
-
-                  override suspend fun read(uri: String) = error("unused")
-
-                  override suspend fun discard(uri: String) {
-                    discarded += uri
-                  }
-                },
-        )
-    val registry = FakePhotoResults()
-    val signOutViewModel =
-        viewModelFor(
-            object : AuthRepository {
-              override val currentUser = AuthUser("uid")
-
-              override suspend fun signInWithGoogle(credential: Credential) = error("unused")
-
-              override suspend fun reauthenticateWithGoogle(credential: Credential) =
-                  error("unused")
-
-              override suspend fun signOut(): Result<Unit> {
-                gate.await()
-                return Result.success(Unit)
-              }
-            }
-        )
-    try {
-      setCreateProfile(viewModel, signOutViewModel = signOutViewModel, registry = registry)
-      signOutViewModel.signOut()
-      composeTestRule.waitForIdle()
-      assertTrue(signOutViewModel.uiState.value.isSigningOut)
-
-      viewModel.onTakePicture()
-      composeTestRule.waitForIdle()
-
-      assertEquals(listOf("content://capture/sign-out"), discarded)
-      assertTrue(registry.launched.isEmpty())
-      assertFalse(viewModel.uiState.value.isPhotoBusy)
-    } finally {
-      gate.cancel()
-    }
-  }
-
-  @Test
   @Config(qualifiers = "fr")
   fun validationErrorIsInFrenchWhenThePhoneIsInFrench() {
     setCreateProfile()
@@ -1014,80 +516,6 @@ class CreateProfileUITests {
     composeTestRule
         .onNodeWithTag(CreateProfileTestTags.NAME_ERROR, useUnmergedTree = true)
         .assertTextEquals("Veuillez remplir ce champ")
-  }
-
-  private fun openPhotoMenu() {
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
-  }
-
-  /** Opens the photo menu, then starts a profile save that stays in progress. */
-  private fun openPhotoMenuThenStartSaving(
-      camera: CapturedPictureSource =
-          object : CapturedPictureSource {
-            override suspend fun newCaptureUri(keeping: String?) = error("no camera")
-
-            override suspend fun read(uri: String) = error("unused")
-
-            override suspend fun discard(uri: String) = Unit
-          },
-      registry: ActivityResultRegistry = FakePhotoResults(),
-  ): CompletableDeferred<Unit> {
-    val gate = CompletableDeferred<Unit>()
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository =
-                profileRepository { _, _ ->
-                  gate.await()
-                  Result.success(Unit)
-                },
-            photoRepository = FakePersonPhotoRepository(),
-            capturedPictureSource = camera,
-        )
-    viewModel.onNameChange(NAME)
-    viewModel.onSurnameChange(SURNAME)
-    setCreateProfile(viewModel, registry = registry)
-    openPhotoMenu()
-    viewModel.onRoleSelected(Role.PATIENT) {}
-    composeTestRule.waitForIdle()
-    assertTrue(viewModel.uiState.value.isSaving)
-    return gate
-  }
-
-  private fun photoViewModel(cameraFile: File? = null, galleryFile: File? = null) =
-      CreateProfileViewModel(
-          profileRepository = profileRepository(),
-          photoRepository = FakePersonPhotoRepository(),
-          pictureReader =
-              SelectedPictureReader {
-                PickedImage(galleryFile ?: error("no gallery file"), PREVIEW_EDGE, PREVIEW_EDGE)
-              },
-          capturedPictureSource =
-              object : CapturedPictureSource {
-                override suspend fun newCaptureUri(keeping: String?) = "content://capture/ui"
-
-                override suspend fun read(uri: String) =
-                    PickedImage(
-                        cameraFile ?: error("no camera file"),
-                        PREVIEW_EDGE,
-                        PREVIEW_EDGE,
-                    )
-
-                override suspend fun discard(uri: String) = Unit
-              },
-      )
-
-  private fun cameraLaunchFailureShowsTheCameraMessage(error: Exception) {
-    val registry = FakePhotoResults(launchError = error)
-    val viewModel = photoViewModel()
-    setCreateProfile(viewModel, registry = registry)
-
-    openPhotoMenu()
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performClick()
-    composeTestRule.waitForIdle()
-
-    assertEquals(string(R.string.createProfileErrorCamera), ShadowToast.getTextOfLatestToast())
-    assertNull(viewModel.uiState.value.photoErrorRes)
-    assertFalse(viewModel.uiState.value.isPhotoBusy)
   }
 
   private fun profileRepository(
@@ -1122,48 +550,6 @@ class CreateProfileUITests {
     const val NAME = "Ada"
     const val SURNAME = "Lovelace"
     const val NICKNAME = "Nana"
-    const val PREVIEW_EDGE = 8
-  }
-}
-
-private class HeldGalleryResult(private val uri: Uri) : ActivityResultRegistry() {
-  val launched = mutableListOf<Any?>()
-  private var deliverResult: (() -> Unit)? = null
-
-  fun deliver() {
-    deliverResult?.invoke()
-  }
-
-  override fun <I, O> onLaunch(
-      requestCode: Int,
-      contract: ActivityResultContract<I, O>,
-      input: I,
-      options: ActivityOptionsCompat?,
-  ) {
-    launched += input
-    deliverResult = { @Suppress("UNCHECKED_CAST") dispatchResult(requestCode, uri as O) }
-  }
-}
-
-/** Answers the camera and the gallery without leaving the screen. */
-private class FakePhotoResults(
-    private val cameraSaved: Boolean = false,
-    private val galleryResult: Uri? = null,
-    var launchError: Exception? = null,
-) : ActivityResultRegistry() {
-  val launched = mutableListOf<Any?>()
-
-  override fun <I, O> onLaunch(
-      requestCode: Int,
-      contract: ActivityResultContract<I, O>,
-      input: I,
-      options: ActivityOptionsCompat?,
-  ) {
-    launched += input
-    launchError?.let { throw it }
-    val result: Any? =
-        if (contract is ActivityResultContracts.TakePicture) cameraSaved else galleryResult
-    @Suppress("UNCHECKED_CAST") dispatchResult(requestCode, result as O)
   }
 }
 

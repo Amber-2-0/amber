@@ -1,7 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.media
 
@@ -14,9 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -411,12 +408,6 @@ class MediaCardTest {
     // each related person is a button showing its name, without any comma
     composeTestRule.onNodeWithTag(MediaCardTestTags.relatedItem("m1", 0)).assertTextEquals("Bob")
     composeTestRule.onNodeWithTag(MediaCardTestTags.relatedItem("m1", 1)).assertTextEquals("Carol")
-    assertEquals(
-        2,
-        composeTestRule.onAllNodesWithTag(PersonPhotoTestTags.PHOTO).fetchSemanticsNodes().size,
-    )
-    composeTestRule.onNodeWithText("B", useUnmergedTree = true).assertIsDisplayed()
-    composeTestRule.onNodeWithText("C", useUnmergedTree = true).assertIsDisplayed()
   }
 
   @Test

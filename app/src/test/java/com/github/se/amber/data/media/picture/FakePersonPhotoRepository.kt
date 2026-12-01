@@ -35,9 +35,6 @@ class FakePersonPhotoRepository : PersonPhotoRepository {
   /** The file from the last successful [savePendingPhoto], or null when there is none. */
   var pendingPhoto: File? = null
 
-  /** Runs before [savePendingPhoto] is recorded. Tests can suspend here. */
-  var beforeSave: suspend () -> Unit = {}
-
   /** When set, [uploadPendingPhoto] throws this instead of returning a failure. */
   var uploadFailure: Throwable? = null
 
@@ -59,10 +56,8 @@ class FakePersonPhotoRepository : PersonPhotoRepository {
             ?: throw PersonPhotoError.Unknown(IllegalStateException("No photo at $storagePath"))
       }
 
-  override suspend fun savePendingPhoto(file: File): Result<Unit> {
-    beforeSave()
-    return call("savePendingPhoto") { pendingPhoto = file }
-  }
+  override suspend fun savePendingPhoto(file: File): Result<Unit> =
+      call("savePendingPhoto") { pendingPhoto = file }
 
   override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> {
     uploadFailure?.let { throw it }

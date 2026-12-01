@@ -1,5 +1,4 @@
 <resources>
-    <!-- Modified by Alaabrine, with assistance from Cursor -->
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
@@ -125,12 +124,6 @@
     <string name="createProfileSelectRole">Please select your role</string>
     <string name="createProfilePatient">Patient</string>
     <string name="createProfileCaregiver">Caregiver</string>
-    <string name="createProfileTakePhoto">Take a photo</string>
-    <string name="createProfileChoosePhoto">Choose a photo</string>
-    <string name="createProfilePhoto">Profile photo</string>
-    <string name="createProfilePhotoEmpty">No profile photo</string>
-    <string name="createProfileAddPhoto">Add a photo</string>
-    <string name="createProfileAddPhotoOptional">Add a photo (optional)</string>
     <string name="createProfileFillOut">Please fill this out</string>
     <string name="createProfileErrorInvalidName">Enter your first and last name and try again.</string>
     <string name="createProfileErrorSessionExpired">Your session expired. Sign in and try again.</string>
@@ -139,9 +132,6 @@
     <string name="createProfileErrorPermissionDenied">You don\'t have permission to save your profile.</string>
     <string name="createProfileErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="createProfileErrorUnknown">Couldn\'t create your profile. Please try again.</string>
-    <string name="createProfileErrorCannotPreparePhoto">This photo can\'t be used. Choose a different one.</string>
-    <string name="createProfileErrorPhoto">Couldn\'t save your photo. Please try again.</string>
-    <string name="createProfileErrorCamera">Could not open the camera</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">New care circle</string>
@@ -399,10 +389,6 @@
     <!-- MediaImage -->
     <string name="mediaImageFallbackDescription">Photo</string>
     <string name="mediaImageRetryDescription">Load the photo again</string>
-
-    <!-- PersonPhoto -->
-    <string name="personPhotoDescription">Photo of %1$s</string>
-    <string name="personPhotoDescriptionUnknown">Profile photo</string>
 
     <!-- PatientHome -->
     <string name="patientHomeTitle">Home</string>

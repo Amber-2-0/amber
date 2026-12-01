@@ -1,7 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Alaabrine, with assistance from Cursor
 
 package com.github.se.amber.ui.media
 
@@ -14,7 +13,6 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
-import com.github.se.amber.data.media.picture.PersonPhotoFile
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.media.MediaItem
@@ -33,14 +31,12 @@ import kotlinx.coroutines.launch
  * @property addedByName name of the person who added the media: its nickname if it has one,
  *   otherwise its first name.
  * @property relatedPersons the persons shown in the media.
- * @property personPhotos profile photo of each related person who has one, keyed by person id.
  * @property isLoading whether the names are still loading.
  * @property errorMsgRes the error to show in a toast, as a string resource, or null for none.
  */
 data class MediaCardUIState(
     val addedByName: String = "",
     val relatedPersons: List<Person> = emptyList(),
-    val personPhotos: Map<String, PersonPhotoFile> = emptyMap(),
     val isLoading: Boolean = true,
     @param:StringRes val errorMsgRes: Int? = null,
 )
@@ -156,18 +152,8 @@ class MediaCardViewModel(
           media.shownIds.mapNotNull { id ->
             circle.people[id] ?: profileRepository.getProfile(id).getOrNull()?.person
           }
-      val personPhotos =
-          relatedPersons
-              .mapNotNull { person ->
-                val path =
-                    circle.personPhotos[person.id]?.takeIf { it.isNotBlank() }
-                        ?: return@mapNotNull null
-                person.id to PersonPhotoFile(circle.id, circle.storageBucket, path)
-              }
-              .toMap()
 
-      _uiState.value =
-          _uiState.value.copy(relatedPersons = relatedPersons, personPhotos = personPhotos)
+      _uiState.value = _uiState.value.copy(relatedPersons = relatedPersons)
     }
   }
 
