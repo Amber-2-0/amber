@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -159,7 +160,7 @@ class ProfilePhotoGalleryTest {
           ioDispatcher = StandardTestDispatcher(testScheduler),
       )
 
-  private fun img(file: File) = PickedImage(file, 2, 2)
+  private fun img(file: File) = PickedImage(file, TEST_PICKED_IMAGE_SIDE, TEST_PICKED_IMAGE_SIDE)
 
   private fun temp(name: String) = File.createTempFile("gallery-$name-", ".jpg")
 }

@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.createProfile
 
@@ -39,6 +40,7 @@ import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileScreen
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileTestTags
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileViewModel
+import com.github.se.amber.ui.onboarding.createProfile.TEST_PICKED_IMAGE_SIDE
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -135,6 +137,7 @@ class CreateProfileGalleryTest {
         CreateProfileViewModel(
             profileRepository = profiles(),
             pictureReader = SelectedPictureReader { gate.await() },
+            ioDispatcher = UnconfinedTestDispatcher(),
         )
     show(viewModel, HeldGallery(null), signOutViewModel { signedOut++ })
     viewModel.gallery.select("content://gallery/pending")
@@ -161,7 +164,11 @@ class CreateProfileGalleryTest {
                   Result.success(Unit)
                 },
             photoRepository = photos,
-            pictureReader = SelectedPictureReader { PickedImage(File("unused"), 2, 2) },
+            pictureReader =
+                SelectedPictureReader {
+                  PickedImage(File("unused"), TEST_PICKED_IMAGE_SIDE, TEST_PICKED_IMAGE_SIDE)
+                },
+            ioDispatcher = UnconfinedTestDispatcher(),
         )
     val registry = HeldGallery(Uri.parse("content://gallery/late"))
     show(viewModel, registry)
@@ -169,6 +176,46 @@ class CreateProfileGalleryTest {
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput("Lovelace")
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
     viewModel.onRoleSelected(Role.PATIENT) {}
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).assertIsNotEnabled()
+    registry.deliver()
+    composeTestRule.waitForIdle()
+    assertTrue(photos.calls.isEmpty())
+    gate.cancel()
+  }
+
+  @Test
+  fun thePhotoStaysDisabledAndAGalleryResultIsDroppedWhileSigningOut() {
+    val gate = CompletableDeferred<Unit>()
+    val photos = FakePersonPhotoRepository()
+    val registry = HeldGallery(Uri.parse("content://gallery/during-sign-out"))
+    val auth =
+        object : AuthRepository {
+          override val currentUser = AuthUser("uid")
+
+          override suspend fun signInWithGoogle(credential: androidx.credentials.Credential) =
+              error("unused")
+
+          override suspend fun reauthenticateWithGoogle(
+              credential: androidx.credentials.Credential
+          ) = error("unused")
+
+          override suspend fun signOut(): Result<Unit> {
+            gate.await()
+            return Result.success(Unit)
+          }
+        }
+    show(
+        viewModel(File("unused"), photos),
+        registry,
+        SignOutViewModel(
+            auth,
+            SessionRepositoryProvider { SessionRepository { auth.signOut() } },
+            PreviewActiveCircleRepository,
+        ),
+    )
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).assertIsNotEnabled()
     registry.deliver()
@@ -201,7 +248,11 @@ class CreateProfileGalleryTest {
       CreateProfileViewModel(
           profileRepository = profiles(),
           photoRepository = photos,
-          pictureReader = SelectedPictureReader { PickedImage(file, 2, 2) },
+          pictureReader =
+              SelectedPictureReader {
+                PickedImage(file, TEST_PICKED_IMAGE_SIDE, TEST_PICKED_IMAGE_SIDE)
+              },
+          ioDispatcher = UnconfinedTestDispatcher(),
       )
 
   private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)

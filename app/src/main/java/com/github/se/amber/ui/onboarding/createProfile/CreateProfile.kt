@@ -162,13 +162,6 @@ fun CreateProfileScreen(
           textAlign = TextAlign.Center,
           color = MaterialTheme.colorScheme.primary,
       )
-      Text(
-          text = stringResource(R.string.createProfileQuestion),
-          modifier = Modifier.fillMaxWidth(),
-          style = MaterialTheme.typography.titleMedium,
-          textAlign = TextAlign.Center,
-          color = MaterialTheme.colorScheme.secondary,
-      )
 
       val canChoosePhoto = !uiState.isSaving && !signOutState.isSigningOut
       ProfilePhotoGalleryPicker(
@@ -180,6 +173,14 @@ fun CreateProfileScreen(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             )
           },
+      )
+
+      Text(
+          text = stringResource(R.string.createProfileQuestion),
+          modifier = Modifier.fillMaxWidth(),
+          style = MaterialTheme.typography.titleMedium,
+          textAlign = TextAlign.Center,
+          color = MaterialTheme.colorScheme.secondary,
       )
 
       ProfileNameField(
