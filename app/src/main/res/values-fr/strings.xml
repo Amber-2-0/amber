@@ -1,4 +1,5 @@
 <resources>
+    <!-- Modified by Alaabrine, with assistance from Cursor -->
 
     <!-- Navigation -->
     <string name="navigationTabHome">Accueil</string>
@@ -41,7 +42,6 @@
     <string name="signInDescription">Photos, voix, lieux et rendez-vous, gardés près de vous avec les personnes qui prennent soin de vous.</string>
     <string name="signInGoogle">Se connecter avec Google</string>
     <string name="signInGoogleLoading">Connexion…</string>
-    <string name="signInErrorEmailRequired">Veuillez saisir votre adresse e-mail.</string>
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
     <string name="signInErrorFailed">La connexion a échoué. Veuillez réessayer.</string>
     <string name="signInTermsFooter">En vous connectant, vous acceptez nos %1$s et notre %2$s.</string>
@@ -99,7 +99,6 @@
     </plurals>
     <string name="inputErrorFormat">Ce champ contient des caractères non autorisés</string>
     <string name="inputErrorNameFormat">Utilisez uniquement des lettres, des espaces, des traits d\'union (-) et des apostrophes (\')</string>
-    <string name="inputErrorEmailFormat">Saisissez une adresse e-mail valide</string>
     <string name="inputErrorInvitationCodeFormat">Les codes n\'utilisent que des lettres majuscules et les chiffres de 2 à 9, sans I ni O</string>
 
     <!-- Onboarding -->
@@ -393,6 +392,10 @@
     <string name="mediaImageFallbackDescription">Photo</string>
     <string name="mediaImageRetryDescription">Charger la photo à nouveau</string>
 
+    <!-- PersonPhoto -->
+    <string name="personPhotoDescription">Photo de %1$s</string>
+    <string name="personPhotoDescriptionUnknown">Photo de profil</string>
+
     <!-- PatientHome -->
     <string name="patientHomeTitle">Accueil</string>
     <string name="patientHomeGreeting">Bonjour %1$s&#160;!</string>
@@ -482,6 +485,10 @@
     <string name="mediaMapErrorNoCircle">Aucun cercle de soins trouvé.</string>
     <string name="mediaMapErrorLoadMedia">Impossible de charger les souvenirs de la carte.</string>
 
+    <!-- Guidance -->
+    <string name="guidanceSearchError">La recherche n\'a pas marché. Réessayez</string>
+    <string name="guidanceDestinationsError">Certains de vos lieux n\'ont pas pu être chargés</string>
+
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
     <string name="appointmentReminderChannel">Rappels de rendez-vous</string>
     <string name="appointmentReminderTitle">Rendez-vous à venir</string>
@@ -518,6 +525,7 @@
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Mois précédent</string>
     <string name="calendarNextMonth">Mois suivant</string>
+    <string name="calendarErrorLoadAppointments">Impossible de charger les rendez-vous</string>
 
     <!-- BoardOfPeople -->
     <string name="boardOfPeopleTitle">Toutes les personnes dans le cercle de soins</string>

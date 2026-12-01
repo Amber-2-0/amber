@@ -1,4 +1,5 @@
 <resources>
+    <!-- Modified by Alaabrine, with assistance from Cursor -->
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
@@ -45,7 +46,6 @@
     <string name="signInDescription">Photos, voices, places and appointments, kept close with the people who care for you.</string>
     <string name="signInGoogle">Sign in with Google</string>
     <string name="signInGoogleLoading">Signing in…</string>
-    <string name="signInErrorEmailRequired">Please enter your email address.</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
     <string name="signInErrorFailed">Sign-in failed. Please try again.</string>
     <string name="signInTermsFooter">By signing in, you agree to our %1$s and %2$s.</string>
@@ -99,7 +99,6 @@
     </plurals>
     <string name="inputErrorFormat">This has characters that aren\'t allowed</string>
     <string name="inputErrorNameFormat">Use only letters, spaces, hyphens (-) and apostrophes (\')</string>
-    <string name="inputErrorEmailFormat">Enter a valid email address</string>
     <string name="inputErrorInvitationCodeFormat">Codes only use capital letters and the digits 2 to 9, without I or O</string>
 
     <!-- Onboarding -->
@@ -390,6 +389,10 @@
     <string name="mediaImageFallbackDescription">Photo</string>
     <string name="mediaImageRetryDescription">Load the photo again</string>
 
+    <!-- PersonPhoto -->
+    <string name="personPhotoDescription">Photo of %1$s</string>
+    <string name="personPhotoDescriptionUnknown">Profile photo</string>
+
     <!-- PatientHome -->
     <string name="patientHomeTitle">Home</string>
     <string name="patientHomeGreeting">Hello %1$s!</string>
@@ -480,6 +483,10 @@
     <string name="mediaMapErrorNoCircle">No care circle found.</string>
     <string name="mediaMapErrorLoadMedia">Failed to load the memories of the map.</string>
 
+    <!-- Guidance -->
+    <string name="guidanceSearchError">The search did not work. Try again</string>
+    <string name="guidanceDestinationsError">Some of your places could not be loaded</string>
+
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
     <string name="appointmentReminderChannel">Appointment reminders</string>
     <string name="appointmentReminderTitle">Upcoming appointment</string>
@@ -520,6 +527,7 @@
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>
     <string name="calendarNextMonth">Next month</string>
+    <string name="calendarErrorLoadAppointments">Could not load the appointments</string>
 
     <!-- BoardOfPeople -->
     <string name="boardOfPeopleTitle">All people in the care circle</string>

@@ -1,9 +1,12 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.data.media.picture
 
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.circle.hasStorageBucket
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 
 /**
  * An in-memory [PersonPhotoRepository] for unit tests. No Firebase.
@@ -13,9 +16,9 @@ import java.io.File
  * "clearLocalPhotos". A photo passed to [setPhoto] is kept under the path it records in [photos]
  * and [files], and [getPhotoFile] returns that file. A later [setPhoto] for the same person drops
  * the previous path, because the contract deletes the previous photo. [savePendingPhoto] keeps its
- * file in [pendingPhoto] until [uploadPendingPhoto] or [clearLocalPhotos]. Set [error] to make
- * every call fail with it and change nothing: [clearLocalPhotos] throws it, and the others return
- * it.
+ * file in [pendingPhoto] until [uploadPendingPhoto] stores it (only when the circle has a bucket)
+ * or [clearLocalPhotos] drops it. Set [error] to make every call fail with it and change nothing:
+ * [clearLocalPhotos] throws it, and the others return it.
  */
 class FakePersonPhotoRepository : PersonPhotoRepository {
 
@@ -31,8 +34,17 @@ class FakePersonPhotoRepository : PersonPhotoRepository {
   /** Storage path to the file [setPhoto] stored, or one a test put here for [getPhotoFile]. */
   val files = mutableMapOf<String, File>()
 
+  /** The circle passed to the last [getPhotoFile], so a test can check the bucket. */
+  var lastCircle: CareCircle? = null
+
   /** The file from the last successful [savePendingPhoto], or null when there is none. */
   var pendingPhoto: File? = null
+
+  /** When set, [uploadPendingPhoto] throws this instead of returning a failure. */
+  var uploadFailure: Throwable? = null
+
+  /** When set, [uploadPendingPhoto] suspends until this completes. */
+  var uploadGate: CompletableDeferred<Unit>? = null
 
   private var nextPhotoId = 0
 
@@ -48,6 +60,7 @@ class FakePersonPhotoRepository : PersonPhotoRepository {
 
   override suspend fun getPhotoFile(circle: CareCircle, storagePath: String): Result<File> =
       call("getPhotoFile ${circle.id}:$storagePath") {
+        lastCircle = circle
         files[storagePath]
             ?: throw PersonPhotoError.Unknown(IllegalStateException("No photo at $storagePath"))
       }
@@ -55,8 +68,23 @@ class FakePersonPhotoRepository : PersonPhotoRepository {
   override suspend fun savePendingPhoto(file: File): Result<Unit> =
       call("savePendingPhoto") { pendingPhoto = file }
 
-  override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> =
-      call("uploadPendingPhoto ${circle.id}") { pendingPhoto = null }
+  override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> {
+    uploadGate?.await()
+    uploadFailure?.let {
+      calls += "uploadPendingPhoto ${circle.id}"
+      throw it
+    }
+    return call("uploadPendingPhoto ${circle.id}") {
+      val file = pendingPhoto
+      // A circle with no bucket keeps the file, as the real repository does.
+      if (file != null && circle.hasStorageBucket) {
+        val storagePath = "careCircles/${circle.id}/people/pending/${++nextPhotoId}.jpg"
+        photos.getOrPut(circle.id) { mutableMapOf() }["pending"] = storagePath
+        files[storagePath] = file
+        pendingPhoto = null
+      }
+    }
+  }
 
   override suspend fun clearLocalPhotos() {
     record("clearLocalPhotos")
