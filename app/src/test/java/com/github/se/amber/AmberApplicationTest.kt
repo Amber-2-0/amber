@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber
 
@@ -12,6 +13,8 @@ import com.github.se.amber.data.account.AccountDeletionRepositoryProvider
 import com.github.se.amber.data.account.DeletionMarker
 import com.github.se.amber.data.media.MediaSendWorker
 import com.github.se.amber.data.media.image.MediaPictureFetcher
+import com.github.se.amber.data.media.picture.PersonPhotoRef
+import com.github.se.amber.data.media.picture.PersonPhotoRefFetcher
 import com.github.se.amber.data.work.AmberWorkerFactory
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
@@ -77,6 +80,11 @@ class AmberApplicationTest {
     assertTrue(
         imageLoader.components.fetcherFactories.any { (factory, type) ->
           factory is MediaPictureFetcher.Factory && type == MediaPicture::class
+        }
+    )
+    assertTrue(
+        imageLoader.components.fetcherFactories.any { (factory, type) ->
+          factory is PersonPhotoRefFetcher.Factory && type == PersonPhotoRef::class
         }
     )
   }

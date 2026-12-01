@@ -34,6 +34,9 @@ class FakePersonPhotoRepository : PersonPhotoRepository {
   /** Storage path to the file [setPhoto] stored, or one a test put here for [getPhotoFile]. */
   val files = mutableMapOf<String, File>()
 
+  /** The circle passed to the last [getPhotoFile], so a test can check the bucket. */
+  var lastCircle: CareCircle? = null
+
   /** The file from the last successful [savePendingPhoto], or null when there is none. */
   var pendingPhoto: File? = null
 
@@ -57,6 +60,7 @@ class FakePersonPhotoRepository : PersonPhotoRepository {
 
   override suspend fun getPhotoFile(circle: CareCircle, storagePath: String): Result<File> =
       call("getPhotoFile ${circle.id}:$storagePath") {
+        lastCircle = circle
         files[storagePath]
             ?: throw PersonPhotoError.Unknown(IllegalStateException("No photo at $storagePath"))
       }
