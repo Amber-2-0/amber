@@ -5,14 +5,19 @@ package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleError
 import com.github.se.amber.data.circle.PlaceWrite
 import com.github.se.amber.data.circle.PlaceWriteFailure
 import com.github.se.amber.data.circle.SavedPlacesRepository
+import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
 import com.github.se.amber.data.location.FakeLocationUpdatesRepository
 import com.github.se.amber.data.location.LocationUpdate
+import com.github.se.amber.data.location.LocationUpdatesRepositoryProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.TestPlaces.GENEVA
@@ -23,7 +28,10 @@ import com.github.se.amber.model.location.TestPositions.LAUSANNE_FLON
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -176,6 +184,39 @@ class SavedPlacesViewModelTest {
         assertEquals(initial, viewModel.uiState.value)
         viewModel.retry()
         assertEquals(initial, viewModel.uiState.value)
+      }
+
+  /**
+   * When constructor repos are omitted, the ViewModel reads them from the app-wide providers.
+   * Covers the lazy `?: Provider.default.repository` branches (Sonar new-code conditions).
+   */
+  @Test
+  fun omittedRepositoriesAreReadFromProviders() =
+      runTest(dispatcher) {
+        mockkObject(SavedPlacesRepositoryProvider.Companion)
+        mockkObject(ProfileRepositoryProvider.Companion)
+        mockkObject(ActiveCircleRepositoryProvider.Companion)
+        mockkObject(PlaceSearchRepositoryProvider.Companion)
+        mockkObject(LocationUpdatesRepositoryProvider.Companion)
+        every { SavedPlacesRepositoryProvider.default } returns
+            SavedPlacesRepositoryProvider { circles }
+        every { ProfileRepositoryProvider.default } returns ProfileRepositoryProvider { profiles }
+        every { ActiveCircleRepositoryProvider.default } returns
+            ActiveCircleRepositoryProvider { activeCircle }
+        every { PlaceSearchRepositoryProvider.default } returns
+            PlaceSearchRepositoryProvider { search }
+        every { LocationUpdatesRepositoryProvider.default } returns
+            LocationUpdatesRepositoryProvider { location }
+        try {
+          val viewModel = SavedPlacesViewModel()
+          assertEquals(listOf(bakery, home), viewModel.content.places)
+        } finally {
+          unmockkObject(SavedPlacesRepositoryProvider.Companion)
+          unmockkObject(ProfileRepositoryProvider.Companion)
+          unmockkObject(ActiveCircleRepositoryProvider.Companion)
+          unmockkObject(PlaceSearchRepositoryProvider.Companion)
+          unmockkObject(LocationUpdatesRepositoryProvider.Companion)
+        }
       }
 
   @Test
