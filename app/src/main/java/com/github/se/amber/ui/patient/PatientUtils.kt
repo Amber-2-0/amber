@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.github.se.amber.R
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS_PATIENT
@@ -128,6 +130,8 @@ fun DisplayPatientTitle(
  *   centered. If false, the button only wraps its content.
  * @param text label displayed on the button.
  * @param textStyle typography style of the button label
+ * @param textCloseToButton boolean that is false if we want to keep the default padding of a button
+ *   in Material3, and is true if we want a smaller padding
  * @param icon icon displayed after the label. No icon is displayed when null.
  * @param description content description for the icon. Only used when [icon] is not null.
  * @param enabled say if the button is clickable or not
@@ -146,6 +150,7 @@ fun DisplayPatientButton(
     fillWidth: Boolean = true,
     text: String = "",
     textStyle: TextStyle = MaterialTheme.typography.headlineMedium,
+    textCloseToButton: Boolean = false,
     icon: ImageVector? = null,
     description: String? = null,
     enabled: Boolean = true,
@@ -166,6 +171,12 @@ fun DisplayPatientButton(
   Button(
       onClick = onClick,
       modifier = modifier.then(sizeModifier).height(buttonHeight).testTag(resolvedTestTag),
+      contentPadding =
+          if (textCloseToButton) {
+            PaddingValues(horizontal = 15.dp)
+          } else {
+            ButtonDefaults.ContentPadding
+          },
       enabled = enabled,
       shape = RoundedCornerShape(ROUND_CORNER),
       border =
