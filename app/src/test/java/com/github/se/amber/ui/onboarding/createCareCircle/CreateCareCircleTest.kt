@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding
 
@@ -17,6 +18,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
 import com.github.se.amber.model.circle.CareCircle
@@ -26,6 +29,8 @@ import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleScreen
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleTestTags
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleViewModel
 import com.github.se.amber.ui.theme.AmberAppTheme
+import io.mockk.coEvery
+import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,7 +65,10 @@ class CreateCareCircleScreenTest {
   fun setUp() {
     Dispatchers.setMain(UnconfinedTestDispatcher())
     repository = FakeOnboardingRepository()
-    viewModel = CreateCareCircleViewModel(repository)
+    val circles = mockk<CareCircleRepository>()
+    coEvery { circles.getCircle(any()) } returns
+        Result.success(CareCircle(id = "circle-1", storageBucket = "bucket"))
+    viewModel = CreateCareCircleViewModel(repository, FakePersonPhotoRepository(), circles)
     backCount = 0
     showScreen()
   }
