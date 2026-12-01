@@ -3,7 +3,6 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -11,9 +10,6 @@ import android.util.Log
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
-import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
-import com.github.se.amber.data.media.picture.PersonPhotoError
-import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
@@ -23,7 +19,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +30,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -77,13 +71,7 @@ class CaregiverHomeViewModelTest {
   @After fun tearDown() = unmockkAll()
 
   // The ViewModel loads in init, so stubs must be set before creating it.
-  private fun createVm(photoRepository: PersonPhotoRepository = FakePersonPhotoRepository()) =
-      CaregiverHomeViewModel(
-          profileRepo,
-          circleRepo,
-          activeCircleRepository,
-          photoRepository,
-      )
+  private fun createVm() = CaregiverHomeViewModel(profileRepo, circleRepo, activeCircleRepository)
 
   @Test
   fun load_success_fillsCaregiverCircleAndPatient() {
@@ -214,38 +202,5 @@ class CaregiverHomeViewModelTest {
     vm.clearErrorMsg()
 
     assertNull(vm.uiState.value.errorMsgRes)
-  }
-
-  @Test
-  fun load_uploadsThePendingPhotoAfterGetCircleAndAFailedUploadDoesNotBlockHome() {
-    val photos = FakePersonPhotoRepository().apply { error = PersonPhotoError.Network }
-    coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
-    coEvery { circleRepo.getCircle("circle1") } answers
-        {
-          assertTrue(photos.calls.isEmpty())
-          Result.success(circle)
-        }
-    coEvery { profileRepo.getProfile("p1") } returns Result.success(patient)
-
-    val state = createVm(photos).uiState.value
-
-    assertEquals(listOf("uploadPendingPhoto circle1"), photos.calls)
-    assertNull(state.errorMsgRes)
-    assertEquals(patient, state.patient)
-  }
-
-  @Test
-  fun load_aSuccessfulUploadClearsThePendingPhoto() {
-    val photos = FakePersonPhotoRepository().apply { pendingPhoto = File("pending.jpg") }
-    coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
-    coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
-    coEvery { profileRepo.getProfile("p1") } returns Result.success(patient)
-
-    val state = createVm(photos).uiState.value
-
-    assertEquals(listOf("uploadPendingPhoto circle1"), photos.calls)
-    assertNull(photos.pendingPhoto)
-    assertNull(state.errorMsgRes)
-    assertEquals(patient, state.patient)
   }
 }

@@ -3,7 +3,6 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.createProfile
 
@@ -11,7 +10,6 @@ import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -27,10 +25,6 @@ import androidx.credentials.Credential
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
-import com.github.se.amber.data.media.picture.CapturedPictureSource
-import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
-import com.github.se.amber.data.media.picture.PickedImage
-import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileCreationError
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.session.SessionRepository
@@ -48,7 +42,6 @@ import com.github.se.amber.ui.onboarding.createProfile.CreateProfileScreen
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileTestTags
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileViewModel
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
-import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -126,10 +119,9 @@ class CreateProfileUITests {
         .performTextInput(" $SURNAME ")
     composeTestRule
         .onNodeWithTag(CreateProfileTestTags.NICKNAME_INPUT)
-        .performScrollTo()
         .performTextInput(" $NICKNAME ")
 
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performScrollTo().performClick()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
     composeTestRule.waitForIdle()
 
     assertEquals(1, callCount)
@@ -148,7 +140,7 @@ class CreateProfileUITests {
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput(NAME)
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput(SURNAME)
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performScrollTo().performClick()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
     composeTestRule.waitForIdle()
 
     assertEquals(Person(firstName = NAME, lastName = SURNAME, nickname = null), savedPerson)
@@ -165,15 +157,11 @@ class CreateProfileUITests {
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput(NAME)
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput(SURNAME)
-    composeTestRule
-        .onNodeWithTag(CreateProfileTestTags.NICKNAME_INPUT)
-        .performScrollTo()
-        .performTextInput("Ada2")
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.NICKNAME_INPUT).performTextInput("Ada2")
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NICKNAME_INPUT).assert(hasErrorSemantics())
     composeTestRule
         .onNodeWithTag(CreateProfileTestTags.NICKNAME_ERROR, useUnmergedTree = true)
-        .performScrollTo()
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.inputErrorNameFormat))
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertIsNotEnabled()
@@ -217,7 +205,7 @@ class CreateProfileUITests {
   fun pressingPatient_withEmptyFields_highlightsInputsInRedAndAsksToFillOut() {
     setCreateProfile()
 
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performScrollTo().performClick()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
     composeTestRule.waitForIdle()
 
     assertEmptyFieldValidationIsShown()
@@ -241,10 +229,7 @@ class CreateProfileUITests {
     composeTestRule.setContent { CreateProfilePreview() }
 
     composeTestRule.onNodeWithText("Create an account").assertIsDisplayed()
-    composeTestRule
-        .onNodeWithText(string(R.string.createProfileNickname))
-        .performScrollTo()
-        .assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.createProfileNickname)).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
         .assertTextEquals(string(R.string.navigationSignOut))
@@ -518,116 +503,6 @@ class CreateProfileUITests {
   }
 
   @Test
-  fun thePhotoCircleStartsEmptyAndOffersTakeAndChoose() {
-    var captures = 0
-    val camera =
-        object : CapturedPictureSource {
-          override suspend fun newCaptureUri(keeping: String?): String {
-            captures++
-            return "content://capture/$captures"
-          }
-
-          override suspend fun read(uri: String) = error("not saved")
-
-          override suspend fun discard(uri: String) = Unit
-        }
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository = profileRepository(),
-            photoRepository = FakePersonPhotoRepository(),
-            capturedPictureSource = camera,
-        )
-    setCreateProfile(viewModel)
-
-    composeTestRule
-        .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
-        .assertIsDisplayed()
-        .assertContentDescriptionEquals(string(R.string.createProfilePhotoEmpty))
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).assertDoesNotExist()
-
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput("Ada")
-    composeTestRule.onNodeWithText("A", useUnmergedTree = true).assertIsDisplayed()
-
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).assertIsDisplayed()
-    composeTestRule
-        .onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO)
-        .assertIsDisplayed()
-        .assertTextEquals(string(R.string.createProfileChoosePhoto))
-
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performClick()
-    composeTestRule.waitForIdle()
-
-    assertEquals(1, captures)
-  }
-
-  @Test
-  fun aChosenPhotoShowsInTheCircle() {
-    val file = File.createTempFile("profile-preview-", ".jpg")
-    try {
-      val viewModel =
-          CreateProfileViewModel(
-              profileRepository = profileRepository(),
-              photoRepository = FakePersonPhotoRepository(),
-              pictureReader =
-                  SelectedPictureReader { PickedImage(file, PREVIEW_EDGE, PREVIEW_EDGE) },
-          )
-      setCreateProfile(viewModel)
-
-      viewModel.selectPicture("content://gallery/ada")
-      composeTestRule.waitForIdle()
-
-      composeTestRule
-          .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
-          .assertIsDisplayed()
-          .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
-    } finally {
-      file.delete()
-    }
-  }
-
-  @Test
-  fun signOutWhileAPhotoIsSaving_doesNotSignOut() {
-    val gate = CompletableDeferred<Unit>()
-    var signOutCalls = 0
-    val file = File.createTempFile("profile-busy-", ".jpg")
-    val photos = FakePersonPhotoRepository().apply { beforeSave = { gate.await() } }
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository = profileRepository(),
-            photoRepository = photos,
-            pictureReader = SelectedPictureReader { PickedImage(file, PREVIEW_EDGE, PREVIEW_EDGE) },
-        )
-    setCreateProfile(
-        viewModel = viewModel,
-        signOutViewModel =
-            viewModelFor(
-                countingAuthRepository(
-                    signOutResult = Result.success(Unit),
-                    onSignOut = { signOutCalls++ },
-                ),
-                PreviewActiveCircleRepository,
-            ),
-    )
-
-    try {
-      viewModel.selectPicture("content://gallery/busy")
-      composeTestRule.waitForIdle()
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertIsDisplayed()
-
-      composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
-      composeTestRule.waitForIdle()
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
-
-      assertEquals(0, signOutCalls)
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).assertDoesNotExist()
-    } finally {
-      gate.cancel()
-      file.delete()
-    }
-  }
-
-  @Test
   @Config(qualifiers = "fr")
   fun validationErrorIsInFrenchWhenThePhoneIsInFrench() {
     setCreateProfile()
@@ -675,7 +550,6 @@ class CreateProfileUITests {
     const val NAME = "Ada"
     const val SURNAME = "Lovelace"
     const val NICKNAME = "Nana"
-    const val PREVIEW_EDGE = 8
   }
 }
 
