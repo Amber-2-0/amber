@@ -16,9 +16,9 @@ import com.github.se.amber.model.location.GeoLocation
  * one-off place. The repository fills in [lastEndAt] and the update fields itself. On create, it
  * also fills in the creator fields. It never trusts the values it is given for them.
  *
- * Read: the calendar queries the appointments of a window of days (lastEndAt > its start and
- * startAt < its end) and keeps a snapshot listener, so changes made by other members show up live.
- * An appointment that started before the window and isn't over is listed too.
+ * Read: the repository queries the appointments of a window of days (lastEndAt > its start and
+ * startAt < its end), then expands each one into its occurrences in the window. Screens keep a
+ * snapshot listener on it, so changes made by other members show up live.
  *
  * Status: planned, soon, ongoing and passed are computed on the phone with the helpers of
  * CalendarStatus.kt, such as `statusAt`. They are never stored.
@@ -49,10 +49,9 @@ import com.github.se.amber.model.location.GeoLocation
  * them: [patientId] and the attendees (see `isLinkedTo`).
  *
  * Recurrence: an appointment with a [recurrence] repeats, such as physio every Tuesday. It is
- * stored once, as one document for the whole series. Read appointments through `occurrencesIn`,
- * which gives each occurrence in a window of days as a copy with its own [startAt]. Edit or delete
- * the appointment itself, never a copy (see `occurrencesIn`). A single occurrence is cancelled with
- * `cancelOccurrence`.
+ * stored once, as one document for the whole series. The repository's reads of a window give each
+ * occurrence as a copy with its own [startAt] (see `occurrencesIn`). Edit the appointment read with
+ * `getAppointment`, never a copy. A single occurrence is cancelled with `cancelOccurrence`.
  *
  * New fields must get a default value, so documents written before they existed can still be read.
  * Computed values must be extension functions, like [validationError]. Firestore stores every

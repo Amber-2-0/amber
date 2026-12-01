@@ -7,57 +7,63 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.circle.CareCircle
 import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Creates, edits, deletes and watches the appointments of a care circle, stored at
+ * Creates, edits, deletes and reads the appointments of a care circle, stored at
  * careCircles/{circleId}/appointments/{id}.
+ *
+ * One document holds a whole series. The repository reads in two ways:
+ * - occurrences, to show or plan them: [observeOccurrences] for screens, and [getOccurrences] for
+ *   one fresh answer. Each occurrence is a copy of its appointment with its own start;
+ * - one stored appointment, to change it: [getAppointment].
  *
  * Writes don't wait for the server. Each write is saved on the phone first, and the call then
  * returns. The phone sends it once it is online, even after the app is restarted. So a successful
- * [Result] means "saved on this phone". It doesn't mean the server has it yet.
+ * [Result] means "saved on this phone", not "the server has it".
  *
- * The server can still refuse a write later. It refuses it when the security rules deny it. It also
- * refuses an edit of an appointment someone else deleted meanwhile. The phone then undoes the
- * change, and the repository reports it in [writeFailures].
+ * The server can still refuse a write later: when the security rules deny it, or when someone else
+ * deleted the appointment meanwhile. The phone then undoes the change, and the repository reports
+ * it in [writeFailures].
  *
  * Every failed [Result] contains an [AppointmentError]. Cancellation is rethrown.
- *
- * [observeAppointments] reads them, one day or several days at a time, and follows their changes.
- * [getAppointments] reads them once, from the server when it can.
- *
- * [hasUnsyncedWrites] tells whether some changes are still waiting to be sent, for example before
- * signing out.
  */
 interface AppointmentRepository {
 
+  // Reads
+
   /**
-   * Watches the appointments of the circle [circleId] that happen, at least in part, during the
-   * [days] days that start with [firstDay]. Emits the list at once, then again on every change,
-   * until the collector stops.
+   * The phone's time zone, read on each call. The reads count the days of their window in it, so a
+   * caller finds today in it too. A caller that took today from another zone could get a window one
+   * day off. Each series still counts its occurrences in its own zone.
    *
-   * [firstDay] is included. The window runs from midnight at the start of [firstDay] to midnight at
-   * the end of its last day, in the phone's time zone. For example, a [firstDay] of Monday 17
-   * November with 7 [days] covers Monday 17 to Sunday 23 November, both included.
+   * @return the zone the days of a window are counted in.
+   */
+  fun zone(): ZoneId
+
+  /**
+   * Watches the occurrences of the circle [circleId] that happen, at least in part, during the
+   * [days] days that start with [firstDay]. Emits the list right away, then again on every change,
+   * until the collector stops. This is the read for screens.
    *
-   * An appointment that started the day before and isn't over yet is listed too. The list is sorted
-   * by [Appointment.startAt], soonest first.
+   * The window runs from midnight at the start of [firstDay] to midnight at the end of its last
+   * day, in [zone]. For example, Monday 17 November with 7 [days] covers Monday 17 to Sunday 23
+   * November. An occurrence that started before the window and isn't over is listed too. Every
+   * status is listed: use `statusAt` to tell them apart.
    *
-   * The list holds every status: an appointment earlier today is listed as well as an ongoing one.
-   * Use `statusAt` to tell them apart.
+   * Each item is an occurrence from `occurrencesIn`, sorted by start, then by id. The occurrences
+   * of one series share their id, so a list key must be `occurrenceKey()`. To edit, read the
+   * appointment with [getAppointment]. Never save an occurrence. To cancel one, pass it to
+   * [cancelOccurrence].
    *
-   * Each appointment comes with [Synced.isSynced]. It is false while the appointment has a write
-   * the server hasn't confirmed yet. A write made on this phone shows up at once, even offline.
-   *
-   * The flow ends with an [AppointmentError]:
-   * - [AppointmentError.InvalidCircleId] right away, for an invalid id, as in [addAppointment];
-   * - [AppointmentError.PermissionDenied] when the user can't read the circle, for example after
-   *   leaving it.
-   *
-   * Going offline doesn't end it. The list then comes from what this phone has already loaded.
-   *
-   * Screens use it, since their list must update when someone else edits. Its first list can come
-   * from the cache, so code that needs one fresh answer uses [getAppointments] instead.
+   * [Synced.isSynced] is false while the appointment has a write the server hasn't confirmed. A
+   * write made on this phone shows up right away, even offline. Going offline doesn't end the flow.
+   * It ends with [AppointmentError.InvalidCircleId] for an invalid id, or with
+   * [AppointmentError.PermissionDenied] when the user can't read the circle, for example after
+   * leaving it.
    *
    * @param circleId the id of the care circle.
    * @param firstDay the first day of the window. It is included.
@@ -65,116 +71,103 @@ interface AppointmentRepository {
    * @return the live list, which ends with an [AppointmentError].
    * @throws IllegalArgumentException if [days] is 0 or less. That is a bug in the caller.
    */
-  fun observeAppointments(
+  fun observeOccurrences(
       circleId: String,
       firstDay: LocalDate,
       days: Int,
   ): Flow<List<Synced<Appointment>>>
 
   /**
-   * Reads once the appointments of the circle [circleId] during the [days] days that start with
-   * [firstDay]. The window and the order are the same as in [observeAppointments].
+   * Reads once the occurrences of [observeOccurrences], for code that needs one fresh answer, like
+   * the reminder check that runs after the app was closed for hours.
    *
-   * When to use which: this read is for code that needs one fresh answer, like the reminder check,
-   * which runs in the background after the app may have been closed for hours. The check is its
-   * only caller for now. Screens keep [observeAppointments], since their list must update when
-   * someone else edits.
-   *
-   * Why not take the first list of [observeAppointments]: when this phone has appointments of the
-   * window in its cache, Firestore sends them first, even online, and the server's answer only
-   * comes after. Taking the first list stops the listener before that answer, so it reads old data.
-   * An appointment added on another phone meanwhile would be missing.
-   *
-   * So this read asks only the server first. It waits at most [SERVER_WAIT_SECONDS] seconds, since
-   * background work only has a few seconds. If the server doesn't answer in time, or can't be
-   * reached, it reads what this phone has already loaded instead. That list can be old, or empty,
-   * so it comes with [AppointmentsRead.isFromCache] set.
+   * The first list of [observeOccurrences] can't serve: it often comes from the cache, even online.
+   * So this read asks only the server, for at most [SERVER_WAIT]. If the server doesn't answer in
+   * time, or can't be reached, it reads the phone's cache instead, and says so with
+   * [OccurrencesRead.isFromCache].
    *
    * @param circleId the id of the care circle.
    * @param firstDay the first day of the window. It is included.
    * @param days how many days the window holds. It must be at least 1.
-   * @return the appointments and where they came from, or a failure with an [AppointmentError]:
-   *   [AppointmentError.InvalidCircleId] for an invalid id, and [AppointmentError.PermissionDenied]
-   *   when the user can't read the circle. Cancellation is rethrown.
+   * @return the occurrences and where they came from, or a failure with
+   *   [AppointmentError.InvalidCircleId] or [AppointmentError.PermissionDenied].
    * @throws IllegalArgumentException if [days] is 0 or less. That is a bug in the caller.
    */
-  suspend fun getAppointments(
+  suspend fun getOccurrences(
       circleId: String,
       firstDay: LocalDate,
       days: Int,
-  ): Result<AppointmentsRead>
+  ): Result<OccurrencesRead>
 
   /**
-   * Generates a new appointment id on the phone, without writing anything. It works offline.
+   * Reads once the appointment [appointmentId] as it is stored: for a series, the whole series with
+   * its first start. This is the read before an edit, since [updateAppointment] needs the stored
+   * appointment, not an occurrence. Offline, it reads the phone's cache.
    *
-   * Pass it as [Appointment.id] to [addAppointment]. The id doesn't depend on the circle.
+   * @param circleId the id of the care circle.
+   * @param appointmentId the id of the appointment.
+   * @return the appointment, null if it doesn't exist, or a failure with
+   *   [AppointmentError.InvalidCircleId], [AppointmentError.InvalidAppointmentId],
+   *   [AppointmentError.PermissionDenied], or [AppointmentError.Unreadable] when this version of
+   *   the app can't read it.
+   */
+  suspend fun getAppointment(circleId: String, appointmentId: String): Result<Appointment?>
+
+  // Writes
+
+  /**
+   * Generates a new appointment id on the phone, without writing anything. It works offline. Pass
+   * it as [Appointment.id] to [addAppointment].
    *
    * @return a new random id, not used by any appointment yet.
    */
   fun newId(): String
 
   /**
-   * Saves a new appointment in [circle] and returns the appointment as saved.
+   * Saves a new appointment in [circle] and returns it as saved. Use the returned appointment, not
+   * the caller's copy.
    *
-   * It takes the whole circle, not only its id, because [Appointment.patientId] must be set on
-   * creation. It can't be changed later. So a circle without a patient can't have appointments.
+   * It takes the whole circle because [Appointment.patientId] comes from it, and can't change
+   * later. [appointment] must have an id from [newId], and its `validationError()` must be null.
+   * The repository trims the title and the notes, and sets the patient, the creator and update
+   * fields, and [Appointment.lastEndAt]. It ignores the caller's values for them.
    *
-   * [appointment] must have an id from [newId]. Its `validationError()` must return null. The
-   * repository then:
-   * - sets [Appointment.patientId] to the circle's patientId;
-   * - trims the title and the notes;
-   * - sets [Appointment.createdBy] and [Appointment.updatedBy] to the signed-in user;
-   * - sets [Appointment.createdAt] and [Appointment.updatedAt] to the current time;
-   * - computes [Appointment.lastEndAt].
-   *
-   * The values the caller gives for these fields are ignored. The returned appointment holds the
-   * values actually saved, so the caller should use it instead of its own copy.
-   *
-   * The attendees must be members of the circle. The repository doesn't check it, since that would
-   * need the circle and the network. The security rules check it on the server. A refusal is then
+   * The attendees must be members of the circle. Only the security rules check it, and a refusal is
    * reported in [writeFailures] as [AppointmentError.PermissionDenied].
    *
    * Fails right away, without writing anything, with:
-   * - [AppointmentError.InvalidCircleId] or [AppointmentError.InvalidAppointmentId] for an invalid
-   *   id. An id is invalid when it is blank. It is also invalid with spaces around it, and with a
-   *   slash in it;
+   * - [AppointmentError.InvalidCircleId] or [AppointmentError.InvalidAppointmentId] for an id that
+   *   is blank, has spaces around it, or holds a slash;
    * - [AppointmentError.NoPatient] when the patient hasn't joined [circle] yet;
-   * - [AppointmentError.InvalidAppointment] when `validationError()` doesn't return null;
+   * - [AppointmentError.InvalidAppointment] when `validationError()` isn't null;
    * - [AppointmentError.NotAuthenticated] when nobody is signed in.
    *
-   * Call it once per appointment. To change an appointment after it is saved, use
-   * [updateAppointment].
-   *
-   * @param circle the care circle the appointment belongs to. Pass the latest one loaded, so that
-   *   its patientId is up to date.
+   * @param circle the care circle, as last loaded, so its patientId is up to date.
    * @param appointment the new appointment, with an id from [newId].
    * @return the appointment as saved on the phone, or a failure with an [AppointmentError].
    */
   suspend fun addAppointment(circle: CareCircle, appointment: Appointment): Result<Appointment>
 
   /**
-   * Saves the changes to an existing appointment and returns the appointment as saved.
+   * Saves the changes to an existing appointment and returns it as saved.
    *
-   * Only the editable fields are written: the title, the notes, [Appointment.startAt],
+   * It writes the editable fields: the title, the notes, [Appointment.startAt],
    * [Appointment.durationMinutes], [Appointment.recurrence], [Appointment.location],
-   * [Appointment.attendeeIds] and [Appointment.reminderMinutesBefore]. The repository trims the
-   * title and the notes, like [addAppointment] does. It also sets [Appointment.updatedBy] to the
-   * signed-in user, sets [Appointment.updatedAt] to the current time, and computes
-   * [Appointment.lastEndAt] again.
-   *
-   * [Appointment.createdBy], [Appointment.createdAt] and [Appointment.patientId] are never written.
-   * The returned appointment keeps the caller's values for them.
+   * [Appointment.attendeeIds] and [Appointment.reminderMinutesBefore]. Like [addAppointment], it
+   * trims the text and sets the update fields and [Appointment.lastEndAt]. The creator fields and
+   * the patient are never written, and the returned appointment keeps the caller's values for them.
    *
    * Pass the stored appointment, with the changes applied. An occurrence from `occurrencesIn` would
    * move the whole series to its day. The cancelled starts of [Appointment.recurrence] are never
    * written, so an edit keeps a cancellation made meanwhile on another phone. The returned
    * appointment keeps the caller's cancelled starts.
    *
-   * An edit never brings back a deleted appointment. If someone deleted it meanwhile, the server
-   * refuses the edit. It is reported in [writeFailures] as [AppointmentError.NotFound].
+   * Read the stored appointment with [getAppointment].
    *
-   * Fails right away, without writing anything, for the same reasons as [addAppointment], except
-   * [AppointmentError.NoPatient].
+   * An edit never brings back a deleted appointment. The server refuses it, and it is reported in
+   * [writeFailures] as [AppointmentError.NotFound].
+   *
+   * Fails right away for the same reasons as [addAppointment], except [AppointmentError.NoPatient].
    *
    * @param circleId the id of the care circle the appointment belongs to.
    * @param appointment the appointment with its new values. Its id says which one to change.
@@ -203,14 +196,12 @@ interface AppointmentRepository {
   suspend fun cancelOccurrence(circleId: String, occurrence: Appointment): Result<Unit>
 
   /**
-   * Deletes the appointment [appointmentId] of the circle [circleId].
+   * Deletes the appointment [appointmentId] of the circle [circleId], every occurrence of a series
+   * included. Deleting an appointment that doesn't exist succeeds.
    *
-   * Deleting an appointment that doesn't exist succeeds.
-   *
-   * Fails right away, without deleting anything, with:
-   * - [AppointmentError.InvalidCircleId] or [AppointmentError.InvalidAppointmentId] for an invalid
-   *   id, as in [addAppointment];
-   * - [AppointmentError.NotAuthenticated] when nobody is signed in.
+   * Fails right away, without deleting anything, with [AppointmentError.InvalidCircleId] or
+   * [AppointmentError.InvalidAppointmentId] for an invalid id, as in [addAppointment], and with
+   * [AppointmentError.NotAuthenticated] when nobody is signed in.
    *
    * @param circleId the id of the care circle the appointment belongs to.
    * @param appointmentId the id of the appointment to delete.
@@ -219,55 +210,55 @@ interface AppointmentRepository {
    */
   suspend fun deleteAppointment(circleId: String, appointmentId: String): Result<Unit>
 
+  // Sync
+
   /**
-   * The writes the server refused after the call that made them had returned.
+   * The writes the server refused after the call that made them had returned. The phone has already
+   * undone the change. The screen collects this flow to tell the user their change wasn't saved.
    *
-   * The phone has already undone the change. The screen collects this flow to tell the user that
-   * their change wasn't saved.
-   *
-   * This flow doesn't replay past failures. A failure that happens while nobody collects it is
-   * lost. The data on the phone is still correct.
-   *
-   * Limit: a refusal is reported only while the app runs. A write made offline is still sent after
-   * a restart. If the server refuses it then, nothing is reported.
+   * It doesn't replay past failures: a failure nobody collects is lost, though the data on the
+   * phone is still correct. It only reports while the app runs. A write made offline and refused
+   * after a restart reports nothing.
    */
   val writeFailures: Flow<AppointmentWriteFailure>
 
   /**
    * Tells whether this phone still has changes the server hasn't received. Call it before signing
-   * out. The changes not sent yet would otherwise be sent later with the next user's account, and
-   * the server would refuse them without a word.
+   * out: the next user's account would otherwise send them, and the server would refuse them
+   * without a word.
    *
-   * It covers every pending Firestore write of the app, not only appointments. The check can't tell
-   * them apart, so true doesn't mean an appointment is waiting.
+   * It covers every pending Firestore write of the app, not only appointments. It waits up to
+   * [UNSYNCED_WAIT] for the server to receive them. If the wait fails, for example because the user
+   * changed, it returns true, since nothing confirms the writes were received.
    *
-   * It waits up to 2 seconds for the server to receive every write. Offline, a waiting write is
-   * only reported once these 2 seconds are over. If the wait fails, for example because the user
-   * changed meanwhile, it returns true too, since nothing confirms the writes were received.
-   *
-   * @return false only if the server received every write within 2 seconds. True if the time ran
-   *   out or the wait failed.
+   * @return false only if the server received every write within [UNSYNCED_WAIT].
    */
   suspend fun hasUnsyncedWrites(): Boolean
 
   companion object {
     /**
-     * How long [getAppointments] waits for the server before it reads the phone's cache. The
+     * How long [getOccurrences] waits for the server before it reads the phone's cache. The
      * reminder alarm gives its check about 9 seconds, so the check still has time to show the
      * reminders and set the alarm again.
      */
-    const val SERVER_WAIT_SECONDS = 5L
+    val SERVER_WAIT: Duration = 5.seconds
+
+    /**
+     * How long [hasUnsyncedWrites] waits for the server. Long enough for a write to be sent online,
+     * short enough not to keep the user waiting at sign-out.
+     */
+    val UNSYNCED_WAIT: Duration = 2.seconds
   }
 }
 
 /**
- * What [AppointmentRepository.getAppointments] read.
+ * What [AppointmentRepository.getOccurrences] read.
  *
- * @property appointments the appointments, sorted by start.
+ * @property occurrences the occurrences, sorted by start, then by id.
  * @property isFromCache true when the server didn't answer, so they come from what this phone had
  *   already loaded. They can then be old, or missing.
  */
-data class AppointmentsRead(val appointments: List<Appointment>, val isFromCache: Boolean)
+data class OccurrencesRead(val occurrences: List<Appointment>, val isFromCache: Boolean)
 
 /** The kinds of writes [AppointmentRepository] makes. */
 enum class AppointmentWrite {
@@ -344,6 +335,15 @@ sealed class AppointmentError(message: String, cause: Throwable? = null) :
 
   /** The security rules refused the write. For example, the user isn't a member of this circle. */
   class PermissionDenied : AppointmentError("You do not have permission to change this appointment")
+
+  /**
+   * The appointment exists, but this version of the app can't read it, for example a unit a newer
+   * version added. A screen can ask to update the app. See [AppointmentRepository.getAppointment].
+   *
+   * @param cause the reading error.
+   */
+  class Unreadable(cause: Throwable? = null) :
+      AppointmentError("This version of the app can't read the appointment", cause)
 
   /** Any other failure. [source] is the original exception, kept as the cause. */
   data class Unknown(val source: Throwable) :
