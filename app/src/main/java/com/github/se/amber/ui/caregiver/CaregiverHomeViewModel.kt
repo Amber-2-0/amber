@@ -15,15 +15,12 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
-import com.github.se.amber.data.media.picture.PersonPhotoRepository
-import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,12 +66,7 @@ class CaregiverHomeViewModel(
         CareCircleRepositoryProvider.default.repository,
     private val activeCircleRepository: ActiveCircleRepository =
         ActiveCircleRepositoryProvider.default.repository,
-    photoRepository: PersonPhotoRepository? = null,
 ) : ViewModel() {
-  private val personPhotoRepository by lazy {
-    photoRepository ?: PersonPhotoRepositoryProvider.default.repository
-  }
-
   private val _uiState = MutableStateFlow(CaregiverHomeUIState())
   val uiState: StateFlow<CaregiverHomeUIState> = _uiState.asStateFlow()
 
@@ -147,8 +139,6 @@ class CaregiverHomeViewModel(
                     },
                 ) ?: return@collectLatest
         _uiState.update { it.copy(careCircle = circle) }
-        // A photo picked before this circle had a bucket. Failure is logged; the screen stays open.
-        launch { uploadPendingPhoto(circle) }
 
         // 4. Patient id (empty until the patient has redeemed their code)
         if (circle.patientId.isBlank()) {
@@ -173,22 +163,6 @@ class CaregiverHomeViewModel(
                 },
             )
       }
-    }
-  }
-
-  /**
-   * Stores the signed-in user's pending photo. Does nothing when there is no pending file, [circle]
-   * has no bucket, or that user is already in [CareCircle.personPhotos].
-   */
-  private suspend fun uploadPendingPhoto(circle: CareCircle) {
-    try {
-      personPhotoRepository.uploadPendingPhoto(circle).onFailure { error ->
-        Log.e(TAG, "Couldn't upload the pending photo", error)
-      }
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Log.e(TAG, "Couldn't upload the pending photo", e)
     }
   }
 
