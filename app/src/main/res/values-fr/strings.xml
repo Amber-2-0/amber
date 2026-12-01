@@ -486,6 +486,7 @@
     <string name="guidanceProblemNoPermission">Autorisez la localisation pour qu\'Amber vous guide</string>
     <string name="guidanceProblemLocationOff">Activez la localisation pour qu\'Amber vous guide</string>
     <string name="guidanceProblemNoPosition">Amber ne trouve pas où vous êtes</string>
+    <string name="guidanceProblemImpreciseLocation">Activez la localisation précise pour qu\'Amber vous guide</string>
     <string name="guidanceProblemOffline">Pas d\'internet. Connectez-vous pour trouver le chemin</string>
     <string name="guidanceProblemNoRoute">Il n\'y a pas de chemin à pied vers ce lieu</string>
     <string name="guidanceProblemDailyLimit">Amber ne peut plus chercher de chemin aujourd\'hui. Réessayez demain</string>

@@ -484,6 +484,7 @@
     <string name="guidanceProblemNoPermission">Allow location so Amber can guide you</string>
     <string name="guidanceProblemLocationOff">Turn on location so Amber can guide you</string>
     <string name="guidanceProblemNoPosition">Amber can\'t find where you are</string>
+    <string name="guidanceProblemImpreciseLocation">Turn on precise location so Amber can guide you</string>
     <string name="guidanceProblemOffline">No internet. Connect to find the way</string>
     <string name="guidanceProblemNoRoute">There is no walking way to this place</string>
     <string name="guidanceProblemDailyLimit">Amber can\'t find more ways today. Try again tomorrow</string>

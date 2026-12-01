@@ -192,6 +192,13 @@ class GuidanceViewModelTest {
   private fun walkOffTheRoute(times: Int = OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE): List<RoutePoint> =
       List(times) { OFF_FIRST_LEG.moved(north = ++offRouteMoves * JITTER_METERS).also(::moveTo) }
 
+  /**
+   * Gives [ARRIVED_POSITIONS_BEFORE_ARRIVAL] positions in a row at the destination, each at a new
+   * point.
+   */
+  private fun arrive() =
+      repeat(ARRIVED_POSITIONS_BEFORE_ARRIVAL) { moveTo(AT_END.moved(east = it * JITTER_METERS)) }
+
   /** A route from [from] straight to [END], as a new route asked for from there would be. */
   private fun routeFrom(from: RoutePoint): Route {
     val meters = from.metersTo(END).roundToInt()
@@ -384,6 +391,34 @@ class GuidanceViewModelTest {
   }
 
   @Test
+  fun withOnlyTheApproximateLocation_aProblemSaysToTurnOnThePreciseOne_withoutARoute() {
+    val imprecise = (GUIDANCE_MAX_ACCURACY_METERS * 2).toFloat()
+    moveTo(START, accuracy = imprecise)
+    val viewModel = createViewModel()
+
+    viewModel.chooseDestination(endPlace)
+
+    assertEquals(
+        GuidancePhase.Problem(GuidanceProblem.IMPRECISE_LOCATION, endPlace),
+        viewModel.phase,
+    )
+    assertTrue(routes.requests.isEmpty())
+    assertFalse(location.isRunning)
+  }
+
+  @Test
+  fun anImpreciseLastKnownPosition_isSkipped_forANewPreciseOne() {
+    moveTo(START, isLastKnown = true, accuracy = (GUIDANCE_MAX_ACCURACY_METERS * 2).toFloat())
+    val viewModel = createViewModel()
+
+    viewModel.chooseDestination(endPlace)
+    assertEquals(GuidancePhase.LoadingRoute(endPlace), viewModel.phase)
+
+    moveTo(START)
+    assertEquals(GuidancePhase.Confirming(endPlace, L_ROUTE), viewModel.phase)
+  }
+
+  @Test
   fun choosing_waitsForThePosition_thenTheRoute_thenAsksToConfirm() {
     val route = CompletableDeferred<Result<Route>>()
     routes.answer = { route.await() }
@@ -466,9 +501,28 @@ class GuidanceViewModelTest {
     assertEquals(1, viewModel.guiding.stepIndex)
     assertNull("the destination comes next", viewModel.guiding.nextManeuver)
 
-    moveTo(AT_END)
+    arrive()
     assertEquals(GuidancePhase.Arrived(endPlace), viewModel.phase)
     assertFalse(location.isRunning)
+  }
+
+  @Test
+  fun arriving_takesSeveralPositionsInARow_soOneStrayPositionDoesNotStopTheGps() {
+    val viewModel = guidingViewModel()
+
+    repeat(ARRIVED_POSITIONS_BEFORE_ARRIVAL - 1) {
+      moveTo(AT_END.moved(east = it * JITTER_METERS))
+    }
+    assertTrue(location.isRunning)
+    assertEquals(1, viewModel.guiding.stepIndex)
+
+    // Back away from the destination starts the count again
+    moveTo(ON_SECOND_LEG)
+    repeat(ARRIVED_POSITIONS_BEFORE_ARRIVAL) {
+      assertTrue(location.isRunning)
+      moveTo(AT_END.moved(north = (it + 1) * JITTER_METERS))
+    }
+    assertEquals(GuidancePhase.Arrived(endPlace), viewModel.phase)
   }
 
   @Test
@@ -543,7 +597,7 @@ class GuidanceViewModelTest {
     val viewModel = guidingViewModel()
 
     assertNull("the destination comes next", viewModel.guiding.nextManeuver)
-    moveTo(AT_END)
+    arrive()
     assertEquals(GuidancePhase.Arrived(endPlace), viewModel.phase)
   }
 
@@ -622,7 +676,7 @@ class GuidanceViewModelTest {
     routes.answer = { pending.await() }
     walkOffTheRoute()
     assertTrue(viewModel.guiding.isFindingNewRoute)
-    moveTo(AT_END)
+    arrive()
     pending.complete(Result.success(L_ROUTE))
     assertEquals(GuidancePhase.Arrived(endPlace), viewModel.phase)
 

@@ -78,10 +78,17 @@ internal const val OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE = 3
 internal const val MAX_NEW_ROUTES = 3
 
 /**
+ * How many positions in a row must be at the destination before the guidance ends. One alone may be
+ * the GPS jumping, and arriving stops the GPS, so the patient would be left across the street.
+ */
+internal const val ARRIVED_POSITIONS_BEFORE_ARRIVAL = 2
+
+/**
  * The worst accuracy, in meters, at which a position still moves the guidance on. A worse one is
- * too far off to tell which street the patient is in. No more than [OFF_ROUTE_METERS]: near tall
- * buildings the error can stay on one side, and a position that imprecise could count as off the
- * route on its own, using up the new routes.
+ * too far off to tell which street the patient is in. The phone is within its accuracy only about
+ * two times out of three, so a position this precise can still read more than [OFF_ROUTE_METERS]
+ * off; what keeps one such position from using up the new routes is that going off the route takes
+ * [OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE] positions in a row.
  */
 internal const val GUIDANCE_MAX_ACCURACY_METERS = OFF_ROUTE_METERS
 
@@ -129,6 +136,7 @@ enum class GuidanceProblem(@param:StringRes val messageRes: Int) {
   NO_PERMISSION(R.string.guidanceProblemNoPermission),
   LOCATION_OFF(R.string.guidanceProblemLocationOff),
   NO_POSITION(R.string.guidanceProblemNoPosition),
+  IMPRECISE_LOCATION(R.string.guidanceProblemImpreciseLocation),
   OFFLINE(R.string.guidanceProblemOffline),
   NO_ROUTE(R.string.guidanceProblemNoRoute),
   DAILY_LIMIT(R.string.guidanceProblemDailyLimit),
@@ -260,6 +268,7 @@ class GuidanceViewModel(
   private var guidanceJob: Job? = null
   private var newRouteJob: Job? = null
   private var offRoutePositions = 0
+  private var arrivedPositions = 0
   private var newRoutes = 0
   // Waits for the patient to stop typing, then searches
   private var searchJob: Job? = null
@@ -377,6 +386,7 @@ class GuidanceViewModel(
   fun startGuidance() {
     val confirming = phase as? GuidancePhase.Confirming ?: return
     offRoutePositions = 0
+    arrivedPositions = 0
     newRoutes = 0
     phase = GuidancePhase.Guiding(confirming.destination, confirming.route)
     guidanceJob = viewModelScope.launch {
@@ -419,16 +429,28 @@ class GuidanceViewModel(
 
   /**
    * Waits for the patient's first position. Doesn't change the phase: the caller shows the problem.
+   * An imprecise last known position is skipped for a new one, which may be precise. A new one too
+   * imprecise to guide with is refused: with only the approximate location allowed, every position
+   * is, so the guidance would never move on, without telling the patient why.
    *
-   * @return the position, or the problem: the location turned off, no permission, or the GPS
-   *   failing.
+   * @return the position, or the problem: the location turned off, only the approximate location,
+   *   no permission, or the GPS failing.
    */
   private suspend fun firstPosition(): FirstPosition =
       try {
         val update =
-            locationUpdatesRepository.observeLocation().first { it != LocationUpdate.Searching }
-        if (update is LocationUpdate.Position) FirstPosition.Found(update.position.toRoutePoint())
-        else FirstPosition.Missing(GuidanceProblem.LOCATION_OFF)
+            locationUpdatesRepository.observeLocation().first {
+              it != LocationUpdate.Searching &&
+                  !(it is LocationUpdate.Position &&
+                      it.position.isLastKnown &&
+                      !it.position.isPreciseForGuidance())
+            }
+        when {
+          update !is LocationUpdate.Position -> FirstPosition.Missing(GuidanceProblem.LOCATION_OFF)
+          !update.position.isPreciseForGuidance() ->
+              FirstPosition.Missing(GuidanceProblem.IMPRECISE_LOCATION)
+          else -> FirstPosition.Found(update.position.toRoutePoint())
+        }
       } catch (e: CancellationException) {
         throw e
       } catch (e: SecurityException) {
@@ -453,8 +475,8 @@ class GuidanceViewModel(
 
   /**
    * Moves the guidance on with [update]. A position not precise enough, or none, only says whether
-   * the location is off. A usable one ends the guidance on arrival, or moves it on with [movedTo],
-   * and asks for a new route after [OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE] positions off the route
+   * the location is off. A usable one ends the guidance after [ARRIVED_POSITIONS_BEFORE_ARRIVAL]
+   * positions in a row at the destination, or moves it on with [movedTo], and asks for a new route after [OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE] positions off the route
    * in a row, at most [MAX_NEW_ROUTES] times.
    *
    * @param update what the GPS sent.
@@ -468,7 +490,8 @@ class GuidanceViewModel(
     }
     val point = position.toRoutePoint()
     val progress = guiding.route.progressAt(point, guiding.stepIndex)
-    if (progress.hasArrived) {
+    arrivedPositions = if (progress.hasArrived) arrivedPositions + 1 else 0
+    if (arrivedPositions >= ARRIVED_POSITIONS_BEFORE_ARRIVAL) {
       stopJobs()
       phase = GuidancePhase.Arrived(guiding.destination)
       return
@@ -623,8 +646,11 @@ private fun problemFor(error: Throwable): GuidanceProblem =
  * one, and ignoring their positions would stop the guidance altogether, while the map only loses a
  * nice-to-have.
  */
-private fun DevicePosition.isUsableForGuidance(): Boolean =
-    !isLastKnown && (accuracyMeters == null || accuracyMeters <= GUIDANCE_MAX_ACCURACY_METERS)
+private fun DevicePosition.isUsableForGuidance(): Boolean = !isLastKnown && isPreciseForGuidance()
+
+/** Whether this position's accuracy is unknown or within [GUIDANCE_MAX_ACCURACY_METERS]. */
+private fun DevicePosition.isPreciseForGuidance(): Boolean =
+    accuracyMeters == null || accuracyMeters <= GUIDANCE_MAX_ACCURACY_METERS
 
 private fun DevicePosition.toRoutePoint() = RoutePoint(lat, lng)
 
