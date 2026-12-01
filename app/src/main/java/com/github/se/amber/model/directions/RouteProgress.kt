@@ -3,7 +3,6 @@
 package com.github.se.amber.model.directions
 
 import com.github.se.amber.model.location.EARTH_RADIUS_METERS
-import com.github.se.amber.model.location.distanceMeters
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -44,22 +43,35 @@ data class RouteProgress(
 )
 
 /**
- * Where [position] is along this route, when the patient was last on step [currentStep].
+ * Finds where the patient is along this route.
  *
- * The step is the one whose line, from its start to its end, is nearest to [position], among
- * [currentStep] and the [STEP_LOOKAHEAD] after it: the patient never goes back a step. Between
- * steps as near, as at a corner, the earlier one is kept, so "turn left" shows until they have
- * turned.
+ * The step is the one whose straight line, from its start to its end, is nearest to [position],
+ * among [currentStep] and the [STEP_LOOKAHEAD] steps after it. The patient never goes back a step.
+ * Between steps as near, as at a corner, the earlier one is kept, so "turn left" shows until they
+ * have turned. The step is found even off the route: the caller decides whether to use it.
+ *
+ * @param position the patient's position.
+ * @param currentStep the step they were on at the previous position, an index of [Route.steps]; 0
+ *   for a new route.
+ * @return the step being walked and the distance to its end, in a straight line, not along the
+ *   street; whether the patient is within [ARRIVED_RADIUS_METERS] of the destination or of the
+ *   route's end; and whether they are more than [OFF_ROUTE_METERS] from the whole route line, not
+ *   only from the current step. For a route without steps, step 0 and the distance to the
+ *   destination.
+ * @throws IllegalArgumentException if the route has steps and [currentStep] isn't one of them: it
+ *   always comes from the previous call on the same route, so that would be a bug in the caller.
  */
 fun Route.progressAt(position: RoutePoint, currentStep: Int): RouteProgress {
   val end = points.lastOrNull() ?: destination
   val hasArrived =
-      minOf(position.metersTo(destination), position.metersTo(end)) <= ARRIVED_RADIUS_METERS
+      position.isSamePlaceAs(destination, ARRIVED_RADIUS_METERS) ||
+          position.isSamePlaceAs(end, ARRIVED_RADIUS_METERS)
   val isOffRoute = distanceToPathMeters(position, points) > OFF_ROUTE_METERS
   if (steps.isEmpty()) {
     return RouteProgress(0, position.metersTo(destination).roundToInt(), hasArrived, isOffRoute)
   }
-  val first = currentStep.coerceIn(0, steps.lastIndex)
+  require(currentStep in steps.indices) { "Step $currentStep isn't a step of this route" }
+  val first = currentStep
   val last = (first + STEP_LOOKAHEAD).coerceAtMost(steps.lastIndex)
   val stepIndex =
       (first..last).minBy { distanceToSegmentMeters(position, steps[it].start, steps[it].end) }
@@ -95,10 +107,6 @@ fun distanceToSegmentMeters(position: RoutePoint, a: RoutePoint, b: RoutePoint):
       if (lengthSquared == 0.0) 0.0 else (-(ax * dx + ay * dy) / lengthSquared).coerceIn(0.0, 1.0)
   return hypot(ax + t * dx, ay + t * dy)
 }
-
-/** Distance in meters from this point to [other], along the Earth's surface. */
-private fun RoutePoint.metersTo(other: RoutePoint): Double =
-    distanceMeters(lat, lng, other.lat, other.lng)
 
 /** This point in meters east and north of [origin], on a flat map around it. */
 private fun RoutePoint.metersFrom(origin: RoutePoint): Pair<Double, Double> {

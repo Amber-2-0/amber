@@ -17,8 +17,10 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.directions.Maneuver
+import com.github.se.amber.model.directions.OFF_ROUTE_METERS
 import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
+import com.github.se.amber.model.directions.RouteStep
 import com.github.se.amber.model.directions.TestRoutes.AT_END
 import com.github.se.amber.model.directions.TestRoutes.END
 import com.github.se.amber.model.directions.TestRoutes.FLAT_MAP_TOLERANCE_METERS
@@ -30,6 +32,8 @@ import com.github.se.amber.model.directions.TestRoutes.ON_FIRST_LEG
 import com.github.se.amber.model.directions.TestRoutes.ON_SECOND_LEG
 import com.github.se.amber.model.directions.TestRoutes.START
 import com.github.se.amber.model.directions.TestRoutes.moved
+import com.github.se.amber.model.directions.metersTo
+import com.github.se.amber.model.directions.progressAt
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
@@ -51,6 +55,7 @@ import io.mockk.mockk
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -69,6 +74,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -174,6 +180,32 @@ class GuidanceViewModelTest {
       startGuidance()
     }
   }
+
+  // Off-route positions given so far, so each new one differs: a StateFlow drops a repeated one
+  private var offRouteMoves = 0
+
+  /**
+   * Moves [times] times beside the first leg, off the route, each time at a new point.
+   *
+   * @return the points moved to, in order.
+   */
+  private fun walkOffTheRoute(times: Int = OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE): List<RoutePoint> =
+      List(times) { OFF_FIRST_LEG.moved(north = ++offRouteMoves * JITTER_METERS).also(::moveTo) }
+
+  /** A route from [from] straight to [END], as a new route asked for from there would be. */
+  private fun routeFrom(from: RoutePoint): Route {
+    val meters = from.metersTo(END).roundToInt()
+    return Route(
+        destination = END,
+        distanceMeters = meters,
+        durationSeconds = L_ROUTE.durationSeconds,
+        points = listOf(from, END),
+        steps = listOf(RouteStep(Maneuver.DEPART, meters, from, END)),
+    )
+  }
+
+  /** Nearer the second leg than the first, but too far from it to be on the route. */
+  private val offSecondLeg = ON_SECOND_LEG.moved(north = 3 * OFF_ROUTE_METERS / 2)
 
   /** Far enough from this place to be another one: twice the distance of the same place. */
   private fun GeoLocation.nextDoor() = movedNorth(2 * SAME_PLACE_RADIUS_METERS)
@@ -459,10 +491,50 @@ class GuidanceViewModelTest {
     assertEquals(GuidancePhase.Choosing, viewModel.phase)
     assertFalse(location.isRunning)
 
+    // Starting again would make a new guidance, even if the GPS then gave the same step back
     val guiding = guidingViewModel()
     moveTo(ON_SECOND_LEG)
+    val before = guiding.phase
     guiding.startGuidance()
-    assertEquals(1, guiding.guiding.stepIndex)
+    assertSame(before, guiding.phase)
+  }
+
+  @Test
+  fun aPositionOffTheRoute_doesNotMoveTheStepOn_soTheTurnStillShowsOnceBack() {
+    val viewModel = guidingViewModel()
+    moveTo(ON_FIRST_LEG)
+
+    // One stray position, nearest the second street's line
+    moveTo(offSecondLeg)
+    assertTrue(viewModel.guiding.isOffRoute)
+    assertEquals(0, viewModel.guiding.stepIndex)
+
+    moveTo(ON_FIRST_LEG.moved(north = JITTER_METERS))
+    assertFalse(viewModel.guiding.isOffRoute)
+    assertEquals(0, viewModel.guiding.stepIndex)
+    assertEquals(Maneuver.RIGHT, viewModel.guiding.nextManeuver)
+  }
+
+  @Test
+  fun movingTo_changesTheStepOnlyOnTheRoute_andAlwaysThePositionAndLocation() {
+    val guiding = GuidancePhase.Guiding(endPlace, L_ROUTE, isLocationOff = true)
+
+    val onSecondLeg = guiding.movedTo(ON_SECOND_LEG, L_ROUTE.progressAt(ON_SECOND_LEG, 0))
+    assertEquals(1, onSecondLeg.stepIndex)
+    assertNull("the destination comes next", onSecondLeg.nextManeuver)
+    assertEquals(
+        LEG_METERS / 2,
+        onSecondLeg.metersToNextManeuver.toDouble(),
+        FLAT_MAP_TOLERANCE_METERS,
+    )
+    assertFalse(onSecondLeg.isLocationOff)
+    assertEquals(ON_SECOND_LEG, onSecondLeg.position)
+
+    val offRoute = guiding.movedTo(offSecondLeg, L_ROUTE.progressAt(offSecondLeg, 0))
+    assertEquals(
+        guiding.copy(isOffRoute = true, isLocationOff = false, position = offSecondLeg),
+        offRoute,
+    )
   }
 
   @Test
@@ -476,31 +548,54 @@ class GuidanceViewModelTest {
   }
 
   @Test
-  fun walkingOffTheRoute_asksForANewRoute_onlyAfterSeveralPositionsInARow() {
+  fun walkingOffTheRoute_asksForANewRoute_onlyAfterSeveralPositionsInARow_andCountsAgainOnIt() {
     val viewModel = guidingViewModel()
-    val newRoute = L_ROUTE.copy(durationSeconds = L_ROUTE.durationSeconds * 2)
-    routes.answer = { Result.success(newRoute) }
+    val pending = CompletableDeferred<Result<Route>>()
+    routes.answer = { pending.await() }
     routes.requests.clear()
-    // Different points each time, as a StateFlow drops a repeated one
-    val offPoints =
-        (1..OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE).map {
-          OFF_FIRST_LEG.moved(north = it * JITTER_METERS)
-        }
 
-    offPoints.dropLast(1).forEach { moveTo(it) }
+    walkOffTheRoute(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE - 1)
     assertTrue(viewModel.guiding.isOffRoute)
     assertTrue(routes.requests.isEmpty())
 
     // Back on the route starts the count again
     moveTo(ON_FIRST_LEG)
-    offPoints.dropLast(1).forEach { moveTo(it.moved(east = -JITTER_METERS)) }
+    walkOffTheRoute(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE - 1)
     assertTrue(routes.requests.isEmpty())
 
-    moveTo(offPoints.last())
-    assertEquals(listOf(offPoints.last() to END), routes.requests)
+    val from = walkOffTheRoute(1).single()
+    assertEquals(listOf(from to END), routes.requests)
+    assertTrue(viewModel.guiding.isFindingNewRoute)
+
+    // Off the old route while the new one loads: these don't count for the new one
+    walkOffTheRoute(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE - 1)
+    val newRoute = routeFrom(from)
+    pending.complete(Result.success(newRoute))
     assertEquals(newRoute, viewModel.guiding.route)
     assertFalse(viewModel.guiding.isFindingNewRoute)
+
+    // START is off the new route: one position, not one more than those while it loaded
+    moveTo(START)
+    assertTrue(viewModel.guiding.isOffRoute)
+    assertEquals(1, routes.requests.size)
+
+    // Where the new route starts, the patient is on it
+    moveTo(from.moved(east = JITTER_METERS))
     assertFalse(viewModel.guiding.isOffRoute)
+  }
+
+  @Test
+  fun theLocationTurnedOffWhileANewRouteLoads_stillShowsOnceItComes() {
+    val viewModel = guidingViewModel()
+    val pending = CompletableDeferred<Result<Route>>()
+    routes.answer = { pending.await() }
+    val from = walkOffTheRoute().last()
+
+    location.updates.value = LocationUpdate.LocationOff
+    pending.complete(Result.success(routeFrom(from)))
+
+    assertEquals(routeFrom(from), viewModel.guiding.route)
+    assertTrue(viewModel.guiding.isLocationOff)
   }
 
   @Test
@@ -508,9 +603,7 @@ class GuidanceViewModelTest {
     val viewModel = guidingViewModel()
     routes.requests.clear()
 
-    repeat((MAX_NEW_ROUTES + 1) * OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE) {
-      moveTo(OFF_FIRST_LEG.moved(north = it * JITTER_METERS))
-    }
+    walkOffTheRoute((MAX_NEW_ROUTES + 1) * OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE)
 
     assertEquals(MAX_NEW_ROUTES, routes.requests.size)
     assertTrue(viewModel.guiding.isOffRoute)
@@ -520,18 +613,14 @@ class GuidanceViewModelTest {
   fun aNewRouteThatFails_keepsTheOldOne_andStoppingOrArrivingDuringOneEndsIt() {
     val viewModel = guidingViewModel()
     routes.answer = { Result.failure(RouteError.Network) }
-    repeat(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE) {
-      moveTo(OFF_FIRST_LEG.moved(north = it * JITTER_METERS))
-    }
+    walkOffTheRoute()
     assertEquals(L_ROUTE, viewModel.guiding.route)
     assertFalse(viewModel.guiding.isFindingNewRoute)
 
     // A new route still loading when the patient arrives, then when they stop
     val pending = CompletableDeferred<Result<Route>>()
     routes.answer = { pending.await() }
-    repeat(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE) {
-      moveTo(OFF_FIRST_LEG.moved(east = -it * JITTER_METERS))
-    }
+    walkOffTheRoute()
     assertTrue(viewModel.guiding.isFindingNewRoute)
     moveTo(AT_END)
     pending.complete(Result.success(L_ROUTE))
@@ -539,9 +628,7 @@ class GuidanceViewModelTest {
 
     val stopped = guidingViewModel()
     routes.answer = { CompletableDeferred<Result<Route>>().await() }
-    repeat(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE) {
-      moveTo(OFF_FIRST_LEG.moved(north = -it * JITTER_METERS))
-    }
+    walkOffTheRoute()
     assertTrue(stopped.guiding.isFindingNewRoute)
     stopped.stop()
     assertEquals(GuidancePhase.Choosing, stopped.phase)
@@ -667,27 +754,6 @@ class GuidanceViewModelTest {
   }
 
   @Test
-  fun aNewRoute_startsTheOffRouteCountAgain() {
-    guidingViewModel()
-    val pending = CompletableDeferred<Result<Route>>()
-    routes.answer = { pending.await() }
-    routes.requests.clear()
-    val offPoints =
-        (1..2 * OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE).map {
-          OFF_FIRST_LEG.moved(north = it * JITTER_METERS)
-        }
-    val (first, whileWaiting) = offPoints.chunked(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE)
-    first.forEach { moveTo(it) }
-    // Off the old route while the new one loads: these don't count for the new one
-    whileWaiting.dropLast(1).forEach { moveTo(it) }
-    pending.complete(Result.success(L_ROUTE))
-
-    moveTo(whileWaiting.last())
-
-    assertEquals(1, routes.requests.size)
-  }
-
-  @Test
   fun guiding_givesThePositionForTheMap_andKeepsItOnANewRoute_whileRetryLeavesItAlone() {
     val viewModel = guidingViewModel()
     assertEquals("the GPS gives the start at once", START, viewModel.guiding.position)
@@ -699,11 +765,7 @@ class GuidanceViewModelTest {
     viewModel.retry()
     assertEquals(ON_FIRST_LEG, viewModel.guiding.position)
 
-    val offPoints =
-        (1..OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE).map {
-          OFF_FIRST_LEG.moved(north = it * JITTER_METERS)
-        }
-    offPoints.forEach { moveTo(it) }
+    val offPoints = walkOffTheRoute()
     assertEquals(offPoints.last(), viewModel.guiding.position)
   }
 
@@ -715,10 +777,24 @@ class GuidanceViewModelTest {
             IllegalStateException("no Play services") to GuidanceProblem.NO_POSITION,
         )
     failures.forEach { (error, problem) ->
+      routes.answer = { Result.success(L_ROUTE) }
       val viewModel = guidingViewModel()
+      // A new route still loading stops too: the guidance it was for is over
+      var newRouteStopped = false
+      routes.answer = {
+        try {
+          awaitCancellation()
+        } finally {
+          newRouteStopped = true
+        }
+      }
+      walkOffTheRoute()
+      assertTrue(viewModel.guiding.isFindingNewRoute)
+
       location.failure.value = error
       assertEquals(GuidancePhase.Problem(problem, endPlace), viewModel.phase)
       assertFalse(location.isRunning)
+      assertTrue("the new route stopped", newRouteStopped)
       location.failure.value = null
     }
   }

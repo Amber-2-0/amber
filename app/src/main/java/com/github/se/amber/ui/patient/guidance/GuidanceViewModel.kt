@@ -29,9 +29,12 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.calendar.CalendarStatus
 import com.github.se.amber.model.calendar.statusAt
 import com.github.se.amber.model.directions.Maneuver
+import com.github.se.amber.model.directions.OFF_ROUTE_METERS
 import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
+import com.github.se.amber.model.directions.RouteProgress
 import com.github.se.amber.model.directions.isSamePlaceAs
+import com.github.se.amber.model.directions.maneuverAfter
 import com.github.se.amber.model.directions.progressAt
 import com.github.se.amber.model.directions.toRoutePointOrNull
 import com.github.se.amber.model.location.DevicePosition
@@ -76,9 +79,11 @@ internal const val MAX_NEW_ROUTES = 3
 
 /**
  * The worst accuracy, in meters, at which a position still moves the guidance on. A worse one is
- * too far off to tell which street the patient is in.
+ * too far off to tell which street the patient is in. No more than [OFF_ROUTE_METERS]: near tall
+ * buildings the error can stay on one side, and a position that imprecise could count as off the
+ * route on its own, using up the new routes.
  */
-internal const val GUIDANCE_MAX_ACCURACY_METERS = 50.0
+internal const val GUIDANCE_MAX_ACCURACY_METERS = OFF_ROUTE_METERS
 
 /** How many days, from today, the next appointment is looked for in. Today only. */
 internal const val GUIDANCE_APPOINTMENT_DAYS = 1
@@ -147,6 +152,8 @@ sealed interface GuidancePhase {
    *
    * @param stepIndex the step they are walking, an index of [Route.steps].
    * @param nextManeuver what to do at the end of that step; null when the destination comes next.
+   *   Kept as a parameter, not computed from [stepIndex], so the screen's tests and previews can
+   *   show each arrow; the guidance always sets it with [Route.maneuverAfter].
    * @param metersToNextManeuver how far the end of that step is.
    * @param isOffRoute whether they are away from the route line.
    * @param isLocationOff whether the location was turned off; guidance goes on once it is back on.
@@ -158,7 +165,7 @@ sealed interface GuidancePhase {
       val destination: GuidanceDestination,
       val route: Route,
       val stepIndex: Int = 0,
-      val nextManeuver: Maneuver? = route.steps.getOrNull(1)?.maneuver,
+      val nextManeuver: Maneuver? = route.maneuverAfter(0),
       val metersToNextManeuver: Int =
           route.steps.firstOrNull()?.distanceMeters ?: route.distanceMeters,
       val isOffRoute: Boolean = false,
@@ -170,11 +177,12 @@ sealed interface GuidancePhase {
   /** The patient is at [destination]. */
   data class Arrived(val destination: GuidanceDestination) : GuidancePhase
 
-  /** The patient can't be guided to [destination]; null if none was chosen. */
-  data class Problem(
-      val problem: GuidanceProblem,
-      val destination: GuidanceDestination? = null,
-  ) : GuidancePhase
+  /**
+   * The patient can't be guided to [destination]. No default destination: a problem always comes
+   * from trying to go to one.
+   */
+  data class Problem(val problem: GuidanceProblem, val destination: GuidanceDestination) :
+      GuidancePhase
 }
 
 /**
@@ -322,7 +330,13 @@ class GuidanceViewModel(
         }
   }
 
-  /** Finds the route to [destination] from the patient's position, to confirm before starting. */
+  /**
+   * Finds the route to [destination] from the patient's position, to confirm before starting. Stops
+   * whatever was going on first. Shows a problem instead without the permission or the location, or
+   * when the position or the route can't be found.
+   *
+   * @param destination where the patient chose to go.
+   */
   fun chooseDestination(destination: GuidanceDestination) {
     stopJobs()
     val problem =
@@ -332,23 +346,34 @@ class GuidanceViewModel(
           else -> null
         }
     if (problem != null) {
-      phase = GuidancePhase.Problem(problem, destination)
+      showProblem(problem, destination)
       return
     }
     phase = GuidancePhase.LoadingRoute(destination)
     guidanceJob = viewModelScope.launch {
-      val from = firstPosition(destination) ?: return@launch
+      val from =
+          when (val first = firstPosition()) {
+            is FirstPosition.Found -> first.point
+            is FirstPosition.Missing -> {
+              showProblem(first.problem, destination)
+              return@launch
+            }
+          }
       routeRepository
           .walkingRoute(from, destination.point)
           .onSuccess { phase = GuidancePhase.Confirming(destination, it) }
           .onFailure {
             Log.e(TAG, "Error finding the route", it)
-            phase = GuidancePhase.Problem(problemFor(it), destination)
+            showProblem(problemFor(it), destination)
           }
     }
   }
 
-  /** Starts guiding on the confirmed route. Does nothing unless a route is being confirmed. */
+  /**
+   * Starts guiding on the confirmed route, and follows the position until the patient arrives,
+   * stops, or the GPS fails, which shows a problem. Does nothing unless a route is being confirmed,
+   * so a late or second tap on Go doesn't start again.
+   */
   fun startGuidance() {
     val confirming = phase as? GuidancePhase.Confirming ?: return
     offRoutePositions = 0
@@ -361,10 +386,10 @@ class GuidanceViewModel(
         throw e
       } catch (e: SecurityException) {
         Log.e(TAG, "No permission to follow the position", e)
-        phase = GuidancePhase.Problem(GuidanceProblem.NO_PERMISSION, confirming.destination)
+        showProblem(GuidanceProblem.NO_PERMISSION, confirming.destination)
       } catch (e: Exception) {
         Log.e(TAG, "Error following the position", e)
-        phase = GuidancePhase.Problem(GuidanceProblem.NO_POSITION, confirming.destination)
+        showProblem(GuidanceProblem.NO_POSITION, confirming.destination)
       }
     }
   }
@@ -377,41 +402,63 @@ class GuidanceViewModel(
 
   /**
    * Tries the destination of the current problem again, for example once the location is turned on.
-   * A problem without a destination goes back to choosing. Does nothing without a problem, so a
-   * late answer to the permission dialog can't stop a guidance going on.
+   * Does nothing without a problem, so a late answer to the permission dialog can't stop a guidance
+   * going on.
    */
   fun retry() {
     val problem = phase as? GuidancePhase.Problem ?: return
-    problem.destination?.let(::chooseDestination) ?: stop()
+    chooseDestination(problem.destination)
   }
 
-  /** The patient's position, or null after showing why it can't be found. */
-  private suspend fun firstPosition(destination: GuidanceDestination): RoutePoint? {
-    val problem =
-        try {
-          when (
-              val update =
-                  locationUpdatesRepository.observeLocation().first {
-                    it != LocationUpdate.Searching
-                  }
-          ) {
-            is LocationUpdate.Position -> return update.position.toRoutePoint()
-            else -> GuidanceProblem.LOCATION_OFF
-          }
-        } catch (e: CancellationException) {
-          throw e
-        } catch (e: SecurityException) {
-          Log.e(TAG, "No permission to read the position", e)
-          GuidanceProblem.NO_PERMISSION
-        } catch (e: Exception) {
-          Log.e(TAG, "Error reading the position", e)
-          GuidanceProblem.NO_POSITION
-        }
+  /** The first position the GPS gives, or why there is none. */
+  private sealed interface FirstPosition {
+    data class Found(val point: RoutePoint) : FirstPosition
+
+    data class Missing(val problem: GuidanceProblem) : FirstPosition
+  }
+
+  /**
+   * Waits for the patient's first position. Doesn't change the phase: the caller shows the problem.
+   *
+   * @return the position, or the problem: the location turned off, no permission, or the GPS
+   *   failing.
+   */
+  private suspend fun firstPosition(): FirstPosition =
+      try {
+        val update =
+            locationUpdatesRepository.observeLocation().first { it != LocationUpdate.Searching }
+        if (update is LocationUpdate.Position) FirstPosition.Found(update.position.toRoutePoint())
+        else FirstPosition.Missing(GuidanceProblem.LOCATION_OFF)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: SecurityException) {
+        Log.e(TAG, "No permission to read the position", e)
+        FirstPosition.Missing(GuidanceProblem.NO_PERMISSION)
+      } catch (e: Exception) {
+        Log.e(TAG, "Error reading the position", e)
+        FirstPosition.Missing(GuidanceProblem.NO_POSITION)
+      }
+
+  /**
+   * Stops the GPS and any route loading, then shows [problem]. Every problem goes through here, so
+   * none can leave a new route loading for a guidance that is over.
+   *
+   * @param problem why the patient can't be guided.
+   * @param destination where they were going, to try again.
+   */
+  private fun showProblem(problem: GuidanceProblem, destination: GuidanceDestination) {
+    stopJobs()
     phase = GuidancePhase.Problem(problem, destination)
-    return null
   }
 
-  /** Moves the guidance on with [update]: the next step, arrival, or a new route. */
+  /**
+   * Moves the guidance on with [update]. A position not precise enough, or none, only says whether
+   * the location is off. A usable one ends the guidance on arrival, or moves it on with [movedTo],
+   * and asks for a new route after [OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE] positions off the route
+   * in a row, at most [MAX_NEW_ROUTES] times.
+   *
+   * @param update what the GPS sent.
+   */
   private fun onLocationUpdate(update: LocationUpdate) {
     val guiding = phase as? GuidancePhase.Guiding ?: return
     val position = (update as? LocationUpdate.Position)?.position
@@ -427,49 +474,52 @@ class GuidanceViewModel(
       return
     }
     offRoutePositions = if (progress.isOffRoute) offRoutePositions + 1 else 0
-    val moved =
-        guiding.copy(
-            stepIndex = progress.stepIndex,
-            nextManeuver = guiding.route.steps.getOrNull(progress.stepIndex + 1)?.maneuver,
-            metersToNextManeuver = progress.metersToStepEnd,
-            isOffRoute = progress.isOffRoute,
-            isLocationOff = false,
-            position = point,
-        )
-    phase = moved
-    if (
+    val needsNewRoute =
         offRoutePositions >= OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE &&
-            !moved.isFindingNewRoute &&
+            !guiding.isFindingNewRoute &&
             newRoutes < MAX_NEW_ROUTES
-    ) {
-      findNewRoute(point, moved)
-    }
+    val moved = guiding.movedTo(point, progress)
+    phase = if (needsNewRoute) moved.copy(isFindingNewRoute = true) else moved
+    if (needsNewRoute) findNewRoute(point, guiding.destination)
   }
 
   /**
-   * Asks for a new route from [from], where the patient went off [guiding]'s route. If none comes,
-   * they keep the old one.
+   * Asks for a new route from [from], where the patient went off the route, and counts it toward
+   * [MAX_NEW_ROUTES]. The guidance goes on with the old route while it loads, and keeps it if none
+   * comes. The new one keeps the position and whether the location is off: the GPS only sends the
+   * location's setting again when it changes.
+   *
+   * @param from the patient's position, off the route.
+   * @param destination where they are going.
    */
-  private fun findNewRoute(from: RoutePoint, guiding: GuidancePhase.Guiding) {
+  private fun findNewRoute(from: RoutePoint, destination: GuidanceDestination) {
     newRoutes++
     offRoutePositions = 0
-    phase = guiding.copy(isFindingNewRoute = true)
     newRouteJob = viewModelScope.launch {
-      val result = routeRepository.walkingRoute(from, guiding.destination.point)
+      val result = routeRepository.walkingRoute(from, destination.point)
       val current = phase as? GuidancePhase.Guiding ?: return@launch
-      result.onFailure { Log.e(TAG, "Error finding a new route", it) }
-      // Positions off the old route, received while waiting, say nothing about the new one
-      result.onSuccess { offRoutePositions = 0 }
       phase =
           result.fold(
               onSuccess = {
-                GuidancePhase.Guiding(current.destination, it, position = current.position)
+                // Positions off the old route, received while waiting, say nothing about the new
+                // one
+                offRoutePositions = 0
+                GuidancePhase.Guiding(
+                    current.destination,
+                    it,
+                    isLocationOff = current.isLocationOff,
+                    position = current.position,
+                )
               },
-              onFailure = { current.copy(isFindingNewRoute = false) },
+              onFailure = {
+                Log.e(TAG, "Error finding a new route", it)
+                current.copy(isFindingNewRoute = false)
+              },
           )
     }
   }
 
+  /** Stops the GPS and any route loading, without changing the phase. */
   private fun stopJobs() {
     guidanceJob?.cancel()
     newRouteJob?.cancel()
@@ -567,11 +617,43 @@ private fun problemFor(error: Throwable): GuidanceProblem =
       else -> GuidanceProblem.UNKNOWN
     }
 
-/** Whether this position is fresh and precise enough to move the guidance on. */
+/**
+ * Whether this position is fresh and precise enough to move the guidance on. Unlike the map and the
+ * saved places, which use isPreciseWithin, an unknown accuracy is trusted: some phones never give
+ * one, and ignoring their positions would stop the guidance altogether, while the map only loses a
+ * nice-to-have.
+ */
 private fun DevicePosition.isUsableForGuidance(): Boolean =
     !isLastKnown && (accuracyMeters == null || accuracyMeters <= GUIDANCE_MAX_ACCURACY_METERS)
 
 private fun DevicePosition.toRoutePoint() = RoutePoint(lat, lng)
+
+/**
+ * This guidance at [point], where [progress] says the patient is on its route. Only a position on
+ * the route changes the step: one off it would pick the nearest step, which is never gone back, so
+ * a single stray position could skip a turn for good.
+ *
+ * @param point the patient's position.
+ * @param progress where [point] is along the route, from [progressAt].
+ * @return the guidance with the position, the location back on, and, on the route, the step, its
+ *   maneuver and the distance to it; off the route, the same step marked off the route.
+ */
+internal fun GuidancePhase.Guiding.movedTo(
+    point: RoutePoint,
+    progress: RouteProgress,
+): GuidancePhase.Guiding =
+    if (progress.isOffRoute) {
+      copy(isOffRoute = true, isLocationOff = false, position = point)
+    } else {
+      copy(
+          stepIndex = progress.stepIndex,
+          nextManeuver = route.maneuverAfter(progress.stepIndex),
+          metersToNextManeuver = progress.metersToStepEnd,
+          isOffRoute = false,
+          isLocationOff = false,
+          position = point,
+      )
+    }
 
 /** Keeps the first destination at each place, in the order of the list. */
 private fun List<GuidanceDestination>.withoutSamePlaces(): List<GuidanceDestination> =
