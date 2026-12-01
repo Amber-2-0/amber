@@ -530,6 +530,11 @@
     <!-- BoardOfPeople -->
     <string name="boardOfPeopleTitle">Toutes les personnes dans le cercle de soins</string>
     <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucun cercle de soins.</string>
+    <string name="boardOfPeopleRetry">Réessayer</string>
+    <string name="boardOfPeopleErrorNoProfile">Aucun profil trouvé.</string>
+    <string name="boardOfPeopleErrorLoadProfile">Échec du chargement du profil.</string>
+    <string name="boardOfPeopleErrorLoadCircle">Échec du chargement du cercle de soins.</string>
+    <string name="boardOfPeopleErrorLoadMembers">Échec du chargement des personnes du cercle de soins.</string>
 
     <!-- Lieux enregistrés (aidant) : erreurs -->
     <string name="savedPlacesErrorNoProfile">Aucun profil trouvé.</string>
