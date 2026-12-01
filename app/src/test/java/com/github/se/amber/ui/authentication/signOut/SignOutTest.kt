@@ -66,7 +66,7 @@ class SignOutScreenTest {
   }
 
   @Test
-  fun caregiverSeesUnsentMediaWarning() {
+  fun signOutScreenDisplaysEverythingWithUnsentMediaWarning() {
     setScreen()
 
     composeTestRule.onNodeWithTag(SignOutTestTags.TITLE).assertIsDisplayed()
@@ -100,7 +100,7 @@ class SignOutScreenTest {
   }
 
   @Test
-  fun patientDoesNotSeeUnsentMediaWarning() {
+  fun patientDoesNotSeeUnsentMediaWarningButSeesTitleAndExplanation() {
     setScreen(isPatient = true)
 
     composeTestRule.onNodeWithTag(SignOutTestTags.TITLE).assertIsDisplayed()
