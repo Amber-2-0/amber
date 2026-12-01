@@ -224,21 +224,49 @@ class BoardOfPeopleViewModelTest {
   }
 
   @Test
-  fun load_missingProfiles_areSkipped() = runTest {
-    // A member without profile (e.g. a deleted account) is skipped, not an error.
+  fun load_missingCaregiverProfile_isSkipped() = runTest {
     stubHappyPath()
     coEvery { profileRepository.getProfile("bob") } returns Result.success(null)
-    val withoutBob = createViewModel()
-    advanceUntilIdle()
-    assertEquals(listOf(alice), withoutBob.content().caregivers)
 
-    // Same for the patient.
+    val viewModel = createViewModel()
+    advanceUntilIdle()
+
+    assertEquals(listOf(alice), viewModel.content().caregivers)
+  }
+
+  @Test
+  fun load_missingPatientProfile_showsNoPatient() = runTest {
     stubHappyPath()
     coEvery { profileRepository.getProfile("patient") } returns Result.success(null)
-    val withoutPatient = createViewModel()
+
+    val viewModel = createViewModel()
     advanceUntilIdle()
-    assertNull(withoutPatient.content().patient)
-    assertEquals(listOf(alice, bob), withoutPatient.content().caregivers)
+
+    val state = viewModel.content()
+    assertNull(state.patient)
+    assertEquals(listOf(alice, bob), state.caregivers)
+  }
+
+  @Test
+  fun load_profileFailure_neverAsksTheActiveCircle() = runTest {
+    stubHappyPath()
+    coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("boom"))
+
+    createViewModel()
+    advanceUntilIdle()
+
+    verify(exactly = 0) { activeCircleRepository.activeCircleId(any(), any()) }
+  }
+
+  @Test
+  fun load_circleFailure_neverFetchesMembers() = runTest {
+    stubHappyPath()
+    coEvery { circleRepository.getCircle(CIRCLE_ID) } returns Result.failure(Exception("boom"))
+
+    createViewModel()
+    advanceUntilIdle()
+
+    coVerify(exactly = 0) { profileRepository.getProfile(any()) }
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -290,23 +318,6 @@ class BoardOfPeopleViewModelTest {
           viewModel.uiState.value,
       )
     }
-  }
-
-  @Test
-  fun load_failure_stopsTheChain() = runTest {
-    // A failing current profile: the active circle is never asked.
-    stubHappyPath()
-    coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("boom"))
-    createViewModel()
-    advanceUntilIdle()
-    verify(exactly = 0) { activeCircleRepository.activeCircleId(any(), any()) }
-
-    // A failing circle: no member profile is fetched.
-    stubHappyPath()
-    coEvery { circleRepository.getCircle(CIRCLE_ID) } returns Result.failure(Exception("boom"))
-    createViewModel()
-    advanceUntilIdle()
-    coVerify(exactly = 0) { profileRepository.getProfile(any()) }
   }
 
   @Test

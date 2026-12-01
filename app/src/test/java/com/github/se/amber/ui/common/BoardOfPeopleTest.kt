@@ -4,6 +4,7 @@ package com.github.se.amber.ui.common
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +13,14 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
@@ -21,7 +30,6 @@ import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,8 +40,6 @@ import org.robolectric.annotation.Config
 class BoardOfPeopleScreenTest {
 
   @get:Rule val composeTestRule = createComposeRule()
-
-  private lateinit var viewModel: BoardOfPeopleViewModel
 
   private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
@@ -50,11 +56,6 @@ class BoardOfPeopleScreenTest {
     val mocked = mockk<BoardOfPeopleViewModel>(relaxed = true)
     every { mocked.uiState } returns stateFlow
     return mocked
-  }
-
-  @Before
-  fun setUp() {
-    viewModel = BoardOfPeopleViewModel()
   }
 
   @Test
@@ -126,8 +127,22 @@ class BoardOfPeopleScreenTest {
 
   @Test
   fun screen_withDefaultParameters_doesNotCrashOnBack() {
-    // Default goBack is a no-op, and the default viewModel() is provided by the activity.
-    composeTestRule.setContent { BoardOfPeopleScreen() }
+    // Default goBack is a no-op. The default viewModel() is provided by this owner, with a fake.
+    val fakeViewModel =
+        mockedViewModel(MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty))
+    val owner =
+        object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+          override val viewModelStore = ViewModelStore()
+          override val defaultViewModelProviderFactory: ViewModelProvider.Factory =
+              viewModelFactory {
+                initializer { fakeViewModel }
+              }
+          override val defaultViewModelCreationExtras: CreationExtras = CreationExtras.Empty
+        }
+
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalViewModelStoreOwner provides owner) { BoardOfPeopleScreen() }
+    }
 
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
 
@@ -140,11 +155,14 @@ class BoardOfPeopleScreenTest {
     var recompositionTrigger by mutableIntStateOf(0)
     val firstGoBack: () -> Unit = {}
     val secondGoBack: () -> Unit = { goBackClicks++ }
+    // Created once, outside the composition, so the screen sees the same instance each time
+    val screenViewModel =
+        mockedViewModel(MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty))
 
     composeTestRule.setContent {
       // Reading the trigger recomposes this lambda each time it changes
       val goBack = if (recompositionTrigger < 2) firstGoBack else secondGoBack
-      BoardOfPeopleScreen(viewModel = viewModel, onBack = goBack)
+      BoardOfPeopleScreen(viewModel = screenViewModel, onBack = goBack)
     }
 
     // Same parameters: Compose skips the screen
@@ -159,7 +177,24 @@ class BoardOfPeopleScreenTest {
 
   @Test
   fun previewRendersWithoutCrashing() {
-    composeTestRule.setContent { BoardOfPeopleScreenPreview() }
+    // The preview uses the default viewModel(): give it a mocked one.
+    val fakeViewModel =
+        mockedViewModel(MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty))
+    val owner =
+        object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+          override val viewModelStore = ViewModelStore()
+          override val defaultViewModelProviderFactory: ViewModelProvider.Factory =
+              viewModelFactory {
+                initializer { fakeViewModel }
+              }
+          override val defaultViewModelCreationExtras: CreationExtras = CreationExtras.Empty
+        }
+
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+        BoardOfPeopleScreenPreview()
+      }
+    }
 
     composeTestRule
         .onNodeWithTag(BoardOfPeopleTestTags.TITLE)

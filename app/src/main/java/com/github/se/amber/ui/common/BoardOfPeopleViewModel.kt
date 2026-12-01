@@ -46,7 +46,8 @@ sealed interface BoardOfPeopleUIState {
    * The care circle of the user.
    *
    * @property careCircleName The name of the care circle, shown as is.
-   * @property patient The patient of the care circle, or null if the patient has not joined yet.
+   * @property patient The patient of the care circle, or null if there is no patient to show: the
+   *   patient has not joined yet, or their profile could not be found.
    * @property caregivers The caregivers of the care circle (the members except the patient).
    * @property others The people of the care circle who do not have an account.
    */
@@ -87,10 +88,11 @@ class BoardOfPeopleViewModel(
   }
 
   /**
-   * Sequentially loads the current user profile, the id of its active care circle, the circle
-   * itself, and finally the profiles of the patient and of the caregivers. The people without an
-   * account are read directly from the circle. Also used by the Retry button: any load already in
-   * progress is cancelled. On failure a blocking error is set and the chain stops.
+   * Loads the current user profile, the id of its active care circle, the circle itself, one step
+   * after the other. Finally loads the profiles of the patient and of the caregivers in parallel.
+   * The people without an account are read directly from the circle. Also used by the Retry button:
+   * any load already in progress is cancelled. On failure a blocking error is set and the chain
+   * stops.
    */
   fun load() {
     loadJob?.cancel()
@@ -155,7 +157,7 @@ class BoardOfPeopleViewModel(
           return@collectLatest
         }
 
-        // 5. Patient: null until the patient has redeemed their code
+        // 5. Patient: null if there is no patient to show (not joined yet, or no profile found)
         val patient: Person? = patientResult?.getOrNull()?.person
 
         // 6. Caregivers: every member except the patient
