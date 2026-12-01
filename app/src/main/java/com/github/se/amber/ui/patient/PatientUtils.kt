@@ -58,7 +58,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.github.se.amber.R
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS_PATIENT
@@ -68,6 +67,7 @@ import com.github.se.amber.ui.theme.MAX_LINE_DEFAULT
 import com.github.se.amber.ui.theme.MIN_LINE_DEFAULT
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_PADDING_BETWEEN
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
@@ -173,7 +173,7 @@ fun DisplayPatientButton(
       modifier = modifier.then(sizeModifier).height(buttonHeight).testTag(resolvedTestTag),
       contentPadding =
           if (textCloseToButton) {
-            PaddingValues(horizontal = 15.dp)
+            PaddingValues(horizontal = PATIENT_BUTTON_PADDING_BETWEEN)
           } else {
             ButtonDefaults.ContentPadding
           },
