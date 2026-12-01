@@ -111,6 +111,22 @@ class AppointmentDetailsTest {
             resources.getQuantityString(R.plurals.appointmentDetailsReminderHours, 1, 1),
         )
         .forEach { textInLine(REMINDERS, it).assertIsDisplayed() }
+    // The date and the time are written from the start and the end.
+    val locale = resources.configuration.locales[0]
+    textInLine(DATE, appointmentDateText(start, locale)).assertIsDisplayed()
+    textInLine(
+            TIME,
+            resources.getString(
+                R.string.appointmentDetailsTime,
+                appointmentClockText(start, locale),
+                appointmentEndText(start, start.plusMinutes(45), locale),
+            ),
+        )
+        .assertIsDisplayed()
+    // The location and the note are known, so their lines don't say they are missing.
+    textInLine(LOCATION, resources.getString(R.string.appointmentDetailsNoLocation))
+        .assertDoesNotExist()
+    textInLine(NOTES, resources.getString(R.string.appointmentDetailsNoNote)).assertDoesNotExist()
     // The close button and the OK button both dismiss the popup.
     composeTestRule.onNodeWithTag(CLOSE_BUTTON).performClick()
     composeTestRule.onNodeWithTag(DONE_BUTTON).performClick()
@@ -183,7 +199,8 @@ class AppointmentDetailsTest {
   fun dateAndMissingLocationAreWrittenInFrench() {
     setPopup(filledState.copy(location = null))
     textInLine(DATE, appointmentDateText(start, Locale.FRENCH)).assertIsDisplayed()
-    textInLine(LOCATION, "Aucun lieu indiqué").assertIsDisplayed()
+    textInLine(LOCATION, resources.getString(R.string.appointmentDetailsNoLocation))
+        .assertIsDisplayed()
     // The texts shown differ from the English ones, so they are really translated.
     assertNotEquals(
         appointmentDateText(start, Locale.ENGLISH),

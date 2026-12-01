@@ -15,7 +15,6 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,7 +29,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
-import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
@@ -54,24 +52,22 @@ internal object AppointmentDetailsTestTags {
 }
 
 /**
- * A popup showing all the information of [appointment]: its title at the top, then the date and the
- * time, a line, then the location, the note and the reminders. Each information starts with an
- * icon.
+ * A popup showing all the information of an appointment, as held by [viewModel]: its title at the
+ * top, then the date, the time and the location, a line, then the note and the reminders. Each
+ * information starts with an icon.
  *
  * The date and the times follow the app language. A blank title is replaced by "Event". A missing
  * date, time, location, note or reminder is said in a muted color, so that it isn't read as real
  * information. The attendees aren't shown yet.
  *
- * @param appointment the appointment to show, for example the one picked in the list of a day.
  * @param onDismiss called by the close button, the bottom button and the system dismissal.
- * @param viewModel the ViewModel turning [appointment] into what is shown.
+ * @param viewModel the ViewModel holding what is shown.
  */
 @Composable
 // The @NonRestartableComposable will be removed once the logic is here.
 // It's impossible to obtains 95% on only UI otherwise.
 @NonRestartableComposable
 fun AppointmentDetailsPopup(
-    appointment: Appointment = Appointment(),
     onDismiss: () -> Unit = {},
     viewModel: AppointmentDetailsViewModel = viewModel(),
 ) {
@@ -79,9 +75,6 @@ fun AppointmentDetailsPopup(
   // The app language decides how the date and the times are written.
   val locale = LocalConfiguration.current.locales[0]
   val resources = LocalResources.current
-
-  // Shown again when another appointment is given to the same popup.
-  LaunchedEffect(viewModel, appointment) { viewModel.showAppointment(appointment) }
 
   PopupDialog(
       // A blank title would leave the header empty, so a generic one is shown instead.

@@ -8,8 +8,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Tests [AppointmentDetailsViewModel]: the state it starts from. How an appointment is turned into
- * a state comes with the logic of [AppointmentDetailsViewModel.showAppointment].
+ * Tests [AppointmentDetailsViewModel]: the state it holds. Turning an appointment into a state
+ * comes with the logic PR.
  */
 class AppointmentDetailsViewModelTest {
 
@@ -34,13 +34,5 @@ class AppointmentDetailsViewModelTest {
         filledState,
         AppointmentDetailsViewModel(initialState = filledState).uiState.value,
     )
-  }
-
-  // Only the signature of showAppointment is in this PR: it doesn't change the state yet.
-  @Test
-  fun showingTheDefaultAppointmentKeepsTheState() {
-    val viewModel = AppointmentDetailsViewModel(initialState = filledState)
-    viewModel.showAppointment()
-    assertEquals(filledState, viewModel.uiState.value)
   }
 }

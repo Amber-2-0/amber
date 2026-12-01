@@ -66,10 +66,10 @@ class CalendarUtilsTest {
 
   @Test
   fun endTextHasTheDayWhenItEndsAnotherDay() {
-    val end = appointmentStart.plusHours(15)
-    assertNotEquals(
-        appointmentClockText(end, Locale.FRENCH),
-        appointmentEndText(appointmentStart, end, Locale.FRENCH),
+    // Ends on Tuesday 1 December 2026 at 01:00: the medium date, then the short time.
+    assertEquals(
+        "1 déc. 2026 01:00",
+        appointmentEndText(appointmentStart, appointmentStart.plusHours(15), Locale.FRENCH),
     )
   }
 
