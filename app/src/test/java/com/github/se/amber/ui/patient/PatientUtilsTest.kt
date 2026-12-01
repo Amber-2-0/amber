@@ -527,11 +527,11 @@ class PatientUtilsTest {
 
   @Test fun outlinedButton_dark_isDisplayedAndClickable() = assertOutlinedButtonWorks(dark = true)
 
-  // ---------- DisplayPatientCircularIconButton ----------
+  // ---------- DisplayPatientIconButton ----------
 
   @Test
   fun iconButton_defaults_areEnabledSquareAndHaveNoSpinner() {
-    composeTestRule.setContent { AmberAppTheme { DisplayPatientCircularIconButton() } }
+    composeTestRule.setContent { AmberAppTheme { DisplayPatientIconButton() } }
 
     composeTestRule
         .onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON)
@@ -545,9 +545,7 @@ class PatientUtilsTest {
 
   @Test
   fun iconButton_exposesTheDescriptionOnTheButton() {
-    composeTestRule.setContent {
-      AmberAppTheme { DisplayPatientCircularIconButton(description = "Play") }
-    }
+    composeTestRule.setContent { AmberAppTheme { DisplayPatientIconButton(description = "Play") } }
 
     composeTestRule
         .onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON)
@@ -558,7 +556,7 @@ class PatientUtilsTest {
   fun iconButton_click_invokesCallbackOnce() {
     var clickCount = 0
     composeTestRule.setContent {
-      AmberAppTheme { DisplayPatientCircularIconButton(onClick = { clickCount++ }) }
+      AmberAppTheme { DisplayPatientIconButton(onClick = { clickCount++ }) }
     }
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON).performClick()
@@ -570,9 +568,7 @@ class PatientUtilsTest {
   fun iconButton_disabled_isNotEnabledAndIgnoresClicks() {
     var clickCount = 0
     composeTestRule.setContent {
-      AmberAppTheme {
-        DisplayPatientCircularIconButton(enabled = false, onClick = { clickCount++ })
-      }
+      AmberAppTheme { DisplayPatientIconButton(enabled = false, onClick = { clickCount++ }) }
     }
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON).assertIsNotEnabled()
@@ -584,9 +580,7 @@ class PatientUtilsTest {
   @Test
   fun iconButton_withSpinner_showsTheTaggedSpinner() {
     composeTestRule.setContent {
-      AmberAppTheme {
-        DisplayPatientCircularIconButton(showSpinner = true, spinnerTestTag = "spinner")
-      }
+      AmberAppTheme { DisplayPatientIconButton(showSpinner = true, spinnerTestTag = "spinner") }
     }
 
     composeTestRule.onNodeWithTag("spinner", useUnmergedTree = true).assertIsDisplayed()
@@ -594,9 +588,7 @@ class PatientUtilsTest {
 
   @Test
   fun iconButton_withSpinnerAndNoSpinnerTag_stillShowsTheButton() {
-    composeTestRule.setContent {
-      AmberAppTheme { DisplayPatientCircularIconButton(showSpinner = true) }
-    }
+    composeTestRule.setContent { AmberAppTheme { DisplayPatientIconButton(showSpinner = true) } }
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON).assertIsDisplayed()
   }
@@ -604,7 +596,7 @@ class PatientUtilsTest {
   @Test
   fun iconButton_withoutSpinner_hasNoSpinner() {
     composeTestRule.setContent {
-      AmberAppTheme { DisplayPatientCircularIconButton(spinnerTestTag = "spinner") }
+      AmberAppTheme { DisplayPatientIconButton(spinnerTestTag = "spinner") }
     }
 
     composeTestRule.onAllNodesWithTag("spinner", useUnmergedTree = true).assertCountEquals(0)
@@ -613,7 +605,7 @@ class PatientUtilsTest {
   @Test
   fun iconButton_usesCustomTestTag() {
     composeTestRule.setContent {
-      AmberAppTheme { DisplayPatientCircularIconButton(testTag = "custom_icon_button") }
+      AmberAppTheme { DisplayPatientIconButton(testTag = "custom_icon_button") }
     }
 
     composeTestRule.onNodeWithTag("custom_icon_button").assertIsDisplayed()

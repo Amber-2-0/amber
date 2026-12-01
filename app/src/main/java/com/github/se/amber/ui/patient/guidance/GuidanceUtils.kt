@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -59,6 +60,7 @@ import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientTextField
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
+import com.github.se.amber.ui.theme.ICON_IN_BOX
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
@@ -92,9 +94,6 @@ private val emptyRoute =
 /** Zoom of the route map: a few streets around the patient, so the turns can be seen. */
 private const val GUIDANCE_MAP_ZOOM = 17f
 
-/** How much of its box an icon box's icon fills, whatever the size of the box. */
-private val ICON_IN_BOX = SURFACE_MEDIUM / SURFACE_BIG
-
 /** Width of the route line on the map, in pixels. */
 private const val GUIDANCE_ROUTE_WIDTH = 16f
 
@@ -119,6 +118,11 @@ object GuidanceTestTags {
   const val PROBLEM_ACTION = "guidance_problem_action"
   const val CHOOSE_ANOTHER = "guidance_choose_another"
 
+  /**
+   * The tag of [destination]'s row. No default: a tag is only of use for a given destination.
+   *
+   * @param destination the place whose row it is.
+   */
   fun destination(destination: GuidanceDestination) =
       "guidance_destination_${destination.kind.name.lowercase()}_${destination.id}"
 }
@@ -217,7 +221,7 @@ private fun GuidancePlacesCard(
       Row(
           modifier =
               Modifier.fillMaxWidth()
-                  .clickable { onChoose(place) }
+                  .clickable(role = Role.Button) { onChoose(place) }
                   .padding(PATIENT_PADDING_SMALL)
                   .testTag(GuidanceTestTags.destination(place)),
           horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
