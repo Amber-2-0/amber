@@ -123,6 +123,10 @@
     <string name="createProfileSelectRole">Please select your role</string>
     <string name="createProfilePatient">Patient</string>
     <string name="createProfileCaregiver">Caregiver</string>
+    <string name="createProfilePhoto">Profile photo</string>
+    <string name="createProfilePhotoEmpty">No profile photo</string>
+    <string name="createProfileAddPhoto">Add a photo</string>
+    <string name="createProfileAddPhotoOptional">Add a photo (optional)</string>
     <string name="createProfileFillOut">Please fill this out</string>
     <string name="createProfileErrorInvalidName">Enter your first and last name and try again.</string>
     <string name="createProfileErrorSessionExpired">Your session expired. Sign in and try again.</string>
@@ -131,6 +135,8 @@
     <string name="createProfileErrorPermissionDenied">You don\'t have permission to save your profile.</string>
     <string name="createProfileErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="createProfileErrorUnknown">Couldn\'t create your profile. Please try again.</string>
+    <string name="createProfileErrorCannotPreparePhoto">This photo can\'t be used. Choose a different one.</string>
+    <string name="createProfileErrorPhoto">Couldn\'t save your photo. Please try again.</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">New care circle</string>
