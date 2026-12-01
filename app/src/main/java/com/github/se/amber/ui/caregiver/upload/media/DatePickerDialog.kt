@@ -65,6 +65,7 @@ internal fun ScrollablePickerDialog(
   val itemHeight = listHeight / MAX_VISIBLE_ITEM
 
   PopupDialog(
+      isPatient = false,
       title = stringResource(field.dialogTitleRes),
       onDismiss = onDismiss,
       actionText = stringResource(R.string.datePickerDone),

@@ -220,6 +220,7 @@ fun MapScreen(
       // Display a popup when the user clicks on the media
       if (content?.selectedMarker != null) {
         PopupDialog(
+            isPatient = false,
             onDismiss = viewModel::dismissMarker,
             actionText = stringResource(R.string.popupDialogClose),
             onAction = viewModel::dismissMarker,

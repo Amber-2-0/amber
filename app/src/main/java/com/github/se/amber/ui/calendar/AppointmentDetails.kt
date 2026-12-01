@@ -77,6 +77,7 @@ fun AppointmentDetailsPopup(
   val resources = LocalResources.current
 
   PopupDialog(
+      isPatient = false,
       // A blank title would leave the header empty, so a generic one is shown instead.
       title = uiState.title.ifBlank { stringResource(R.string.appointmentDetailsNoTitle) },
       onDismiss = onDismiss,

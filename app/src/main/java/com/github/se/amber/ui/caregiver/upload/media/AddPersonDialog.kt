@@ -68,6 +68,7 @@ fun AddPersonDialog(
   if (!isOpen) return
 
   PopupDialog(
+      isPatient = false,
       title = stringResource(R.string.addPersonTitle),
       onDismiss = onDismiss,
       actionText =
