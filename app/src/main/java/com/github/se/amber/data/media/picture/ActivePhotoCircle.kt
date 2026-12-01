@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor
+// Modified by Alaabrine, with assistance from Cursor
 
 package com.github.se.amber.data.media.picture
 
@@ -15,10 +16,12 @@ import kotlinx.coroutines.sync.withLock
 /**
  * The signed-in user's active circle, shared by every profile photo that only has a person id.
  *
- * The profile and the circle document are read at most once per [MAX_AGE_MS]. The active circle id
- * is read on every call, so switching circle does not keep showing the previous one. A different
- * signed-in user, or nobody, never receives a circle cached for someone else:
- * [AuthRepository.currentUser] is local and is checked on every call.
+ * The profile and the circle document are read at most once per [MAX_AGE_MS]. A photo someone else
+ * just changed can therefore take up to [MAX_AGE_MS] to show on other screens. Coil's memory cache
+ * is off for refs, so that delay comes from this cache. The active circle id is read on every call,
+ * so switching circle does not keep showing the previous one. A different signed-in user, or
+ * nobody, never receives a circle cached for someone else: [AuthRepository.currentUser] is local
+ * and is checked on every call.
  *
  * [get] runs one at a time, so a list of photos does not read the profile and the circle once per
  * person. Cancellation is rethrown.

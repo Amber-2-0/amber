@@ -198,7 +198,6 @@ fun MediaCard(
                           person = person,
                           onClick = onPersonClick,
                           testTag = MediaCardTestTags.relatedItem(media.id, index),
-                          photo = uiState.personPhotos[person.id],
                       )
                     }
                   }

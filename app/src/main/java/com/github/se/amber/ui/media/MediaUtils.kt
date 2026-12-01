@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.github.se.amber.data.media.picture.PersonPhotoFile
 import com.github.se.amber.data.media.picture.PersonPhotoRef
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
@@ -96,11 +95,12 @@ fun DisplayBox(
 /**
  * Displays a clickable button for a person related to a media.
  *
+ * When [Person.id] is set, the photo stored for that person in the signed-in user's active circle
+ * is loaded.
+ *
  * @param person the person to display
  * @param onClick called with the id of the person when the button is clicked
  * @param modifier modifier to apply to the button
- * @param photo the person's profile photo. When it is null and [Person.id] is set, the photo stored
- *   for that person in the signed-in user's active circle is loaded.
  */
 @Composable
 fun DisplayRelatedPersonButton(
@@ -108,10 +108,9 @@ fun DisplayRelatedPersonButton(
     person: Person = Person(),
     onClick: (String) -> Unit = {},
     testTag: String? = null,
-    photo: PersonPhotoFile? = null,
 ) {
   val nameToUse = person.nickname?.takeIf { it.isNotBlank() } ?: person.firstName
-  val stored = photo ?: person.id.takeIf { it.isNotBlank() }?.let(::PersonPhotoRef)
+  val stored = person.id.takeIf { it.isNotBlank() }?.let(::PersonPhotoRef)
   Column(horizontalAlignment = Alignment.CenterHorizontally) {
     PersonPhoto(model = stored, name = nameToUse)
     DisplayPatientButton(

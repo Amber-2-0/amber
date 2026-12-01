@@ -10,7 +10,6 @@ import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
-import com.github.se.amber.data.media.picture.PersonPhotoFile
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
@@ -173,26 +172,6 @@ class MediaCardViewModelTest {
     assertEquals(listOf("Bob", "Carol"), state.relatedPersons.map { it.firstName })
     assertFalse(state.isLoading)
     assertNull(state.errorMsgRes)
-  }
-
-  @Test
-  fun load_personPhotos_keepsARealPathAndDropsAMissingOrBlankOne() {
-    val path = "careCircles/circle1/people/with/a.jpg"
-    coEvery { circleRepository.getCircle("circle1") } returns
-        Result.success(
-            circleWith("with" to "Bob", "without" to "Carol", "blank" to "Dan")
-                .copy(
-                    storageBucket = "bucket-1",
-                    personPhotos = mapOf("with" to path, "blank" to " "),
-                )
-        )
-
-    viewModel.load(media(shownIds = listOf("with", "without", "blank")))
-
-    assertEquals(
-        mapOf("with" to PersonPhotoFile("circle1", "bucket-1", path)),
-        viewModel.uiState.value.personPhotos,
-    )
   }
 
   @Test

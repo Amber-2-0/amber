@@ -209,24 +209,6 @@ class PersonPhotoTest {
     assertEquals(CachePolicy.ENABLED, stored.memoryCachePolicy)
   }
 
-  @Test
-  fun theButtonShowsTheLoadedPhotoAboveTheName() {
-    val file = tempFolder.newFile("button.jpg").apply { writeText(PHOTO) }
-    repository.files[PATH] = file
-    composeTestRule.setContent {
-      AmberAppTheme {
-        DisplayRelatedPersonButton(
-            person = Person(id = "p", firstName = "Alice"),
-            photo = PersonPhotoFile("c1", "bucket", PATH),
-        )
-      }
-    }
-
-    waitFor(photoOf("Alice"))
-    composeTestRule.onNodeWithText("A").assertDoesNotExist()
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertTextEquals("Alice")
-  }
-
   private fun photoOf(name: String) = context.getString(R.string.personPhotoDescription, name)
 
   private fun waitFor(description: String) {
