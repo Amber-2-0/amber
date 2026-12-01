@@ -17,13 +17,12 @@ import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleScreen
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleTestTags
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleViewModel
 import com.github.se.amber.ui.theme.AmberAppTheme
-import io.mockk.coEvery
-import io.mockk.mockk
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
@@ -46,10 +45,7 @@ class CreateCareCircleInstrumentedTest {
   @Before
   fun setUp() {
     repository = FakeOnboardingRepository()
-    val circles = mockk<CareCircleRepository>()
-    coEvery { circles.getCircle(any()) } returns
-        Result.success(CareCircle(id = "circle-1", storageBucket = "bucket"))
-    viewModel = CreateCareCircleViewModel(repository, UnusedPhotos, circles)
+    viewModel = CreateCareCircleViewModel(repository, UnusedPhotos, ReadyCircles)
     createdCount.set(0)
     composeTestRule.setContent {
       AmberAppTheme(darkTheme = false, dynamicColor = false) {
@@ -135,6 +131,16 @@ class CreateCareCircleInstrumentedTest {
     override suspend fun uploadPendingPhoto(circle: CareCircle) = Result.success(Unit)
 
     override suspend fun clearLocalPhotos() = Unit
+  }
+
+  /** A circle that already has a bucket, so the pending-photo upload path can finish. */
+  private object ReadyCircles : CareCircleRepository {
+    override fun newId() = "circle-1"
+
+    override suspend fun getCircle(circleId: String) =
+        Result.success(CareCircle(id = circleId, storageBucket = "bucket"))
+
+    override suspend fun addPerson(circleId: String, person: Person) = error("unused")
   }
 
   private class FakeOnboardingRepository : OnboardingRepository {

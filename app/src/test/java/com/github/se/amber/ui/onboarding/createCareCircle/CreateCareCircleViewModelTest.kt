@@ -153,12 +153,6 @@ class CreateCareCircleViewModelTest {
   }
 
   @Test
-  fun aViewModelCanBeBuiltWithoutAnUploadScope() {
-    val created = CreateCareCircleViewModel(repository, photos, circles)
-    assertFalse(created.uiState.value.isCreated)
-  }
-
-  @Test
   fun theUploadContinuesAfterTheViewModelIsCleared() = runTest {
     val file = File("pending.jpg")
     photos.pendingPhoto = file

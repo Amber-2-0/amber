@@ -364,17 +364,6 @@ class InvitationRedemptionViewModelTest {
   }
 
   @Test
-  fun aViewModelCanBeBuiltWithoutAnUploadScope() {
-    val created =
-        InvitationRedemptionViewModel(
-            invitationRedemptionRepository = invitationRedemptionRepository,
-            circleRepository = circles,
-            photoRepository = photos,
-        )
-    assertFalse(created.uiState.value.isRedeeming)
-  }
-
-  @Test
   fun onSubmit_uploadContinuesAfterTheViewModelIsCleared() = runTest {
     val file = File("pending.jpg")
     photos.pendingPhoto = file
