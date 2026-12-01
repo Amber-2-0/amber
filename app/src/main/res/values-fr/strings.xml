@@ -490,7 +490,8 @@
     <string name="guidanceProblemNoRoute">Il n\'y a pas de chemin à pied vers ce lieu</string>
     <string name="guidanceProblemDailyLimit">Amber ne peut plus chercher de chemin aujourd\'hui. Réessayez demain</string>
     <string name="guidanceProblemUnknown">Le chemin n\'a pas pu être trouvé</string>
-    <string name="guidanceSearchError">La recherche n\'a pas fonctionné</string>
+    <string name="guidanceSearchError">La recherche n\'a pas marché. Réessayez</string>
+    <string name="guidanceDestinationsError">Certains de vos lieux n\'ont pas pu être chargés</string>
     <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessous.</string>
     <string name="guidanceSearchHint">Chercher une adresse</string>
     <string name="guidanceSearching">Recherche des lieux…</string>

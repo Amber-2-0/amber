@@ -488,7 +488,8 @@
     <string name="guidanceProblemNoRoute">There is no walking way to this place</string>
     <string name="guidanceProblemDailyLimit">Amber can\'t find more ways today. Try again tomorrow</string>
     <string name="guidanceProblemUnknown">The way could not be found</string>
-    <string name="guidanceSearchError">The search did not work</string>
+    <string name="guidanceSearchError">The search did not work. Try again</string>
+    <string name="guidanceDestinationsError">Some of your places could not be loaded</string>
     <string name="guidanceNoDestinations">No places saved yet. Look up an address below.</string>
     <string name="guidanceSearchHint">Look up an address</string>
     <string name="guidanceSearching">Looking for places…</string>

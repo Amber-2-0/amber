@@ -1,8 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -33,7 +33,7 @@ import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
-import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
+import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
 import java.io.File
@@ -142,7 +142,7 @@ data class MediaLocationUIState(
 
   /** Whether [query] is long enough to be searched; shorter ones match too many places. */
   val isLongEnoughToSearch: Boolean
-    get() = query.trim().length >= MIN_PLACE_QUERY_LENGTH
+    get() = isPlaceQueryLongEnough(query)
 }
 
 /**
@@ -733,7 +733,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   private fun searchPlacesAsTyped() {
     placeQueries
         .debounce(PLACE_SEARCH_DEBOUNCE)
-        .filter { MediaLocationUIState(query = it).isLongEnoughToSearch }
+        .filter { isPlaceQueryLongEnough(it) }
         .mapLatest { query -> query to placeRepo.search(query) }
         .onEach { (query, result) -> showPlaceSearchResult(query, result) }
         .launchIn(viewModelScope)

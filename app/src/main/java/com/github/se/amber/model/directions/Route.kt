@@ -2,11 +2,24 @@
 
 package com.github.se.amber.model.directions
 
+import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.SAME_PLACE_RADIUS_METERS
+import com.github.se.amber.model.location.isSamePlace
+import com.github.se.amber.model.location.pointOrNull
+
 /**
  * A point of a route, in degrees. Unlike GeoLocation, both coordinates are always there. The
  * getWalkingRoute function refuses a point out of range.
  */
 data class RoutePoint(val lat: Double, val lng: Double)
+
+/** This place as a point to route to, or null without a valid point. */
+fun GeoLocation.toRoutePointOrNull(): RoutePoint? =
+    pointOrNull()?.let { (lat, lng) -> RoutePoint(lat, lng) }
+
+/** Whether [other] counts as the same place, within [SAME_PLACE_RADIUS_METERS]. */
+fun RoutePoint.isSamePlaceAs(other: RoutePoint): Boolean =
+    isSamePlace(lat, lng, other.lat, other.lng)
 
 /**
  * What the patient does at the start of a step. Fewer kinds than the Routes API has: a patient on

@@ -236,6 +236,23 @@ class MediaMapViewModelTest {
   }
 
   @Test
+  fun dismissedPinStaysClosedWhenMediaArrivesUntilSelectedAgain() {
+    val viewModel = createViewModel()
+    val pin = lausanneMedia.toMediaMarkers().single()
+    viewModel.selectMarker(pin.id)
+    assertEquals(pin, viewModel.content().selectedMarker)
+    viewModel.dismissMarker()
+
+    val newPhoto = MediaItem.Picture(id = "new-photo", location = lausanne)
+    val updatedPins = (listOf(newPhoto) + lausanneMedia + genevaMedia).toMediaMarkers()
+    mediaLocationRepository.markers.value = mapOf("circle1" to updatedPins)
+    assertEquals(MediaMapUIState.Content(markers = updatedPins), viewModel.uiState.value)
+
+    viewModel.selectMarker(pin.id)
+    assertEquals(listOf(newPhoto) + lausanneMedia, viewModel.content().selectedMarker?.media)
+  }
+
+  @Test
   fun selectingAPinWhileLoadingDoesNothing() {
     // The screen is already loading when the pin is selected, and its pins arrive after
     val updates = MutableSharedFlow<List<MediaMarker>>(extraBufferCapacity = 1)
