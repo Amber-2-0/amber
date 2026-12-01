@@ -566,6 +566,10 @@
         <item quantity="one">%1$d day before</item>
         <item quantity="other">%1$d days before</item>
     </plurals>
+    <plurals name="appointmentDetailsReminderMinutes">
+        <item quantity="one">%1$d minute before</item>
+        <item quantity="other">%1$d minutes before</item>
+    </plurals>
 
     <!-- Saved places (caregiver): errors -->
     <string name="savedPlacesErrorNoProfile">No profile found.</string>
