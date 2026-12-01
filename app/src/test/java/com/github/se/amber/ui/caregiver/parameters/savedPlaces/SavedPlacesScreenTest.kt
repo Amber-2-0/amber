@@ -147,6 +147,20 @@ class SavedPlacesScreenTest {
     assertEquals(1, backs)
   }
 
+  /** Covers the composable default for [SavedPlacesScreen.onBackClick] (Sonar new-code line). */
+  @Test
+  fun screenUsesDefaultOnBackClickWithoutCrashing() {
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        SavedPlacesScreen(
+            viewModel = SavedPlacesViewModel(initialState = SavedPlacesUIState.Loading),
+        )
+      }
+    }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.LOADING).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+  }
+
   @Test
   fun contentErrorToastIsCleared() {
     val initial =
