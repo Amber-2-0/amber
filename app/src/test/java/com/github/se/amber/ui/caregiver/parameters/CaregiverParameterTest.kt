@@ -1,5 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
-// Modify by Lou-Anne Maier, with assistance from Claude Code.
+// Modified by Lou-Anne Maier, with assistance from Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
