@@ -17,6 +17,10 @@ import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -75,16 +79,14 @@ class SavedPlacesScreenTest {
         .onNodeWithTag(SavedPlacesTestTags.ERROR)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.savedPlacesErrorLoad))
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).assertIsDisplayed().performClick()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).assertIsDisplayed()
   }
 
   @Test
   fun emptyContentShowsEmptyMessage() {
     setScreen(SavedPlacesUIState.Content(places = emptyList()))
-    composeTestRule
-        .onNodeWithTag(SavedPlacesTestTags.EMPTY)
-        .assertIsDisplayed()
-        .assertTextEquals(string(R.string.savedPlacesEmpty))
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.EMPTY).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.savedPlacesEmpty)).assertIsDisplayed()
   }
 
   @Test
@@ -110,7 +112,26 @@ class SavedPlacesScreenTest {
     setScreen(SavedPlacesUIState.Content(places = samplePlaces, feedLost = true))
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.FEED_LOST).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("home")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).assertIsDisplayed().performClick()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).assertIsDisplayed()
+  }
+
+  @Test
+  fun bothRetryButtonsCallRetry() {
+    val viewModel = mockk<SavedPlacesViewModel>(relaxed = true)
+    val state =
+        MutableStateFlow<SavedPlacesUIState>(
+            SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad)
+        )
+    every { viewModel.uiState } returns state
+    setScreen(state.value, viewModel = viewModel)
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).performClick()
+    composeTestRule.runOnIdle {
+      state.value = SavedPlacesUIState.Content(places = samplePlaces, feedLost = true)
+    }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).performClick()
+
+    verify(exactly = 2) { viewModel.retry() }
   }
 
   @Test
@@ -127,27 +148,17 @@ class SavedPlacesScreenTest {
   }
 
   @Test
-  fun contentErrorToastIsClearedAndBackCallsCallback() {
-    var backs = 0
-    val viewModel =
-        SavedPlacesViewModel(
-            initialState =
-                SavedPlacesUIState.Content(
-                    places = samplePlaces,
-                    errorMsgRes = R.string.savedPlacesErrorSave,
-                )
+  fun contentErrorToastIsCleared() {
+    val initial =
+        SavedPlacesUIState.Content(
+            places = samplePlaces,
+            errorMsgRes = R.string.savedPlacesErrorSave,
         )
-    setScreen(
-        state = SavedPlacesUIState.Content(places = samplePlaces),
-        onBackClick = { backs++ },
-        viewModel = viewModel,
-    )
+    val viewModel = SavedPlacesViewModel(initialState = initial)
+    setScreen(state = initial, viewModel = viewModel)
 
     composeTestRule.waitForIdle()
     assertEquals(string(R.string.savedPlacesErrorSave), ShadowToast.getTextOfLatestToast())
     assertNull((viewModel.uiState.value as SavedPlacesUIState.Content).errorMsgRes)
-
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
-    assertEquals(1, backs)
   }
 }

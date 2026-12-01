@@ -191,12 +191,9 @@ fun SavedPlacesScreen(
           }
 
           if (state.places.isEmpty()) {
-            Text(
-                text = stringResource(R.string.savedPlacesEmpty),
+            DisplayInformation(
                 modifier = Modifier.testTag(SavedPlacesTestTags.EMPTY),
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
+                sentences = listOf(stringResource(R.string.savedPlacesEmpty)),
             )
           } else {
             Column(
@@ -284,51 +281,12 @@ private val previewPlaces =
         ),
     )
 
+/** Preview of [SavedPlacesScreen] with a short list (other states are covered by screen tests). */
 @Preview(name = "Saved places", showBackground = true, showSystemUi = true)
 @Composable
-internal fun SavedPlacesContentPreview() {
+internal fun SavedPlacesScreenPreview() {
   val previewViewModel = remember {
     SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = previewPlaces))
-  }
-  AmberAppTheme(dynamicColor = false) { SavedPlacesScreen(viewModel = previewViewModel) }
-}
-
-@Preview(name = "Saved places empty", showBackground = true, showSystemUi = true)
-@Composable
-internal fun SavedPlacesEmptyPreview() {
-  val previewViewModel = remember {
-    SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = emptyList()))
-  }
-  AmberAppTheme(dynamicColor = false) { SavedPlacesScreen(viewModel = previewViewModel) }
-}
-
-@Preview(name = "Saved places loading", showBackground = true, showSystemUi = true)
-@Composable
-internal fun SavedPlacesLoadingPreview() {
-  val previewViewModel = remember {
-    SavedPlacesViewModel(initialState = SavedPlacesUIState.Loading)
-  }
-  AmberAppTheme(dynamicColor = false) { SavedPlacesScreen(viewModel = previewViewModel) }
-}
-
-@Preview(name = "Saved places error", showBackground = true, showSystemUi = true)
-@Composable
-internal fun SavedPlacesErrorPreview() {
-  val previewViewModel = remember {
-    SavedPlacesViewModel(
-        initialState = SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad)
-    )
-  }
-  AmberAppTheme(dynamicColor = false) { SavedPlacesScreen(viewModel = previewViewModel) }
-}
-
-@Preview(name = "Saved places feed lost", showBackground = true, showSystemUi = true)
-@Composable
-internal fun SavedPlacesFeedLostPreview() {
-  val previewViewModel = remember {
-    SavedPlacesViewModel(
-        initialState = SavedPlacesUIState.Content(places = previewPlaces, feedLost = true)
-    )
   }
   AmberAppTheme(dynamicColor = false) { SavedPlacesScreen(viewModel = previewViewModel) }
 }
