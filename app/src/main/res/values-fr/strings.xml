@@ -506,10 +506,10 @@
     <string name="guidanceStepStraight">Continuez tout droit sur %1$d m</string>
     <string name="guidanceStepSlightLeft">Tournez légèrement à gauche dans %1$d m</string>
     <string name="guidanceStepLeft">Tournez à gauche dans %1$d m</string>
-    <string name="guidanceStepSharpLeft">Tournez franchement à gauche dans %1$d m</string>
+    <string name="guidanceStepSharpLeft">Tournez fortement à gauche dans %1$d m</string>
     <string name="guidanceStepSlightRight">Tournez légèrement à droite dans %1$d m</string>
     <string name="guidanceStepRight">Tournez à droite dans %1$d m</string>
-    <string name="guidanceStepSharpRight">Tournez franchement à droite dans %1$d m</string>
+    <string name="guidanceStepSharpRight">Tournez fortement à droite dans %1$d m</string>
     <string name="guidanceStepUTurn">Faites demi-tour dans %1$d m</string>
     <string name="guidanceStepRoundabout">Prenez le rond-point dans %1$d m</string>
     <string name="guidanceStepKeepGoing">Continuez sur %1$d m</string>

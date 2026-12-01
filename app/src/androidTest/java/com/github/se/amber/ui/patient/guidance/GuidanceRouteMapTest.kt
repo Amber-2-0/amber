@@ -40,7 +40,7 @@ class GuidanceRouteMapTest {
       )
 
   @Test
-  fun theRouteIsDrawn_whileThePatientWalks_andTheMapStaysWhenTheRouteGoes() {
+  fun theRouteMap_remainsDisplayed_whenPositionChanges_andRouteIsRemoved() {
     var route by mutableStateOf<Route?>(ROUTE)
     var position by mutableStateOf<RoutePoint?>(START)
     composeTestRule.setContent {
