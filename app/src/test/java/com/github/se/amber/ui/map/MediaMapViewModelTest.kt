@@ -38,6 +38,7 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -400,6 +401,8 @@ class MediaMapViewModelTest {
 
   @Test
   fun selectedAudioUsesTheMapCircleForPlaybackAndCanRestart() {
+    val circle = CareCircle(id = "circle1", storageBucket = "map-circle-bucket")
+    coEvery { circleRepository.getCircle("circle1") } returns Result.success(circle)
     val file = File("voice.m4a")
     coEvery { mediaRepository.getFile(any(), any()) } returns file
     coEvery { audioPlayer.play(file) } coAnswers
@@ -408,9 +411,11 @@ class MediaMapViewModelTest {
         }
     val viewModel = createViewModel()
     val audio = genevaMedia.single()
+    assertEquals(circle, viewModel.careCircle.value)
     viewModel.selectMarker(genevaOnly.single().id)
 
     viewModel.onPlayPause(audio)
+    coVerify(exactly = 1) { mediaRepository.getFile(circle, audio) }
     assertTrue(
         viewModel.playbackStates.value[audio.id]
             is com.github.se.amber.ui.media.audio.AudioPlaybackState.Playing

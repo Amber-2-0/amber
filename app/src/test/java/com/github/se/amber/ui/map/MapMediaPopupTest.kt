@@ -172,7 +172,7 @@ class MapMediaPopupTest {
   }
 
   @Test
-  fun textWithoutTitleStillShowsItsBodyAndDefaultPopupCanRender() {
+  fun textWithoutTitleStillShowsItsBody() {
     val text = MediaItem.Text(id = "story", text = "Body only")
     show(MediaMarker("place", 46.52, 6.63, null, listOf(text)))
     composeRule.onNodeWithText(text.text).assertIsDisplayed()

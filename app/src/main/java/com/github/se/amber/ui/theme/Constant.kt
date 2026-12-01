@@ -141,6 +141,9 @@ const val DIALOG_WIDTH = 0.8f
  */
 const val POPUP_DIALOG_MIN_HEIGHT_FRACTION = 0.5f
 
+/** Tallest a popup gets, as a fraction of the screen height. */
+const val POPUP_DIALOG_MAX_HEIGHT_FRACTION = 0.8f
+
 // ------- PICTURE ZOOM -------
 /** Scale of a picture at its normal size, not zoomed. */
 const val PICTURE_NO_ZOOM = 1f

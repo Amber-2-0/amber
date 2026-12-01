@@ -1,5 +1,4 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 
@@ -169,7 +168,6 @@ fun MapMediaPopup(
                       Text(text = media.text, style = MaterialTheme.typography.bodyMedium)
                     }
               }
-              HorizontalDivider(color = MaterialTheme.colorScheme.outline)
               MediaCard(
                   modifier = Modifier.fillMaxWidth(),
                   media = media,
@@ -445,4 +443,11 @@ internal fun MapPositionCardPreview() {
 @Composable
 internal fun MapRecenterButtonPreview() {
   AmberAppTheme { MapRecenterButton() }
+}
+
+/** Preview of the media popup with its default empty place. */
+@Preview(showBackground = true)
+@Composable
+internal fun MapMediaPopupPreview() {
+  AmberAppTheme { MapMediaPopup() }
 }
