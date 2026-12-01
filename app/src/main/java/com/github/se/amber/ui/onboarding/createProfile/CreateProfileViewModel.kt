@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -10,6 +11,10 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.media.picture.CapturedPictureSource
+import com.github.se.amber.data.media.picture.PersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
+import com.github.se.amber.data.media.picture.capturedPictures
 import com.github.se.amber.data.profile.ProfileCreationError
 import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
@@ -22,6 +27,8 @@ import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -97,10 +104,22 @@ data class CreateProfileUIState(
  * that read ends.
  *
  * @param profileRepository source of profile create/read operations.
+ * @param photoRepository pending-photo store. Null uses the app one, on the first capture.
+ * @param capturedPictures camera files. Null uses the app ones, on the first capture.
  */
 class CreateProfileViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
+    photoRepository: PersonPhotoRepository? = null,
+    capturedPictureSource: CapturedPictureSource? = null,
 ) : ViewModel() {
+
+  private val cleanupScope = CoroutineScope(Dispatchers.IO)
+  val camera =
+      ProfilePhotoCamera(
+          photos = { photoRepository ?: PersonPhotoRepositoryProvider.default.repository },
+          pictures = { capturedPictureSource ?: capturedPictures },
+          scope = viewModelScope,
+      )
 
   private val _uiState = MutableStateFlow(CreateProfileUIState(isLoading = true))
   val uiState: StateFlow<CreateProfileUIState> = _uiState.asStateFlow()
@@ -329,6 +348,10 @@ class CreateProfileViewModel(
           errorMsgRes = null,
       )
     }
+  }
+
+  override fun onCleared() {
+    camera.release(cleanupScope)
   }
 }
 

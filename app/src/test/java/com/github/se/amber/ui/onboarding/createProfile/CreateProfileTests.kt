@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.createProfile
 
@@ -121,7 +122,7 @@ class CreateProfileUITests {
         .onNodeWithTag(CreateProfileTestTags.NICKNAME_INPUT)
         .performTextInput(" $NICKNAME ")
 
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performScrollTo().performClick()
     composeTestRule.waitForIdle()
 
     assertEquals(1, callCount)
@@ -140,7 +141,7 @@ class CreateProfileUITests {
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput(NAME)
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput(SURNAME)
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performScrollTo().performClick()
     composeTestRule.waitForIdle()
 
     assertEquals(Person(firstName = NAME, lastName = SURNAME, nickname = null), savedPerson)
@@ -162,6 +163,7 @@ class CreateProfileUITests {
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NICKNAME_INPUT).assert(hasErrorSemantics())
     composeTestRule
         .onNodeWithTag(CreateProfileTestTags.NICKNAME_ERROR, useUnmergedTree = true)
+        .performScrollTo()
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.inputErrorNameFormat))
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertIsNotEnabled()
@@ -205,7 +207,7 @@ class CreateProfileUITests {
   fun pressingPatient_withEmptyFields_highlightsInputsInRedAndAsksToFillOut() {
     setCreateProfile()
 
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performScrollTo().performClick()
     composeTestRule.waitForIdle()
 
     assertEmptyFieldValidationIsShown()

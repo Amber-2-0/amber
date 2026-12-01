@@ -6,7 +6,10 @@
 
 package com.github.se.amber.ui.onboarding.createProfile
 
+import android.content.ActivityNotFoundException
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +35,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
@@ -63,6 +67,9 @@ object CreateProfileTestTags {
   const val NICKNAME_ERROR = "CreateProfile_test_tag_nickname_error"
   const val CAREGIVER_BUTTON = "CreateProfile_test_tag_caregiver_button"
   const val SUBMIT_ERROR = "CreateProfile_test_tag_submit_error"
+  const val PHOTO_PREVIEW = "CreateProfile_test_tag_photo_preview"
+  const val PHOTO_BUSY = "CreateProfile_test_tag_photo_busy"
+  const val TAKE_PHOTO = "CreateProfile_test_tag_take_photo"
 }
 
 /**
@@ -73,8 +80,8 @@ object CreateProfileTestTags {
  * Validation and the repository write live in [CreateProfileViewModel]; this composable only
  * renders [viewModel] state and forwards user actions. [onProfileCreated] should navigate to the
  * next onboarding step. The top Sign out action ends the session without saving a profile.
- * [onSignedOut] runs after that succeeds. Sign out does nothing while a profile save is in
- * progress, and the role buttons do nothing while sign-out is in progress.
+ * [onSignedOut] runs after that succeeds. Sign out does nothing while a profile or a photo is
+ * saving. A photo is optional: Take a photo opens the camera unless a save or sign-out is running.
  *
  * @param modifier Modifier applied to the root profile layout.
  * @param onProfileCreated called with the saved [Role] after a successful create.
@@ -107,6 +114,36 @@ fun CreateProfileScreen(
   val currentOnSignedOut by rememberUpdatedState(onSignedOut)
   LaunchedEffect(signOutState.signedOut) { if (signOutState.signedOut) currentOnSignedOut() }
 
+  val photo by viewModel.camera.state.collectAsStateWithLifecycle()
+  LaunchedEffect(photo.errorRes) {
+    photo.errorRes?.let { photoErrorRes ->
+      Toast.makeText(context, resources.getString(photoErrorRes), Toast.LENGTH_SHORT).show()
+      viewModel.camera.clearError()
+    }
+  }
+  val cameraLauncher =
+      rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val blocked =
+            viewModel.uiState.value.isSaving || signOutViewModel.uiState.value.isSigningOut
+        viewModel.camera.onResult(saved, blocked)
+      }
+  LaunchedEffect(cameraLauncher) {
+    viewModel.camera.requests.collect { uri ->
+      val blocked = viewModel.uiState.value.isSaving || signOutViewModel.uiState.value.isSigningOut
+      if (blocked) {
+        viewModel.camera.onResult(savedShot = false, blocked = true)
+        return@collect
+      }
+      try {
+        cameraLauncher.launch(uri.toUri())
+      } catch (_: ActivityNotFoundException) {
+        viewModel.camera.onUnavailable()
+      } catch (_: SecurityException) {
+        viewModel.camera.onUnavailable()
+      }
+    }
+  }
+
   Scaffold(
       modifier = modifier.fillMaxSize(),
       containerColor = MaterialTheme.colorScheme.background,
@@ -116,7 +153,9 @@ fun CreateProfileScreen(
             title = {
               TopNavigationMenu(
                   action = TopNavigationAction.SIGN_OUT,
-                  onBackClick = { if (!uiState.isSaving) signOutViewModel.signOut() },
+                  onBackClick = {
+                    if (!uiState.isSaving && !photo.busy) signOutViewModel.signOut()
+                  },
               )
             }
         )
@@ -146,6 +185,12 @@ fun CreateProfileScreen(
           style = MaterialTheme.typography.titleMedium,
           textAlign = TextAlign.Center,
           color = MaterialTheme.colorScheme.secondary,
+      )
+
+      ProfilePhotoCameraControl(
+          state = photo,
+          enabled = !uiState.isSaving && !signOutState.isSigningOut,
+          onTake = viewModel.camera::take,
       )
 
       ProfileNameField(
