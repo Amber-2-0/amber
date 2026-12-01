@@ -23,6 +23,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -67,7 +68,11 @@ class InvitationRedemptionViewModelTest {
     Dispatchers.setMain(StandardTestDispatcher())
     invitationRedemptionRepository = mockk()
     photos.calls.clear()
-    coEvery { circles.getCircle(any()) } returns Result.success(CareCircle(id = "circle-1"))
+    photos.files.clear()
+    photos.pendingPhoto = null
+    photos.uploadGate = null
+    coEvery { circles.getCircle(any()) } returns
+        Result.success(CareCircle(id = "circle-1", storageBucket = "bucket"))
     successCount = 0
     lastSuccessResult = null
     viewModel =
@@ -351,6 +356,28 @@ class InvitationRedemptionViewModelTest {
     assertEquals(2, successCount)
     assertEquals(result, lastSuccessResult)
     assertEquals(listOf("uploadPendingPhoto circle-1"), photos.calls)
+  }
+
+  @Test
+  fun onSubmit_doesNotStayRedeemingWhileThePhotoUploads() = runTest {
+    val file = File("pending.jpg")
+    photos.pendingPhoto = file
+    photos.uploadGate = CompletableDeferred()
+    coEvery { invitationRedemptionRepository.redeemInvitation(any()) } returns
+        Result.success(InvitationRedemptionResult(careCircleId = "circle-1", role = Role.PATIENT))
+    viewModel.onInviteCodeChange("CDEF2345")
+
+    viewModel.onSubmit(onSuccess)
+    advanceUntilIdle()
+
+    assertFalse(viewModel.uiState.value.isRedeeming)
+    assertEquals(1, successCount)
+    assertTrue(photos.calls.isEmpty())
+
+    photos.uploadGate?.complete(Unit)
+    advanceUntilIdle()
+    assertEquals(listOf("uploadPendingPhoto circle-1"), photos.calls)
+    assertEquals(file, photos.files.values.single())
   }
 
   @Test

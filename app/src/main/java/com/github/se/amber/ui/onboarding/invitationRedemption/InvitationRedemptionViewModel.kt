@@ -113,9 +113,10 @@ class InvitationRedemptionViewModel(
    * Validates the invite code, then redeems it via [InvitationRedemptionRepository].
    *
    * [onSuccess] is invoked after a successful redeem (and again if the user returns and presses
-   * Submit), so the navigation owner can route without observing UI state. Does nothing while a
-   * redeem is already in progress. Does not call the repository when the code is blank or isn't in
-   * the format codes are generated in; the derived [InvitationRedemptionUIState.errorMessage] is
+   * Submit), so the navigation owner can route without observing UI state. The pending photo is
+   * sent on its own and does not hold [InvitationRedemptionUIState.isRedeeming]. Does nothing while
+   * a redeem is already in progress. Does not call the repository when the code is blank or isn't
+   * in the format codes are generated in; the derived [InvitationRedemptionUIState.errorMessage] is
    * shown instead.
    */
   fun onSubmit(onSuccess: (InvitationRedemptionResult) -> Unit = {}) {
@@ -140,7 +141,9 @@ class InvitationRedemptionViewModel(
           .redeemInvitation(trimmedCode)
           .onSuccess { result ->
             redeemedResult = result
-            uploadPendingProfilePhoto(circleRepository, photoRepository, result.careCircleId)
+            viewModelScope.launch {
+              uploadPendingProfilePhoto(circleRepository, photoRepository, result.careCircleId)
+            }
             _uiState.update { it.copy(isRedeeming = false, errorMsgRes = null) }
             onSuccess(result)
           }

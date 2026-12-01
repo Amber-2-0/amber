@@ -11,15 +11,21 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** Checks that a pending-photo upload is logged and does not escape, except when cancelled. */
+/**
+ * Checks that a pending-photo upload is logged and does not escape, except when cancelled, and that
+ * a circle with no bucket yet is uploaded once the bucket appears.
+ */
 class PendingPhotoUploadTest {
   private val circle = CareCircle(id = "circle-1", storageBucket = "bucket")
 
@@ -37,7 +43,32 @@ class PendingPhotoUploadTest {
 
     uploadPendingProfilePhoto(photos, circle)
 
-    verify { Log.e("PendingPhoto", "Couldn't upload the pending photo", PersonPhotoError.Network) }
+    assertEquals(3, photos.calls.size)
+    verify(exactly = 1) {
+      Log.e("PendingPhoto", "Couldn't upload the pending photo", PersonPhotoError.Network)
+    }
+  }
+
+  @Test
+  fun aFailedUploadIsStoredOnALaterTry() = runTest {
+    val file = File("pending.jpg")
+    val photos = FakePersonPhotoRepository().apply { pendingPhoto = file }
+    var attempts = 0
+    val flaky =
+        object : PersonPhotoRepository by photos {
+          override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> {
+            attempts += 1
+            if (attempts == 1) return Result.failure(PersonPhotoError.Network)
+            return photos.uploadPendingPhoto(circle)
+          }
+        }
+
+    uploadPendingProfilePhoto(flaky, circle)
+
+    assertEquals(2, attempts)
+    assertEquals(file, photos.files.values.single())
+    assertNull(photos.pendingPhoto)
+    verify(exactly = 0) { Log.e(any(), any(), any()) }
   }
 
   @Test
@@ -72,5 +103,38 @@ class PendingPhotoUploadTest {
 
     assertTrue(photos.calls.isEmpty())
     verify { Log.e("PendingPhoto", "Couldn't upload the pending photo", error) }
+  }
+
+  @Test
+  fun aCircleWithoutABucketIsUploadedOnceTheBucketAppears() = runTest {
+    val file = File("pending.jpg")
+    val photos = FakePersonPhotoRepository().apply { pendingPhoto = file }
+    val circles = mockk<CareCircleRepository>()
+    val empty = CareCircle(id = "circle-1")
+    val ready = empty.copy(storageBucket = "bucket")
+    coEvery { circles.getCircle("circle-1") } returnsMany
+        listOf(Result.success(empty), Result.success(empty), Result.success(ready))
+
+    uploadPendingProfilePhoto(circles, photos, "circle-1")
+
+    assertEquals(file, photos.files.values.single())
+    assertNull(photos.pendingPhoto)
+    verify(exactly = 0) { Log.e(any(), any(), any()) }
+  }
+
+  @Test
+  fun aCircleThatNeverGetsABucketIsLoggedAndKeepsTheFile() = runTest {
+    val file = File("pending.jpg")
+    val photos = FakePersonPhotoRepository().apply { pendingPhoto = file }
+    val circles = mockk<CareCircleRepository>()
+    coEvery { circles.getCircle("circle-1") } returns Result.success(CareCircle(id = "circle-1"))
+
+    uploadPendingProfilePhoto(circles, photos, "circle-1")
+
+    assertTrue(photos.calls.isEmpty())
+    assertEquals(file, photos.pendingPhoto)
+    verify {
+      Log.e("PendingPhoto", "Couldn't upload the pending photo", PersonPhotoError.NoStorageBucket)
+    }
   }
 }

@@ -10,6 +10,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.media.picture.uploadPendingProfilePhoto
@@ -59,13 +61,20 @@ data class CreateCareCircleUIState(
  *
  * @param repository Repository used to create the first care circle.
  * @param photoRepository pending-photo store. A photo picked before this circle exists is sent once
- *   the circle is created.
+ *   the circle has a bucket.
+ * @param circleRepository where the new circle is read again until its bucket exists. Defaults to
+ *   the app repository, and that repository is built only when a photo is sent.
  */
 class CreateCareCircleViewModel(
     private val repository: OnboardingRepository = OnboardingRepositoryProvider.default.repository,
     private val photoRepository: PersonPhotoRepository =
         PersonPhotoRepositoryProvider.default.repository,
+    circleRepository: CareCircleRepository? = null,
 ) : ViewModel() {
+  private val circles: CareCircleRepository by lazy {
+    circleRepository ?: CareCircleRepositoryProvider.default.repository
+  }
+
   private val _uiState = MutableStateFlow(CreateCareCircleUIState())
   val uiState = _uiState.asStateFlow()
 
@@ -103,7 +112,7 @@ class CreateCareCircleViewModel(
    *
    * A blank or invalid name sets a field error without contacting the repository. While creation is
    * running or after it succeeds, further submissions are ignored. Failures leave the form ready
-   * for a retry.
+   * for a retry. The pending photo is sent on its own, so a slow upload does not keep the spinner.
    */
   fun createCareCircle() {
     val state = _uiState.value
@@ -126,7 +135,9 @@ class CreateCareCircleViewModel(
             .createInitialCareCircle(name)
             .fold(
                 onSuccess = { circle ->
-                  uploadPendingProfilePhoto(photoRepository, circle)
+                  viewModelScope.launch {
+                    uploadPendingProfilePhoto(circles, photoRepository, circle.id)
+                  }
                   _uiState.update { it.copy(name = name, isLoading = false, isCreated = true) }
                   successChannel.send(Unit)
                 },

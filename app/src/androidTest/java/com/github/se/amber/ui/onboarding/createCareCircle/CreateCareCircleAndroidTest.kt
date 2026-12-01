@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
@@ -21,6 +22,8 @@ import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleScreen
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleTestTags
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleViewModel
 import com.github.se.amber.ui.theme.AmberAppTheme
+import io.mockk.coEvery
+import io.mockk.mockk
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
@@ -43,7 +46,10 @@ class CreateCareCircleInstrumentedTest {
   @Before
   fun setUp() {
     repository = FakeOnboardingRepository()
-    viewModel = CreateCareCircleViewModel(repository, UnusedPhotos)
+    val circles = mockk<CareCircleRepository>()
+    coEvery { circles.getCircle(any()) } returns
+        Result.success(CareCircle(id = "circle-1", storageBucket = "bucket"))
+    viewModel = CreateCareCircleViewModel(repository, UnusedPhotos, circles)
     createdCount.set(0)
     composeTestRule.setContent {
       AmberAppTheme(darkTheme = false, dynamicColor = false) {

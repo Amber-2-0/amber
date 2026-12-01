@@ -7,6 +7,7 @@
 package com.github.se.amber.ui.onboarding
 
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
@@ -15,6 +16,9 @@ import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleUIState
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleViewModel
 import com.github.se.amber.ui.utils.UiText
+import io.mockk.coEvery
+import io.mockk.mockk
+import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,6 +42,7 @@ import org.junit.Test
 class CreateCareCircleViewModelTest {
   private val createdCircle = CareCircle(id = "circle-1", name = "Family")
   private val photos = FakePersonPhotoRepository()
+  private val circles = mockk<CareCircleRepository>()
   private lateinit var repository: FakeOnboardingRepository
   private lateinit var viewModel: CreateCareCircleViewModel
 
@@ -46,7 +51,14 @@ class CreateCareCircleViewModelTest {
     Dispatchers.setMain(StandardTestDispatcher())
     repository = FakeOnboardingRepository(Result.success(createdCircle))
     photos.calls.clear()
-    viewModel = CreateCareCircleViewModel(repository, photos)
+    photos.photos.clear()
+    photos.files.clear()
+    photos.pendingPhoto = null
+    photos.uploadGate = null
+    // createInitialCareCircle returns the circle before its bucket exists.
+    coEvery { circles.getCircle(any()) } returns
+        Result.success(createdCircle.copy(storageBucket = "bucket"))
+    viewModel = CreateCareCircleViewModel(repository, photos, circles)
   }
 
   @After
@@ -116,6 +128,8 @@ class CreateCareCircleViewModelTest {
 
   @Test
   fun successfulCreationEmitsEventAndDisablesFurtherEdits() = runTest {
+    val file = File("pending.jpg")
+    photos.pendingPhoto = file
     viewModel.onNameChange("Family")
     viewModel.createCareCircle()
     advanceUntilIdle()
@@ -123,12 +137,30 @@ class CreateCareCircleViewModelTest {
     assertEquals(Unit, viewModel.successEvents.first())
     assertFalse(viewModel.uiState.value.isLoading)
     assertEquals(listOf("uploadPendingPhoto circle-1"), photos.calls)
+    assertEquals(file, photos.files.values.single())
+    assertNull(photos.pendingPhoto)
     assertTrue(viewModel.uiState.value.isCreated)
     viewModel.onNameChange("Other")
     viewModel.createCareCircle()
     advanceUntilIdle()
     assertEquals("Family", viewModel.uiState.value.name)
     assertEquals(listOf("Family"), repository.submittedNames)
+  }
+
+  @Test
+  fun thePhotoUploadDoesNotHoldTheSpinner() = runTest {
+    photos.uploadGate = CompletableDeferred()
+    viewModel.onNameChange("Family")
+    viewModel.createCareCircle()
+    advanceUntilIdle()
+
+    assertTrue(viewModel.uiState.value.isCreated)
+    assertFalse(viewModel.uiState.value.isLoading)
+    assertTrue(photos.calls.isEmpty())
+
+    photos.uploadGate?.complete(Unit)
+    advanceUntilIdle()
+    assertEquals(listOf("uploadPendingPhoto circle-1"), photos.calls)
   }
 
   @Test
