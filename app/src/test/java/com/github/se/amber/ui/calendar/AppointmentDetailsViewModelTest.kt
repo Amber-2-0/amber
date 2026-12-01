@@ -189,4 +189,16 @@ class AppointmentDetailsViewModelTest {
   fun reminderTextWorksWithItsDefault() {
     assertEquals(reminderText(0), reminderText())
   }
+
+  @Test
+  fun theStateOfTheDefaultAppointmentHasNoStart() {
+    assertEquals(null, appointmentDetailsState().start)
+  }
+
+  @Test
+  fun theStateIsShownInThePhonesZoneByDefault() {
+    val phoneZone = ZoneId.systemDefault()
+    val inPhoneZone = appointment.copy(startAt = start.toEpochMillis(phoneZone))
+    assertEquals(start, appointmentDetailsState(inPhoneZone).start)
+  }
 }
