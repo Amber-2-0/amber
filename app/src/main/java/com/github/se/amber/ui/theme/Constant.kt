@@ -101,6 +101,10 @@ val TEXT_FIELD_BIG = 200.dp
 
 // ------- MIN -------
 const val MIN_PLACE_QUERY_LENGTH = 3 // The fewest characters a place search needs before it is sent
+
+/** Whether [query] is long enough to send as a place search; shorter ones match too many places. */
+fun isPlaceQueryLongEnough(query: String): Boolean = query.trim().length >= MIN_PLACE_QUERY_LENGTH
+
 const val MIN_LINE_DEFAULT = 1
 
 // ------- MAX -------
