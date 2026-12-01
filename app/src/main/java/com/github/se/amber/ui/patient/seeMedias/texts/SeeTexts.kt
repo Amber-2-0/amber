@@ -1,5 +1,4 @@
 // Written by Yuhan YANG, with assistance from Cursor.
-// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.seeMedias.texts
 
@@ -94,7 +93,7 @@ fun SeeTextsScreen(
  */
 @Composable
 fun DisplayTextStory(
-    text: MediaItem.Text,
+    text: MediaItem.Text = MediaItem.Text(),
     modifier: Modifier = Modifier,
 ) {
   Column(

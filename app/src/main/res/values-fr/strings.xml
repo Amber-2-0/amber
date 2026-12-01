@@ -436,7 +436,7 @@
 
     <!-- SeeTexts -->
     <string name="seeTextsTitle">Voir les textes</string>
-    <string name="seeTextsEmpty">Il n\'y a pas encore d\'histoires.</string>
+    <string name="seeTextsEmpty">Il n\'y a pas encore de textes.</string>
     <string name="seeTextsRetry">Réessayer</string>
     <string name="seeTextsErrorNoProfile">Aucun profil trouvé.</string>
     <string name="seeTextsErrorLoadProfile">Impossible de charger le profil.</string>
