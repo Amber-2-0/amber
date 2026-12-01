@@ -6,6 +6,9 @@
 
 package com.github.se.amber.ui.onboarding
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
@@ -20,6 +23,7 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -58,7 +62,8 @@ class CreateCareCircleViewModelTest {
     // createInitialCareCircle returns the circle before its bucket exists.
     coEvery { circles.getCircle(any()) } returns
         Result.success(createdCircle.copy(storageBucket = "bucket"))
-    viewModel = CreateCareCircleViewModel(repository, photos, circles)
+    viewModel =
+        CreateCareCircleViewModel(repository, photos, circles, CoroutineScope(Dispatchers.Main))
   }
 
   @After
@@ -145,6 +150,33 @@ class CreateCareCircleViewModelTest {
     advanceUntilIdle()
     assertEquals("Family", viewModel.uiState.value.name)
     assertEquals(listOf("Family"), repository.submittedNames)
+  }
+
+  @Test
+  fun aViewModelCanBeBuiltWithoutAnUploadScope() {
+    val created = CreateCareCircleViewModel(repository, photos, circles)
+    assertFalse(created.uiState.value.isCreated)
+  }
+
+  @Test
+  fun theUploadContinuesAfterTheViewModelIsCleared() = runTest {
+    val file = File("pending.jpg")
+    photos.pendingPhoto = file
+    photos.uploadGate = CompletableDeferred()
+    val scoped = CreateCareCircleViewModel(repository, photos, circles, uploadScope = this)
+    scoped.onNameChange("Family")
+    scoped.createCareCircle()
+    advanceUntilIdle()
+
+    assertTrue(scoped.uiState.value.isCreated)
+    assertTrue(photos.calls.isEmpty())
+
+    clear(scoped)
+    photos.uploadGate?.complete(Unit)
+    advanceUntilIdle()
+
+    assertEquals(file, photos.files.values.single())
+    assertNull(photos.pendingPhoto)
   }
 
   @Test
@@ -267,6 +299,19 @@ class CreateCareCircleViewModelTest {
       assertEquals(error.toString(), message, viewModel.errorEvents.first())
       assertFalse(viewModel.uiState.value.isCreated)
     }
+  }
+
+  /** Clears [vm] the way Android does when its screen is gone: its store is cleared. */
+  private fun clear(vm: CreateCareCircleViewModel) {
+    val store = ViewModelStore()
+    ViewModelProvider(
+        store,
+        object : ViewModelProvider.Factory {
+          @Suppress("UNCHECKED_CAST")
+          override fun <T : ViewModel> create(modelClass: Class<T>): T = vm as T
+        },
+    )[CreateCareCircleViewModel::class.java]
+    store.clear()
   }
 
   private class FakeOnboardingRepository(var result: Result<CareCircle>) : OnboardingRepository {

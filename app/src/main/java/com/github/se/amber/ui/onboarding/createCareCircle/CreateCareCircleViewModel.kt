@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.media.picture.PendingPhotoUploadScope
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.media.picture.uploadPendingProfilePhoto
@@ -22,6 +23,7 @@ import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,12 +66,15 @@ data class CreateCareCircleUIState(
  *   the circle has a bucket.
  * @param circleRepository where the new circle is read again until its bucket exists. Defaults to
  *   the app repository, and that repository is built only when a photo is sent.
+ * @param uploadScope where the pending photo is sent. It outlives this ViewModel, because leaving
+ *   the screen cancels [viewModelScope] while the circle may still have no bucket.
  */
 class CreateCareCircleViewModel(
     private val repository: OnboardingRepository = OnboardingRepositoryProvider.default.repository,
     private val photoRepository: PersonPhotoRepository =
         PersonPhotoRepositoryProvider.default.repository,
     circleRepository: CareCircleRepository? = null,
+    private val uploadScope: CoroutineScope = PendingPhotoUploadScope.default,
 ) : ViewModel() {
   private val circles: CareCircleRepository by lazy {
     circleRepository ?: CareCircleRepositoryProvider.default.repository
@@ -112,7 +117,8 @@ class CreateCareCircleViewModel(
    *
    * A blank or invalid name sets a field error without contacting the repository. While creation is
    * running or after it succeeds, further submissions are ignored. Failures leave the form ready
-   * for a retry. The pending photo is sent on its own, so a slow upload does not keep the spinner.
+   * for a retry. The pending photo is sent on [uploadScope], so a slow upload does not keep the
+   * spinner and leaving the screen does not cancel it.
    */
   fun createCareCircle() {
     val state = _uiState.value
@@ -135,7 +141,7 @@ class CreateCareCircleViewModel(
             .createInitialCareCircle(name)
             .fold(
                 onSuccess = { circle ->
-                  viewModelScope.launch {
+                  uploadScope.launch {
                     uploadPendingProfilePhoto(circles, photoRepository, circle.id)
                   }
                   _uiState.update { it.copy(name = name, isLoading = false, isCreated = true) }

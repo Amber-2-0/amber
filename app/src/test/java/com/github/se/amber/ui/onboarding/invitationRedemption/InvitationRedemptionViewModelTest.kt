@@ -6,6 +6,9 @@
 
 package com.github.se.amber.ui.invitationRedemption
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.invitation.InvitationError
@@ -25,6 +28,7 @@ import io.mockk.mockk
 import io.mockk.unmockkAll
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -80,6 +84,7 @@ class InvitationRedemptionViewModelTest {
             invitationRedemptionRepository = invitationRedemptionRepository,
             circleRepository = circles,
             photoRepository = photos,
+            uploadScope = CoroutineScope(Dispatchers.Main),
         )
   }
 
@@ -359,6 +364,48 @@ class InvitationRedemptionViewModelTest {
   }
 
   @Test
+  fun aViewModelCanBeBuiltWithoutAnUploadScope() {
+    val created =
+        InvitationRedemptionViewModel(
+            invitationRedemptionRepository = invitationRedemptionRepository,
+            circleRepository = circles,
+            photoRepository = photos,
+        )
+    assertFalse(created.uiState.value.isRedeeming)
+  }
+
+  @Test
+  fun onSubmit_uploadContinuesAfterTheViewModelIsCleared() = runTest {
+    val file = File("pending.jpg")
+    photos.pendingPhoto = file
+    photos.uploadGate = CompletableDeferred()
+    val scoped =
+        InvitationRedemptionViewModel(
+            invitationRedemptionRepository = invitationRedemptionRepository,
+            circleRepository = circles,
+            photoRepository = photos,
+            uploadScope = this,
+        )
+    coEvery { invitationRedemptionRepository.redeemInvitation(any()) } returns
+        Result.success(InvitationRedemptionResult(careCircleId = "circle-1", role = Role.PATIENT))
+    scoped.onInviteCodeChange("CDEF2345")
+
+    scoped.onSubmit(onSuccess)
+    advanceUntilIdle()
+
+    assertFalse(scoped.uiState.value.isRedeeming)
+    assertEquals(1, successCount)
+    assertTrue(photos.calls.isEmpty())
+
+    clear(scoped)
+    photos.uploadGate?.complete(Unit)
+    advanceUntilIdle()
+
+    assertEquals(file, photos.files.values.single())
+    assertNull(photos.pendingPhoto)
+  }
+
+  @Test
   fun onSubmit_doesNotStayRedeemingWhileThePhotoUploads() = runTest {
     val file = File("pending.jpg")
     photos.pendingPhoto = file
@@ -392,5 +439,18 @@ class InvitationRedemptionViewModelTest {
 
     assertEquals(1, successCount)
     assertTrue(photos.calls.isEmpty())
+  }
+
+  /** Clears [vm] the way Android does when its screen is gone: its store is cleared. */
+  private fun clear(vm: InvitationRedemptionViewModel) {
+    val store = ViewModelStore()
+    ViewModelProvider(
+        store,
+        object : ViewModelProvider.Factory {
+          @Suppress("UNCHECKED_CAST")
+          override fun <T : ViewModel> create(modelClass: Class<T>): T = vm as T
+        },
+    )[InvitationRedemptionViewModel::class.java]
+    store.clear()
   }
 }

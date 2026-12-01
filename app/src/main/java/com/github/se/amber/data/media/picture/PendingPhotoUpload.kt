@@ -7,6 +7,9 @@ import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.hasStorageBucket
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 
 /**
@@ -76,3 +79,14 @@ private const val BUCKET_ATTEMPTS = 60
 private const val BUCKET_POLL_MS = 1_000L
 private const val UPLOAD_ATTEMPTS = 3
 private const val UPLOAD_RETRY_MS = 1_000L
+
+/**
+ * Runs pending-photo uploads that must keep going after the screen that started them is gone.
+ *
+ * Creating a circle or redeeming an invitation navigates to a new graph and clears that screen's
+ * ViewModel. The upload is still waiting for the circle's bucket then, so it cannot use that
+ * screen's viewModelScope.
+ */
+object PendingPhotoUploadScope {
+  val default: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+}
