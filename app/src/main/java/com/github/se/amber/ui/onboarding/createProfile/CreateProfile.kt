@@ -78,9 +78,9 @@ object CreateProfileTestTags {
  * Validation and the repository write live in [CreateProfileViewModel]; this composable only
  * renders [viewModel] state and forwards user actions. [onProfileCreated] should navigate to the
  * next onboarding step. The top Sign out action ends the session without saving a profile.
- * [onSignedOut] runs after that succeeds. Sign out does nothing while a profile or a photo is
- * saving. A photo is optional: the circle under the title opens the gallery unless a save or
- * sign-out is already running.
+ * [onSignedOut] runs after that succeeds. Sign out and the role buttons do nothing while a profile
+ * or a photo is saving. A photo is optional: the circle under the title opens the gallery unless a
+ * save or sign-out is already running.
  *
  * @param modifier Modifier applied to the root profile layout.
  * @param onProfileCreated called with the saved [Role] after a successful create.
@@ -216,7 +216,7 @@ fun CreateProfileScreen(
           color = MaterialTheme.colorScheme.secondary,
       )
 
-      val canChooseRole = uiState.canSubmit && !signOutState.isSigningOut
+      val canChooseRole = uiState.canSubmit && !signOutState.isSigningOut && !photo.busy
       DisplayPatientButton(
           text = stringResource(R.string.createProfilePatient),
           enabled = canChooseRole,

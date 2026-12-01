@@ -18,6 +18,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
@@ -41,6 +42,7 @@ import com.github.se.amber.ui.onboarding.createProfile.CreateProfileScreen
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileTestTags
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileViewModel
 import com.github.se.amber.ui.onboarding.createProfile.TEST_PICKED_IMAGE_SIDE
+import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -149,6 +151,33 @@ class CreateProfileGalleryTest {
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
     composeTestRule.waitForIdle()
     assertEquals(0, signedOut)
+    gate.cancel()
+  }
+
+  @Test
+  fun roleButtonsStayDisabledWhileAPhotoIsSaving() {
+    val gate = CompletableDeferred<PickedImage>()
+    val viewModel =
+        CreateProfileViewModel(
+            profileRepository = profiles(),
+            pictureReader = SelectedPictureReader { gate.await() },
+            ioDispatcher = UnconfinedTestDispatcher(),
+        )
+    show(viewModel, HeldGallery(null))
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput("Ada")
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput("Lovelace")
+    viewModel.gallery.select("content://gallery/pending")
+    composeTestRule.waitForIdle()
+
+    assertTrue(viewModel.gallery.state.value.busy)
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BUTTON)
+        .performScrollTo()
+        .assertIsNotEnabled()
+    composeTestRule
+        .onNodeWithTag(CreateProfileTestTags.CAREGIVER_BUTTON)
+        .performScrollTo()
+        .assertIsNotEnabled()
     gate.cancel()
   }
 

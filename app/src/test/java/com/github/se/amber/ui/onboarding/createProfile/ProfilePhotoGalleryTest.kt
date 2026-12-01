@@ -57,16 +57,21 @@ class ProfilePhotoGalleryTest {
   @Test
   fun aSecondPickWhileBusyIsIgnored() = runTest {
     val file = temp("busy")
-    val gate = CompletableDeferred<PickedImage>()
-    val gallery = gallery(FakePersonPhotoRepository()) { gate.await() }
-    gallery.select("content://gallery/1")
-    assertTrue(gallery.state.value.busy)
-    gallery.select("content://gallery/2")
-    gate.complete(img(file))
-    advanceUntilIdle()
-    assertEquals(file.path, gallery.state.value.previewPath)
-    assertFalse(gallery.state.value.busy)
-    file.delete()
+    try {
+      val photos = FakePersonPhotoRepository()
+      val gate = CompletableDeferred<PickedImage>()
+      val gallery = gallery(photos) { gate.await() }
+      gallery.select("content://gallery/1")
+      assertTrue(gallery.state.value.busy)
+      gallery.select("content://gallery/2")
+      gate.complete(img(file))
+      advanceUntilIdle()
+      assertEquals(file.path, gallery.state.value.previewPath)
+      assertFalse(gallery.state.value.busy)
+      assertEquals(listOf("savePendingPhoto"), photos.calls)
+    } finally {
+      file.delete()
+    }
   }
 
   @Test
@@ -137,16 +142,20 @@ class ProfilePhotoGalleryTest {
   }
 
   @Test
-  fun releaseDeletesThePreviewAndClearingTheScreenReleasesIt() = runTest {
+  fun releaseDeletesThePreview() = runTest {
     val file = temp("release")
-    val gallery = gallery(FakePersonPhotoRepository()) { img(file) }
-    val cleanup = CoroutineScope(StandardTestDispatcher(testScheduler))
-    gallery.release(cleanup)
-    gallery.select("content://gallery/1")
-    advanceUntilIdle()
-    gallery.release(cleanup)
-    advanceUntilIdle()
-    assertFalse(file.exists())
+    try {
+      val gallery = gallery(FakePersonPhotoRepository()) { img(file) }
+      val cleanup = CoroutineScope(StandardTestDispatcher(testScheduler))
+      gallery.release(cleanup)
+      gallery.select("content://gallery/1")
+      advanceUntilIdle()
+      gallery.release(cleanup)
+      advanceUntilIdle()
+      assertFalse(file.exists())
+    } finally {
+      file.delete()
+    }
   }
 
   private fun TestScope.gallery(
