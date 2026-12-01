@@ -43,6 +43,7 @@ class AppointmentErrorTest {
     // Different subtypes: different, both ways.
     assertNotEquals(AppointmentError.NotFound(), AppointmentError.PermissionDenied())
     assertNotEquals(AppointmentError.PermissionDenied(), AppointmentError.NotFound())
+    assertNotEquals(AppointmentError.NotFound(), null)
 
     // Data class subtypes also compare their fields.
     assertEquals(blank, AppointmentError.InvalidAppointment(AppointmentValidationError.BLANK_TITLE))

@@ -2,9 +2,9 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.theme
 
@@ -101,6 +101,10 @@ val TEXT_FIELD_BIG = 200.dp
 
 // ------- MIN -------
 const val MIN_PLACE_QUERY_LENGTH = 3 // The fewest characters a place search needs before it is sent
+
+/** Whether [query] is long enough to send as a place search; shorter ones match too many places. */
+fun isPlaceQueryLongEnough(query: String): Boolean = query.trim().length >= MIN_PLACE_QUERY_LENGTH
+
 const val MIN_LINE_DEFAULT = 1
 
 // ------- MAX -------
@@ -185,6 +189,9 @@ const val CALENDAR_WIDTH_FRACTION = 1f
 
 /** A day cell of the calendar is a square. */
 const val CALENDAR_CELL_ASPECT_RATIO = 1f
+
+/** Thickness of the circle drawn around a day of the calendar that has an appointment. */
+val CALENDAR_CIRCLE_THICKNESS = 2.dp
 
 // ------- BOARD OF PEOPLE -------
 /**
