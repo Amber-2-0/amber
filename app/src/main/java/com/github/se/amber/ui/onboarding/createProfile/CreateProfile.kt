@@ -7,6 +7,9 @@
 package com.github.se.amber.ui.onboarding.createProfile
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,6 +66,8 @@ object CreateProfileTestTags {
   const val NICKNAME_ERROR = "CreateProfile_test_tag_nickname_error"
   const val CAREGIVER_BUTTON = "CreateProfile_test_tag_caregiver_button"
   const val SUBMIT_ERROR = "CreateProfile_test_tag_submit_error"
+  const val PHOTO_PREVIEW = "CreateProfile_test_tag_photo_preview"
+  const val PHOTO_BUSY = "CreateProfile_test_tag_photo_busy"
 }
 
 /**
@@ -73,8 +78,9 @@ object CreateProfileTestTags {
  * Validation and the repository write live in [CreateProfileViewModel]; this composable only
  * renders [viewModel] state and forwards user actions. [onProfileCreated] should navigate to the
  * next onboarding step. The top Sign out action ends the session without saving a profile.
- * [onSignedOut] runs after that succeeds. Sign out does nothing while a profile save is in
- * progress, and the role buttons do nothing while sign-out is in progress.
+ * [onSignedOut] runs after that succeeds. Sign out does nothing while a profile or a photo is
+ * saving. A photo is optional: the circle under the title opens the gallery unless a save or
+ * sign-out is already running.
  *
  * @param modifier Modifier applied to the root profile layout.
  * @param onProfileCreated called with the saved [Role] after a successful create.
@@ -107,6 +113,20 @@ fun CreateProfileScreen(
   val currentOnSignedOut by rememberUpdatedState(onSignedOut)
   LaunchedEffect(signOutState.signedOut) { if (signOutState.signedOut) currentOnSignedOut() }
 
+  val photo by viewModel.gallery.state.collectAsStateWithLifecycle()
+  LaunchedEffect(photo.errorRes) {
+    photo.errorRes?.let { photoErrorRes ->
+      Toast.makeText(context, resources.getString(photoErrorRes), Toast.LENGTH_SHORT).show()
+      viewModel.gallery.clearError()
+    }
+  }
+  val galleryLauncher =
+      rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val blocked =
+            viewModel.uiState.value.isSaving || signOutViewModel.uiState.value.isSigningOut
+        if (uri != null && !blocked) viewModel.gallery.select(uri.toString())
+      }
+
   Scaffold(
       modifier = modifier.fillMaxSize(),
       containerColor = MaterialTheme.colorScheme.background,
@@ -116,7 +136,9 @@ fun CreateProfileScreen(
             title = {
               TopNavigationMenu(
                   action = TopNavigationAction.SIGN_OUT,
-                  onBackClick = { if (!uiState.isSaving) signOutViewModel.signOut() },
+                  onBackClick = {
+                    if (!uiState.isSaving && !photo.busy) signOutViewModel.signOut()
+                  },
               )
             }
         )
@@ -146,6 +168,18 @@ fun CreateProfileScreen(
           style = MaterialTheme.typography.titleMedium,
           textAlign = TextAlign.Center,
           color = MaterialTheme.colorScheme.secondary,
+      )
+
+      val canChoosePhoto = !uiState.isSaving && !signOutState.isSigningOut
+      ProfilePhotoGalleryPicker(
+          name = uiState.name,
+          state = photo,
+          enabled = canChoosePhoto,
+          onChoose = {
+            galleryLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+          },
       )
 
       ProfileNameField(
