@@ -492,8 +492,29 @@
     <string name="mediaMapErrorLoadMedia">Failed to load the memories of the map.</string>
 
     <!-- Guidance -->
+    <string name="guidanceProblemNoPermission">Allow location so Amber can guide you</string>
+    <string name="guidanceProblemLocationOff">Turn on location so Amber can guide you</string>
+    <string name="guidanceProblemNoPosition">Amber can\'t find where you are</string>
+    <string name="guidanceProblemImpreciseLocation">Turn on precise location so Amber can guide you</string>
+    <string name="guidanceProblemOffline">No internet. Connect to find the way</string>
+    <string name="guidanceProblemNoRoute">There is no walking way to this place</string>
+    <string name="guidanceProblemDailyLimit">Amber can\'t find more ways today. Try again tomorrow</string>
+    <string name="guidanceProblemUnknown">The way could not be found</string>
     <string name="guidanceSearchError">The search did not work. Try again</string>
     <string name="guidanceDestinationsError">Some of your places could not be loaded</string>
+    <string name="guidanceNoDestinations">No places saved yet. Look up an address below.</string>
+    <string name="guidanceSearchHint">Look up an address</string>
+    <string name="guidanceSearching">Looking for places…</string>
+    <string name="guidanceNoSearchResults">No place found. Try another search.</string>
+    <string name="guidanceYourPlaces">Your places</string>
+    <string name="guidanceKindAppointment">Appointment</string>
+    <string name="guidanceKindSavedPlace">Saved place</string>
+    <string name="guidanceKindMemory">Memory</string>
+    <string name="guidanceKindSearch">Address</string>
+    <string name="guidanceStop">Stop</string>
+    <string name="guidanceStopTitle">Stop the guidance?</string>
+    <string name="guidanceKeepGoing">Keep going</string>
+    <string name="guidanceTryAgain">Try again</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
     <string name="appointmentReminderChannel">Appointment reminders</string>
