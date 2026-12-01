@@ -130,7 +130,7 @@ class PersonPhotoRefFetcherTest {
   }
 
   @Test
-  fun cancellationIsRethrown() = runTest {
+  fun aCancelledLookupIsNotWrappedAsUnavailable() = runTest {
     val started = CompletableDeferred<Unit>()
     circles.onGet = {
       started.complete(Unit)

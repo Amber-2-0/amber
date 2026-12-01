@@ -13,8 +13,6 @@ import com.github.se.amber.data.account.AccountDeletionRepositoryProvider
 import com.github.se.amber.data.account.DeletionMarker
 import com.github.se.amber.data.media.MediaSendWorker
 import com.github.se.amber.data.media.image.MediaPictureFetcher
-import com.github.se.amber.data.media.picture.PersonPhotoFetcher
-import com.github.se.amber.data.media.picture.PersonPhotoFile
 import com.github.se.amber.data.media.picture.PersonPhotoRef
 import com.github.se.amber.data.media.picture.PersonPhotoRefFetcher
 import com.github.se.amber.data.work.AmberWorkerFactory
@@ -82,16 +80,6 @@ class AmberApplicationTest {
     assertTrue(
         imageLoader.components.fetcherFactories.any { (factory, type) ->
           factory is MediaPictureFetcher.Factory && type == MediaPicture::class
-        }
-    )
-    val photo = PersonPhotoFile("c1", "bucket", "careCircles/c1/people/p/1.jpg")
-    assertEquals(
-        "person/c1/careCircles/c1/people/p/1.jpg",
-        imageLoader.components.key(photo, options),
-    )
-    assertTrue(
-        imageLoader.components.fetcherFactories.any { (factory, type) ->
-          factory is PersonPhotoFetcher.Factory && type == PersonPhotoFile::class
         }
     )
     assertTrue(

@@ -17,8 +17,6 @@ import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.media.image.MediaPictureFetcher
 import com.github.se.amber.data.media.image.MediaPictureKeyer
 import com.github.se.amber.data.media.picture.ActivePhotoCircle
-import com.github.se.amber.data.media.picture.PersonPhotoFetcher
-import com.github.se.amber.data.media.picture.PersonPhotoKeyer
 import com.github.se.amber.data.media.picture.PersonPhotoRefFetcher
 import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
@@ -89,8 +87,6 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
           .components {
             add(MediaPictureKeyer())
             add(MediaPictureFetcher.Factory { MediaRepositoryProvider.repository })
-            add(PersonPhotoKeyer())
-            add(PersonPhotoFetcher.Factory { PersonPhotoRepositoryProvider.default.repository })
             add(
                 PersonPhotoRefFetcher.Factory(
                     { photoCircle },

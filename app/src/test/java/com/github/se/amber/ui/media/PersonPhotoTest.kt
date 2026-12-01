@@ -5,7 +5,6 @@ package com.github.se.amber.ui.media
 
 import android.content.Context
 import android.graphics.Bitmap
-import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -31,8 +30,6 @@ import com.github.se.amber.data.media.picture.FakeCurrentProfile
 import com.github.se.amber.data.media.picture.FakeCurrentUser
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoError
-import com.github.se.amber.data.media.picture.PersonPhotoFetcher
-import com.github.se.amber.data.media.picture.PersonPhotoFile
 import com.github.se.amber.data.media.picture.PersonPhotoRef
 import com.github.se.amber.data.media.picture.PersonPhotoRefFetcher
 import com.github.se.amber.model.circle.CareCircle
@@ -87,7 +84,6 @@ class PersonPhotoTest {
                     chain.proceed()
                   }
               )
-              add(PersonPhotoFetcher.Factory { repository })
               add(PersonPhotoRefFetcher.Factory({ cache }, { repository }))
               add(
                   Decoder.Factory { result, _, _ ->
@@ -95,7 +91,13 @@ class PersonPhotoTest {
                       val text = result.source.source().readUtf8()
                       requested += text
                       DecodeResult(
-                          image = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888).asImage(),
+                          image =
+                              Bitmap.createBitmap(
+                                      BITMAP_SQUARE,
+                                      BITMAP_SQUARE,
+                                      Bitmap.Config.ARGB_8888,
+                                  )
+                                  .asImage(),
                           isSampled = false,
                       )
                     }
@@ -123,13 +125,10 @@ class PersonPhotoTest {
   @Test
   fun aFailedLoadShowsTheInitial() {
     repository.error = PersonPhotoError.Network
+    circles.circles["c1"] =
+        CareCircle(id = "c1", storageBucket = "bucket", personPhotos = mapOf("p" to PATH))
     composeTestRule.setContent {
-      AmberAppTheme {
-        PersonPhoto(
-            model = PersonPhotoFile("c1", "bucket", "careCircles/c1/people/p/missing.jpg"),
-            name = "Alice",
-        )
-      }
+      AmberAppTheme { PersonPhoto(model = PersonPhotoRef("p"), name = "Alice") }
     }
     composeTestRule.waitForIdle()
 
@@ -141,22 +140,15 @@ class PersonPhotoTest {
   fun aLoadedPhotoShowsTheImageAndNotTheInitial() {
     val file = tempFolder.newFile("photo.jpg").apply { writeText(PHOTO) }
     repository.files[PATH] = file
+    circles.circles["c1"] =
+        CareCircle(id = "c1", storageBucket = "bucket", personPhotos = mapOf("p" to PATH))
     composeTestRule.setContent {
-      AmberAppTheme { PersonPhoto(model = PersonPhotoFile("c1", "bucket", PATH), name = "Alice") }
+      AmberAppTheme { PersonPhoto(model = PersonPhotoRef("p"), name = "Alice") }
     }
 
     waitFor(photoOf("Alice"))
     composeTestRule.onNodeWithText("A").assertDoesNotExist()
-    org.junit.Assert.assertEquals(listOf(PHOTO), requested.toList())
-  }
-
-  @Test
-  fun aLocalPreviewFileShowsTheImage() {
-    val file = tempFolder.newFile("preview.jpg").apply { writeText(PREVIEW) }
-    composeTestRule.setContent { AmberAppTheme { PersonPhoto(previewFile = file, name = "Ada") } }
-
-    waitFor(photoOf("Ada"))
-    composeTestRule.onNodeWithText("A").assertDoesNotExist()
+    assertEquals(listOf(PHOTO), requested.toList())
   }
 
   @Test
@@ -187,26 +179,18 @@ class PersonPhotoTest {
   }
 
   @Test
-  fun aRefSkipsTheMemoryCacheAndAFileDoesNot() {
+  fun aRefSkipsTheMemoryCache() {
     val file = tempFolder.newFile("cache.jpg").apply { writeText(PHOTO) }
     repository.files[PATH] = file
     circles.circles["c1"] =
         CareCircle(id = "c1", storageBucket = "bucket", personPhotos = mapOf("p" to PATH))
     composeTestRule.setContent {
-      AmberAppTheme {
-        Column {
-          PersonPhoto(model = PersonPhotoRef("p"), name = "Alice")
-          PersonPhoto(model = PersonPhotoFile("c1", "bucket", PATH), name = "Bea")
-        }
-      }
+      AmberAppTheme { PersonPhoto(model = PersonPhotoRef("p"), name = "Alice") }
     }
     waitFor(photoOf("Alice"))
-    waitFor(photoOf("Bea"))
 
     val ref = requests.first { it.data is PersonPhotoRef }
-    val stored = requests.first { it.data is PersonPhotoFile }
     assertEquals(CachePolicy.DISABLED, ref.memoryCachePolicy)
-    assertEquals(CachePolicy.ENABLED, stored.memoryCachePolicy)
   }
 
   private fun photoOf(name: String) = context.getString(R.string.personPhotoDescription, name)
@@ -222,8 +206,8 @@ class PersonPhotoTest {
 
   private companion object {
     val TIMEOUT = 5_000.milliseconds
+    const val BITMAP_SQUARE = 2
     const val PATH = "careCircles/c1/people/p/1.jpg"
     const val PHOTO = "photo"
-    const val PREVIEW = "preview"
   }
 }
