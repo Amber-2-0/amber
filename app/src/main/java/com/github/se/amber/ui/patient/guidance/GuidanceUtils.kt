@@ -75,8 +75,6 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.SURFACE_BIG
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
-import com.github.se.amber.ui.theme.darkGray
-import com.github.se.amber.ui.theme.lightGray
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
@@ -305,7 +303,7 @@ internal fun GuidanceStepCard(
         )
       } else {
         val (textRes, icon) = pause
-        GuidanceIconBox(icon, isPaused = true)
+        GuidanceIconBox(icon)
         Text(
             text = stringResource(textRes),
             modifier = Modifier.weight(WEIGHT_ONE).testTag(GuidanceTestTags.STEP_STATUS),
@@ -448,21 +446,23 @@ private fun GuidanceMessage(text: String = "", testTag: String = "", isWarning: 
 }
 
 /**
- * An icon in a yellow box, as on the map's recenter button, [boxSize] wide; grey when [isPaused],
- * so it doesn't look like a button. Decorative: the text next to it says the same.
+ * An icon in a grey box, so it doesn't look like one of the buttons. Decorative: the text next to
+ * it says the same.
+ *
+ * @param icon the icon in the box.
+ * @param boxSize how wide and tall the box is.
  */
 @Composable
 @NonRestartableComposable
 private fun GuidanceIconBox(
     icon: ImageVector = Icons.Outlined.Flag,
     boxSize: Dp = SURFACE_BIG,
-    isPaused: Boolean = false,
 ) {
   Box(
       modifier =
           Modifier.size(boxSize)
               .background(
-                  if (isPaused) lightGray else MaterialTheme.colorScheme.tertiary,
+                  MaterialTheme.colorScheme.tertiaryContainer,
                   RoundedCornerShape(ROUND_CORNER),
               ),
       contentAlignment = Alignment.Center,
@@ -471,7 +471,7 @@ private fun GuidanceIconBox(
         icon,
         contentDescription = null,
         modifier = Modifier.size(boxSize * ICON_IN_BOX),
-        tint = if (isPaused) darkGray else MaterialTheme.colorScheme.onTertiary,
+        tint = MaterialTheme.colorScheme.onTertiary,
     )
   }
 }
