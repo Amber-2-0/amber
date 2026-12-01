@@ -28,6 +28,7 @@
     <string name="screenTitleCaregiverCreateInvitationCode">Créer un code d\'invitation</string>
     <string name="screenTitleDeleteAccount">Supprimer son compte</string>
     <string name="screenTitleCaregiverChangeCareCircle">Changer de cercle de soins</string>
+    <string name="screenTitleCaregiverSavedPlaces">Lieux enregistrés</string>
     <string name="screenTitlePatientHome">Accueil</string>
     <string name="screenTitlePatientSeeMedias">Voir les médias</string>
     <string name="screenTitlePatientSeePictures">Voir les photos</string>
@@ -177,6 +178,7 @@
     <string name="caregiverParameterBoardOfPeople">Toutes les personnes dans mon cercle de soin</string>
     <string name="caregiverParameterCreateCareCircle">Créer un nouveau cercle de soins</string>
     <string name="caregiverParameterSwitchCareCircle">Changer de cercle de soins</string>
+    <string name="caregiverParameterSavedPlaces">Lieux enregistrés</string>
     <string name="caregiverParameterCreateInvitation">Créer une invitation</string>
     <string name="caregiverParameterEnterInvitation">Saisir une invitation</string>
     <string name="caregiverParameterSignOut">Se déconnecter</string>
@@ -566,6 +568,12 @@
         <item quantity="many">%1$d jours avant</item>
         <item quantity="other">%1$d jours avant</item>
     </plurals>
+
+    <!-- Lieux enregistrés (aidant) -->
+    <string name="savedPlacesTitle">Lieux enregistrés</string>
+    <string name="savedPlacesEmpty">Aucun lieu enregistré. Ajoutez la maison, le médecin ou la pharmacie pour les retrouver facilement.</string>
+    <string name="savedPlacesRetry">Réessayer</string>
+    <string name="savedPlacesPlaceIcon">Lieu enregistré</string>
 
     <!-- Lieux enregistrés (aidant) : erreurs -->
     <string name="savedPlacesErrorNoProfile">Aucun profil trouvé.</string>
