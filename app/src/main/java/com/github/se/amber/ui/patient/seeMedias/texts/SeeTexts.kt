@@ -15,7 +15,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
-import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMedias
 import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasConfig
@@ -53,9 +52,14 @@ private val textsScreenConfig =
     )
 
 /**
- * Displays approved text stories in a scrollable list. Each item shows the story title, the full
- * body in large text, then the shared [com.github.se.amber.ui.media.MediaCard] for people, date and
- * place.
+ * Displays approved text stories in a scrollable list. Each item shows the optional story title,
+ * the full body in large text, then the shared [com.github.se.amber.ui.media.MediaCard] for people,
+ * date and place.
+ *
+ * Story layout is inlined here (same pattern as
+ * [com.github.se.amber.ui.patient.seeMedias.pictures.SeePicturesScreen] with
+ * [com.github.se.amber.ui.media.MediaImage]). Extraction to `ui/media` can wait until
+ * SeeMediasSpecificPerson also shows texts.
  *
  * @param textViewModel provides list states for text media only.
  * @param onBackClick called when the top navigation action is selected.
@@ -81,39 +85,25 @@ fun SeeTextsScreen(
       onTabSelected = onTabSelected,
       onPersonClick = onPersonClick,
   ) { text, _, modifier ->
-    DisplayTextStory(text = text, modifier = modifier)
-  }
-}
-
-/**
- * Shows one text story: optional title and the full body.
- *
- * @param text the approved text memory to display.
- * @param modifier width and layout constraints from [SeeGeneralMedias].
- */
-@Composable
-fun DisplayTextStory(
-    text: MediaItem.Text = MediaItem.Text(),
-    modifier: Modifier = Modifier,
-) {
-  Column(
-      modifier = modifier,
-      verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
-  ) {
-    if (text.title.isNotBlank()) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+    ) {
+      if (text.title.isNotBlank()) {
+        Text(
+            text = text.title,
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.fillMaxWidth().testTag(SeeTextsTestTags.storyTitle(text.id)),
+        )
+      }
       Text(
-          text = text.title,
-          color = MaterialTheme.colorScheme.primary,
-          style = MaterialTheme.typography.headlineSmall,
-          modifier = Modifier.fillMaxWidth().testTag(SeeTextsTestTags.storyTitle(text.id)),
+          text = text.text,
+          color = MaterialTheme.colorScheme.onBackground,
+          style = MaterialTheme.typography.bodyLarge,
+          modifier = Modifier.fillMaxWidth().testTag(SeeTextsTestTags.storyBody(text.id)),
       )
     }
-    Text(
-        text = text.text,
-        color = MaterialTheme.colorScheme.onBackground,
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = Modifier.fillMaxWidth().testTag(SeeTextsTestTags.storyBody(text.id)),
-    )
   }
 }
 
@@ -121,5 +111,5 @@ fun DisplayTextStory(
 @Preview(showBackground = true)
 @Composable
 fun SeeTextsScreenPreview() {
-  AmberAppTheme { SeeTextsScreen() }
+  AmberAppTheme { SeeTextsScreen(onBackClick = {}, onTabSelected = {}) }
 }

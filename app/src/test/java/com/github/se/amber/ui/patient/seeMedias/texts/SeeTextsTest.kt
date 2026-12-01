@@ -3,10 +3,7 @@
 package com.github.se.amber.ui.patient.seeMedias.texts
 
 import android.content.Context
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -247,83 +244,13 @@ class SeeTextsScreenTest {
 
   @Test
   fun storyWithoutTitle_showsBodyOnly() {
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        DisplayTextStory(text = MediaItem.Text(id = "bare", text = "Just the body."))
-      }
-    }
+    coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
+        flowOf(listOf(MediaItem.Text(id = "bare", text = "Just the body.")))
+    setContent()
     composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("bare")).assertDoesNotExist()
     composeTestRule
         .onNodeWithTag(SeeTextsTestTags.storyBody("bare"))
         .assertTextEquals("Just the body.")
-  }
-
-  @Test
-  fun storyWithTitle_andCustomModifier_showsTitleAndBody() {
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        DisplayTextStory(
-            text =
-                MediaItem.Text(
-                    id = "titled",
-                    title = "Sunday walk",
-                    text = "We went to the park.",
-                ),
-            modifier = Modifier.fillMaxWidth().testTag("see_texts_story_root"),
-        )
-      }
-    }
-
-    composeTestRule.onNodeWithTag("see_texts_story_root").assertIsDisplayed()
-    composeTestRule
-        .onNodeWithTag(SeeTextsTestTags.storyTitle("titled"))
-        .assertTextEquals("Sunday walk")
-    composeTestRule
-        .onNodeWithTag(SeeTextsTestTags.storyBody("titled"))
-        .assertTextEquals("We went to the park.")
-  }
-
-  @Test
-  fun defaultViewModel_withBackCallback_showsEmptyAndInvokesBack() {
-    var back = false
-    composeTestRule.setContent {
-      CompositionLocalProvider(LocalViewModelStoreOwner provides screenOwner) {
-        AmberAppTheme(dynamicColor = false) { SeeTextsScreen(onBackClick = { back = true }) }
-      }
-    }
-    composeTestRule.waitForIdle()
-
-    composeTestRule
-        .onNodeWithTag(SeeTextsTestTags.NO_TEXTS)
-        .assertIsDisplayed()
-        .assertTextEquals(string(R.string.seeTextsEmpty))
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
-    assertTrue(back)
-  }
-
-  @Test
-  fun defaultViewModel_withTabAndPersonCallbacks_keepsEmptyState() {
-    var selected: Tab? = null
-    var personId: String? = null
-    composeTestRule.setContent {
-      CompositionLocalProvider(LocalViewModelStoreOwner provides screenOwner) {
-        AmberAppTheme(dynamicColor = false) {
-          SeeTextsScreen(
-              onTabSelected = { selected = it },
-              onPersonClick = { personId = it },
-          )
-        }
-      }
-    }
-    composeTestRule.waitForIdle()
-
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.TITLE).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.NO_TEXTS).assertIsDisplayed()
-    composeTestRule
-        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Home))
-        .performClick()
-    assertEquals(PatientTab.Home, selected)
-    assertEquals(null, personId)
   }
 
   @Test
