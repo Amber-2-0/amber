@@ -7,11 +7,7 @@ package com.github.se.amber.ui.patient
 
 import android.util.Log
 import com.github.se.amber.R
-import com.github.se.amber.data.circle.CareCircleRepository
-import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
-import com.github.se.amber.data.media.picture.PersonPhotoError
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -33,7 +29,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -193,94 +188,5 @@ class PatientHomeViewModelTest {
 
     assertNull(vm.uiState.value.errorMsgRes)
     assertEquals(PatientHomeUIState().patientProfile, vm.uiState.value.patientProfile)
-  }
-
-  @Test
-  fun `one circle uploads the pending photo`() = runTest {
-    val photos = FakePersonPhotoRepository()
-    val circles = mockk<CareCircleRepository>()
-    val signedIn = profile.copy(circleIds = listOf("circle1"))
-    coEvery { profileRepo.getCurrentProfile() } returns Result.success(signedIn)
-    coEvery { circles.getCircle("circle1") } returns Result.success(CareCircle(id = "circle1"))
-
-    val vm = PatientHomeViewModel(profileRepo, circles, photos)
-
-    assertEquals(listOf("uploadPendingPhoto circle1"), photos.calls)
-    assertEquals(signedIn, vm.uiState.value.patientProfile)
-    assertNull(vm.uiState.value.errorMsgRes)
-  }
-
-  @Test
-  fun `no circle uploads nothing`() = runTest {
-    val photos = FakePersonPhotoRepository()
-    coEvery { profileRepo.getCurrentProfile() } returns Result.success(profile)
-
-    PatientHomeViewModel(profileRepo, mockk(), photos)
-
-    assertTrue(photos.calls.isEmpty())
-  }
-
-  @Test
-  fun `two circles upload nothing`() = runTest {
-    val photos = FakePersonPhotoRepository()
-    val circles = mockk<CareCircleRepository>()
-    coEvery { profileRepo.getCurrentProfile() } returns
-        Result.success(profile.copy(circleIds = listOf("circle1", "circle2")))
-
-    val vm = PatientHomeViewModel(profileRepo, circles, photos)
-
-    assertTrue(photos.calls.isEmpty())
-    assertNull(vm.uiState.value.errorMsgRes)
-    coVerify(exactly = 0) { circles.getCircle(any()) }
-  }
-
-  @Test
-  fun `a circle that cannot be loaded is logged and home still opens`() = runTest {
-    val error = IllegalStateException("down")
-    val photos = FakePersonPhotoRepository()
-    val circles = mockk<CareCircleRepository>()
-    val signedIn = profile.copy(circleIds = listOf("circle1"))
-    coEvery { profileRepo.getCurrentProfile() } returns Result.success(signedIn)
-    coEvery { circles.getCircle("circle1") } returns Result.failure(error)
-
-    val vm = PatientHomeViewModel(profileRepo, circles, photos)
-
-    assertEquals(signedIn, vm.uiState.value.patientProfile)
-    assertNull(vm.uiState.value.errorMsgRes)
-    verify { Log.e("PatientHomeViewModel", "Couldn't upload the pending photo", error) }
-  }
-
-  @Test
-  fun `a failed upload is logged and home still opens`() = runTest {
-    val photos = FakePersonPhotoRepository().apply { error = PersonPhotoError.Network }
-    val circles = mockk<CareCircleRepository>()
-    val signedIn = profile.copy(circleIds = listOf("circle1"))
-    coEvery { profileRepo.getCurrentProfile() } returns Result.success(signedIn)
-    coEvery { circles.getCircle("circle1") } returns Result.success(CareCircle(id = "circle1"))
-
-    val vm = PatientHomeViewModel(profileRepo, circles, photos)
-
-    assertEquals(listOf("uploadPendingPhoto circle1"), photos.calls)
-    assertEquals(signedIn, vm.uiState.value.patientProfile)
-    assertNull(vm.uiState.value.errorMsgRes)
-    verify {
-      Log.e("PatientHomeViewModel", "Couldn't upload the pending photo", PersonPhotoError.Network)
-    }
-  }
-
-  @Test
-  fun `an upload that throws is logged and home still opens`() = runTest {
-    val failure = IllegalStateException("down")
-    val photos = FakePersonPhotoRepository().apply { uploadFailure = failure }
-    val circles = mockk<CareCircleRepository>()
-    val signedIn = profile.copy(circleIds = listOf("circle1"))
-    coEvery { profileRepo.getCurrentProfile() } returns Result.success(signedIn)
-    coEvery { circles.getCircle("circle1") } returns Result.success(CareCircle(id = "circle1"))
-
-    val vm = PatientHomeViewModel(profileRepo, circles, photos)
-
-    assertEquals(signedIn, vm.uiState.value.patientProfile)
-    assertNull(vm.uiState.value.errorMsgRes)
-    verify { Log.e("PatientHomeViewModel", "Couldn't upload the pending photo", failure) }
   }
 }

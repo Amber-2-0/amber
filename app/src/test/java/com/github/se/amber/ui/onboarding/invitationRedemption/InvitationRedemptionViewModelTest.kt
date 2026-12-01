@@ -2,13 +2,17 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.invitationRedemption
 
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.invitation.InvitationError
 import com.github.se.amber.data.invitation.InvitationRedemptionRepository
 import com.github.se.amber.data.invitation.InvitationRedemptionResult
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.onboarding.invitationRedemption.InvitationRedemptionUIState
@@ -48,6 +52,8 @@ import org.junit.Test
 class InvitationRedemptionViewModelTest {
 
   private lateinit var invitationRedemptionRepository: InvitationRedemptionRepository
+  private val circles = mockk<CareCircleRepository>()
+  private val photos = FakePersonPhotoRepository()
   private var successCount = 0
   private var lastSuccessResult: InvitationRedemptionResult? = null
   private lateinit var viewModel: InvitationRedemptionViewModel
@@ -60,11 +66,15 @@ class InvitationRedemptionViewModelTest {
   fun setUp() {
     Dispatchers.setMain(StandardTestDispatcher())
     invitationRedemptionRepository = mockk()
+    photos.calls.clear()
+    coEvery { circles.getCircle(any()) } returns Result.success(CareCircle(id = "circle-1"))
     successCount = 0
     lastSuccessResult = null
     viewModel =
         InvitationRedemptionViewModel(
             invitationRedemptionRepository = invitationRedemptionRepository,
+            circleRepository = circles,
+            photoRepository = photos,
         )
   }
 
@@ -340,5 +350,20 @@ class InvitationRedemptionViewModelTest {
     coVerify(exactly = 1) { invitationRedemptionRepository.redeemInvitation(any()) }
     assertEquals(2, successCount)
     assertEquals(result, lastSuccessResult)
+    assertEquals(listOf("uploadPendingPhoto circle-1"), photos.calls)
+  }
+
+  @Test
+  fun onSubmit_aMissingCircleStillRedeems() = runTest {
+    coEvery { invitationRedemptionRepository.redeemInvitation(any()) } returns
+        Result.success(InvitationRedemptionResult(careCircleId = "circle-1", role = Role.PATIENT))
+    coEvery { circles.getCircle(any()) } returns Result.failure(IllegalStateException("down"))
+    viewModel.onInviteCodeChange("CDEF2345")
+
+    viewModel.onSubmit(onSuccess)
+    advanceUntilIdle()
+
+    assertEquals(1, successCount)
+    assertTrue(photos.calls.isEmpty())
   }
 }

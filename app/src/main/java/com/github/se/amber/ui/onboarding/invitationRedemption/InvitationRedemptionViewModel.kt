@@ -2,6 +2,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.invitationRedemption
 
@@ -9,10 +10,15 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationError
 import com.github.se.amber.data.invitation.InvitationRedemptionRepository
 import com.github.se.amber.data.invitation.InvitationRedemptionRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationRedemptionResult
+import com.github.se.amber.data.media.picture.PersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
+import com.github.se.amber.data.media.picture.uploadPendingProfilePhoto
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
@@ -73,10 +79,18 @@ data class InvitationRedemptionUIState(
  * [InvitationRedemptionRepository].
  *
  * @param invitationRedemptionRepository source of invitation redeem operations.
+ * @param circleRepository source of the circle the code joins, used to send a pending profile
+ *   photo.
+ * @param photoRepository pending-photo store. A photo picked before this code is sent here once the
+ *   circle is known.
  */
 class InvitationRedemptionViewModel(
     private val invitationRedemptionRepository: InvitationRedemptionRepository =
         InvitationRedemptionRepositoryProvider.default.repository,
+    private val circleRepository: CareCircleRepository =
+        CareCircleRepositoryProvider.default.repository,
+    private val photoRepository: PersonPhotoRepository =
+        PersonPhotoRepositoryProvider.default.repository,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(InvitationRedemptionUIState())
@@ -126,6 +140,7 @@ class InvitationRedemptionViewModel(
           .redeemInvitation(trimmedCode)
           .onSuccess { result ->
             redeemedResult = result
+            uploadPendingProfilePhoto(circleRepository, photoRepository, result.careCircleId)
             _uiState.update { it.copy(isRedeeming = false, errorMsgRes = null) }
             onSuccess(result)
           }

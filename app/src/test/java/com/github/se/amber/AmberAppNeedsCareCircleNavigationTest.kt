@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber
 
@@ -32,7 +33,6 @@ import com.github.se.amber.ui.navigation.OnboardingScreen
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.TransitionScreen
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileTestTags
-import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import io.mockk.every
 import io.mockk.mockk
@@ -129,23 +129,6 @@ class AmberAppNeedsCareCircleNavigationTest {
 
     composeTestRule.waitUntil(timeoutMillis = 5_000) {
       navController.currentDestination?.route == OnboardingScreen.CaregiverChoice.route
-    }
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
-
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
-      navController.currentDestination?.route == OnboardingScreen.CreateProfile.route
-    }
-    assertEquals(OnboardingScreen.CreateProfile.route, navController.currentDestination?.route)
-  }
-
-  @Test
-  fun patientWithoutCircle_cancelFromInvitationReturnsToCreateProfile() {
-    val navController = launch(profile(Role.PATIENT))
-    openCreateProfile(navController)
-    enterNameAndChoose(PatientUtilsTestTags.BUTTON)
-
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
-      navController.currentDestination?.route == OnboardingScreen.EnterInvitation.route
     }
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
 

@@ -2,6 +2,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.createCareCircle
 
@@ -9,6 +10,9 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.media.picture.PersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
+import com.github.se.amber.data.media.picture.uploadPendingProfilePhoto
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
 import com.github.se.amber.data.onboarding.OnboardingRepositoryProvider
@@ -54,9 +58,13 @@ data class CreateCareCircleUIState(
  * displaying the screen.
  *
  * @param repository Repository used to create the first care circle.
+ * @param photoRepository pending-photo store. A photo picked before this circle exists is sent once
+ *   the circle is created.
  */
 class CreateCareCircleViewModel(
     private val repository: OnboardingRepository = OnboardingRepositoryProvider.default.repository,
+    private val photoRepository: PersonPhotoRepository =
+        PersonPhotoRepositoryProvider.default.repository,
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(CreateCareCircleUIState())
   val uiState = _uiState.asStateFlow()
@@ -117,7 +125,8 @@ class CreateCareCircleViewModel(
         repository
             .createInitialCareCircle(name)
             .fold(
-                onSuccess = {
+                onSuccess = { circle ->
+                  uploadPendingProfilePhoto(photoRepository, circle)
                   _uiState.update { it.copy(name = name, isLoading = false, isCreated = true) }
                   successChannel.send(Unit)
                 },

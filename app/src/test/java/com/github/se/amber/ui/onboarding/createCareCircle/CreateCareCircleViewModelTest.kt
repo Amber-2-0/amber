@@ -2,10 +2,12 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding
 
 import com.github.se.amber.R
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
 import com.github.se.amber.model.circle.CareCircle
@@ -35,6 +37,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateCareCircleViewModelTest {
   private val createdCircle = CareCircle(id = "circle-1", name = "Family")
+  private val photos = FakePersonPhotoRepository()
   private lateinit var repository: FakeOnboardingRepository
   private lateinit var viewModel: CreateCareCircleViewModel
 
@@ -42,7 +45,8 @@ class CreateCareCircleViewModelTest {
   fun setUp() {
     Dispatchers.setMain(StandardTestDispatcher())
     repository = FakeOnboardingRepository(Result.success(createdCircle))
-    viewModel = CreateCareCircleViewModel(repository)
+    photos.calls.clear()
+    viewModel = CreateCareCircleViewModel(repository, photos)
   }
 
   @After
@@ -118,6 +122,7 @@ class CreateCareCircleViewModelTest {
 
     assertEquals(Unit, viewModel.successEvents.first())
     assertFalse(viewModel.uiState.value.isLoading)
+    assertEquals(listOf("uploadPendingPhoto circle-1"), photos.calls)
     assertTrue(viewModel.uiState.value.isCreated)
     viewModel.onNameChange("Other")
     viewModel.createCareCircle()
