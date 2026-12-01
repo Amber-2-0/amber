@@ -146,7 +146,13 @@ class SavedPlacesViewModelTest {
   }
 
   private fun createViewModel() =
-      SavedPlacesViewModel(circles, profiles, activeCircle, search, location)
+      SavedPlacesViewModel(
+          placesRepository = circles,
+          profileRepository = profiles,
+          activeCircleRepository = activeCircle,
+          placeSearchRepository = search,
+          locationUpdatesRepository = location,
+      )
 
   private val SavedPlacesViewModel.content
     get() = uiState.value as SavedPlacesUIState.Content

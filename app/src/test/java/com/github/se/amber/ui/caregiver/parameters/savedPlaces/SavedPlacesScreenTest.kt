@@ -3,13 +3,13 @@
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
 import android.content.Context
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
@@ -18,12 +18,14 @@ import com.github.se.amber.model.location.Place
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowToast
 
-/** Compose tests for the read-only [SavedPlacesScreen] / [SavedPlacesBody] states. */
+/** Compose tests for the read-only [SavedPlacesScreen] states. */
 @RunWith(RobolectricTestRunner::class)
 class SavedPlacesScreenTest {
   @get:Rule val composeTestRule = createComposeRule()
@@ -45,61 +47,106 @@ class SavedPlacesScreenTest {
           ),
       )
 
-  @Test
-  fun bodySwitchesAcrossAllStatesAndRetryWorks() {
-    var retries = 0
-    var state by mutableStateOf<SavedPlacesUIState>(SavedPlacesUIState.Loading)
+  private fun setScreen(
+      state: SavedPlacesUIState,
+      onBackClick: () -> Unit = {},
+      viewModel: SavedPlacesViewModel = SavedPlacesViewModel(initialState = state),
+  ) {
     composeTestRule.setContent {
       AmberAppTheme(dynamicColor = false) {
-        SavedPlacesBody(uiState = state, onRetry = { retries++ })
+        SavedPlacesScreen(
+            viewModel = viewModel,
+            onBackClick = onBackClick,
+        )
       }
     }
+  }
 
+  @Test
+  fun loadingStateIsDisplayed() {
+    setScreen(SavedPlacesUIState.Loading)
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.LOADING).assertIsDisplayed()
+  }
 
-    composeTestRule.runOnIdle {
-      state = SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad)
-    }
+  @Test
+  fun blockingErrorShowsMessageAndRetry() {
+    setScreen(SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad))
     composeTestRule
         .onNodeWithTag(SavedPlacesTestTags.ERROR)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.savedPlacesErrorLoad))
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).performClick()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).assertIsDisplayed().performClick()
+  }
 
-    composeTestRule.runOnIdle { state = SavedPlacesUIState.Content(places = emptyList()) }
+  @Test
+  fun emptyContentShowsEmptyMessage() {
+    setScreen(SavedPlacesUIState.Content(places = emptyList()))
     composeTestRule
         .onNodeWithTag(SavedPlacesTestTags.EMPTY)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.savedPlacesEmpty))
+  }
 
-    val withBlankAddress = samplePlaces + Place(id = "no-address", name = "No address")
-    composeTestRule.runOnIdle { state = SavedPlacesUIState.Content(places = withBlankAddress) }
+  @Test
+  fun contentShowsPlaceNamesAndAddresses() {
+    val noAddress = Place(id = "no-address", name = "No address")
+    // Its address only repeats its name, so it isn't shown a second time.
+    val sameAsName =
+        Place(id = "station", name = "Gare", location = GeoLocation(placeName = "Gare"))
+    setScreen(SavedPlacesUIState.Content(places = samplePlaces + noAddress + sameAsName))
+
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.LIST).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("home")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("doctor")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("no-address")).assertIsDisplayed()
-
-    composeTestRule.runOnIdle {
-      state = SavedPlacesUIState.Content(places = samplePlaces, feedLost = true)
+    samplePlaces.forEach { place ->
+      composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow(place.id)).assertIsDisplayed()
+      composeTestRule.onNodeWithText(place.name).assertIsDisplayed()
+      composeTestRule.onNodeWithText(checkNotNull(place.location.placeName)).assertIsDisplayed()
     }
+    composeTestRule.onNodeWithText(noAddress.name).assertIsDisplayed()
+    composeTestRule.onAllNodesWithText(sameAsName.name).assertCountEquals(1)
+  }
 
+  @Test
+  fun feedLostShowsBannerAndKeepsPlaces() {
+    setScreen(SavedPlacesUIState.Content(places = samplePlaces, feedLost = true))
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.FEED_LOST).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("home")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).performClick()
-    assertEquals(2, retries)
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).assertIsDisplayed().performClick()
   }
 
   @Test
   fun screenShowsTitleAndBackCallsCallback() {
     var backs = 0
-    composeTestRule.setContent {
-      SavedPlacesPreviewShell(
-          uiState = SavedPlacesUIState.Content(places = emptyList()),
-          onBackClick = { backs++ },
-      )
-    }
+    setScreen(
+        state = SavedPlacesUIState.Content(places = emptyList()),
+        onBackClick = { backs++ },
+    )
 
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    assertEquals(1, backs)
+  }
+
+  @Test
+  fun contentErrorToastIsClearedAndBackCallsCallback() {
+    var backs = 0
+    val viewModel =
+        SavedPlacesViewModel(
+            initialState =
+                SavedPlacesUIState.Content(
+                    places = samplePlaces,
+                    errorMsgRes = R.string.savedPlacesErrorSave,
+                )
+        )
+    setScreen(
+        state = SavedPlacesUIState.Content(places = samplePlaces),
+        onBackClick = { backs++ },
+        viewModel = viewModel,
+    )
+
+    composeTestRule.waitForIdle()
+    assertEquals(string(R.string.savedPlacesErrorSave), ShadowToast.getTextOfLatestToast())
+    assertNull((viewModel.uiState.value as SavedPlacesUIState.Content).errorMsgRes)
+
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
     assertEquals(1, backs)
   }

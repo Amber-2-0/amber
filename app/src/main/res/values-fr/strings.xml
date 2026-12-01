@@ -523,14 +523,13 @@
     <string name="boardOfPeopleTitle">Toutes les personnes dans le cercle de soins</string>
     <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucun cercle de soins.</string>
 
-    <!-- Lieux enregistrés (aidant) : erreurs -->
-    <!-- Saved places (caregiver) -->
+    <!-- Lieux enregistrés (aidant) -->
     <string name="savedPlacesTitle">Lieux enregistrés</string>
     <string name="savedPlacesEmpty">Aucun lieu enregistré. Ajoutez la maison, le médecin ou la pharmacie pour les retrouver facilement.</string>
     <string name="savedPlacesRetry">Réessayer</string>
     <string name="savedPlacesPlaceIcon">Lieu enregistré</string>
 
-    <!-- Saved places (caregiver): errors -->
+    <!-- Lieux enregistrés (aidant) : erreurs -->
     <string name="savedPlacesErrorNoProfile">Aucun profil trouvé.</string>
     <string name="savedPlacesErrorLoadProfile">Impossible de charger le profil.</string>
     <string name="savedPlacesErrorNoCircle">Aucun cercle de soins trouvé.</string>

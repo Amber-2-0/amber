@@ -130,7 +130,10 @@ class CaregiverParameterScreenTest {
   fun signOutButtonIsDisplayed() {
     setScreen()
 
-    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON)
+        .performScrollTo()
+        .assertIsDisplayed()
   }
 
   @Test
@@ -207,7 +210,10 @@ class CaregiverParameterScreenTest {
     var signOutClicks = 0
     setScreen(onSignOutClick = { signOutClicks++ })
 
-    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON)
+        .performScrollTo()
+        .performClick()
 
     assertEquals(1, signOutClicks)
   }
@@ -287,7 +293,10 @@ class CaregiverParameterScreenTest {
     composeTestRule.setContent { AmberAppTheme { CaregiverParameterScreen(viewModel = viewModel) } }
 
     composeTestRule.onNodeWithTag(CaregiverParametersTestTags.TITLE).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON)
+        .performScrollTo()
+        .performClick()
     composeTestRule.onNodeWithTag(CaregiverParametersTestTags.BOARD_OF_PEOPLE_BUTTON).performClick()
     composeTestRule.waitForIdle()
 
@@ -342,7 +351,10 @@ class CaregiverParameterScreenTest {
   fun signOutButtonShowsItsLabel() {
     setScreen()
 
-    composeTestRule.onNodeWithText(string(R.string.caregiverParameterSignOut)).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(string(R.string.caregiverParameterSignOut))
+        .performScrollTo()
+        .assertIsDisplayed()
   }
 
   // Checks the English wording itself, so it is pinned to English
