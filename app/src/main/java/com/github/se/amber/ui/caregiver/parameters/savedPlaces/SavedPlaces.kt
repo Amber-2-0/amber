@@ -29,7 +29,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,17 +37,14 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
-import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenu
-import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -260,33 +256,4 @@ private fun SavedPlaceRow(place: Place = Place()) {
       }
     }
   }
-}
-
-private val previewPlaces =
-    listOf(
-        Place(
-            id = "home",
-            name = "Home",
-            location = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Avenue de la Gare 1"),
-        ),
-        Place(
-            id = "doctor",
-            name = "Dr. Martin",
-            location = GeoLocation(lat = 46.53, lng = 6.64, placeName = "Rue du Midi 12"),
-        ),
-        Place(
-            id = "pharmacy",
-            name = "Pharmacy",
-            location = GeoLocation(lat = 46.51, lng = 6.62, placeName = "Place Bel-Air"),
-        ),
-    )
-
-/** Preview of [SavedPlacesScreen] with a short list (other states are covered by screen tests). */
-@Preview(name = "Saved places", showBackground = true, showSystemUi = true)
-@Composable
-internal fun SavedPlacesScreenPreview() {
-  val previewViewModel = remember {
-    SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = previewPlaces))
-  }
-  AmberAppTheme(dynamicColor = false) { SavedPlacesScreen(viewModel = previewViewModel) }
 }

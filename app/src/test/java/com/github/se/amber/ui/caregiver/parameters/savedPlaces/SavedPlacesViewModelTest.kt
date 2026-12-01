@@ -43,6 +43,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -157,6 +158,57 @@ class SavedPlacesViewModelTest {
 
   private val SavedPlacesViewModel.content
     get() = uiState.value as SavedPlacesUIState.Content
+
+  @Test
+  fun initialState_skipsLoad_andRetryLeavesItUnchanged() =
+      runTest(dispatcher) {
+        val initial = SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad)
+        val viewModel =
+            SavedPlacesViewModel(
+                initialState = initial,
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+            )
+
+        assertEquals(initial, viewModel.uiState.value)
+        viewModel.retry()
+        assertEquals(initial, viewModel.uiState.value)
+      }
+
+  @Test
+  fun initialState_clearErrorMsg_onlyClearsContentErrors() =
+      runTest(dispatcher) {
+        val loading =
+            SavedPlacesViewModel(
+                initialState = SavedPlacesUIState.Loading,
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+            )
+        loading.clearErrorMsg()
+        assertEquals(SavedPlacesUIState.Loading, loading.uiState.value)
+
+        val content =
+            SavedPlacesViewModel(
+                initialState =
+                    SavedPlacesUIState.Content(
+                        places = listOf(home),
+                        errorMsgRes = R.string.savedPlacesErrorSave,
+                    ),
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+            )
+        content.clearErrorMsg()
+        assertNull(content.content.errorMsgRes)
+      }
 
   @Test
   fun showsActiveCirclePlacesByNameAndFollowsCircleSwitch() =
