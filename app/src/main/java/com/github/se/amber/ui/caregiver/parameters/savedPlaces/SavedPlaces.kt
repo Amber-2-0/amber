@@ -66,7 +66,7 @@ object SavedPlacesTestTags {
   const val LIST = "saved_places_list"
   const val FEED_LOST = "saved_places_feed_lost"
 
-  fun placeRow(placeId: String) = "saved_places_row_$placeId"
+  fun placeRow(placeId: String = "") = "saved_places_row_$placeId"
 }
 
 /**
