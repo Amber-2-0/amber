@@ -476,8 +476,9 @@ class GuidanceViewModel(
   /**
    * Moves the guidance on with [update]. A position not precise enough, or none, only says whether
    * the location is off. A usable one ends the guidance after [ARRIVED_POSITIONS_BEFORE_ARRIVAL]
-   * positions in a row at the destination, or moves it on with [movedTo], and asks for a new route after [OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE] positions off the route
-   * in a row, at most [MAX_NEW_ROUTES] times.
+   * positions in a row at the destination, or moves it on with [movedTo], and asks for a new route
+   * after [OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE] positions off the route in a row, at most
+   * [MAX_NEW_ROUTES] times.
    *
    * @param update what the GPS sent.
    */

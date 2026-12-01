@@ -510,9 +510,7 @@ class GuidanceViewModelTest {
   fun arriving_takesSeveralPositionsInARow_soOneStrayPositionDoesNotStopTheGps() {
     val viewModel = guidingViewModel()
 
-    repeat(ARRIVED_POSITIONS_BEFORE_ARRIVAL - 1) {
-      moveTo(AT_END.moved(east = it * JITTER_METERS))
-    }
+    repeat(ARRIVED_POSITIONS_BEFORE_ARRIVAL - 1) { moveTo(AT_END.moved(east = it * JITTER_METERS)) }
     assertTrue(location.isRunning)
     assertEquals(1, viewModel.guiding.stepIndex)
 
