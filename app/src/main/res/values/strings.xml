@@ -535,7 +535,6 @@
     <string name="boardOfPeoplePatientSection">Patient:</string>
     <string name="boardOfPeopleCaregiversSection">All caregivers:</string>
     <string name="boardOfPeopleOthersSection">Other people:</string>
-    <string name="boardOfPeopleRetry">Retry</string>
     <string name="boardOfPeopleErrorNoProfile">No profile found.</string>
     <string name="boardOfPeopleErrorLoadProfile">Failed to load the profile.</string>
     <string name="boardOfPeopleErrorLoadCircle">Failed to load the care circle.</string>

@@ -35,7 +35,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -102,10 +101,6 @@ class BoardOfPeopleScreenTest {
 
   private fun topOf(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
 
-  @Before
-  fun setUp() {
-    viewModel = BoardOfPeopleViewModel()
-  }
   /** A mocked view model that stays in the empty state. */
   private fun emptyStateViewModel() =
       mockedViewModel(MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty))
