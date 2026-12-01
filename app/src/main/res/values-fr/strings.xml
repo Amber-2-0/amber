@@ -542,6 +542,31 @@
     <string name="boardOfPeopleErrorLoadCircle">Échec du chargement du cercle de soins.</string>
     <string name="boardOfPeopleErrorLoadMembers">Échec du chargement des personnes du cercle de soins.</string>
 
+    <!-- AppointmentDetails -->
+    <string name="appointmentDetailsDone">OK</string>
+    <string name="appointmentDetailsDateIcon">Date</string>
+    <string name="appointmentDetailsTimeIcon">Heure</string>
+    <string name="appointmentDetailsTime">%1$s – %2$s</string>
+    <string name="appointmentDetailsNoTitle">Événement</string>
+    <string name="appointmentDetailsNoDate">Aucune date indiquée</string>
+    <string name="appointmentDetailsNoTime">Aucune heure indiquée</string>
+    <string name="appointmentDetailsLocationIcon">Lieu</string>
+    <string name="appointmentDetailsNoLocation">Aucun lieu indiqué</string>
+    <string name="appointmentDetailsNotesIcon">Note</string>
+    <string name="appointmentDetailsNoNote">Aucune note</string>
+    <string name="appointmentDetailsRemindersIcon">Rappels</string>
+    <string name="appointmentDetailsNoReminder">Aucun rappel</string>
+    <plurals name="appointmentDetailsReminderHours">
+        <item quantity="one">%1$d heure avant</item>
+        <item quantity="many">%1$d heures avant</item>
+        <item quantity="other">%1$d heures avant</item>
+    </plurals>
+    <plurals name="appointmentDetailsReminderDays">
+        <item quantity="one">%1$d jour avant</item>
+        <item quantity="many">%1$d jours avant</item>
+        <item quantity="other">%1$d jours avant</item>
+    </plurals>
+
     <!-- Lieux enregistrés (aidant) : erreurs -->
     <string name="savedPlacesErrorNoProfile">Aucun profil trouvé.</string>
     <string name="savedPlacesErrorLoadProfile">Impossible de charger le profil.</string>

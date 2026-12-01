@@ -17,17 +17,116 @@ import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Tests [calendarCells]: the layout of a month in a grid; [calendarIconSize]; and
+ * Tests [calendarCells]: the layout of a month in a grid; [calendarIconSize]; the appointment
+ * details popup: [appointmentDateText], [appointmentClockText] and [appointmentEndText]; and
  * [appointmentDays]: the days that have an appointment.
  */
 class CalendarUtilsTest {
+  // ---------- appointmentDateText ----------
+
+  // Monday 30 November 2026, 10:00.
+  private val appointmentStart = LocalDateTime.of(2026, 11, 30, 10, 0)
+
+  @Test
+  fun dateTextIsTheFullDayWithACapitalInFrench() {
+    assertEquals("Lundi 30 novembre 2026", appointmentDateText(appointmentStart, Locale.FRENCH))
+  }
+
+  @Test
+  fun dateTextFollowsTheLanguage() {
+    assertNotEquals(
+        appointmentDateText(appointmentStart, Locale.FRENCH),
+        appointmentDateText(appointmentStart, Locale.US),
+    )
+  }
+
+  // ---------- appointmentClockText ----------
+
+  @Test
+  fun clockTextIsTheTimeAloneInFrench() {
+    assertEquals("10:00", appointmentClockText(appointmentStart, Locale.FRENCH))
+  }
+
+  // ---------- appointmentEndText ----------
+
+  @Test
+  fun endTextIsTheClockTimeWhenItEndsTheSameDay() {
+    val end = appointmentStart.plusHours(1)
+    assertEquals(
+        appointmentClockText(end, Locale.FRENCH),
+        appointmentEndText(appointmentStart, end, Locale.FRENCH),
+    )
+  }
+
+  @Test
+  fun endTextHasTheDayWhenItEndsAnotherDay() {
+    // Ends on Tuesday 1 December 2026 at 01:00: the medium date, then the short time.
+    assertEquals(
+        "1 déc. 2026 01:00",
+        appointmentEndText(appointmentStart, appointmentStart.plusHours(15), Locale.FRENCH),
+    )
+  }
+
+  // ---------- Defaults of the formatting helpers ----------
+
+  @Test
+  fun dateTextUsesThePhoneLanguageByDefault() {
+    assertEquals(
+        appointmentDateText(appointmentStart, Locale.getDefault()),
+        appointmentDateText(appointmentStart),
+    )
+  }
+
+  @Test
+  fun dateTextWithoutParametersIsWritten() {
+    assertTrue(appointmentDateText().isNotBlank())
+  }
+
+  @Test
+  fun clockTextUsesThePhoneLanguageByDefault() {
+    assertEquals(
+        appointmentClockText(appointmentStart, Locale.getDefault()),
+        appointmentClockText(appointmentStart),
+    )
+  }
+
+  @Test
+  fun clockTextWithoutParametersIsWritten() {
+    assertTrue(appointmentClockText().isNotBlank())
+  }
+
+  @Test
+  fun endTextEndsAtTheStartByDefault() {
+    assertEquals(
+        appointmentClockText(appointmentStart, Locale.FRENCH),
+        appointmentEndText(start = appointmentStart, locale = Locale.FRENCH),
+    )
+  }
+
+  @Test
+  fun endTextUsesThePhoneLanguageByDefault() {
+    val end = appointmentStart.plusHours(15)
+    assertEquals(
+        appointmentEndText(appointmentStart, end, Locale.getDefault()),
+        appointmentEndText(appointmentStart, end),
+    )
+  }
+
+  @Test
+  fun endTextWithoutParametersIsWritten() {
+    assertTrue(appointmentEndText().isNotBlank())
+  }
+
   // ---------- calendarCells ----------
 
   // November 2026 has 30 days and starts on a Sunday.
