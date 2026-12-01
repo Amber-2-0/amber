@@ -41,6 +41,20 @@ class BoardOfPeopleScreenTest {
 
   @get:Rule val composeTestRule = createComposeRule()
 
+  // ---------------------------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------------------------
+
+  /** Owner whose default `viewModel()` returns [viewModel], so screens can use their defaults. */
+  private class FakeViewModelStoreOwner(private val viewModel: BoardOfPeopleViewModel) :
+      ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+    override val viewModelStore = ViewModelStore()
+    override val defaultViewModelProviderFactory: ViewModelProvider.Factory = viewModelFactory {
+      initializer { viewModel }
+    }
+    override val defaultViewModelCreationExtras: CreationExtras = CreationExtras.Empty
+  }
+
   private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
   private fun englishString(id: Int): String {
@@ -57,6 +71,14 @@ class BoardOfPeopleScreenTest {
     every { mocked.uiState } returns stateFlow
     return mocked
   }
+
+  /** A mocked view model that stays in the empty state. */
+  private fun emptyStateViewModel() =
+      mockedViewModel(MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty))
+
+  // ---------------------------------------------------------------------------------------------
+  // Tests
+  // ---------------------------------------------------------------------------------------------
 
   @Test
   fun screen_showsEmptyMessageThenTheCareCircleName_whenTheStateChanges() {
@@ -128,17 +150,7 @@ class BoardOfPeopleScreenTest {
   @Test
   fun screen_withDefaultParameters_doesNotCrashOnBack() {
     // Default goBack is a no-op. The default viewModel() is provided by this owner, with a fake.
-    val fakeViewModel =
-        mockedViewModel(MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty))
-    val owner =
-        object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
-          override val viewModelStore = ViewModelStore()
-          override val defaultViewModelProviderFactory: ViewModelProvider.Factory =
-              viewModelFactory {
-                initializer { fakeViewModel }
-              }
-          override val defaultViewModelCreationExtras: CreationExtras = CreationExtras.Empty
-        }
+    val owner = FakeViewModelStoreOwner(emptyStateViewModel())
 
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides owner) { BoardOfPeopleScreen() }
@@ -156,8 +168,7 @@ class BoardOfPeopleScreenTest {
     val firstGoBack: () -> Unit = {}
     val secondGoBack: () -> Unit = { goBackClicks++ }
     // Created once, outside the composition, so the screen sees the same instance each time
-    val screenViewModel =
-        mockedViewModel(MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty))
+    val screenViewModel = emptyStateViewModel()
 
     composeTestRule.setContent {
       // Reading the trigger recomposes this lambda each time it changes
@@ -178,17 +189,7 @@ class BoardOfPeopleScreenTest {
   @Test
   fun previewRendersWithoutCrashing() {
     // The preview uses the default viewModel(): give it a mocked one.
-    val fakeViewModel =
-        mockedViewModel(MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty))
-    val owner =
-        object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
-          override val viewModelStore = ViewModelStore()
-          override val defaultViewModelProviderFactory: ViewModelProvider.Factory =
-              viewModelFactory {
-                initializer { fakeViewModel }
-              }
-          override val defaultViewModelCreationExtras: CreationExtras = CreationExtras.Empty
-        }
+    val owner = FakeViewModelStoreOwner(emptyStateViewModel())
 
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
