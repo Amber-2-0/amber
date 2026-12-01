@@ -233,7 +233,11 @@ private fun GuidancePlacesCard(
           horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
           verticalAlignment = Alignment.CenterVertically,
       ) {
-        GuidanceIconBox(if (areSearchResults) Icons.Outlined.LocationOn else icon, SURFACE_MEDIUM)
+        GuidanceIconBox(
+            if (areSearchResults) Icons.Outlined.LocationOn else icon,
+            SURFACE_MEDIUM,
+            isTappable = true,
+        )
         Column(modifier = Modifier.weight(WEIGHT_ONE)) {
           Text(
               text = if (areSearchResults) place.address ?: place.name else place.name,
@@ -446,23 +450,26 @@ private fun GuidanceMessage(text: String = "", testTag: String = "", isWarning: 
 }
 
 /**
- * An icon in a grey box, so it doesn't look like one of the buttons. Decorative: the text next to
- * it says the same.
+ * An icon in a box, grey so it doesn't look like one of the buttons, or in the button color when
+ * [isTappable]. Decorative: the text next to it says the same.
  *
  * @param icon the icon in the box.
  * @param boxSize how wide and tall the box is.
+ * @param isTappable whether the row around the box can be tapped, like a place to choose.
  */
 @Composable
 @NonRestartableComposable
 private fun GuidanceIconBox(
     icon: ImageVector = Icons.Outlined.Flag,
     boxSize: Dp = SURFACE_BIG,
+    isTappable: Boolean = false,
 ) {
   Box(
       modifier =
           Modifier.size(boxSize)
               .background(
-                  MaterialTheme.colorScheme.tertiaryContainer,
+                  if (isTappable) MaterialTheme.colorScheme.tertiary
+                  else MaterialTheme.colorScheme.tertiaryContainer,
                   RoundedCornerShape(ROUND_CORNER),
               ),
       contentAlignment = Alignment.Center,
