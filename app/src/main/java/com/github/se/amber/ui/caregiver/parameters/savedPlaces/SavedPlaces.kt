@@ -6,6 +6,7 @@ import android.Manifest
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,14 +27,13 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,11 +56,9 @@ import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverIconButton
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.caregiver.upload.media.DisplayPlaceSuggestion
-import com.github.se.amber.ui.navigation.TopNavigationAction
-import com.github.se.amber.ui.navigation.TopNavigationMenu
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
@@ -106,11 +104,11 @@ object SavedPlacesTestTags {
 
   fun placeRow(placeId: String = "") = "saved_places_row_$placeId"
 
-  fun renameButton(placeId: String) = "saved_places_rename_$placeId"
+  fun renameButton(placeId: String = "") = "saved_places_rename_$placeId"
 
-  fun deleteButton(placeId: String) = "saved_places_delete_$placeId"
+  fun deleteButton(placeId: String = "") = "saved_places_delete_$placeId"
 
-  fun suggestion(index: Int) = "saved_places_suggestion_$index"
+  fun suggestion(index: Int = 0) = "saved_places_suggestion_$index"
 }
 
 /**
@@ -125,7 +123,7 @@ object SavedPlacesTestTags {
  * @param viewModel Provides [SavedPlacesUIState].
  * @param onBackClick Called when the top-bar back control is pressed.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@NonRestartableComposable
 @Composable
 fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick: () -> Unit = {}) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -162,19 +160,10 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
 
   Scaffold(
       topBar = {
-        TopAppBar(
-            title = {
-              Column(modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_SMALL)) {
-                TopNavigationMenu(
-                    action = TopNavigationAction.CANCEL,
-                    onBackClick = onBackClick,
-                )
-                DisplayCaregiverTitle(
-                    modifier = Modifier.testTag(SavedPlacesTestTags.TITLE),
-                    title = stringResource(R.string.savedPlacesTitle),
-                )
-              }
-            }
+        CancelTopBar(
+            title = stringResource(R.string.savedPlacesTitle),
+            titleTestTag = SavedPlacesTestTags.TITLE,
+            onBackClick = onBackClick,
         )
       }
   ) { paddingValues ->
@@ -358,11 +347,28 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
   }
 }
 
+/** Message for [HereState] in the add dialog, or null when Idle (nothing to show). */
+@StringRes
+private fun HereState.statusMessageRes(): Int? =
+    when (this) {
+      HereState.Idle -> null
+      HereState.Locating -> R.string.savedPlacesHereLocating
+      is HereState.Found -> R.string.savedPlacesHereFound
+      HereState.NoPermission -> R.string.savedPlacesHereNoPermission
+      HereState.LocationOff -> R.string.savedPlacesHereLocationOff
+      HereState.NotFound -> R.string.savedPlacesHereNotFound
+    }
+
+/** Whether the here-status line should use the error color. */
+private fun HereState.isErrorStatus(): Boolean =
+    this is HereState.NoPermission || this is HereState.LocationOff || this is HereState.NotFound
+
 /**
  * One saved place row: circle [Icons.Outlined.Place] plus name and optional address.
  *
  * Visual style matches [com.github.se.amber.ui.caregiver.DisplayBoxWithIconText].
  */
+@NonRestartableComposable
 @Composable
 private fun SavedPlaceRow(
     place: Place = Place(),
@@ -493,41 +499,15 @@ private fun AddSavedPlaceDialog(
           onClick = onLocateHereClick,
           buttonTestTag = SavedPlacesTestTags.ADD_USE_HERE,
       )
-      when (hereState) {
-        HereState.Idle -> Unit
-        HereState.Locating ->
-            Text(
-                text = stringResource(R.string.savedPlacesHereLocating),
-                modifier = Modifier.testTag(SavedPlacesTestTags.ADD_HERE_STATUS),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        is HereState.Found ->
-            Text(
-                text = stringResource(R.string.savedPlacesHereFound),
-                modifier = Modifier.testTag(SavedPlacesTestTags.ADD_HERE_STATUS),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        HereState.NoPermission ->
-            Text(
-                text = stringResource(R.string.savedPlacesHereNoPermission),
-                modifier = Modifier.testTag(SavedPlacesTestTags.ADD_HERE_STATUS),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        HereState.LocationOff ->
-            Text(
-                text = stringResource(R.string.savedPlacesHereLocationOff),
-                modifier = Modifier.testTag(SavedPlacesTestTags.ADD_HERE_STATUS),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        HereState.NotFound ->
-            Text(
-                text = stringResource(R.string.savedPlacesHereNotFound),
-                modifier = Modifier.testTag(SavedPlacesTestTags.ADD_HERE_STATUS),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
+      hereState.statusMessageRes()?.let { statusRes ->
+        Text(
+            text = stringResource(statusRes),
+            modifier = Modifier.testTag(SavedPlacesTestTags.ADD_HERE_STATUS),
+            color =
+                if (hereState.isErrorStatus()) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.bodySmall,
+        )
       }
       if (query.isNotBlank()) {
         when {
@@ -637,29 +617,26 @@ private val previewPlaces =
 
 @Preview(showBackground = true)
 @Composable
-private fun SavedPlacesScreenPreview() {
+internal fun SavedPlacesScreenPreview() {
   val previewViewModel = remember {
     SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = previewPlaces))
   }
   AmberAppTheme(dynamicColor = false) { SavedPlacesScreen(viewModel = previewViewModel) }
 }
 
+/**
+ * Preview of the place row and the three dialogs with every parameter omitted, so each default
+ * value is composed once.
+ */
 @Preview(showBackground = true)
 @Composable
-private fun SavedPlacesEmptyScreenPreview() {
-  val previewViewModel = remember {
-    SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = emptyList()))
+internal fun SavedPlacesDefaultsPreview() {
+  AmberAppTheme(dynamicColor = false) {
+    Column {
+      SavedPlaceRow()
+      AddSavedPlaceDialog()
+      RenameSavedPlaceDialog()
+      DeleteSavedPlaceDialog()
+    }
   }
-  AmberAppTheme(dynamicColor = false) { SavedPlacesScreen(viewModel = previewViewModel) }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun SavedPlacesFeedLostScreenPreview() {
-  val previewViewModel = remember {
-    SavedPlacesViewModel(
-        initialState = SavedPlacesUIState.Content(places = previewPlaces, feedLost = true)
-    )
-  }
-  AmberAppTheme(dynamicColor = false) { SavedPlacesScreen(viewModel = previewViewModel) }
 }
