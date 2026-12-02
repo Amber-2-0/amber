@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,15 +36,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.PatientScreen
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
-import com.github.se.amber.ui.navigation.TopNavigationAction
-import com.github.se.amber.ui.navigation.TopNavigationMenu
-import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientDialog
-import com.github.se.amber.ui.patient.DisplayPatientTitle
+import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
@@ -59,17 +55,18 @@ import kotlin.time.Duration.Companion.seconds
  *
  * Shows what [viewModel]'s [GuidancePhase] is: the places to choose from, the route being found, a
  * dialog to confirm before leaving, the next step with the route on a map, arrival, or what went
- * wrong. While guiding, Stop, the top back arrow and the system back all ask first, so a tap by
- * mistake doesn't end the guidance; stopping goes back to the places.
+ * wrong. While guiding, Stop, the top back arrow, the system back and the bottom tabs all ask
+ * first, so a tap by mistake doesn't end the guidance; stopping goes back to the places, or opens
+ * the tab that was tapped.
  *
  * @param viewModel the guidance, which follows the patient's position.
  * @param selectedTab the bottom tab to highlight: the one of the screen that opened guidance.
  * @param onBack called after the patient leaves the screen, guidance stopped.
- * @param onTabSelected called when the patient selects a bottom navigation tab.
+ * @param onTabSelected called when the patient selects a bottom navigation tab; while guiding, only
+ *   once they confirm they want to stop.
  * @param routeMap draws the route while guiding, following the patient, keeping the padding clear
  *   of what covers it; a map by default.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GuidanceScreen(
     viewModel: GuidanceViewModel = viewModel(),
@@ -84,6 +81,8 @@ fun GuidanceScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val phase = uiState.phase
   var isStopDialogOpen by rememberSaveable { mutableStateOf(false) }
+  // The tab tapped while guiding, opened if the patient stops; a route, since a tab can't be saved
+  var pendingTabRoute by rememberSaveable { mutableStateOf<String?>(null) }
   val permissionLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         // Tries again whatever was answered: without the permission, the problem shows again
@@ -99,26 +98,26 @@ fun GuidanceScreen(
   Scaffold(
       modifier = Modifier.testTag(GuidanceTestTags.SCREEN),
       topBar = {
-        TopAppBar(
-            title = {
-              Column {
-                TopNavigationMenu(
-                    modifier = Modifier.testTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU),
-                    action = TopNavigationAction.CANCEL,
-                    onBackClick = askOrLeave,
-                )
-                // While guiding, the map gets the space: the step card says where they're going
-                if (phase !is GuidancePhase.Guiding) {
-                  DisplayPatientTitle(title = stringResource(R.string.guidanceGoSomewhere))
-                }
-              }
-            }
+        CancelTopBar(
+            title = stringResource(R.string.guidanceGoSomewhere),
+            titleTestTag = PatientUtilsTestTags.TITLE,
+            isPatient = true,
+            // While guiding, the map gets the space: the step card says where they're going
+            showTitle = phase !is GuidancePhase.Guiding,
+            onBackClick = askOrLeave,
         )
       },
       bottomBar = {
         BottomNavigationMenu(
             selectedTab = selectedTab,
-            onTabSelected = onTabSelected,
+            onTabSelected = { tab ->
+              if (phase is GuidancePhase.Guiding) {
+                pendingTabRoute = tab.destination.route
+                isStopDialogOpen = true
+              } else {
+                onTabSelected(tab)
+              }
+            },
             tabs = PatientTab.patientTabs,
             modifier = Modifier.testTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU),
         )
@@ -227,10 +226,17 @@ fun GuidanceScreen(
         confirmText = stringResource(R.string.guidanceStop),
         dismissText = stringResource(R.string.guidanceKeepGoing),
         onConfirm = {
+          val tabToOpen =
+              PatientTab.patientTabs.firstOrNull { it.destination.route == pendingTabRoute }
+          pendingTabRoute = null
           isStopDialogOpen = false
           viewModel.stop()
+          tabToOpen?.let(onTabSelected)
         },
-        onDismiss = { isStopDialogOpen = false },
+        onDismiss = {
+          pendingTabRoute = null
+          isStopDialogOpen = false
+        },
         testTag = GuidanceTestTags.STOP_DIALOG,
     )
   }

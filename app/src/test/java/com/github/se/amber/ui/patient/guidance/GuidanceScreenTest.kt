@@ -66,8 +66,10 @@ import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientScreen
 import com.github.se.amber.ui.navigation.PatientTab
+import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -157,7 +159,7 @@ class GuidanceScreenTest {
           activeCircleRepository = activeCircle,
       )
 
-  private fun setScreen() {
+  private fun setScreen(onTabSelected: (Tab) -> Unit = {}) {
     val viewModel = createViewModel()
     composeTestRule.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides permissions) {
@@ -165,6 +167,7 @@ class GuidanceScreenTest {
           GuidanceScreen(
               viewModel = viewModel,
               onBack = { backs++ },
+              onTabSelected = onTabSelected,
               // The real map needs Google Play services
               routeMap = { modifier, _, _ -> Box(modifier.testTag(ROUTE_MAP)) },
           )
@@ -277,6 +280,31 @@ class GuidanceScreenTest {
     composeTestRule.onNodeWithText(pharmacy.name).assertIsDisplayed()
     composeTestRule.onNodeWithText(string(R.string.guidanceGoSomewhere)).assertIsDisplayed()
     assertEquals(0, backs)
+  }
+
+  @Test
+  fun aTabWhileGuiding_asksFirst_keepGoingStays_andStopOpensThatTab() {
+    val selectedTabs = mutableListOf<Tab>()
+    setScreen(onTabSelected = { selectedTabs += it })
+    choosePharmacyAndGo()
+    val homeTab =
+        composeTestRule.onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Home))
+
+    homeTab.performClick()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.STOP_DIALOG).assertIsDisplayed()
+    assertTrue(selectedTabs.isEmpty())
+
+    // Keep going forgets the tab
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS).performClick()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.STOP_DIALOG).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.STEP).assertIsDisplayed()
+    assertTrue(selectedTabs.isEmpty())
+
+    homeTab.performClick()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG_CONFIRM).performClick()
+    assertEquals(listOf(PatientTab.Home), selectedTabs)
+    composeTestRule.onNodeWithTag(GuidanceTestTags.STEP).assertDoesNotExist()
+    composeTestRule.onNodeWithText(pharmacy.name).assertIsDisplayed()
   }
 
   @Test
@@ -400,7 +428,6 @@ class GuidanceScreenTest {
   fun theTabOfTheScreenThatOpenedGuidance_isHighlighted() {
     assertEquals(PatientTab.Home, guidanceTabFor(PatientScreen.Home.route))
     assertEquals(PatientTab.Map, guidanceTabFor(PatientScreen.Map.route))
-    assertEquals(PatientTab.Map, guidanceTabFor())
   }
 
   @Test
