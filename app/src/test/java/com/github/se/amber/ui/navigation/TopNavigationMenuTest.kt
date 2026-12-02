@@ -133,6 +133,16 @@ class TopNavigationMenuRobolectricTest {
   }
 
   @Test
+  fun cancelTopBar_showTitleFalse_hidesTitle_andKeepsCancel() {
+    composeTestRule.setContent {
+      AmberAppTheme { CancelTopBar(title = "Guiding", titleTestTag = TITLE_TAG, showTitle = false) }
+    }
+
+    composeTestRule.onNodeWithTag(TITLE_TAG).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU).assertIsDisplayed()
+  }
+
+  @Test
   fun cancelTopBar_previewRendersWithoutCrashing() {
     composeTestRule.setContent { CancelTopBarPreview() }
 

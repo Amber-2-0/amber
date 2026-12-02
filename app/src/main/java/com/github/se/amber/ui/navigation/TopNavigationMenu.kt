@@ -117,13 +117,15 @@ object CancelTopBarTestTags {
 /**
  * Top bar of the screens that can be cancelled: the Cancel menu, then the centered title.
  * [showCancel] hides the menu (e.g. while an account is being deleted); the status-bar padding
- * keeps the title below the system bar either way.
+ * keeps the title below the system bar either way. [showTitle] hides the title itself, so its
+ * padding does not keep the bar tall (e.g. while the patient is being guided).
  *
  * @param modifier Modifier applied to the outer column.
  * @param title Text shown under the cancel menu.
  * @param titleTestTag Test tag applied to the title.
  * @param isPatient When true, uses the patient title style; otherwise the caregiver title.
  * @param showCancel When false, hides [TopNavigationMenu] (e.g. during account deletion).
+ * @param showTitle When false, hides the title (e.g. while the patient is being guided).
  * @param onBackClick Called when Cancel is tapped.
  */
 @Composable
@@ -133,6 +135,7 @@ fun CancelTopBar(
     titleTestTag: String = CancelTopBarTestTags.TITLE,
     isPatient: Boolean = false,
     showCancel: Boolean = true,
+    showTitle: Boolean = true,
     onBackClick: () -> Unit = {},
 ) {
   Column(
@@ -142,10 +145,12 @@ fun CancelTopBar(
     if (showCancel) {
       TopNavigationMenu(action = TopNavigationAction.CANCEL, onBackClick = onBackClick)
     }
-    if (isPatient) {
-      DisplayPatientTitle(title = title, testTag = titleTestTag)
-    } else {
-      DisplayCaregiverTitle(modifier = Modifier.testTag(titleTestTag), title = title)
+    if (showTitle) {
+      if (isPatient) {
+        DisplayPatientTitle(title = title, testTag = titleTestTag)
+      } else {
+        DisplayCaregiverTitle(modifier = Modifier.testTag(titleTestTag), title = title)
+      }
     }
   }
 }
