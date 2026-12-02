@@ -1,16 +1,20 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.authentication.signOut
 
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -37,6 +41,8 @@ class SignOutScreenTest {
   private var signedOutCount = 0
   private var backCount = 0
 
+  private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
+
   @Before
   fun setUp() {
     signedOutCount = 0
@@ -60,11 +66,18 @@ class SignOutScreenTest {
   }
 
   @Test
-  fun titleAndExplanationAreDisplayed() {
+  fun signOutScreenDisplaysEverythingWithUnsentMediaWarning() {
     setScreen()
 
     composeTestRule.onNodeWithTag(SignOutTestTags.TITLE).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SignOutTestTags.EXPLANATION).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(SignOutTestTags.EXPLANATION)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.signOutExplanation))
+    composeTestRule
+        .onNodeWithTag(SignOutTestTags.MEDIA_WARNING)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.signOutMediaWarning))
     composeTestRule.onNodeWithTag(SignOutTestTags.BUTTON).assertIsDisplayed()
   }
 
@@ -87,11 +100,15 @@ class SignOutScreenTest {
   }
 
   @Test
-  fun patientTitle_andExplanation_areDisplayed() {
+  fun patientDoesNotSeeUnsentMediaWarningButSeesTitleAndExplanation() {
     setScreen(isPatient = true)
 
     composeTestRule.onNodeWithTag(SignOutTestTags.TITLE).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SignOutTestTags.EXPLANATION).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(SignOutTestTags.EXPLANATION)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.signOutExplanation))
+    composeTestRule.onNodeWithTag(SignOutTestTags.MEDIA_WARNING).assertDoesNotExist()
   }
 
   @Test
@@ -167,6 +184,13 @@ class SignOutScreenTest {
   @Config(qualifiers = "fr")
   fun screenIsInFrench() {
     setScreen()
+
+    composeTestRule
+        .onNodeWithTag(SignOutTestTags.EXPLANATION)
+        .assertTextEquals(string(R.string.signOutExplanation))
+    composeTestRule
+        .onNodeWithTag(SignOutTestTags.MEDIA_WARNING)
+        .assertTextEquals(string(R.string.signOutMediaWarning))
 
     composeTestRule.onNodeWithText("Déconnexion").assertIsDisplayed()
     composeTestRule.onNodeWithText("Se déconnecter").assertIsDisplayed()

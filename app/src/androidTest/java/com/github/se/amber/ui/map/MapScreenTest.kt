@@ -26,21 +26,27 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.location.LocationUpdate
 import com.github.se.amber.data.location.LocationUpdatesRepository
+import com.github.se.amber.data.media.audio.AudioPlayer
+import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.toMediaMarkers
 import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -80,7 +86,14 @@ class MapScreenTest {
 
   private val place = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
 
-  /** Supplies controlled location and permission states without starting device services. */
+  /**
+   * Supplies local map dependencies without starting location or media services.
+   *
+   * @param updates position updates emitted to the screen.
+   * @param permissionStatus current location permission answer.
+   * @param markers place groups returned to the map.
+   * @param online whether the fake connectivity monitor reports a connection.
+   */
   private fun createViewModel(
       updates: Flow<LocationUpdate> = MutableStateFlow(LocationUpdate.Searching),
       permissionStatus: () -> Boolean = { true },
@@ -122,6 +135,16 @@ class MapScreenTest {
         connectivityMonitor = connectivity,
         locationUpdatesRepository = location,
         placeSearchRepository = { Result.success(listOf(place)) },
+        circleRepository =
+            object : CareCircleRepository by mockk(relaxed = true) {
+              override suspend fun getCircle(circleId: String): Result<CareCircle> =
+                  Result.success(CareCircle(id = circleId))
+            },
+        mediaRepository = mockk<MediaRepository>(relaxed = true),
+        audioPlayer =
+            mockk<AudioPlayer>(relaxed = true) {
+              every { state } returns MutableStateFlow(AudioState())
+            },
     )
   }
 
@@ -133,7 +156,13 @@ class MapScreenTest {
 
   @Test
   fun offlinePinsStayAndOpenTheirPopup() {
-    val markers = listOf(MediaItem.Text(id = "only", location = place)).toMediaMarkers()
+    val markers =
+        listOf(
+                MediaItem.Text(id = "first", location = place, text = "First memory"),
+                MediaItem.Audio(id = "voice", location = place),
+                MediaItem.Text(id = "last", location = place, text = "Last memory"),
+            )
+            .toMediaMarkers()
     val pinCallbacks = mutableMapOf<LatLng, () -> Unit>()
     val viewModel = createViewModel(markers = markers, online = false)
     composeTestRule.setContent {
@@ -156,6 +185,15 @@ class MapScreenTest {
     composeTestRule.runOnIdle { pinCallbacks.values.single().invoke() }
     composeTestRule
         .onNodeWithContentDescription(text(R.string.popupDialogClose))
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.TITLE).assertTextEquals("Lausanne")
+    markers.single().media.forEach { media ->
+      composeTestRule.onNodeWithTag(MapMediaPopupTestTags.media(media.id)).assertExists()
+      composeTestRule.onNodeWithTag(MapMediaPopupTestTags.card(media.id)).assertExists()
+    }
+    composeTestRule
+        .onNodeWithTag(MapMediaPopupTestTags.card("first"))
+        .performScrollTo()
         .assertIsDisplayed()
   }
 
@@ -252,10 +290,7 @@ class MapScreenTest {
       composeTestRule.runOnUiThread { pinCallbacks.keys == expectedPositions }
     }
     composeTestRule.runOnIdle { pinCallbacks.getValue(expectedPositions.single()).invoke() }
-    composeTestRule
-        .onNodeWithText(text(R.string.popupDialogClose))
-        .assertIsDisplayed()
-        .performClick()
+    close.assertIsDisplayed().performClick()
     close.assertDoesNotExist()
     assertNull((viewModel.uiState.value as MediaMapUIState.Content).selectedMarker)
   }

@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.createProfile
 
@@ -10,6 +11,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
+import com.github.se.amber.data.media.picture.PickedImage
+import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileCreationError
 import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
@@ -21,11 +25,13 @@ import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileUIState
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileViewModel
 import com.github.se.amber.ui.onboarding.createProfile.PROFILE_LOAD_TIMEOUT
+import com.github.se.amber.ui.onboarding.createProfile.TEST_PICKED_IMAGE_SIDE
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -238,6 +244,35 @@ class CreateProfileViewModelTests {
     runCurrent()
 
     assertFalse(closed.uiState.value.isLoading)
+  }
+
+  @Test
+  fun clearingTheScreenReleasesThePhotoPreview() = runTest {
+    val file = File.createTempFile("create-profile-preview-", ".jpg")
+    try {
+      val vm =
+          CreateProfileViewModel(
+              profileRepository = profileRepository,
+              photoRepository = FakePersonPhotoRepository(),
+              pictureReader =
+                  SelectedPictureReader {
+                    PickedImage(file, TEST_PICKED_IMAGE_SIDE, TEST_PICKED_IMAGE_SIDE)
+                  },
+              ioDispatcher = testDispatcher,
+          )
+      testDispatcher.scheduler.advanceUntilIdle()
+      vm.gallery.select("content://gallery/1")
+      testDispatcher.scheduler.advanceUntilIdle()
+      assertEquals(file.path, vm.gallery.state.value.previewPath)
+      assertTrue(file.exists())
+
+      clear(vm)
+      testDispatcher.scheduler.advanceUntilIdle()
+
+      assertFalse(file.exists())
+    } finally {
+      file.delete()
+    }
   }
 
   // ---------- Name format ----------

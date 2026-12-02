@@ -46,7 +46,6 @@ import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
-import com.github.se.amber.ui.utils.PopupDialog
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -84,7 +83,6 @@ private const val SEARCH_ZOOM = 16f
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@NonRestartableComposable
 fun MapScreen(
     modifier: Modifier = Modifier,
     onTabSelected: (Tab) -> Unit = {},
@@ -107,6 +105,8 @@ fun MapScreen(
         },
 ) {
   val mediaState by viewModel.uiState.collectAsStateWithLifecycle()
+  val careCircle by viewModel.careCircle.collectAsStateWithLifecycle()
+  val playbackStates by viewModel.playbackStates.collectAsStateWithLifecycle()
   val content = mediaState as? MediaMapUIState.Content
   val placeSearchState by viewModel.placeSearchState.collectAsStateWithLifecycle()
   val locationState by viewModel.locationState.collectAsStateWithLifecycle()
@@ -217,12 +217,17 @@ fun MapScreen(
           }
         }
       }
-      // Display a popup when the user clicks on the media
-      if (content?.selectedMarker != null) {
-        PopupDialog(
+      // The ViewModel loads the circle before its pins, so media files have storage details here.
+      val selectedMarker = content?.selectedMarker
+      val selectedCircle = careCircle
+      if (selectedMarker != null && selectedCircle != null) {
+        MapMediaPopup(
+            marker = selectedMarker,
+            circle = selectedCircle,
+            playbackStates = playbackStates,
+            onPlayPause = viewModel::onPlayPause,
+            onRestart = viewModel::onRestart,
             onDismiss = viewModel::dismissMarker,
-            actionText = stringResource(R.string.popupDialogClose),
-            onAction = viewModel::dismissMarker,
         )
       }
       MapSearchField(
