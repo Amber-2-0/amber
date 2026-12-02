@@ -67,6 +67,7 @@ private val textsScreenConfig =
  * @param onPersonClick navigation function called with the id of a related person when its button
  *   is clicked.
  */
+@NonRestartableComposable
 @Composable
 fun SeeTextsScreen(
     textViewModel: SeeTextsViewModel = viewModel(),
