@@ -7,6 +7,7 @@ import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
+import com.github.se.amber.data.location.AddressLookupRepository
 import com.github.se.amber.data.location.FakeLocationUpdatesRepository
 import com.github.se.amber.data.location.FakeMediaLocationRepository
 import com.github.se.amber.data.location.LocationUpdate
@@ -150,6 +151,7 @@ class MediaMapViewModelTest {
   private fun createViewModel(
       repository: MediaLocationRepository = mediaLocationRepository,
       placeSearch: PlaceSearchRepository = emptyPlaceSearch,
+      addressLookup: AddressLookupRepository = AddressLookupRepository { _, _ -> Result.success(null) },
   ) =
       MediaMapViewModel(
           repository,
@@ -161,6 +163,7 @@ class MediaMapViewModelTest {
           circleRepository,
           mediaRepository,
           audioPlayer,
+          addressLookup,
       )
 
   /**

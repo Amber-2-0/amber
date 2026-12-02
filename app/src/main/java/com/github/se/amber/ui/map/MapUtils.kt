@@ -367,17 +367,19 @@ internal fun MapRecenterButton(modifier: Modifier = Modifier, onRecenter: () -> 
 }
 
 /**
- * Position card that reflects the live GPS state, with the button to be guided somewhere.
- * [locationState] selects the translated status text.
+ * Position card that reflects the live GPS state, with the button to be guided somewhere. [locationState] selects the translated status
+ * text. A resolved [address] replaces the generic title when available; the smaller line still describes the GPS state.
  *
  * @param modifier Positions the card at the bottom of the map.
  * @param locationState Current permission, GPS, or position state supplied by the ViewModel.
+ * @param address Street address resolved for the current position, if available.
  * @param onGoSomewhere Called when the user taps the Go somewhere button.
  */
 @Composable
 internal fun MapPositionCard(
     modifier: Modifier = Modifier,
     locationState: MediaMapLocationState = MediaMapLocationState.Searching,
+    address: String? = null,
     onGoSomewhere: () -> Unit = {},
 ) {
   val detail =
@@ -387,7 +389,6 @@ internal fun MapPositionCard(
         MediaMapLocationState.Searching -> R.string.patientMapSearching
         MediaMapLocationState.Unavailable -> R.string.patientMapLocationUnavailable
         is MediaMapLocationState.Located ->
-            // TODO the user location will be displayed later instead of a hard coded string
             if (locationState.position.isLastKnown) R.string.patientMapLastKnown
             else R.string.patientMapLocationFound
       }
@@ -416,7 +417,13 @@ internal fun MapPositionCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = stringResource(R.string.patientMapYourPosition),
+            text =
+                if (locationState is MediaMapLocationState.Located) {
+                  address?.takeIf { it.isNotBlank() }
+                      ?: stringResource(R.string.patientMapYourPosition)
+                } else {
+                  stringResource(R.string.patientMapYourPosition)
+                },
             style = MaterialTheme.typography.titleMedium,
         )
         Text(

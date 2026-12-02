@@ -113,6 +113,7 @@ fun MapScreen(
   val content = mediaState as? MediaMapUIState.Content
   val placeSearchState by viewModel.placeSearchState.collectAsStateWithLifecycle()
   val locationState by viewModel.locationState.collectAsStateWithLifecycle()
+  val positionAddress by viewModel.positionAddress.collectAsStateWithLifecycle(initialValue = null)
   val userPosition = (locationState as? MediaMapLocationState.Located)?.position
   var centeredOnFreshPosition by rememberSaveable { mutableStateOf(false) }
   val cameraScope = rememberCoroutineScope()
@@ -261,6 +262,7 @@ fun MapScreen(
                   .padding(PATIENT_PADDING_SMALL),
           locationState = locationState,
           onGoSomewhere = onGoSomewhere,
+          address = positionAddress,
       )
       MapRecenterButton(
           // On the right side, just above the position card

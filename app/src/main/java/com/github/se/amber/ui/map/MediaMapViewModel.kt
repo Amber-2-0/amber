@@ -14,6 +14,8 @@ import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.location.AddressLookupRepository
+import com.github.se.amber.data.location.AddressLookupRepositoryProvider
 import com.github.se.amber.data.location.LocationUpdate
 import com.github.se.amber.data.location.LocationUpdatesRepository
 import com.github.se.amber.data.location.LocationUpdatesRepositoryProvider
@@ -201,6 +203,7 @@ internal const val MAP_PLACE_SEARCH_DELAY_MILLIS = 300L
  * @param connectivityMonitor tells whether the phone is offline, so the screen can say so.
  * @param locationUpdatesRepository gives the user's live position, and whether they allowed it.
  * @param placeSearchRepository looks up place suggestions for the search field.
+ * @param addressLookupRepository resolves the user's coordinates to a short address.
  * @param circleRepository loads the circle needed to render its media files.
  * @param mediaRepository downloads audio files for playback.
  * @param audioPlayer plays audio selected in the popup.
@@ -221,6 +224,8 @@ class MediaMapViewModel(
         CareCircleRepositoryProvider.default.repository,
     mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
     audioPlayer: AudioPlayer = AudioPlayerProvider.player,
+    private val addressLookupRepository: AddressLookupRepository =
+        AddressLookupRepositoryProvider.default.repository,
 ) : ViewModel() {
 
   /** The pins, or why there are none yet; the open pin and the offline flag are kept apart. */
@@ -318,6 +323,34 @@ class MediaMapViewModel(
               SharingStarted.WhileSubscribed(MAP_LOCATION_STOP_DELAY_MILLIS),
               initialLocationState,
           )
+
+  /**
+   * Street address for the position shown on the map. The repository handles reverse geocoding;
+   * this flow only starts a lookup when coordinates change and exposes its result to the card.
+   */
+  val positionAddress: Flow<String?> =
+      locationState
+          // Ignore accuracy and last-known changes at the same point so they do not repeat lookup.
+          .map { (it as? MediaMapLocationState.Located)?.position?.let { p -> p.lat to p.lng } }
+          .distinctUntilChanged()
+          .flatMapLatest { coordinates ->
+            // No location means the old address must disappear. A new point cancels the prior call.
+            if (coordinates == null) flowOf<String?>(null)
+            else flow<String?> {
+              // Clear the old address while the new one is being resolved.
+              emit(null)
+              emit(
+                  addressLookupRepository
+                      .addressOf(coordinates.first, coordinates.second)
+                      .getOrNull()
+              )
+            }
+          }
+          .catch { e ->
+            // A failed lookup leaves the card's translated title in place.
+            Log.e(TAG, "Error looking up the position address", e)
+            emit(null)
+          }
 
   private var loadJob: Job? = null
 

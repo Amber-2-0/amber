@@ -145,6 +145,7 @@ class MapScreenTest {
             mockk<AudioPlayer>(relaxed = true) {
               every { state } returns MutableStateFlow(AudioState())
             },
+        addressLookupRepository = { _, _ -> Result.success(null) },
     )
   }
 
