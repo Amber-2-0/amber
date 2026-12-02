@@ -6,18 +6,19 @@ import com.github.se.amber.data.Synced
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
+import com.github.se.amber.model.appointment.occurrencesIn
+import com.github.se.amber.model.calendar.DayWindow
 import com.github.se.amber.model.calendar.dayWindow
-import com.github.se.amber.model.calendar.overlaps
 import com.github.se.amber.model.circle.CareCircle
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
@@ -31,24 +32,25 @@ import kotlinx.coroutines.flow.update
  * [failWith] to make every write fail with that error, without saving anything. Call
  * [emitWriteFailure] to act as if the server refused a write.
  *
- * [observeAppointments] uses `endAt()` where the real repository uses [Appointment.lastEndAt],
- * since the fake doesn't fill it in. Every appointment it lists is synced. Its days are counted in
- * [zone], UTC unless a test passes another one.
+ * The reads expand the appointments with `occurrencesIn`, as the real repository does, so
+ * [Appointment.lastEndAt] isn't needed. Every occurrence is synced. The days are counted in
+ * [phoneZone], UTC unless a test passes another one.
  *
  * Like the real repository, an update or a cancellation of an appointment that isn't saved succeeds
  * but changes nothing, and is reported in [writeFailures] as [AppointmentError.NotFound]. An update
  * keeps the saved cancelled starts. A cancellation of an appointment saved without a recurrence is
  * reported as [AppointmentError.PermissionDenied], since the rules refuse it.
  */
-class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : AppointmentRepository {
+class FakeAppointmentRepository(private val phoneZone: ZoneId = ZoneOffset.UTC) :
+    AppointmentRepository {
 
   /** When not null, every write fails with this error and changes nothing. */
   var failWith: AppointmentError? = null
 
-  /** When not null, [getAppointments] fails with this error. */
+  /** When not null, [getOccurrences] and [getAppointment] fail with this error. */
   var readFailWith: AppointmentError? = null
 
-  /** What [getAppointments] gives as [AppointmentsRead.isFromCache]. */
+  /** What [getOccurrences] gives as [OccurrencesRead.isFromCache]. */
   var readFromCache = false
 
   /** What [hasUnsyncedWrites] returns. Every write of the fake is synced at once unless set. */
@@ -57,7 +59,10 @@ class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : App
   // By circle id, then by appointment id, in the order they were first added.
   private val circles = MutableStateFlow<Map<String, Map<String, Appointment>>>(emptyMap())
   private val failures =
-      MutableSharedFlow<AppointmentWriteFailure>(extraBufferCapacity = FAILURE_BUFFER)
+      MutableSharedFlow<AppointmentWriteFailure>(
+          extraBufferCapacity = FAILURE_BUFFER,
+          onBufferOverflow = BufferOverflow.DROP_OLDEST,
+      )
   private var lastId = 0
 
   /** The failures sent with [emitWriteFailure], and the writes the real server would refuse. */
@@ -70,52 +75,58 @@ class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : App
   /** Sends [failure] to the collectors of [writeFailures]. */
   suspend fun emitWriteFailure(failure: AppointmentWriteFailure) = failures.emit(failure)
 
+  /** @return [phoneZone], which the days of a window are counted in. */
+  override fun zone(): ZoneId = phoneZone
+
   /**
-   * Watches the appointments of [circleId] that overlap the [days] days from [firstDay] in [zone],
-   * sorted by start. Like the real repository, it emits only when this list changes, not when
-   * another circle does.
+   * Watches the occurrences in [circleId] that overlap the [days] days from [firstDay] in [zone].
+   * It emits only when this list changes, not when another circle does.
    *
    * The ids aren't checked, as in the writes. An invalid circle id gives an empty list, not
    * [AppointmentError.InvalidCircleId]. The flow never ends with
    * [AppointmentError.PermissionDenied] either.
    *
-   * @return the live list, every appointment synced.
+   * @return the live list, every occurrence synced.
    */
-  override fun observeAppointments(
+  override fun observeOccurrences(
       circleId: String,
       firstDay: LocalDate,
       days: Int,
   ): Flow<List<Synced<Appointment>>> {
-    val window = dayWindow(firstDay, days, zone)
+    // Computed now, so days <= 0 throws on the call, as in the real repository.
+    val window = dayWindow(firstDay, days, phoneZone)
     return circles
-        .map { all ->
-          all[circleId]
-              .orEmpty()
-              .values
-              .filter { it.overlaps(window) }
-              .sortedWith(compareBy({ it.startAt }, { it.id }))
-              .map { Synced(it, isSynced = true) }
-        }
+        .map { all -> occurrencesOf(all[circleId], window).map { Synced(it, isSynced = true) } }
         .distinctUntilChanged()
   }
 
   /**
-   * The appointments [observeAppointments] would list first, read once. The fake has no server and
-   * no cache, so it always gives what it holds, unless [readFailWith] is set. It says they come
-   * from the cache when [readFromCache] is set.
+   * The occurrences [observeOccurrences] would list, read once. The fake has no server and no
+   * cache, so it gives what it holds. It says they come from the cache when [readFromCache] is set.
    *
-   * @return the appointments sorted by start, or a failure with [readFailWith].
+   * @return the occurrences, or a failure with [readFailWith].
    */
-  override suspend fun getAppointments(
+  override suspend fun getOccurrences(
       circleId: String,
       firstDay: LocalDate,
       days: Int,
-  ): Result<AppointmentsRead> {
+  ): Result<OccurrencesRead> {
     readFailWith?.let {
       return Result.failure(it)
     }
-    val appointments = observeAppointments(circleId, firstDay, days).first().map { it.value }
-    return Result.success(AppointmentsRead(appointments, readFromCache))
+    val occurrences = occurrencesOf(circles.value[circleId], dayWindow(firstDay, days, phoneZone))
+    return Result.success(OccurrencesRead(occurrences, readFromCache))
+  }
+
+  /** @return the saved appointment, null if there is none, or a failure with [readFailWith]. */
+  override suspend fun getAppointment(
+      circleId: String,
+      appointmentId: String,
+  ): Result<Appointment?> {
+    readFailWith?.let {
+      return Result.failure(it)
+    }
+    return Result.success(circles.value[circleId]?.get(appointmentId))
   }
 
   /** @return "appointment-1", then "appointment-2", and so on. */
@@ -216,6 +227,17 @@ class FakeAppointmentRepository(private val zone: ZoneId = ZoneOffset.UTC) : App
 
   /** @return [unsyncedWrites]. */
   override suspend fun hasUnsyncedWrites(): Boolean = unsyncedWrites
+
+  /** @return the occurrences of [appointments] in [window], sorted by start, then by id. */
+  private fun occurrencesOf(
+      appointments: Map<String, Appointment>?,
+      window: DayWindow,
+  ): List<Appointment> =
+      appointments
+          .orEmpty()
+          .values
+          .flatMap { it.occurrencesIn(window) }
+          .sortedWith(compareBy({ it.startAt }, { it.id }))
 
   /** Reports an update of [appointmentId] that the real server would refuse with [error]. */
   private fun refuseUpdate(appointmentId: String, error: AppointmentError) {

@@ -17,8 +17,10 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.directions.Maneuver
+import com.github.se.amber.model.directions.OFF_ROUTE_METERS
 import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
+import com.github.se.amber.model.directions.RouteStep
 import com.github.se.amber.model.directions.TestRoutes.AT_END
 import com.github.se.amber.model.directions.TestRoutes.END
 import com.github.se.amber.model.directions.TestRoutes.FLAT_MAP_TOLERANCE_METERS
@@ -30,6 +32,8 @@ import com.github.se.amber.model.directions.TestRoutes.ON_FIRST_LEG
 import com.github.se.amber.model.directions.TestRoutes.ON_SECOND_LEG
 import com.github.se.amber.model.directions.TestRoutes.START
 import com.github.se.amber.model.directions.TestRoutes.moved
+import com.github.se.amber.model.directions.metersTo
+import com.github.se.amber.model.directions.progressAt
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
@@ -51,11 +55,15 @@ import io.mockk.mockk
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -66,6 +74,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -93,7 +102,7 @@ class GuidanceViewModelTest {
   private val savedPlaces = mockk<SavedPlacesRepository>()
   private val profiles = mockk<ProfileRepository>()
   private val activeCircle = mockk<ActiveCircleRepository>()
-  private var search = PlaceSearchRepository { Result.success(emptyList()) }
+  private var placeSearch = PlaceSearchRepository { Result.success(emptyList()) }
 
   // Places to choose from, and what the search finds
   private val bakery = TestPlaces.LAUSANNE
@@ -125,14 +134,13 @@ class GuidanceViewModelTest {
       GuidanceViewModel(
           routeRepository = routes,
           locationUpdatesRepository = location,
-          placeSearchRepository = { search.search(it) },
+          placeSearchRepository = { placeSearch.search(it) },
           savedPlacesRepository = savedPlaces,
           mediaLocationRepository = pins,
           appointmentRepository = appointments,
           profileRepository = profiles,
           activeCircleRepository = activeCircle,
           nowMillis = { now },
-          zone = ZoneOffset.UTC,
       )
 
   private fun moveTo(
@@ -159,37 +167,75 @@ class GuidanceViewModelTest {
     }
   }
 
+  // Off-route positions given so far, so each new one differs: a StateFlow drops a repeated one
+  private var offRouteMoves = 0
+
+  /**
+   * Moves [times] times beside the first leg, off the route, each time at a new point.
+   *
+   * @return the points moved to, in order.
+   */
+  private fun walkOffTheRoute(times: Int = OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE): List<RoutePoint> =
+      List(times) { OFF_FIRST_LEG.moved(north = ++offRouteMoves * JITTER_METERS).also(::moveTo) }
+
+  /**
+   * Gives [ARRIVED_POSITIONS_BEFORE_ARRIVAL] positions in a row at the destination, each at a new
+   * point.
+   */
+  private fun arrive() =
+      repeat(ARRIVED_POSITIONS_BEFORE_ARRIVAL) { moveTo(AT_END.moved(east = it * JITTER_METERS)) }
+
+  /** A route from [from] straight to [END], as a new route asked for from there would be. */
+  private fun routeFrom(from: RoutePoint): Route {
+    val meters = from.metersTo(END).roundToInt()
+    return Route(
+        destination = END,
+        distanceMeters = meters,
+        durationSeconds = L_ROUTE.durationSeconds,
+        points = listOf(from, END),
+        steps = listOf(RouteStep(Maneuver.DEPART, meters, from, END)),
+    )
+  }
+
+  /** Nearer the second leg than the first, but too far from it to be on the route. */
+  private val offSecondLeg = ON_SECOND_LEG.moved(north = 3 * OFF_ROUTE_METERS / 2)
+
   /** Far enough from this place to be another one: twice the distance of the same place. */
   private fun GeoLocation.nextDoor() = movedNorth(2 * SAME_PLACE_RADIUS_METERS)
 
   private fun GeoLocation.point() = RoutePoint(latitude, longitude)
 
-  @Test
-  fun destinations_areTodaysNextAppointment_thenSavedPlaces_thenOtherNamedMemoryPlaces() {
+  private fun pin(id: String, at: GeoLocation, name: String?) =
+      MediaMarker(id, at.latitude, at.longitude, name, emptyList())
+
+  /** The search finds one place for each of [addresses], all at the aunt's. */
+  private fun searchFinds(vararg addresses: String) {
+    placeSearch = PlaceSearchRepository {
+      Result.success(addresses.map { aunt.copy(placeName = it) })
+    }
+  }
+
+  private fun addAppointment(title: String, startAt: Long, at: GeoLocation? = null) {
     runBlocking {
       appointments.addAppointment(
           circle,
-          Appointment(
-              id = "passed",
-              title = "Passed",
-              startAt = now - (DEFAULT_DURATION_MINUTES * 2).minutes.inWholeMilliseconds,
-              location = bakery,
-          ),
-      )
-      appointments.addAppointment(
-          circle,
-          Appointment(id = "noPlace", title = "No place", startAt = now + hour),
-      )
-      appointments.addAppointment(
-          circle,
-          Appointment(
-              id = "next",
-              title = "Doctor",
-              startAt = now + 2 * hour,
-              location = doctor,
-          ),
+          Appointment(id = title, title = title, startAt = startAt, location = at),
       )
     }
+  }
+
+  private fun GuidanceViewModel.destinationNames() = uiState.value.destinations.map { it.name }
+
+  @Test
+  fun destinations_areTodaysNextAppointment_thenSavedPlaces_thenOtherNamedMemoryPlaces() {
+    addAppointment(
+        "Passed",
+        now - (DEFAULT_DURATION_MINUTES * 2).minutes.inWholeMilliseconds,
+        bakery,
+    )
+    addAppointment("No place", now + hour)
+    addAppointment("Doctor", now + 2 * hour, doctor)
+    addAppointment("Later", now + 3 * hour, lake)
     every { savedPlaces.observePlaces("circle1") } returns
         flowOf(
             listOf(
@@ -203,45 +249,111 @@ class GuidanceViewModelTest {
         mapOf(
             "circle1" to
                 listOf(
-                    MediaMarker("m1", lake.latitude, lake.longitude, "Lake", emptyList()),
-                    MediaMarker(
-                        "m2",
-                        nearAunt.latitude,
-                        nearAunt.longitude,
-                        "Aunt's garden",
-                        emptyList(),
-                    ),
-                    MediaMarker("m3", doctor.latitude, doctor.longitude, null, emptyList()),
-                    MediaMarker("m4", lake.latitude, lake.longitude, " ", emptyList()),
+                    pin("m1", lake, "Lake"),
+                    pin("m2", nearAunt, "Aunt's garden"),
+                    pin("m3", doctor.nextDoor(), null),
+                    pin("m4", lake, " "),
                 )
         )
 
     val destinations = createViewModel().uiState.value.destinations
 
-    assertEquals(listOf("Doctor", "Aunt", "Bakery", "Lake"), destinations.map { it.name })
+    // The sooner appointment wins, and a memory at a saved place shows once, as the saved place
     assertEquals(
         listOf(
-            GuidanceDestinationKind.APPOINTMENT,
-            GuidanceDestinationKind.SAVED_PLACE,
-            GuidanceDestinationKind.SAVED_PLACE,
-            GuidanceDestinationKind.MEMORY,
+            "Doctor" to GuidanceDestinationKind.APPOINTMENT,
+            "Aunt" to GuidanceDestinationKind.SAVED_PLACE,
+            "Bakery" to GuidanceDestinationKind.SAVED_PLACE,
+            "Lake" to GuidanceDestinationKind.MEMORY,
         ),
-        destinations.map { it.kind },
+        destinations.map { it.name to it.kind },
     )
     assertEquals(doctor.point(), destinations.first().point)
   }
 
   @Test
-  fun aSourceThatFails_isLeftOut_andTheOthersStillShow() {
+  fun anAppointmentThatHasStarted_andIsNotOver_isListed() {
+    addAppointment("Ongoing", now - hour / 2, doctor)
+
+    assertEquals(listOf("Ongoing"), createViewModel().destinationNames())
+  }
+
+  @Test
+  fun anAppointmentTomorrow_isNotListed() {
+    addAppointment("Tomorrow", now + 1.days.inWholeMilliseconds, doctor)
+
+    assertTrue(createViewModel().uiState.value.destinations.isEmpty())
+  }
+
+  @Test
+  fun anAppointmentAtASavedPlace_isListedOnce_asTheAppointment() {
+    addAppointment("Check-up", now + hour, doctor)
+    every { savedPlaces.observePlaces("circle1") } returns
+        flowOf(listOf(Place("d", "Doctor's office", doctor)))
+
+    val destinations = createViewModel().uiState.value.destinations
+
+    assertEquals(
+        listOf("Check-up" to GuidanceDestinationKind.APPOINTMENT),
+        destinations.map { it.name to it.kind },
+    )
+  }
+
+  @Test
+  fun twoMemoriesAtTheSamePlace_areListedOnce() {
+    pins.markers.value =
+        mapOf(
+            "circle1" to
+                listOf(
+                    pin("m1", lake, "Lake"),
+                    pin("m2", lake.movedNorth(JUST_INSIDE_SAME_PLACE_RADIUS), "Swim"),
+                )
+        )
+
+    assertEquals(listOf("Lake"), createViewModel().destinationNames())
+  }
+
+  @Test
+  fun aSourceThatFails_isLeftOut_theOthersStillShow_andTheScreenIsTold() {
+    every { savedPlaces.observePlaces("circle1") } returns
+        flow { throw IllegalStateException("denied") }
+    pins.markers.value = mapOf("circle1" to listOf(pin("m1", lake, "Lake")))
+
+    val viewModel = createViewModel()
+
+    assertEquals(listOf("Lake"), viewModel.destinationNames())
+    assertEquals(R.string.guidanceDestinationsError, viewModel.uiState.value.destinationsErrorRes)
+  }
+
+  @Test
+  fun aSourceThatNeverAnswers_doesNotHoldBackTheOthers() {
+    every { savedPlaces.observePlaces("circle1") } returns flow { awaitCancellation() }
+    pins.markers.value = mapOf("circle1" to listOf(pin("m1", lake, "Lake")))
+
+    val viewModel = createViewModel()
+
+    assertEquals(listOf("Lake"), viewModel.destinationNames())
+    assertNull(viewModel.uiState.value.destinationsErrorRes)
+  }
+
+  @Test
+  fun switchingCircle_showsTheNewCirclesPlaces_andDropsTheOldError() {
+    val activeId = MutableStateFlow<String?>("circle1")
+    every { activeCircle.activeCircleId(any(), any()) } returns activeId
     every { savedPlaces.observePlaces("circle1") } returns
         flow { throw IllegalStateException("denied") }
     pins.markers.value =
         mapOf(
-            "circle1" to
-                listOf(MediaMarker("m1", lake.latitude, lake.longitude, "Lake", emptyList()))
+            "circle1" to listOf(pin("m1", lake, "Lake")),
+            "circle2" to listOf(pin("m2", bakery, "Bakery")),
         )
+    val viewModel = createViewModel()
+    assertEquals(listOf("Lake"), viewModel.destinationNames())
 
-    assertEquals(listOf("Lake"), createViewModel().uiState.value.destinations.map { it.name })
+    activeId.value = "circle2"
+
+    assertEquals(listOf("Bakery"), viewModel.destinationNames())
+    assertNull(viewModel.uiState.value.destinationsErrorRes)
   }
 
   @Test
@@ -262,6 +374,34 @@ class GuidanceViewModelTest {
     viewModel.retry()
     assertEquals(GuidancePhase.Confirming(endPlace, L_ROUTE), viewModel.phase)
     assertFalse(location.isRunning)
+  }
+
+  @Test
+  fun withOnlyTheApproximateLocation_aProblemSaysToTurnOnThePreciseOne_withoutARoute() {
+    val imprecise = (GUIDANCE_MAX_ACCURACY_METERS * 2).toFloat()
+    moveTo(START, accuracy = imprecise)
+    val viewModel = createViewModel()
+
+    viewModel.chooseDestination(endPlace)
+
+    assertEquals(
+        GuidancePhase.Problem(GuidanceProblem.IMPRECISE_LOCATION, endPlace),
+        viewModel.phase,
+    )
+    assertTrue(routes.requests.isEmpty())
+    assertFalse(location.isRunning)
+  }
+
+  @Test
+  fun anImpreciseLastKnownPosition_isSkipped_forANewPreciseOne() {
+    moveTo(START, isLastKnown = true, accuracy = (GUIDANCE_MAX_ACCURACY_METERS * 2).toFloat())
+    val viewModel = createViewModel()
+
+    viewModel.chooseDestination(endPlace)
+    assertEquals(GuidancePhase.LoadingRoute(endPlace), viewModel.phase)
+
+    moveTo(START)
+    assertEquals(GuidancePhase.Confirming(endPlace, L_ROUTE), viewModel.phase)
   }
 
   @Test
@@ -347,9 +487,26 @@ class GuidanceViewModelTest {
     assertEquals(1, viewModel.guiding.stepIndex)
     assertNull("the destination comes next", viewModel.guiding.nextManeuver)
 
-    moveTo(AT_END)
+    arrive()
     assertEquals(GuidancePhase.Arrived(endPlace), viewModel.phase)
     assertFalse(location.isRunning)
+  }
+
+  @Test
+  fun arriving_takesSeveralPositionsInARow_soOneStrayPositionDoesNotStopTheGps() {
+    val viewModel = guidingViewModel()
+
+    repeat(ARRIVED_POSITIONS_BEFORE_ARRIVAL - 1) { moveTo(AT_END.moved(east = it * JITTER_METERS)) }
+    assertTrue(location.isRunning)
+    assertEquals(1, viewModel.guiding.stepIndex)
+
+    // Back away from the destination starts the count again
+    moveTo(ON_SECOND_LEG)
+    repeat(ARRIVED_POSITIONS_BEFORE_ARRIVAL) {
+      assertTrue(location.isRunning)
+      moveTo(AT_END.moved(north = (it + 1) * JITTER_METERS))
+    }
+    assertEquals(GuidancePhase.Arrived(endPlace), viewModel.phase)
   }
 
   @Test
@@ -372,10 +529,50 @@ class GuidanceViewModelTest {
     assertEquals(GuidancePhase.Choosing, viewModel.phase)
     assertFalse(location.isRunning)
 
+    // Starting again would make a new guidance, even if the GPS then gave the same step back
     val guiding = guidingViewModel()
     moveTo(ON_SECOND_LEG)
+    val before = guiding.phase
     guiding.startGuidance()
-    assertEquals(1, guiding.guiding.stepIndex)
+    assertSame(before, guiding.phase)
+  }
+
+  @Test
+  fun aPositionOffTheRoute_doesNotMoveTheStepOn_soTheTurnStillShowsOnceBack() {
+    val viewModel = guidingViewModel()
+    moveTo(ON_FIRST_LEG)
+
+    // One stray position, nearest the second street's line
+    moveTo(offSecondLeg)
+    assertTrue(viewModel.guiding.isOffRoute)
+    assertEquals(0, viewModel.guiding.stepIndex)
+
+    moveTo(ON_FIRST_LEG.moved(north = JITTER_METERS))
+    assertFalse(viewModel.guiding.isOffRoute)
+    assertEquals(0, viewModel.guiding.stepIndex)
+    assertEquals(Maneuver.RIGHT, viewModel.guiding.nextManeuver)
+  }
+
+  @Test
+  fun movingTo_changesTheStepOnlyOnTheRoute_andAlwaysThePositionAndLocation() {
+    val guiding = GuidancePhase.Guiding(endPlace, L_ROUTE, isLocationOff = true)
+
+    val onSecondLeg = guiding.movedTo(ON_SECOND_LEG, L_ROUTE.progressAt(ON_SECOND_LEG, 0))
+    assertEquals(1, onSecondLeg.stepIndex)
+    assertNull("the destination comes next", onSecondLeg.nextManeuver)
+    assertEquals(
+        LEG_METERS / 2,
+        onSecondLeg.metersToNextManeuver.toDouble(),
+        FLAT_MAP_TOLERANCE_METERS,
+    )
+    assertFalse(onSecondLeg.isLocationOff)
+    assertEquals(ON_SECOND_LEG, onSecondLeg.position)
+
+    val offRoute = guiding.movedTo(offSecondLeg, L_ROUTE.progressAt(offSecondLeg, 0))
+    assertEquals(
+        guiding.copy(isOffRoute = true, isLocationOff = false, position = offSecondLeg),
+        offRoute,
+    )
   }
 
   @Test
@@ -384,36 +581,59 @@ class GuidanceViewModelTest {
     val viewModel = guidingViewModel()
 
     assertNull("the destination comes next", viewModel.guiding.nextManeuver)
-    moveTo(AT_END)
+    arrive()
     assertEquals(GuidancePhase.Arrived(endPlace), viewModel.phase)
   }
 
   @Test
-  fun walkingOffTheRoute_asksForANewRoute_onlyAfterSeveralPositionsInARow() {
+  fun walkingOffTheRoute_asksForANewRoute_onlyAfterSeveralPositionsInARow_andCountsAgainOnIt() {
     val viewModel = guidingViewModel()
-    val newRoute = L_ROUTE.copy(durationSeconds = L_ROUTE.durationSeconds * 2)
-    routes.answer = { Result.success(newRoute) }
+    val pending = CompletableDeferred<Result<Route>>()
+    routes.answer = { pending.await() }
     routes.requests.clear()
-    // Different points each time, as a StateFlow drops a repeated one
-    val offPoints =
-        (1..OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE).map {
-          OFF_FIRST_LEG.moved(north = it * JITTER_METERS)
-        }
 
-    offPoints.dropLast(1).forEach { moveTo(it) }
+    walkOffTheRoute(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE - 1)
     assertTrue(viewModel.guiding.isOffRoute)
     assertTrue(routes.requests.isEmpty())
 
     // Back on the route starts the count again
     moveTo(ON_FIRST_LEG)
-    offPoints.dropLast(1).forEach { moveTo(it.moved(east = -JITTER_METERS)) }
+    walkOffTheRoute(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE - 1)
     assertTrue(routes.requests.isEmpty())
 
-    moveTo(offPoints.last())
-    assertEquals(listOf(offPoints.last() to END), routes.requests)
+    val from = walkOffTheRoute(1).single()
+    assertEquals(listOf(from to END), routes.requests)
+    assertTrue(viewModel.guiding.isFindingNewRoute)
+
+    // Off the old route while the new one loads: these don't count for the new one
+    walkOffTheRoute(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE - 1)
+    val newRoute = routeFrom(from)
+    pending.complete(Result.success(newRoute))
     assertEquals(newRoute, viewModel.guiding.route)
     assertFalse(viewModel.guiding.isFindingNewRoute)
+
+    // START is off the new route: one position, not one more than those while it loaded
+    moveTo(START)
+    assertTrue(viewModel.guiding.isOffRoute)
+    assertEquals(1, routes.requests.size)
+
+    // Where the new route starts, the patient is on it
+    moveTo(from.moved(east = JITTER_METERS))
     assertFalse(viewModel.guiding.isOffRoute)
+  }
+
+  @Test
+  fun theLocationTurnedOffWhileANewRouteLoads_stillShowsOnceItComes() {
+    val viewModel = guidingViewModel()
+    val pending = CompletableDeferred<Result<Route>>()
+    routes.answer = { pending.await() }
+    val from = walkOffTheRoute().last()
+
+    location.updates.value = LocationUpdate.LocationOff
+    pending.complete(Result.success(routeFrom(from)))
+
+    assertEquals(routeFrom(from), viewModel.guiding.route)
+    assertTrue(viewModel.guiding.isLocationOff)
   }
 
   @Test
@@ -421,9 +641,7 @@ class GuidanceViewModelTest {
     val viewModel = guidingViewModel()
     routes.requests.clear()
 
-    repeat((MAX_NEW_ROUTES + 1) * OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE) {
-      moveTo(OFF_FIRST_LEG.moved(north = it * JITTER_METERS))
-    }
+    walkOffTheRoute((MAX_NEW_ROUTES + 1) * OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE)
 
     assertEquals(MAX_NEW_ROUTES, routes.requests.size)
     assertTrue(viewModel.guiding.isOffRoute)
@@ -433,28 +651,22 @@ class GuidanceViewModelTest {
   fun aNewRouteThatFails_keepsTheOldOne_andStoppingOrArrivingDuringOneEndsIt() {
     val viewModel = guidingViewModel()
     routes.answer = { Result.failure(RouteError.Network) }
-    repeat(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE) {
-      moveTo(OFF_FIRST_LEG.moved(north = it * JITTER_METERS))
-    }
+    walkOffTheRoute()
     assertEquals(L_ROUTE, viewModel.guiding.route)
     assertFalse(viewModel.guiding.isFindingNewRoute)
 
     // A new route still loading when the patient arrives, then when they stop
     val pending = CompletableDeferred<Result<Route>>()
     routes.answer = { pending.await() }
-    repeat(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE) {
-      moveTo(OFF_FIRST_LEG.moved(east = -it * JITTER_METERS))
-    }
+    walkOffTheRoute()
     assertTrue(viewModel.guiding.isFindingNewRoute)
-    moveTo(AT_END)
+    arrive()
     pending.complete(Result.success(L_ROUTE))
     assertEquals(GuidancePhase.Arrived(endPlace), viewModel.phase)
 
     val stopped = guidingViewModel()
     routes.answer = { CompletableDeferred<Result<Route>>().await() }
-    repeat(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE) {
-      moveTo(OFF_FIRST_LEG.moved(north = -it * JITTER_METERS))
-    }
+    walkOffTheRoute()
     assertTrue(stopped.guiding.isFindingNewRoute)
     stopped.stop()
     assertEquals(GuidancePhase.Choosing, stopped.phase)
@@ -482,7 +694,7 @@ class GuidanceViewModelTest {
   @Test
   fun typing_searchesOnceThePatientStops_keepsPlacesWithAPointAndAnAddress_andShowsFailures() {
     var searches = 0
-    search = PlaceSearchRepository {
+    placeSearch = PlaceSearchRepository {
       searches++
       Result.success(
           listOf(
@@ -510,19 +722,21 @@ class GuidanceViewModelTest {
     assertFalse(viewModel.uiState.value.isSearching)
     assertFalse(viewModel.uiState.value.noSearchResults)
 
-    search = PlaceSearchRepository { Result.success(listOf(GeoLocation(placeName = "Nowhere"))) }
+    placeSearch = PlaceSearchRepository {
+      Result.success(listOf(GeoLocation(placeName = "Nowhere")))
+    }
     viewModel.type("Nowhere")
     assertTrue(viewModel.uiState.value.noSearchResults)
     viewModel.setSearchQuery("Nowhere at all")
     assertFalse(viewModel.uiState.value.noSearchResults)
 
-    search = PlaceSearchRepository { Result.failure(IllegalStateException("offline")) }
+    placeSearch = PlaceSearchRepository { Result.failure(IllegalStateException("offline")) }
     viewModel.type("Renens")
     assertEquals(R.string.guidanceSearchError, viewModel.uiState.value.searchErrorRes)
     assertFalse(viewModel.uiState.value.isSearching)
 
-    search = PlaceSearchRepository { Result.success(listOf(aunt.copy(placeName = "Renens"))) }
-    viewModel.search()
+    searchFinds("Renens")
+    viewModel.retryPlaceSearch()
     assertNull(viewModel.uiState.value.searchErrorRes)
     assertEquals(listOf("Renens"), viewModel.uiState.value.searchResults.map { it.name })
   }
@@ -530,7 +744,7 @@ class GuidanceViewModelTest {
   @Test
   fun aQueryTooShort_isNotSearched_andClearsTheResults() {
     var searches = 0
-    search = PlaceSearchRepository {
+    placeSearch = PlaceSearchRepository {
       searches++
       Result.success(listOf(aunt.copy(placeName = "Lausanne")))
     }
@@ -538,7 +752,7 @@ class GuidanceViewModelTest {
     viewModel.type("Lausanne")
 
     viewModel.type(" " + "L".repeat(MIN_PLACE_QUERY_LENGTH - 1) + " ")
-    viewModel.search()
+    viewModel.retryPlaceSearch()
 
     assertEquals(1, searches)
     assertTrue(viewModel.uiState.value.searchResults.isEmpty())
@@ -548,7 +762,7 @@ class GuidanceViewModelTest {
   @Test
   fun aQueryTooLong_isCut_andTheCutQueryIsSearched() {
     val searched = mutableListOf<String>()
-    search = PlaceSearchRepository {
+    placeSearch = PlaceSearchRepository {
       searched += it
       Result.success(emptyList())
     }
@@ -564,38 +778,17 @@ class GuidanceViewModelTest {
   @Test
   fun anOlderSearchFinishingLate_doesNotReplaceTheNewerOne() {
     val older = CompletableDeferred<Result<List<GeoLocation>>>()
-    search = PlaceSearchRepository { older.await() }
+    placeSearch = PlaceSearchRepository { older.await() }
     val viewModel = createViewModel()
     viewModel.type("Lau")
     assertTrue(viewModel.uiState.value.isSearching)
 
-    search = PlaceSearchRepository { Result.success(listOf(aunt.copy(placeName = "Lausanne"))) }
+    searchFinds("Lausanne")
     viewModel.type("Lausanne")
     older.complete(Result.success(listOf(bakery.copy(placeName = "Laupen"))))
 
     assertEquals(listOf("Lausanne"), viewModel.uiState.value.searchResults.map { it.name })
     assertFalse(viewModel.uiState.value.isSearching)
-  }
-
-  @Test
-  fun aNewRoute_startsTheOffRouteCountAgain() {
-    guidingViewModel()
-    val pending = CompletableDeferred<Result<Route>>()
-    routes.answer = { pending.await() }
-    routes.requests.clear()
-    val offPoints =
-        (1..2 * OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE).map {
-          OFF_FIRST_LEG.moved(north = it * JITTER_METERS)
-        }
-    val (first, whileWaiting) = offPoints.chunked(OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE)
-    first.forEach { moveTo(it) }
-    // Off the old route while the new one loads: these don't count for the new one
-    whileWaiting.dropLast(1).forEach { moveTo(it) }
-    pending.complete(Result.success(L_ROUTE))
-
-    moveTo(whileWaiting.last())
-
-    assertEquals(1, routes.requests.size)
   }
 
   @Test
@@ -610,11 +803,7 @@ class GuidanceViewModelTest {
     viewModel.retry()
     assertEquals(ON_FIRST_LEG, viewModel.guiding.position)
 
-    val offPoints =
-        (1..OFF_ROUTE_POSITIONS_BEFORE_NEW_ROUTE).map {
-          OFF_FIRST_LEG.moved(north = it * JITTER_METERS)
-        }
-    offPoints.forEach { moveTo(it) }
+    val offPoints = walkOffTheRoute()
     assertEquals(offPoints.last(), viewModel.guiding.position)
   }
 
@@ -626,10 +815,24 @@ class GuidanceViewModelTest {
             IllegalStateException("no Play services") to GuidanceProblem.NO_POSITION,
         )
     failures.forEach { (error, problem) ->
+      routes.answer = { Result.success(L_ROUTE) }
       val viewModel = guidingViewModel()
+      // A new route still loading stops too: the guidance it was for is over
+      var newRouteStopped = false
+      routes.answer = {
+        try {
+          awaitCancellation()
+        } finally {
+          newRouteStopped = true
+        }
+      }
+      walkOffTheRoute()
+      assertTrue(viewModel.guiding.isFindingNewRoute)
+
       location.failure.value = error
       assertEquals(GuidancePhase.Problem(problem, endPlace), viewModel.phase)
       assertFalse(location.isRunning)
+      assertTrue("the new route stopped", newRouteStopped)
       location.failure.value = null
     }
   }
@@ -653,19 +856,48 @@ class GuidanceViewModelTest {
   }
 
   @Test
-  fun withoutAProfileOrACircle_noPlacesAreListed_butSearchStillWorks() {
-    every { activeCircle.activeCircleId(any(), any()) } returns flowOf(null)
-    search = PlaceSearchRepository { Result.success(listOf(aunt.copy(placeName = "Lausanne"))) }
-    val withoutCircle = createViewModel()
-    withoutCircle.type("Lausanne")
-    assertTrue(withoutCircle.uiState.value.destinations.isEmpty())
-    assertEquals(listOf("Lausanne"), withoutCircle.uiState.value.searchResults.map { it.name })
+  fun retryingAfterNothingFound_doesNotShowNothingFoundWhileSearching() {
+    val retried = CompletableDeferred<Result<List<GeoLocation>>>()
+    placeSearch = PlaceSearchRepository { Result.success(emptyList()) }
+    val viewModel = createViewModel()
+    viewModel.type("Nowhere")
+    assertTrue(viewModel.uiState.value.noSearchResults)
 
-    coEvery { profiles.getCurrentProfile() } returns
-        Result.failure(IllegalStateException("offline"))
-    val withoutProfile = createViewModel()
-    withoutProfile.type("Lausanne")
-    assertTrue(withoutProfile.uiState.value.destinations.isEmpty())
-    assertEquals(listOf("Lausanne"), withoutProfile.uiState.value.searchResults.map { it.name })
+    placeSearch = PlaceSearchRepository { retried.await() }
+    viewModel.retryPlaceSearch()
+
+    assertTrue(viewModel.uiState.value.isSearching)
+    assertFalse(viewModel.uiState.value.noSearchResults)
+  }
+
+  @Test
+  fun withoutACircle_noPlacesAreListed_butSearchStillWorks() {
+    pins.markers.value = mapOf("circle1" to listOf(pin("m1", lake, "Lake")))
+    every { activeCircle.activeCircleId(any(), any()) } returns flowOf(null)
+    searchFinds("Lausanne")
+    val viewModel = createViewModel()
+
+    viewModel.type("Lausanne")
+
+    assertTrue(viewModel.uiState.value.destinations.isEmpty())
+    assertNull(viewModel.uiState.value.destinationsErrorRes)
+    assertEquals(listOf("Lausanne"), viewModel.uiState.value.searchResults.map { it.name })
+  }
+
+  @Test
+  fun withoutAProfile_noPlacesAreListed_theScreenIsTold_butSearchStillWorks() {
+    pins.markers.value = mapOf("circle1" to listOf(pin("m1", lake, "Lake")))
+    searchFinds("Lausanne")
+    for (profile in
+        listOf(Result.failure(IllegalStateException("offline")), Result.success(null))) {
+      coEvery { profiles.getCurrentProfile() } returns profile
+      val viewModel = createViewModel()
+
+      viewModel.type("Lausanne")
+
+      assertTrue(viewModel.uiState.value.destinations.isEmpty())
+      assertEquals(R.string.guidanceDestinationsError, viewModel.uiState.value.destinationsErrorRes)
+      assertEquals(listOf("Lausanne"), viewModel.uiState.value.searchResults.map { it.name })
+    }
   }
 }

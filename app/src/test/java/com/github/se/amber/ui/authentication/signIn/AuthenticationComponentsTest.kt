@@ -1,8 +1,8 @@
 // Written by nehachak1, with assistance fromClaude Code
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication
 
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Photo
@@ -12,23 +12,16 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import com.github.se.amber.R
 import com.github.se.amber.ui.authentication.signIn.AuthenticationButton
@@ -37,7 +30,6 @@ import com.github.se.amber.ui.authentication.signIn.AuthenticationComponentsPrev
 import com.github.se.amber.ui.authentication.signIn.AuthenticationHighlights
 import com.github.se.amber.ui.authentication.signIn.AuthenticationLayout
 import com.github.se.amber.ui.authentication.signIn.AuthenticationText
-import com.github.se.amber.ui.authentication.signIn.AuthenticationTextField
 import com.github.se.amber.ui.authentication.signIn.ConsentDialog
 import com.github.se.amber.ui.authentication.signIn.TermsFooter
 import com.github.se.amber.ui.onboarding.AmberHeaderTestTags
@@ -86,47 +78,6 @@ class AuthenticationComponentsTest {
     composeTestRule.setContent { TermsFooter() }
 
     composeTestRule.onNodeWithTag(AuthenticationComponentTestTags.TERMS_FOOTER).assertIsDisplayed()
-  }
-
-  @Test
-  fun textFieldWithDefaultsIsDisplayed() {
-    composeTestRule.setContent { AuthenticationTextField() }
-
-    composeTestRule.onNode(hasSetTextAction()).assertIsDisplayed()
-  }
-
-  @Test
-  fun textFieldShowsPlaceholderAndForwardsInput() {
-    var typed = ""
-    composeTestRule.setContent {
-      AuthenticationTextField(
-          modifier = Modifier.testTag(FIELD),
-          value = "",
-          onValueChange = { typed = it },
-          placeholder = "email@domain.com",
-          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-      )
-    }
-
-    composeTestRule.onNodeWithTag(FIELD).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(FIELD).performTextInput("person@example.com")
-
-    assertEquals("person@example.com", typed)
-  }
-
-  @Test
-  fun passwordTransformationMarksFieldAsPassword() {
-    composeTestRule.setContent {
-      AuthenticationTextField(
-          modifier = Modifier.testTag(FIELD),
-          value = "secret",
-          visualTransformation = PasswordVisualTransformation(),
-      )
-    }
-
-    composeTestRule
-        .onNodeWithTag(FIELD)
-        .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
   }
 
   @Test
@@ -238,7 +189,6 @@ class AuthenticationComponentsTest {
 
   private companion object {
     const val ROOT = "test_root"
-    const val FIELD = "test_field"
     const val BUTTON = "test_button"
     const val TEXT = "test_text"
   }

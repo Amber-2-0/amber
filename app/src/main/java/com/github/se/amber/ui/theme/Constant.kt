@@ -2,9 +2,9 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.theme
 
@@ -104,6 +104,10 @@ val TEXT_FIELD_BIG = 200.dp
 
 // ------- MIN -------
 const val MIN_PLACE_QUERY_LENGTH = 3 // The fewest characters a place search needs before it is sent
+
+/** Whether [query] is long enough to send as a place search; shorter ones match too many places. */
+fun isPlaceQueryLongEnough(query: String): Boolean = query.trim().length >= MIN_PLACE_QUERY_LENGTH
+
 const val MIN_LINE_DEFAULT = 1
 
 // ------- MAX -------
@@ -143,6 +147,9 @@ const val DIALOG_WIDTH = 0.8f
  * taller.
  */
 const val POPUP_DIALOG_MIN_HEIGHT_FRACTION = 0.5f
+
+/** Tallest a popup gets, as a fraction of the screen height. */
+const val POPUP_DIALOG_MAX_HEIGHT_FRACTION = 0.8f
 
 // ------- PICTURE ZOOM -------
 /** Scale of a picture at its normal size, not zoomed. */
@@ -188,3 +195,6 @@ const val CALENDAR_WIDTH_FRACTION = 1f
 
 /** A day cell of the calendar is a square. */
 const val CALENDAR_CELL_ASPECT_RATIO = 1f
+
+/** Thickness of the circle drawn around a day of the calendar that has an appointment. */
+val CALENDAR_CIRCLE_THICKNESS = 2.dp

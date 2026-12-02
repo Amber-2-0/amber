@@ -1,11 +1,10 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber
@@ -96,6 +95,7 @@ class AmberAppNavigationTest {
     const val CREATE_CARE_CIRCLE_BUTTON = CaregiverParametersTestTags.CREATE_CARE_CIRCLE_BUTTON
     const val CREATE_INVITATION_BUTTON = CaregiverParametersTestTags.CREATE_INVITATION_BUTTON
     const val ENTER_INVITATION_BUTTON = CaregiverParametersTestTags.ENTER_INVITATION_BUTTON
+    const val SAVED_PLACES_BUTTON = CaregiverParametersTestTags.SAVED_PLACES_BUTTON
     const val CAREGIVER_PARAMETERS_BOARD_OF_PEOPLE =
         CaregiverParametersTestTags.BOARD_OF_PEOPLE_BUTTON
     const val CAREGIVER_PARAMETERS_SIGN_OUT = CaregiverParametersTestTags.SIGN_OUT_BUTTON
@@ -533,6 +533,18 @@ class AmberAppNavigationTest {
   }
 
   @Test
+  fun parameters_savedPlaces_navigatesToSavedPlacesAndBack() {
+    launch(NavGraphs.CAREGIVER)
+    goTo(CaregiverScreen.Parameters.route)
+
+    click(Tags.SAVED_PLACES_BUTTON)
+    assertRoute(CaregiverScreen.SavedPlaces.route)
+
+    click(TopNavigationMenuTestTags.BACK_BUTTON)
+    assertRoute(CaregiverScreen.Parameters.route)
+  }
+
+  @Test
   fun parameters_boardOfPeople_navigatesToBoardOfPeople_thenBackReturnsToParameters() {
     launch(NavGraphs.CAREGIVER)
     goTo(CaregiverScreen.Parameters.route)
@@ -543,7 +555,6 @@ class AmberAppNavigationTest {
     composeRule.onNodeWithTag(BoardOfPeopleTestTags.TITLE).assertExists()
 
     click(Tags.BOARD_OF_PEOPLE_BACK)
-
     assertRoute(CaregiverScreen.Parameters.route)
   }
 

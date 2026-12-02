@@ -3,6 +3,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.authentication.signOut
 
@@ -50,6 +51,7 @@ import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 object SignOutTestTags {
   const val TITLE = "sign_out_title"
   const val EXPLANATION = "sign_out_explanation"
+  const val MEDIA_WARNING = "sign_out_media_warning"
   const val BUTTON = "sign_out_button"
 }
 
@@ -139,6 +141,15 @@ fun SignOutScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().testTag(SignOutTestTags.EXPLANATION),
             )
+            if (!isPatient) {
+              Text(
+                  text = stringResource(R.string.signOutMediaWarning),
+                  color = MaterialTheme.colorScheme.error,
+                  style = textStyle,
+                  textAlign = TextAlign.Center,
+                  modifier = Modifier.fillMaxWidth().testTag(SignOutTestTags.MEDIA_WARNING),
+              )
+            }
             DisplayAuthenticationButton(
                 isPatient = isPatient,
                 text = stringResource(R.string.signOutButton),

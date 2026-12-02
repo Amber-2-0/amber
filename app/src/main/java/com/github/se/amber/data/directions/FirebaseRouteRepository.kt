@@ -16,7 +16,7 @@ import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
 import com.github.se.amber.model.directions.RouteStep
-import com.github.se.amber.model.location.isSamePlace
+import com.github.se.amber.model.directions.isSamePlaceAs
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import java.io.IOException
@@ -101,10 +101,6 @@ class FirebaseRouteRepository(
 
   /** This point as the function expects it. */
   private fun RoutePoint.toMap() = mapOf(LAT to lat, LNG to lng)
-
-  /** Whether [other] counts as the same place, so a route to one serves the other. */
-  private fun RoutePoint.isSamePlaceAs(other: RoutePoint) =
-      isSamePlace(lat, lng, other.lat, other.lng)
 
   /**
    * The [RouteError] for a failed call. Only the [KEPT_ROUTE_ERRORS] let [walkingRoute] fall back

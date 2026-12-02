@@ -77,15 +77,15 @@ class AlarmManagerReminderTimer(context: Context) : ReminderTimer {
       )
 
   private companion object {
-    // The app has a single timer, so one request code is enough
+    /** The app has a single timer, so one request code is enough. */
     const val REQUEST_CODE = 0
   }
 }
 
 /**
- * Sets the app's timer for now, so the reminder check runs at once, through the receiver. The app
- * calls it when it comes to the front and after a save, so a change is seen without waiting for the
- * next check.
+ * Sets the app's timer for now, so the reminder check runs right away, through the receiver. The
+ * app calls it when it comes to the front and after a save, so a change is seen without waiting for
+ * the next check.
  *
  * @param context any context of the app.
  */

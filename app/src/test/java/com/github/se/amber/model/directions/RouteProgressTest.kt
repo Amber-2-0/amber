@@ -15,6 +15,7 @@ import com.github.se.amber.model.directions.TestRoutes.START
 import com.github.se.amber.model.directions.TestRoutes.moved
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,15 +32,22 @@ class RouteProgressTest {
   }
 
   @Test
-  fun atTheCorner_theTurnStillShows_andOnceTurnedTheNextStepDoes() {
+  fun theStep_stillShowsTheTurnAtTheCorner_movesOnOnceTurned_andIsNeverGoneBack() {
     assertEquals(0, L_ROUTE.progressAt(CORNER, currentStep = 0).stepIndex)
     assertEquals(1, L_ROUTE.progressAt(ON_SECOND_LEG, currentStep = 0).stepIndex)
+    // Back on the first leg, after the turn: still the second step
+    assertEquals(1, L_ROUTE.progressAt(ON_FIRST_LEG, currentStep = 1).stepIndex)
   }
 
   @Test
-  fun aStepIsNeverGoneBack() {
-    // Back on the first leg, after the turn: still the second step
-    assertEquals(1, L_ROUTE.progressAt(ON_FIRST_LEG, currentStep = 1).stepIndex)
+  fun aStepThatIsNotOneOfTheRoute_isRefused_butARouteWithoutStepsStillWorks() {
+    assertThrows(IllegalArgumentException::class.java) {
+      L_ROUTE.progressAt(ON_FIRST_LEG, currentStep = L_ROUTE.steps.size)
+    }
+    assertThrows(IllegalArgumentException::class.java) {
+      L_ROUTE.progressAt(ON_FIRST_LEG, currentStep = -1)
+    }
+    assertEquals(0, L_ROUTE.copy(steps = emptyList()).progressAt(START, currentStep = 0).stepIndex)
   }
 
   @Test
@@ -62,8 +70,27 @@ class RouteProgressTest {
   }
 
   @Test
-  fun besideTheRoute_isOffRoute() {
+  fun aDestinationAwayFromTheRoutesEnd_isArrivedAtEither_andNotBetween() {
+    // The route ends on the nearest path, a little away from the door asked for
+    val door = END.moved(north = 3 * ARRIVED_RADIUS_METERS)
+    val route = L_ROUTE.copy(destination = door)
+
+    assertTrue("at the route's end", route.progressAt(END, currentStep = 1).hasArrived)
+    assertTrue("at the door", route.progressAt(door, currentStep = 1).hasArrived)
+    val between = END.moved(north = 3 * ARRIVED_RADIUS_METERS / 2)
+    assertFalse(route.progressAt(between, currentStep = 1).hasArrived)
+  }
+
+  @Test
+  fun offTheRoute_startsJustPastItsDistance_fromTheWholeLine() {
+    val justInside = ON_FIRST_LEG.moved(east = -(OFF_ROUTE_METERS - 2 * FLAT_MAP_TOLERANCE_METERS))
+    val justOutside = ON_FIRST_LEG.moved(east = -(OFF_ROUTE_METERS + 2 * FLAT_MAP_TOLERANCE_METERS))
+    assertFalse(L_ROUTE.progressAt(justInside, currentStep = 0).isOffRoute)
+    assertTrue(L_ROUTE.progressAt(justOutside, currentStep = 0).isOffRoute)
     assertTrue(L_ROUTE.progressAt(OFF_FIRST_LEG, currentStep = 0).isOffRoute)
+
+    // On the first leg while already on the second step: on the route, not only on the step
+    assertFalse(L_ROUTE.progressAt(ON_FIRST_LEG, currentStep = 1).isOffRoute)
   }
 
   @Test

@@ -2,13 +2,20 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.invitationRedemption
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.invitation.InvitationError
 import com.github.se.amber.data.invitation.InvitationRedemptionRepository
 import com.github.se.amber.data.invitation.InvitationRedemptionResult
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.onboarding.invitationRedemption.InvitationRedemptionUIState
@@ -19,7 +26,9 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import java.io.File
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -48,6 +57,8 @@ import org.junit.Test
 class InvitationRedemptionViewModelTest {
 
   private lateinit var invitationRedemptionRepository: InvitationRedemptionRepository
+  private val circles = mockk<CareCircleRepository>()
+  private val photos = FakePersonPhotoRepository()
   private var successCount = 0
   private var lastSuccessResult: InvitationRedemptionResult? = null
   private lateinit var viewModel: InvitationRedemptionViewModel
@@ -60,11 +71,20 @@ class InvitationRedemptionViewModelTest {
   fun setUp() {
     Dispatchers.setMain(StandardTestDispatcher())
     invitationRedemptionRepository = mockk()
+    photos.calls.clear()
+    photos.files.clear()
+    photos.pendingPhoto = null
+    photos.uploadGate = null
+    coEvery { circles.getCircle(any()) } returns
+        Result.success(CareCircle(id = "circle-1", storageBucket = "bucket"))
     successCount = 0
     lastSuccessResult = null
     viewModel =
         InvitationRedemptionViewModel(
             invitationRedemptionRepository = invitationRedemptionRepository,
+            circleRepository = circles,
+            photoRepository = photos,
+            uploadScope = CoroutineScope(Dispatchers.Main),
         )
   }
 
@@ -340,5 +360,86 @@ class InvitationRedemptionViewModelTest {
     coVerify(exactly = 1) { invitationRedemptionRepository.redeemInvitation(any()) }
     assertEquals(2, successCount)
     assertEquals(result, lastSuccessResult)
+    assertEquals(listOf("uploadPendingPhoto circle-1"), photos.calls)
+  }
+
+  @Test
+  fun onSubmit_uploadContinuesAfterTheViewModelIsCleared() = runTest {
+    val file = File("pending.jpg")
+    photos.pendingPhoto = file
+    photos.uploadGate = CompletableDeferred()
+    val scoped =
+        InvitationRedemptionViewModel(
+            invitationRedemptionRepository = invitationRedemptionRepository,
+            circleRepository = circles,
+            photoRepository = photos,
+            uploadScope = this,
+        )
+    coEvery { invitationRedemptionRepository.redeemInvitation(any()) } returns
+        Result.success(InvitationRedemptionResult(careCircleId = "circle-1", role = Role.PATIENT))
+    scoped.onInviteCodeChange("CDEF2345")
+
+    scoped.onSubmit(onSuccess)
+    advanceUntilIdle()
+
+    assertFalse(scoped.uiState.value.isRedeeming)
+    assertEquals(1, successCount)
+    assertTrue(photos.calls.isEmpty())
+
+    clear(scoped)
+    photos.uploadGate?.complete(Unit)
+    advanceUntilIdle()
+
+    assertEquals(file, photos.files.values.single())
+    assertNull(photos.pendingPhoto)
+  }
+
+  @Test
+  fun onSubmit_doesNotStayRedeemingWhileThePhotoUploads() = runTest {
+    val file = File("pending.jpg")
+    photos.pendingPhoto = file
+    photos.uploadGate = CompletableDeferred()
+    coEvery { invitationRedemptionRepository.redeemInvitation(any()) } returns
+        Result.success(InvitationRedemptionResult(careCircleId = "circle-1", role = Role.PATIENT))
+    viewModel.onInviteCodeChange("CDEF2345")
+
+    viewModel.onSubmit(onSuccess)
+    advanceUntilIdle()
+
+    assertFalse(viewModel.uiState.value.isRedeeming)
+    assertEquals(1, successCount)
+    assertTrue(photos.calls.isEmpty())
+
+    photos.uploadGate?.complete(Unit)
+    advanceUntilIdle()
+    assertEquals(listOf("uploadPendingPhoto circle-1"), photos.calls)
+    assertEquals(file, photos.files.values.single())
+  }
+
+  @Test
+  fun onSubmit_aMissingCircleStillRedeems() = runTest {
+    coEvery { invitationRedemptionRepository.redeemInvitation(any()) } returns
+        Result.success(InvitationRedemptionResult(careCircleId = "circle-1", role = Role.PATIENT))
+    coEvery { circles.getCircle(any()) } returns Result.failure(IllegalStateException("down"))
+    viewModel.onInviteCodeChange("CDEF2345")
+
+    viewModel.onSubmit(onSuccess)
+    advanceUntilIdle()
+
+    assertEquals(1, successCount)
+    assertTrue(photos.calls.isEmpty())
+  }
+
+  /** Clears [vm] the way Android does when its screen is gone: its store is cleared. */
+  private fun clear(vm: InvitationRedemptionViewModel) {
+    val store = ViewModelStore()
+    ViewModelProvider(
+        store,
+        object : ViewModelProvider.Factory {
+          @Suppress("UNCHECKED_CAST")
+          override fun <T : ViewModel> create(modelClass: Class<T>): T = vm as T
+        },
+    )[InvitationRedemptionViewModel::class.java]
+    store.clear()
   }
 }

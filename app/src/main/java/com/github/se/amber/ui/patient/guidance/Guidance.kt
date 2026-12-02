@@ -172,7 +172,7 @@ fun GuidanceScreen(
             GuidanceChoosing(
                 state = uiState,
                 onQueryChange = viewModel::setSearchQuery,
-                onSearch = viewModel::search,
+                onSearch = viewModel::retryPlaceSearch,
                 onChoose = viewModel::chooseDestination,
             )
           }

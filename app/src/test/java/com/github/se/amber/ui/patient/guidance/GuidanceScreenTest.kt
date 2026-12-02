@@ -53,10 +53,12 @@ import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
 import com.github.se.amber.model.directions.TestRoutes.AT_END
 import com.github.se.amber.model.directions.TestRoutes.END
+import com.github.se.amber.model.directions.TestRoutes.JITTER_METERS
 import com.github.se.amber.model.directions.TestRoutes.LEG_METERS
 import com.github.se.amber.model.directions.TestRoutes.L_ROUTE
 import com.github.se.amber.model.directions.TestRoutes.OFF_FIRST_LEG
 import com.github.se.amber.model.directions.TestRoutes.START
+import com.github.se.amber.model.directions.TestRoutes.moved
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
@@ -153,7 +155,6 @@ class GuidanceScreenTest {
           appointmentRepository = FakeAppointmentRepository(ZoneOffset.UTC),
           profileRepository = profiles,
           activeCircleRepository = activeCircle,
-          zone = ZoneOffset.UTC,
       )
 
   private fun setScreen() {
@@ -313,7 +314,7 @@ class GuidanceScreenTest {
     composeTestRule.onNodeWithTag(GuidanceTestTags.STOP_DIALOG).assertIsDisplayed()
     assertEquals(0, backs)
 
-    moveTo(AT_END)
+    repeat(ARRIVED_POSITIONS_BEFORE_ARRIVAL) { moveTo(AT_END.moved(east = it * JITTER_METERS)) }
     composeTestRule.onNodeWithTag(GuidanceTestTags.STOP_DIALOG).assertDoesNotExist()
     composeTestRule.onNodeWithText(string(R.string.guidanceArrivedTitle)).assertIsDisplayed()
     composeTestRule.onNodeWithTag(GuidanceTestTags.DONE).performClick()
