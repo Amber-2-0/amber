@@ -1,7 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
@@ -233,6 +232,23 @@ sealed class PatientScreen(
           route = "patient_map",
           title = R.string.screenTitlePatientMap,
           isTopLevelDestination = true,
+      )
+}
+
+/**
+ * Common's navigation destinations (for both patient and caregiver).
+ *
+ * See Figma for more information on the design.
+ */
+sealed class CommonScreen(
+    override val route: String,
+    @param:StringRes override val title: Int,
+    override val isTopLevelDestination: Boolean = false,
+) : Screen {
+  data object BoardOfPeople :
+      CommonScreen(
+          route = "common_board_of_people",
+          title = R.string.screenTitleCommonBoardOfPeople,
       )
 }
 

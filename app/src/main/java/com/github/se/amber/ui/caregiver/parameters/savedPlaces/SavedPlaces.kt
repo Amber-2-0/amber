@@ -1,5 +1,4 @@
 // Written by Yuhan YANG, with assistance from Cursor.
-// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -103,7 +102,7 @@ object SavedPlacesTestTags {
   const val DELETE_CONFIRM = "saved_places_delete_confirm"
   const val DELETE_CLOSE = "saved_places_delete_close"
 
-  fun placeRow(placeId: String) = "saved_places_row_$placeId"
+  fun placeRow(placeId: String = "") = "saved_places_row_$placeId"
 
   fun renameButton(placeId: String) = "saved_places_rename_$placeId"
 

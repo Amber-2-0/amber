@@ -1,10 +1,10 @@
 // Written by LaMaier.
-// Modified by nehachak1, with assistance from Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.theme
 
@@ -93,6 +93,9 @@ val SURFACE_SMALL = 24.dp
 val SURFACE_MEDIUM = 48.dp
 val SURFACE_BIG = 84.dp
 
+/** How much of its box an icon in a box fills, whatever the size of the box. */
+val ICON_IN_BOX = SURFACE_MEDIUM / SURFACE_BIG
+
 // ------- TEXT_FIELD -------
 // 56.dp is the minimum height required for the letters to be displayed in full
 val TEXT_FIELD_SMALL = 56.dp
@@ -101,6 +104,10 @@ val TEXT_FIELD_BIG = 200.dp
 
 // ------- MIN -------
 const val MIN_PLACE_QUERY_LENGTH = 3 // The fewest characters a place search needs before it is sent
+
+/** Whether [query] is long enough to send as a place search; shorter ones match too many places. */
+fun isPlaceQueryLongEnough(query: String): Boolean = query.trim().length >= MIN_PLACE_QUERY_LENGTH
+
 const val MIN_LINE_DEFAULT = 1
 
 // ------- MAX -------
@@ -141,6 +148,19 @@ const val DIALOG_WIDTH = 0.8f
  */
 const val POPUP_DIALOG_MIN_HEIGHT_FRACTION = 0.5f
 
+/** Tallest a popup gets, as a fraction of the screen height. */
+const val POPUP_DIALOG_MAX_HEIGHT_FRACTION = 0.8f
+
+// ------- PICTURE ZOOM -------
+/** Scale of a picture at its normal size, not zoomed. */
+const val PICTURE_NO_ZOOM = 1f
+
+/** How far a picture can be zoomed in its card: enough to see a face in a group photo. */
+const val PICTURE_MAX_ZOOM = 4f
+
+/** How far a double tap zooms a picture. */
+const val PICTURE_DOUBLE_TAP_ZOOM = 2f
+
 // ------- AUDIO PLAYBACK -------
 /** Opacity Material uses for a disabled control. */
 const val DISABLED_ALPHA = 0.38f
@@ -175,3 +195,6 @@ const val CALENDAR_WIDTH_FRACTION = 1f
 
 /** A day cell of the calendar is a square. */
 const val CALENDAR_CELL_ASPECT_RATIO = 1f
+
+/** Thickness of the circle drawn around a day of the calendar that has an appointment. */
+val CALENDAR_CIRCLE_THICKNESS = 2.dp

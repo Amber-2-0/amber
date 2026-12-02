@@ -1,4 +1,5 @@
 <resources>
+    <!-- Modified by Alaabrine, with assistance from Cursor -->
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
@@ -39,13 +40,13 @@
     <string name="screenTitlePatientSeeMediasSpecificPerson">See Medias with a person</string>
     <string name="screenTitlePatientMap">Map</string>
     <string name="screenTitlePatientParameters">Parameters</string>
+    <string name="screenTitleCommonBoardOfPeople">See people in my care circle</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Your memories, close at hand</string>
     <string name="signInDescription">Photos, voices, places and appointments, kept close with the people who care for you.</string>
     <string name="signInGoogle">Sign in with Google</string>
     <string name="signInGoogleLoading">Signing in…</string>
-    <string name="signInErrorEmailRequired">Please enter your email address.</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
     <string name="signInErrorFailed">Sign-in failed. Please try again.</string>
     <string name="signInTermsFooter">By signing in, you agree to our %1$s and %2$s.</string>
@@ -73,6 +74,7 @@
     <!-- SignOut -->
     <string name="signOutTitle">Sign out</string>
     <string name="signOutExplanation">You will be signed out of Amber on this device. You can sign in again at any time.</string>
+    <string name="signOutMediaWarning">Unsent media will be lost.</string>
     <string name="signOutButton">Sign out</string>
     <string name="signOutSuccess">Logout successful</string>
     <string name="signOutError">Could not sign out. Please try again.</string>
@@ -99,7 +101,6 @@
     </plurals>
     <string name="inputErrorFormat">This has characters that aren\'t allowed</string>
     <string name="inputErrorNameFormat">Use only letters, spaces, hyphens (-) and apostrophes (\')</string>
-    <string name="inputErrorEmailFormat">Enter a valid email address</string>
     <string name="inputErrorInvitationCodeFormat">Codes only use capital letters and the digits 2 to 9, without I or O</string>
 
     <!-- Onboarding -->
@@ -124,6 +125,10 @@
     <string name="createProfileSelectRole">Please select your role</string>
     <string name="createProfilePatient">Patient</string>
     <string name="createProfileCaregiver">Caregiver</string>
+    <string name="createProfilePhoto">Profile photo</string>
+    <string name="createProfilePhotoEmpty">No profile photo</string>
+    <string name="createProfileAddPhoto">Add a photo</string>
+    <string name="createProfileAddPhotoOptional">Add a photo (optional)</string>
     <string name="createProfileFillOut">Please fill this out</string>
     <string name="createProfileErrorInvalidName">Enter your first and last name and try again.</string>
     <string name="createProfileErrorSessionExpired">Your session expired. Sign in and try again.</string>
@@ -132,6 +137,8 @@
     <string name="createProfileErrorPermissionDenied">You don\'t have permission to save your profile.</string>
     <string name="createProfileErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="createProfileErrorUnknown">Couldn\'t create your profile. Please try again.</string>
+    <string name="createProfileErrorCannotPreparePhoto">This photo can\'t be used. Choose a different one.</string>
+    <string name="createProfileErrorPhoto">Couldn\'t save your photo. Please try again.</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">New care circle</string>
@@ -169,6 +176,7 @@
 
     <!-- CaregiverParameter -->
     <string name="caregiverParameterTitle">Parameters</string>
+    <string name="caregiverParameterBoardOfPeople">All people in my care circle</string>
     <string name="caregiverParameterCreateCareCircle">Create a new care circle</string>
     <string name="caregiverParameterSwitchCareCircle">Switch Care Circle</string>
     <string name="caregiverParameterSavedPlaces">Saved places</string>
@@ -390,9 +398,15 @@
     <string name="mediaImageFallbackDescription">Photo</string>
     <string name="mediaImageRetryDescription">Load the photo again</string>
 
+    <!-- PersonPhoto -->
+    <string name="personPhotoDescription">Photo of %1$s</string>
+    <string name="personPhotoDescriptionUnknown">Profile photo</string>
+
     <!-- PatientHome -->
     <string name="patientHomeTitle">Home</string>
     <string name="patientHomeGreeting">Hello %1$s!</string>
+    <string name="patientHomeBoardOfPeopleButton">See my loved ones</string>
+    <string name="patientHomeBoardOfPeopleButtonIcon">Search people</string>
     <string name="patientHomeErrorNoProfile">No profile found.</string>
     <string name="patientHomeErrorLoadProfile">Failed to load the profile.</string>
 
@@ -476,7 +490,55 @@
     <string name="mediaMapErrorNoProfile">No profile found.</string>
     <string name="mediaMapErrorLoadProfile">Failed to load the profile.</string>
     <string name="mediaMapErrorNoCircle">No care circle found.</string>
+    <string name="mediaMapErrorLoadCircle">Failed to load the care circle.</string>
     <string name="mediaMapErrorLoadMedia">Failed to load the memories of the map.</string>
+
+    <!-- Guidance -->
+    <string name="guidanceProblemNoPermission">Allow location so Amber can guide you</string>
+    <string name="guidanceProblemLocationOff">Turn on location so Amber can guide you</string>
+    <string name="guidanceProblemNoPosition">Amber can\'t find where you are</string>
+    <string name="guidanceProblemImpreciseLocation">Turn on precise location so Amber can guide you</string>
+    <string name="guidanceProblemOffline">No internet. Connect to find the way</string>
+    <string name="guidanceProblemNoRoute">There is no walking way to this place</string>
+    <string name="guidanceProblemDailyLimit">Amber can\'t find more ways today. Try again tomorrow</string>
+    <string name="guidanceProblemUnknown">The way could not be found</string>
+    <string name="guidanceSearchError">The search did not work. Try again</string>
+    <string name="guidanceDestinationsError">Some of your places could not be loaded</string>
+    <string name="guidanceNoDestinations">No places saved yet. Look up an address below.</string>
+    <string name="guidanceSearchHint">Look up an address</string>
+    <string name="guidanceSearching">Looking for places…</string>
+    <string name="guidanceNoSearchResults">No place found. Try another search.</string>
+    <string name="guidanceYourPlaces">Your places</string>
+    <string name="guidanceKindAppointment">Appointment</string>
+    <string name="guidanceKindSavedPlace">Saved place</string>
+    <string name="guidanceKindMemory">Memory</string>
+    <string name="guidanceKindSearch">Address</string>
+    <!-- %1$s is the place the patient is going to -->
+    <string name="guidanceLoading">Finding the way to %1$s…</string>
+    <!-- %1$d is the distance in meters to the next turn -->
+    <string name="guidanceStepStraight">Go straight for %1$d m</string>
+    <string name="guidanceStepSlightLeft">Turn slightly left in %1$d m</string>
+    <string name="guidanceStepLeft">Turn left in %1$d m</string>
+    <string name="guidanceStepSharpLeft">Turn sharply left in %1$d m</string>
+    <string name="guidanceStepSlightRight">Turn slightly right in %1$d m</string>
+    <string name="guidanceStepRight">Turn right in %1$d m</string>
+    <string name="guidanceStepSharpRight">Turn sharply right in %1$d m</string>
+    <string name="guidanceStepUTurn">Turn around in %1$d m</string>
+    <string name="guidanceStepRoundabout">Take the roundabout in %1$d m</string>
+    <string name="guidanceStepKeepGoing">Keep going for %1$d m</string>
+    <!-- %1$s is the place, %2$d the distance to it in meters -->
+    <string name="guidanceStepDestination">%1$s is in %2$d m</string>
+    <string name="guidanceOffRoute">This is not the way. Go back to the line on the map.</string>
+    <string name="guidanceFindingNewRoute">Finding a new way…</string>
+    <string name="guidanceLocationOff">Location is off. Turn it on to keep going.</string>
+    <string name="guidanceStop">Stop</string>
+    <string name="guidanceStopTitle">Stop the guidance?</string>
+    <string name="guidanceKeepGoing">Keep going</string>
+    <string name="guidanceArrivedTitle">You\'re there!</string>
+    <string name="guidanceDone">Done</string>
+    <string name="guidanceAllowLocation">Allow location</string>
+    <string name="guidanceTryAgain">Try again</string>
+    <string name="guidanceChooseAnother">Choose another place</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
     <string name="appointmentReminderChannel">Appointment reminders</string>
@@ -508,6 +570,7 @@
     <string name="addAppointmentErrorMissingStart">The event needs a start date</string>
     <string name="addAppointmentErrorInvalidDuration">We couldn\'t add the event: its duration must be between 1 minute and 24 hours.</string>
     <string name="addAppointmentErrorInvalidReminders">We couldn\'t add the event: its reminders aren\'t valid.</string>
+    <string name="addAppointmentErrorInvalidRecurrence">We couldn\'t add the event: how it repeats isn\'t valid.</string>
     <string name="addAppointmentErrorNoPatient">The patient hasn\'t joined the care circle yet.</string>
     <string name="addAppointmentErrorNotFound">This event no longer exists</string>
     <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
@@ -517,6 +580,39 @@
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>
     <string name="calendarNextMonth">Next month</string>
+    <string name="calendarErrorLoadAppointments">Could not load the appointments</string>
+
+    <!-- BoardOfPeople -->
+    <string name="boardOfPeopleTitle">All people in the care circle</string>
+    <string name="boardOfPeopleEmpty">You don\'t belong to any care circle.</string>
+    <string name="boardOfPeopleRetry">Retry</string>
+    <string name="boardOfPeopleErrorNoProfile">No profile found.</string>
+    <string name="boardOfPeopleErrorLoadProfile">Failed to load the profile.</string>
+    <string name="boardOfPeopleErrorLoadCircle">Failed to load the care circle.</string>
+    <string name="boardOfPeopleErrorLoadMembers">Failed to load the people of the care circle.</string>
+
+    <!-- AppointmentDetails -->
+    <string name="appointmentDetailsDone">OK</string>
+    <string name="appointmentDetailsDateIcon">Date</string>
+    <string name="appointmentDetailsTimeIcon">Time</string>
+    <string name="appointmentDetailsTime">%1$s – %2$s</string>
+    <string name="appointmentDetailsNoTitle">Event</string>
+    <string name="appointmentDetailsNoDate">No date given</string>
+    <string name="appointmentDetailsNoTime">No time given</string>
+    <string name="appointmentDetailsLocationIcon">Location</string>
+    <string name="appointmentDetailsNoLocation">No location given</string>
+    <string name="appointmentDetailsNotesIcon">Note</string>
+    <string name="appointmentDetailsNoNote">No note</string>
+    <string name="appointmentDetailsRemindersIcon">Reminders</string>
+    <string name="appointmentDetailsNoReminder">No reminder</string>
+    <plurals name="appointmentDetailsReminderHours">
+        <item quantity="one">%1$d hour before</item>
+        <item quantity="other">%1$d hours before</item>
+    </plurals>
+    <plurals name="appointmentDetailsReminderDays">
+        <item quantity="one">%1$d day before</item>
+        <item quantity="other">%1$d days before</item>
+    </plurals>
 
     <!-- Saved places (caregiver) -->
     <string name="savedPlacesTitle">Saved places</string>

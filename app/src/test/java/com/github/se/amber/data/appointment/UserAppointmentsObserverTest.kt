@@ -86,18 +86,38 @@ class UserAppointmentsObserverTest {
     val active = MutableStateFlow(SECOND_CIRCLE)
     every { activeCircleRepo.activeCircleId(UID, any()) } returns active
     val results = collectInBackground(observer().observeUserAppointments(false, flowOf(november)))
-    assertEquals(listOf("second"), results.last().ids())
     active.value = FIRST_CIRCLE
-    assertEquals(listOf("first"), results.last().ids())
+    // The empty list in between removes the appointments of the circle that was left.
+    val lists = results.map { it.ids() }
+    assertEquals(listOf(listOf("second"), emptyList(), listOf("first")), lists)
   }
 
   // ---------- what is in the list ----------
 
   @Test
-  fun theListIsEmptyWhileAWindowLoads() = runTest {
+  fun noEmptyListComesBeforeTheFirstAppointments() = runTest {
     save(FIRST_CIRCLE, "first", LocalDate.of(2026, 11, 12))
     val first = observer().observeUserAppointments(true, flowOf(november)).first()
-    assertEquals(emptyList<String>(), first.ids())
+    assertEquals(listOf("first"), first.ids())
+  }
+
+  @Test
+  fun noEmptyListComesFirstWhenTheSameFlowIsCollectedAgain() = runTest {
+    save(FIRST_CIRCLE, "first", LocalDate.of(2026, 11, 12))
+    val flow = observer().observeUserAppointments(true, flowOf(november))
+    flow.first()
+    assertEquals(listOf("first"), flow.first().ids())
+  }
+
+  @Test
+  fun theListIsEmptiedWhileTheNextWindowLoads() = runTest {
+    save(FIRST_CIRCLE, "november", LocalDate.of(2026, 11, 12))
+    save(FIRST_CIRCLE, "december", LocalDate.of(2026, 12, 5))
+    val windows = MutableStateFlow(november)
+    val results = collectInBackground(observer().observeUserAppointments(true, windows))
+    windows.value = december
+    val lists = results.map { it.ids() }
+    assertEquals(listOf(listOf("november"), emptyList(), listOf("december")), lists)
   }
 
   @Test
@@ -172,7 +192,7 @@ class UserAppointmentsObserverTest {
   fun appointmentsThatCannotBeReadGiveTheirFailure() = runTest {
     val failure = AppointmentError.PermissionDenied()
     val repository = mockk<AppointmentRepository>()
-    every { repository.observeAppointments(any(), any(), any()) } returns flow { throw failure }
+    every { repository.observeOccurrences(any(), any(), any()) } returns flow { throw failure }
     val results = observer(repository).observeUserAppointments(true, flowOf(november)).toList()
     // Not compared by instance: coroutines may copy an exception to complete its stack trace.
     assertTrue(results.last().exceptionOrNull() is AppointmentError.PermissionDenied)
@@ -181,12 +201,12 @@ class UserAppointmentsObserverTest {
   @Test
   fun theNextWindowIsStillWatchedAfterAFailedOne() = runTest {
     val repository = mockk<AppointmentRepository>()
-    every { repository.observeAppointments(any(), november.firstDay, any()) } returns
+    every { repository.observeOccurrences(any(), november.firstDay, any()) } returns
         flow { throw AppointmentError.PermissionDenied() }
     // A real appointment, since an empty list is also what is shown while a window loads.
     save(FIRST_CIRCLE, "annual-visit", december.firstDay)
-    every { repository.observeAppointments(FIRST_CIRCLE, december.firstDay, december.days) } returns
-        appointments.observeAppointments(FIRST_CIRCLE, december.firstDay, december.days)
+    every { repository.observeOccurrences(FIRST_CIRCLE, december.firstDay, december.days) } returns
+        appointments.observeOccurrences(FIRST_CIRCLE, december.firstDay, december.days)
     val windows = MutableStateFlow(november)
     val results = collectInBackground(observer(repository).observeUserAppointments(true, windows))
     assertTrue(results.last().exceptionOrNull() is AppointmentError.PermissionDenied)

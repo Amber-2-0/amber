@@ -2,11 +2,39 @@
 
 package com.github.se.amber.model.directions
 
+import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.SAME_PLACE_RADIUS_METERS
+import com.github.se.amber.model.location.distanceMeters
+import com.github.se.amber.model.location.pointOrNull
+
 /**
  * A point of a route, in degrees. Unlike GeoLocation, both coordinates are always there. The
  * getWalkingRoute function refuses a point out of range.
  */
 data class RoutePoint(val lat: Double, val lng: Double)
+
+/** This place as a point to route to, or null without a valid point. */
+fun GeoLocation.toRoutePointOrNull(): RoutePoint? =
+    pointOrNull()?.let { (lat, lng) -> RoutePoint(lat, lng) }
+
+/**
+ * Whether [other] counts as the same place as this point.
+ *
+ * @param other the point to compare with.
+ * @param radiusMeters how far apart they can be, in meters; [SAME_PLACE_RADIUS_METERS] by default.
+ * @return whether they are at most [radiusMeters] apart.
+ */
+fun RoutePoint.isSamePlaceAs(
+    other: RoutePoint,
+    radiusMeters: Double = SAME_PLACE_RADIUS_METERS,
+): Boolean = metersTo(other) <= radiusMeters
+
+/**
+ * The distance in meters from this point to [other], along the Earth's surface.
+ *
+ * @param other the point to measure to.
+ */
+fun RoutePoint.metersTo(other: RoutePoint): Double = distanceMeters(lat, lng, other.lat, other.lng)
 
 /**
  * What the patient does at the start of a step. Fewer kinds than the Routes API has: a patient on
@@ -85,3 +113,11 @@ data class Route(
     val points: List<RoutePoint>,
     val steps: List<RouteStep>,
 )
+
+/**
+ * What the patient does at the end of step [stepIndex], where the next step starts.
+ *
+ * @param stepIndex the step being walked, an index of [Route.steps].
+ * @return the next step's maneuver, or null when the destination comes next.
+ */
+fun Route.maneuverAfter(stepIndex: Int): Maneuver? = steps.getOrNull(stepIndex + 1)?.maneuver

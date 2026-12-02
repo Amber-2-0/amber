@@ -1,6 +1,7 @@
 // Written with the aid of AI
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication
 
@@ -17,7 +18,6 @@ import com.github.se.amber.data.consent.TermsConsentRepositoryProvider
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.authentication.AuthUser
-import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.authentication.signIn.EmailSignInUIState
 import com.github.se.amber.ui.authentication.signIn.EmailSignInViewModel
 import com.github.se.amber.ui.utils.UiText
@@ -45,8 +45,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Tests [com.github.se.amber.ui.authentication.signIn.EmailSignInViewModel] state, email
- * validation, and Google sign-in behavior.
+ * Tests [com.github.se.amber.ui.authentication.signIn.EmailSignInViewModel] state and Google
+ * sign-in behavior.
  *
  * Mocked Credential Manager and repository responses cover successful sign-in, failures,
  * cancellation, missing credentials, and repeated attempts without live services.
@@ -212,52 +212,16 @@ class EmailSignInViewModelTest {
   }
 
   @Test
-  fun emailChangeKeepsSpacesAndStopsAtMaxLength() {
-    viewModel.onEmailChange(" Person@example.com ")
-    assertEquals(" Person@example.com ", viewModel.uiState.value.email)
-    assertTrue(viewModel.validateEmail())
-
-    viewModel.onEmailChange("per son@example.com")
-    assertFalse(viewModel.validateEmail())
-    assertEquals(UiText.Resource(R.string.inputErrorEmailFormat), viewModel.uiState.value.error)
-
-    viewModel.onEmailChange("a".repeat(300) + "@example.com")
-    assertEquals(InputValidation.EMAIL_MAX_LENGTH, viewModel.uiState.value.email.length)
-  }
-
-  @Test
-  fun malformedEmailIsRejectedWithError() {
-    viewModel.onEmailChange("person@example")
-
-    assertFalse(viewModel.validateEmail())
-    assertEquals(UiText.Resource(R.string.inputErrorEmailFormat), viewModel.uiState.value.error)
-  }
-
-  @Test
-  fun blankEmailIsRejectedWithError() {
-    viewModel.onEmailChange("  \t")
-
-    assertFalse(viewModel.validateEmail())
-    assertEquals(UiText.Resource(R.string.signInErrorEmailRequired), viewModel.uiState.value.error)
-  }
-
-  @Test
-  fun nonblankEmailIsAccepted() {
-    viewModel.onEmailChange("person@example.com")
-
-    assertTrue(viewModel.validateEmail())
-    assertNull(viewModel.uiState.value.error)
-  }
-
-  @Test
-  fun clearingErrorPreservesEmail() {
-    viewModel.onEmailChange("person@")
-    viewModel.validateEmail()
+  fun clearErrorRemovesTheGoogleSignInError() = runTest {
+    coEvery { credentialManager.getCredential(context, any<GetCredentialRequest>()) } throws
+        IllegalStateException("Credential provider unavailable")
+    viewModel.signInWithGoogle(context, credentialManager)
+    advanceUntilIdle()
+    assertEquals(UiText.Resource(R.string.signInErrorFailed), viewModel.uiState.value.error)
 
     viewModel.clearError()
 
     assertNull(viewModel.uiState.value.error)
-    assertEquals("person@", viewModel.uiState.value.email)
   }
 
   @Test
@@ -276,13 +240,18 @@ class EmailSignInViewModelTest {
 
   @Test
   fun googleAttemptClearsPreviousErrorWhileLoading() = runTest {
+    // A first Google sign-in fails, so an error is already shown
+    coEvery { credentialManager.getCredential(context, any<GetCredentialRequest>()) } throws
+        IllegalStateException("Credential provider unavailable")
+    viewModel.signInWithGoogle(context, credentialManager)
+    advanceUntilIdle()
+    assertEquals(UiText.Resource(R.string.signInErrorFailed), viewModel.uiState.value.error)
     val pending = CompletableDeferred<Unit>()
     coEvery { credentialManager.getCredential(context, any<GetCredentialRequest>()) } coAnswers
         {
           pending.await()
           throw IllegalStateException("failed")
         }
-    viewModel.validateEmail()
 
     viewModel.signInWithGoogle(context, credentialManager)
     runCurrent()

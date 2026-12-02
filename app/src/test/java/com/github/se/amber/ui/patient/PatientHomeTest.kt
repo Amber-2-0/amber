@@ -1,7 +1,8 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient
 
@@ -18,11 +19,15 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.model.authentication.AuthRepository
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -33,8 +38,11 @@ import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -77,6 +85,16 @@ class PatientHomeScreenTest {
     stateFlow = MutableStateFlow(PatientHomeUIState(patientProfile = profileOf("Alice")))
     viewModel = mockk(relaxed = true)
     every { viewModel.uiState } returns stateFlow
+    // The calendar of the screen reads the signed-in user: without this, it would use Firebase.
+    // A signed-out user makes it stop there, before it uses any other repository.
+    mockkObject(AuthRepositoryProvider)
+    every { AuthRepositoryProvider.repository } returns
+        mockk<AuthRepository> { every { currentUser } returns null }
+  }
+
+  @After
+  fun tearDown() {
+    unmockkObject(AuthRepositoryProvider)
   }
 
   private fun setScreen() {
@@ -108,6 +126,29 @@ class PatientHomeScreenTest {
     composeTestRule
         .onNodeWithTag(PatientHomeTestTags.GREETINGS)
         .assertTextEquals(string(R.string.patientHomeGreeting, "Alice"))
+  }
+
+  @Test
+  fun boardOfPeopleButton_isDisplayedAndInvokesTheCallback() {
+    var boardOfPeopleClicks = 0
+    composeTestRule.setContent {
+      PatientHomeScreen(
+          homeViewModel = viewModel,
+          onBoardOfPeopleClick = { boardOfPeopleClicks++ },
+      )
+    }
+
+    composeTestRule
+        .onNodeWithTag(PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON)
+        .performScrollTo()
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(string(R.string.patientHomeBoardOfPeopleButton))
+        .assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON).performClick()
+
+    assertEquals(1, boardOfPeopleClicks)
   }
 
   @Test
@@ -156,13 +197,17 @@ class PatientHomeScreenTest {
   }
 
   @Test
-  fun screenUsesDefaultOnTabSelectedWhenOmitted() {
+  fun screenUsesDefaultCallbacksWhenOmitted() {
     composeTestRule.setContent { AmberAppTheme { PatientHomeScreen(homeViewModel = viewModel) } }
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.TITLE).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
         .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON)
+        .performScrollTo()
+        .performClick()
   }
 
   @Test

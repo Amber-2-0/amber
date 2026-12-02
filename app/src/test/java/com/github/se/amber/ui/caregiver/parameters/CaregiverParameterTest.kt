@@ -1,8 +1,9 @@
 // Written by Yuhan YANG, with assistance from Cursor.
-// Modify by Lou-Anne Maier, with assistance from Claude Code.
+// Modified by Lou-Anne Maier, with assistance from Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters
@@ -130,7 +131,10 @@ class CaregiverParameterScreenTest {
   fun signOutButtonIsDisplayed() {
     setScreen()
 
-    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON)
+        .performScrollTo()
+        .assertIsDisplayed()
   }
 
   @Test
@@ -178,11 +182,39 @@ class CaregiverParameterScreenTest {
   }
 
   @Test
+  fun boardOfPeopleButton_isDisplayedAndInvokesTheCallback() {
+    var boardOfPeopleClicks = 0
+    val viewModel = CaregiverParameterViewModel()
+    composeTestRule.setContent {
+      AmberAppTheme {
+        CaregiverParameterScreen(
+            viewModel = viewModel,
+            onBoardOfPeopleClick = { boardOfPeopleClicks++ },
+        )
+      }
+    }
+
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.BOARD_OF_PEOPLE_BUTTON)
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(string(R.string.caregiverParameterBoardOfPeople))
+        .assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.BOARD_OF_PEOPLE_BUTTON).performClick()
+
+    assertEquals(1, boardOfPeopleClicks)
+  }
+
+  @Test
   fun signOutClickInvokesTheCallback() {
     var signOutClicks = 0
     setScreen(onSignOutClick = { signOutClicks++ })
 
-    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON)
+        .performScrollTo()
+        .performClick()
 
     assertEquals(1, signOutClicks)
   }
@@ -262,7 +294,11 @@ class CaregiverParameterScreenTest {
     composeTestRule.setContent { AmberAppTheme { CaregiverParameterScreen(viewModel = viewModel) } }
 
     composeTestRule.onNodeWithTag(CaregiverParametersTestTags.TITLE).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON)
+        .performScrollTo()
+        .performClick()
+    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.BOARD_OF_PEOPLE_BUTTON).performClick()
     composeTestRule.waitForIdle()
 
     // Default onSignOutClick is a no-op; screen remains displayed.
@@ -316,7 +352,10 @@ class CaregiverParameterScreenTest {
   fun signOutButtonShowsItsLabel() {
     setScreen()
 
-    composeTestRule.onNodeWithText(string(R.string.caregiverParameterSignOut)).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(string(R.string.caregiverParameterSignOut))
+        .performScrollTo()
+        .assertIsDisplayed()
   }
 
   // Checks the English wording itself, so it is pinned to English

@@ -2,6 +2,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient
 
@@ -13,7 +14,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -29,6 +32,7 @@ import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -523,11 +527,11 @@ class PatientUtilsTest {
 
   @Test fun outlinedButton_dark_isDisplayedAndClickable() = assertOutlinedButtonWorks(dark = true)
 
-  // ---------- DisplayPatientCircularIconButton ----------
+  // ---------- DisplayPatientIconButton ----------
 
   @Test
   fun iconButton_defaults_areEnabledSquareAndHaveNoSpinner() {
-    composeTestRule.setContent { AmberAppTheme { DisplayPatientCircularIconButton() } }
+    composeTestRule.setContent { AmberAppTheme { DisplayPatientIconButton() } }
 
     composeTestRule
         .onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON)
@@ -541,9 +545,7 @@ class PatientUtilsTest {
 
   @Test
   fun iconButton_exposesTheDescriptionOnTheButton() {
-    composeTestRule.setContent {
-      AmberAppTheme { DisplayPatientCircularIconButton(description = "Play") }
-    }
+    composeTestRule.setContent { AmberAppTheme { DisplayPatientIconButton(description = "Play") } }
 
     composeTestRule
         .onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON)
@@ -554,7 +556,7 @@ class PatientUtilsTest {
   fun iconButton_click_invokesCallbackOnce() {
     var clickCount = 0
     composeTestRule.setContent {
-      AmberAppTheme { DisplayPatientCircularIconButton(onClick = { clickCount++ }) }
+      AmberAppTheme { DisplayPatientIconButton(onClick = { clickCount++ }) }
     }
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON).performClick()
@@ -566,9 +568,7 @@ class PatientUtilsTest {
   fun iconButton_disabled_isNotEnabledAndIgnoresClicks() {
     var clickCount = 0
     composeTestRule.setContent {
-      AmberAppTheme {
-        DisplayPatientCircularIconButton(enabled = false, onClick = { clickCount++ })
-      }
+      AmberAppTheme { DisplayPatientIconButton(enabled = false, onClick = { clickCount++ }) }
     }
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON).assertIsNotEnabled()
@@ -580,9 +580,7 @@ class PatientUtilsTest {
   @Test
   fun iconButton_withSpinner_showsTheTaggedSpinner() {
     composeTestRule.setContent {
-      AmberAppTheme {
-        DisplayPatientCircularIconButton(showSpinner = true, spinnerTestTag = "spinner")
-      }
+      AmberAppTheme { DisplayPatientIconButton(showSpinner = true, spinnerTestTag = "spinner") }
     }
 
     composeTestRule.onNodeWithTag("spinner", useUnmergedTree = true).assertIsDisplayed()
@@ -590,9 +588,7 @@ class PatientUtilsTest {
 
   @Test
   fun iconButton_withSpinnerAndNoSpinnerTag_stillShowsTheButton() {
-    composeTestRule.setContent {
-      AmberAppTheme { DisplayPatientCircularIconButton(showSpinner = true) }
-    }
+    composeTestRule.setContent { AmberAppTheme { DisplayPatientIconButton(showSpinner = true) } }
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON).assertIsDisplayed()
   }
@@ -600,7 +596,7 @@ class PatientUtilsTest {
   @Test
   fun iconButton_withoutSpinner_hasNoSpinner() {
     composeTestRule.setContent {
-      AmberAppTheme { DisplayPatientCircularIconButton(spinnerTestTag = "spinner") }
+      AmberAppTheme { DisplayPatientIconButton(spinnerTestTag = "spinner") }
     }
 
     composeTestRule.onAllNodesWithTag("spinner", useUnmergedTree = true).assertCountEquals(0)
@@ -609,7 +605,7 @@ class PatientUtilsTest {
   @Test
   fun iconButton_usesCustomTestTag() {
     composeTestRule.setContent {
-      AmberAppTheme { DisplayPatientCircularIconButton(testTag = "custom_icon_button") }
+      AmberAppTheme { DisplayPatientIconButton(testTag = "custom_icon_button") }
     }
 
     composeTestRule.onNodeWithTag("custom_icon_button").assertIsDisplayed()
@@ -841,5 +837,95 @@ class PatientUtilsTest {
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertExists()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON_WITH_ICON).assertExists()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON).assertExists()
+  }
+
+  // ---------- DisplayPatientDialog ----------
+
+  @Test
+  fun dialog_showsItsTexts_andEachButtonCallsItsOwnCallback_andLeavesOutAMissingMessage() {
+    var confirms = 0
+    var dismisses = 0
+    var isQuestionOnly by mutableStateOf(false)
+    composeTestRule.setContent {
+      AmberAppTheme {
+        if (isQuestionOnly) {
+          // As the guidance asks "Stop the guidance?": no message nor detail given
+          DisplayPatientDialog(
+              title = DIALOG_TITLE,
+              confirmText = DIALOG_CONFIRM_TEXT,
+              dismissText = DIALOG_DISMISS_TEXT,
+              onConfirm = { confirms++ },
+              onDismiss = { dismisses++ },
+          )
+        } else {
+          DisplayPatientDialog(
+              title = DIALOG_TITLE,
+              message = DIALOG_MESSAGE,
+              detail = DIALOG_DETAIL,
+              confirmText = DIALOG_CONFIRM_TEXT,
+              dismissText = DIALOG_DISMISS_TEXT,
+              onConfirm = { confirms++ },
+              onDismiss = { dismisses++ },
+          )
+        }
+      }
+    }
+
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithText(DIALOG_TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithText(DIALOG_MESSAGE).assertIsDisplayed()
+    composeTestRule.onNodeWithText(DIALOG_DETAIL).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.DIALOG_CONFIRM)
+        .assertTextEquals(DIALOG_CONFIRM_TEXT)
+        .performClick()
+    assertEquals(1 to 0, confirms to dismisses)
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS)
+        .assertTextEquals(DIALOG_DISMISS_TEXT)
+        .performClick()
+    assertEquals(1 to 1, confirms to dismisses)
+
+    // Like "Stop the guidance?": only the title and the buttons
+    isQuestionOnly = true
+    composeTestRule.onNodeWithText(DIALOG_MESSAGE).assertDoesNotExist()
+    composeTestRule.onNodeWithText(DIALOG_DETAIL).assertDoesNotExist()
+    // No empty line left in their place
+    composeTestRule.onAllNodes(hasText("")).assertCountEquals(0)
+    composeTestRule.onNodeWithText(DIALOG_TITLE).assertIsDisplayed()
+  }
+
+  // Only for the 95% coverage gate: every parameter must have a default (UI conventions), and only
+  // a call that leaves them out reaches the branches Compose generates for those defaults
+  @Test
+  fun dialog_givenNothing_stillShowsItsTwoButtons() {
+    composeTestRule.setContent { AmberAppTheme { DisplayPatientDialog() } }
+
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG_CONFIRM).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS).performClick()
+  }
+
+  @Test
+  fun dialogPreview_asksTheStopQuestion_withItsTwoButtons() {
+    composeTestRule.setContent { DisplayPatientDialogPreview() }
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.guidanceStopTitle))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.DIALOG_CONFIRM)
+        .assertTextEquals(context.getString(R.string.guidanceStop))
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS)
+        .assertTextEquals(context.getString(R.string.guidanceKeepGoing))
+  }
+
+  private companion object {
+    // What the dialog test shows: a question, a message, a detail line and its two buttons
+    const val DIALOG_TITLE = "Stop?"
+    const val DIALOG_MESSAGE = "Really"
+    const val DIALOG_DETAIL = "Details"
+    const val DIALOG_CONFIRM_TEXT = "Stop"
+    const val DIALOG_DISMISS_TEXT = "Keep going"
   }
 }
