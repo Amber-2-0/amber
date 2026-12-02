@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.map
 
@@ -34,6 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -41,6 +43,22 @@ class MapUtilsTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private val context: Context = ApplicationProvider.getApplicationContext()
+
+  @Test
+  fun recenterMessageShowsTheTranslatedReasonAsAnAndroidToast() {
+    ShadowToast.reset()
+    val reasons =
+        listOf(
+            R.string.patientMapSearching,
+            R.string.patientMapLocationOff,
+            R.string.patientMapLocationUnavailable,
+        )
+    reasons.forEach { reason ->
+      showMapRecenterMessage(context, context.resources, reason)
+      assertEquals(context.getString(reason), ShadowToast.getTextOfLatestToast())
+    }
+    assertEquals(reasons.size, ShadowToast.shownToastCount())
+  }
 
   @Test
   fun cameraCentersOnLastKnown_ThenFreshFix_ThenStopsFollowing() {

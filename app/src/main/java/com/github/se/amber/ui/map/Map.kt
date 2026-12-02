@@ -6,9 +6,12 @@
 package com.github.se.amber.ui.map
 
 import android.Manifest
+import android.content.Context
+import android.content.res.Resources
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -297,17 +300,23 @@ fun MapScreen(
                     )
                   }
               is MapRecenterAction.ShowMessage ->
-                  Toast.makeText(
-                          context,
-                          resources.getString(action.messageRes),
-                          Toast.LENGTH_SHORT,
-                      )
-                      .show()
+                  showMapRecenterMessage(context, resources, action.messageRes)
             }
           },
       )
     }
   }
+}
+
+/**
+ * Shows the map's translated recenter feedback with the same Android Toast used by other screens.
+ */
+internal fun showMapRecenterMessage(
+    context: Context,
+    resources: Resources,
+    @StringRes messageRes: Int,
+) {
+  Toast.makeText(context, resources.getString(messageRes), Toast.LENGTH_SHORT).show()
 }
 
 /** Selects a map pin and consumes the Google Maps click event. */

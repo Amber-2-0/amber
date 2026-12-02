@@ -340,15 +340,16 @@ class MediaMapViewModel(
           .flatMapLatest { coordinates ->
             // No location means the old address must disappear. A new point cancels the prior call.
             if (coordinates == null) flowOf<String?>(null)
-            else flow<String?> {
-              // Clear the old address while the new one is being resolved.
-              emit(null)
-              emit(
-                  addressLookupRepository
-                      .addressOf(coordinates.first, coordinates.second)
-                      .getOrNull()
-              )
-            }
+            else
+                flow<String?> {
+                  // Clear the old address while the new one is being resolved.
+                  emit(null)
+                  emit(
+                      addressLookupRepository
+                          .addressOf(coordinates.first, coordinates.second)
+                          .getOrNull()
+                  )
+                }
           }
           .catch { e ->
             // A failed lookup leaves the card's translated title in place.

@@ -151,7 +151,9 @@ class MediaMapViewModelTest {
   private fun createViewModel(
       repository: MediaLocationRepository = mediaLocationRepository,
       placeSearch: PlaceSearchRepository = emptyPlaceSearch,
-      addressLookup: AddressLookupRepository = AddressLookupRepository { _, _ -> Result.success(null) },
+      addressLookup: AddressLookupRepository = AddressLookupRepository { _, _ ->
+        Result.success(null)
+      },
   ) =
       MediaMapViewModel(
           repository,
@@ -531,7 +533,10 @@ class MediaMapViewModelTest {
     assertEquals(MapRecenterAction.MoveTo(atLausannePin), viewModel.recenter())
 
     locationUpdates.updates.value = LocationUpdate.LocationOff
-    assertEquals(MapRecenterAction.ShowMessage(R.string.patientMapLocationOff), viewModel.recenter())
+    assertEquals(
+        MapRecenterAction.ShowMessage(R.string.patientMapLocationOff),
+        viewModel.recenter(),
+    )
   }
 
   @Test
