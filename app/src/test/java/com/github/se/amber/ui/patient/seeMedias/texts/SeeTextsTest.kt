@@ -4,7 +4,10 @@ package com.github.se.amber.ui.patient.seeMedias.texts
 
 import android.content.Context
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,6 +18,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModel
@@ -26,9 +30,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
-import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MediaItem
@@ -37,8 +39,10 @@ import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.media.DisplayTextStory
 import com.github.se.amber.ui.media.MediaCardTestTags
 import com.github.se.amber.ui.media.MediaCardViewModel
+import com.github.se.amber.ui.media.TextStoryTestTags
 import com.github.se.amber.ui.media.UnconfinedMainDispatcherRule
 import com.github.se.amber.ui.media.clickRelatedPerson
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
@@ -156,7 +160,7 @@ class SeeTextsScreenTest {
   }
 
   @Test
-  fun emptyState_showsThereAreNoStoriesYet() {
+  fun emptyState_showsThereAreNoTextsYet() {
     setContent()
     composeTestRule.onNodeWithTag(SeeTextsTestTags.NO_TEXTS).assertIsDisplayed()
     composeTestRule
@@ -196,9 +200,9 @@ class SeeTextsScreenTest {
         )
     val viewModel = setContent()
     assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Content)
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("1")).assertTextEquals("Market day")
+    composeTestRule.onNodeWithTag(TextStoryTestTags.storyTitle("1")).assertTextEquals("Market day")
     composeTestRule
-        .onNodeWithTag(SeeTextsTestTags.storyBody("1"))
+        .onNodeWithTag(TextStoryTestTags.storyBody("1"))
         .assertTextEquals("We bought fruit.")
     composeTestRule.onNodeWithTag(SeeTextsTestTags.textCard("1")).assertExists()
     composeTestRule.onNodeWithTag(MediaCardTestTags.date("1")).assertExists()
@@ -210,7 +214,9 @@ class SeeTextsScreenTest {
   fun showMoreAndShowLess_toggleTheLongStoryBody() {
     composeTestRule.setContent {
       AmberAppTheme(dynamicColor = false) {
-        Box(Modifier.width(280.dp)) {
+        Box(
+            Modifier.width(280.dp).height(640.dp).verticalScroll(rememberScrollState()),
+        ) {
           DisplayTextStory(
               text = MediaItem.Text(id = "long", title = "Long story", text = longBody),
           )
@@ -219,18 +225,21 @@ class SeeTextsScreenTest {
     }
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("long")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showMore("long")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showLess("long")).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.storyTitle("long")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.showMore("long")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.showLess("long")).assertDoesNotExist()
 
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showMore("long")).performClick()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.showMore("long")).performClick()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showLess("long")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showMore("long")).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(TextStoryTestTags.showLess("long"))
+        .performScrollTo()
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.showMore("long")).assertDoesNotExist()
 
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showLess("long")).performClick()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.showLess("long")).performClick()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.showMore("long")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.showMore("long")).assertIsDisplayed()
   }
 
   @Test
@@ -283,9 +292,9 @@ class SeeTextsScreenTest {
         DisplayTextStory(text = MediaItem.Text(id = "bare", text = "Just the body."))
       }
     }
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("bare")).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.storyTitle("bare")).assertDoesNotExist()
     composeTestRule
-        .onNodeWithTag(SeeTextsTestTags.storyBody("bare"))
+        .onNodeWithTag(TextStoryTestTags.storyBody("bare"))
         .assertTextEquals("Just the body.")
   }
 
@@ -323,8 +332,8 @@ class SeeTextsScreenTest {
 
     composeTestRule.runOnIdle { preview = 2 }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("sample1")).assertExists()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("sample2")).assertExists()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.storyTitle("sample1")).assertExists()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.storyTitle("sample2")).assertExists()
     composeTestRule.onNodeWithTag(SeeTextsTestTags.textCard("sample1")).assertExists()
     composeTestRule.onNodeWithTag(SeeTextsTestTags.textCard("sample2")).assertExists()
     composeTestRule.onNodeWithTag(SeeTextsTestTags.ERROR).assertDoesNotExist()
