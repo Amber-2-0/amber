@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.utils
 
@@ -34,6 +35,7 @@ import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.DIALOG_WIDTH
+import com.github.se.amber.ui.theme.POPUP_DIALOG_MAX_HEIGHT_FRACTION
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FRACTION
 import com.github.se.amber.ui.theme.ROUND_CORNER
 
@@ -42,12 +44,13 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
  *
  * The surface uses the theme colors and applies IME padding so form content remains accessible
  * while the keyboard is open. It is at least [POPUP_DIALOG_MIN_HEIGHT_FRACTION] of the screen high,
- * and taller if its content needs more. Dismissal and action callbacks are owned by the caller.
+ * and taller if its content needs more, up to the screen height, then it scrolls. Dismissal and
+ * action callbacks are owned by the caller.
  *
  * @param modifier modifier applied to the popup surface.
  * @param title text shown in the popup header.
  * @param onDismiss called by the close button and system dismissal.
- * @param actionText label for the bottom action button.
+ * @param actionText label for the bottom action button. Action button is hidden when it is blank.
  * @param onAction called when the enabled action button is pressed.
  * @param actionEnabled whether the bottom action can be pressed.
  * @param properties platform dialog behavior.
@@ -73,12 +76,17 @@ fun PopupDialog(
     content: @Composable () -> Unit = {},
 ) {
   Dialog(onDismissRequest = onDismiss, properties = properties) {
-    val minHeight =
-        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } *
-            POPUP_DIALOG_MIN_HEIGHT_FRACTION
+    // When the content grows, the dialog does not grow beyond the screen
+    val availableHeight =
+        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val minHeight = availableHeight * POPUP_DIALOG_MIN_HEIGHT_FRACTION
+    val maxHeight = availableHeight * POPUP_DIALOG_MAX_HEIGHT_FRACTION
     Surface(
         modifier =
-            modifier.fillMaxWidth(DIALOG_WIDTH).heightIn(min = minHeight).testTag(dialogTestTag),
+            modifier
+                .fillMaxWidth(DIALOG_WIDTH)
+                .heightIn(min = minHeight, max = maxHeight)
+                .testTag(dialogTestTag),
         shape = RoundedCornerShape(ROUND_CORNER),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -111,15 +119,19 @@ fun PopupDialog(
           }
           content()
         }
-        DisplayCaregiverButton(
-            modifier =
-                Modifier.align(Alignment.CenterHorizontally)
-                    .padding(top = CAREGIVER_PADDING_MEDIUM),
-            onClick = onAction,
-            enabled = actionEnabled,
-            text = actionText,
-            buttonTestTag = actionTestTag,
-        )
+
+        // Close button is only displayed when actionText is not blank
+        if (actionText.isNotBlank()) {
+          DisplayCaregiverButton(
+              modifier =
+                  Modifier.align(Alignment.CenterHorizontally)
+                      .padding(top = CAREGIVER_PADDING_MEDIUM),
+              onClick = onAction,
+              enabled = actionEnabled,
+              text = actionText,
+              buttonTestTag = actionTestTag,
+          )
+        }
       }
     }
   }
