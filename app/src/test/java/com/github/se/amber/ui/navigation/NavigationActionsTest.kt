@@ -245,7 +245,7 @@ class NavigationActionsTest {
   }
 
   @Test
-  fun guidance_isPushedOverTheScreenThatOpenedIt_soBackReturnsThere() {
+  fun guidanceNavigation_fromHomeOrMap_usesPushOptions() {
     for (from in listOf(PatientScreen.Home, PatientScreen.Map)) {
       val options = optionsUsedToNavigateTo(PatientScreen.Guidance, fromRoute = from.route)
 

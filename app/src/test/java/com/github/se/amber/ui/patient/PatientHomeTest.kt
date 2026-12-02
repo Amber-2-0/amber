@@ -370,7 +370,7 @@ class PatientHomeScreenTest {
   }
 
   @Test
-  fun goSomewhereButton_isShownUnderTheGreeting_andOpensGuidance() {
+  fun goSomewhereButton_isDisplayed_andOpensGuidance() {
     var opened = 0
     composeTestRule.setContent {
       PatientHomeScreen(homeViewModel = viewModel, onGoSomewhere = { opened++ })
