@@ -45,6 +45,7 @@ import com.github.se.amber.ui.patient.PatientHomeTestTags
 import com.github.se.amber.ui.patient.parameters.PatientParameterTestTags
 import com.github.se.amber.ui.patient.seeMedias.SeeMediasTestTags
 import com.github.se.amber.ui.patient.seeMedias.audios.SeeAudiosTestTags
+import com.github.se.amber.ui.patient.seeMedias.texts.SeeTextsTestTags
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -726,6 +727,28 @@ class AmberAppNavigationTest {
     launch(NavGraphs.PATIENT)
     goTo(PatientScreen.SeeMedias.route)
     click(SeeMediasTestTags.AUDIOS_BUTTON)
+
+    click(TopNavigationMenuTestTags.BACK_BUTTON)
+
+    assertRoute(PatientScreen.SeeMedias.route)
+  }
+
+  @Test
+  fun seeMedias_textsButton_navigatesToSeeTexts() {
+    launch(NavGraphs.PATIENT)
+    goTo(PatientScreen.SeeMedias.route)
+
+    click(SeeMediasTestTags.TEXTS_BUTTON)
+
+    composeRule.onNodeWithTag(SeeTextsTestTags.TITLE).assertExists()
+    assertRoute(PatientScreen.SeeTexts.route)
+  }
+
+  @Test
+  fun seeTexts_back_returnsToSeeMedias() {
+    launch(NavGraphs.PATIENT)
+    goTo(PatientScreen.SeeMedias.route)
+    click(SeeMediasTestTags.TEXTS_BUTTON)
 
     click(TopNavigationMenuTestTags.BACK_BUTTON)
 
