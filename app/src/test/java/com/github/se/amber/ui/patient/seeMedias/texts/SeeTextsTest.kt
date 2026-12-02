@@ -3,10 +3,15 @@
 package com.github.se.amber.ui.patient.seeMedias.texts
 
 import android.content.Context
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
@@ -251,6 +256,77 @@ class SeeTextsScreenTest {
     composeTestRule
         .onNodeWithTag(SeeTextsTestTags.storyBody("bare"))
         .assertTextEquals("Just the body.")
+  }
+
+  @Test
+  fun displayTextStory_withTitle_showsExactTitleAndBody() {
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        DisplayTextStory(
+            text =
+                MediaItem.Text(
+                    id = "titled",
+                    title = "Sunday walk",
+                    text = "We went to the park.",
+                ),
+        )
+      }
+    }
+
+    composeTestRule
+        .onNodeWithTag(SeeTextsTestTags.storyTitle("titled"))
+        .assertIsDisplayed()
+        .assertTextEquals("Sunday walk")
+    composeTestRule
+        .onNodeWithTag(SeeTextsTestTags.storyBody("titled"))
+        .assertIsDisplayed()
+        .assertTextEquals("We went to the park.")
+  }
+
+  @Test
+  fun displayTextStory_blankAndWhitespaceTitles_hideTitleKeepBody() {
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        DisplayTextStory(text = MediaItem.Text(id = "empty", title = "", text = "Just the body."))
+        DisplayTextStory(
+            text =
+                MediaItem.Text(
+                    id = "spaces",
+                    title = "   ",
+                    text = "Whitespace title should hide.",
+                ),
+        )
+      }
+    }
+
+    composeTestRule.onAllNodesWithTag(SeeTextsTestTags.storyTitle("empty")).assertCountEquals(0)
+    composeTestRule.onAllNodesWithTag(SeeTextsTestTags.storyTitle("spaces")).assertCountEquals(0)
+    composeTestRule
+        .onNodeWithTag(SeeTextsTestTags.storyBody("empty"))
+        .assertIsDisplayed()
+        .assertTextEquals("Just the body.")
+    composeTestRule
+        .onNodeWithTag(SeeTextsTestTags.storyBody("spaces"))
+        .assertIsDisplayed()
+        .assertTextEquals("Whitespace title should hide.")
+  }
+
+  @Test
+  fun displayTextStory_modifier_isAppliedToTheRoot() {
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        DisplayTextStory(
+            text = MediaItem.Text(id = "mod", title = "Tagged", text = "Root modifier."),
+            modifier = Modifier.fillMaxWidth().testTag("see_texts_story_root"),
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithTag("see_texts_story_root").assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("mod")).assertTextEquals("Tagged")
+    composeTestRule
+        .onNodeWithTag(SeeTextsTestTags.storyBody("mod"))
+        .assertTextEquals("Root modifier.")
   }
 
   @Test
