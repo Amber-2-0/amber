@@ -63,10 +63,11 @@ class AppointmentDetailsViewModelTest {
   }
 
   @Test
-  fun showAppointmentWorksWithItsDefaults() {
+  fun showAppointmentShowsItInThePhonesZoneByDefault() {
     val viewModel = AppointmentDetailsViewModel()
-    viewModel.showAppointment()
-    assertEquals(null, viewModel.uiState.value.start)
+    val inPhoneZone = appointment.copy(startAt = start.toEpochMillis(ZoneId.systemDefault()))
+    viewModel.showAppointment(inPhoneZone)
+    assertEquals(start, viewModel.uiState.value.start)
   }
 
   @Test
@@ -152,8 +153,8 @@ class AppointmentDetailsViewModelTest {
   @Test
   fun aRepeatedReminderIsShownOnce() {
     assertEquals(
-        1,
-        stateOf(appointment.copy(reminderMinutesBefore = listOf(60, 60))).reminders.size,
+        listOf(UiText.Plural(R.plurals.appointmentDetailsReminderHours, 1)),
+        stateOf(appointment.copy(reminderMinutesBefore = listOf(60, 60))).reminders,
     )
   }
 
@@ -188,11 +189,6 @@ class AppointmentDetailsViewModelTest {
   @Test
   fun reminderTextWorksWithItsDefault() {
     assertEquals(reminderText(0), reminderText())
-  }
-
-  @Test
-  fun theStateOfTheDefaultAppointmentHasNoStart() {
-    assertEquals(null, appointmentDetailsState().start)
   }
 
   @Test

@@ -62,7 +62,7 @@ class AppointmentDetailsViewModel(
    * @param zone the time zone the date and the times are shown in. Defaults to the phone's.
    */
   fun showAppointment(
-      appointment: Appointment = Appointment(),
+      appointment: Appointment,
       zone: ZoneId = ZoneId.systemDefault(),
   ) {
     _uiState.value = appointmentDetailsState(appointment, zone)
@@ -80,7 +80,7 @@ class AppointmentDetailsViewModel(
  * @return the state of the popup.
  */
 internal fun appointmentDetailsState(
-    appointment: Appointment = Appointment(),
+    appointment: Appointment,
     zone: ZoneId = ZoneId.systemDefault(),
 ): AppointmentDetailsUIState {
   val hasStart = appointment.startAt > 0L
