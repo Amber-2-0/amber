@@ -14,6 +14,7 @@ import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.user.Person
+import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -50,12 +51,14 @@ sealed interface BoardOfPeopleUIState {
    *   patient has not joined yet, or their profile could not be found.
    * @property caregivers The caregivers of the care circle (the members except the patient).
    * @property others The people of the care circle who do not have an account.
+   * @property isPatient Whether the current user is a patient or a caregiver
    */
   data class Content(
       val careCircleName: String = "",
       val patient: Person? = null,
       val caregivers: List<Person> = emptyList(),
       val others: List<Person> = emptyList(),
+      val isPatient: Boolean = false,
   ) : BoardOfPeopleUIState
 }
 
@@ -166,12 +169,16 @@ class BoardOfPeopleViewModel(
         // 7. Others: the people of the circle who do not have an account
         val others: List<Person> = circle.people.values.toList()
 
+        // 8. Role of the current user, read from the profile loaded in step 1
+        val isPatient = user.role == Role.PATIENT
+
         _uiState.value =
             BoardOfPeopleUIState.Content(
                 careCircleName = circle.name,
                 patient = patient,
                 caregivers = caregivers,
                 others = others,
+                isPatient = isPatient,
             )
       }
     }

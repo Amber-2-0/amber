@@ -248,6 +248,38 @@ class BoardOfPeopleViewModelTest {
   }
 
   @Test
+  fun load_currentUserIsPatient_isPatientIsTrue() = runTest {
+    stubHappyPath(user = patientProfile)
+
+    val viewModel = createViewModel()
+    advanceUntilIdle()
+
+    assertTrue(viewModel.content().isPatient)
+  }
+
+  @Test
+  fun load_currentUserIsCaregiver_isPatientIsFalse() = runTest {
+    stubHappyPath(user = aliceProfile)
+
+    val viewModel = createViewModel()
+    advanceUntilIdle()
+
+    assertFalse(viewModel.content().isPatient)
+  }
+
+  @Test
+  fun load_isPatient_followsTheRoleOfTheProfile_notThePatientIdOfTheCircle() = runTest {
+    // The circle has no patient yet, but the current user has the patient role
+    stubHappyPath(user = patientProfile, circle = circle.copy(patientId = ""))
+
+    val viewModel = createViewModel()
+    advanceUntilIdle()
+
+    assertTrue(viewModel.content().isPatient)
+    assertNull(viewModel.content().patient)
+  }
+
+  @Test
   fun load_profileFailure_neverAsksTheActiveCircle() = runTest {
     stubHappyPath()
     coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("boom"))
@@ -424,6 +456,7 @@ class BoardOfPeopleViewModelTest {
     assertNull(defaults.patient)
     assertTrue(defaults.caregivers.isEmpty())
     assertTrue(defaults.others.isEmpty())
+    assertFalse(defaults.isPatient)
 
     val state =
         BoardOfPeopleUIState.Content(
@@ -431,11 +464,13 @@ class BoardOfPeopleViewModelTest {
             patient = patient,
             caregivers = listOf(alice),
             others = listOf(bob),
+            isPatient = true,
         )
     assertEquals(CIRCLE_NAME, state.component1())
     assertEquals(patient, state.component2())
     assertEquals(listOf(alice), state.component3())
     assertEquals(listOf(bob), state.component4())
+    assertTrue(state.component5())
 
     assertEquals(state, state.copy())
     assertEquals(
@@ -445,6 +480,7 @@ class BoardOfPeopleViewModelTest {
             patient = null,
             caregivers = emptyList(),
             others = emptyList(),
+            isPatient = false,
         ),
     )
   }
@@ -475,6 +511,7 @@ class BoardOfPeopleViewModelTest {
             state.copy(caregivers = emptyList()),
             state.copy(others = listOf(alice)),
             state.copy(others = emptyList()),
+            state.copy(isPatient = true),
         )
     differentStates.forEach { assertNotEquals(state, it) }
 
