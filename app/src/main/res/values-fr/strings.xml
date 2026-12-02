@@ -33,6 +33,7 @@
     <string name="screenTitlePatientSeeMedias">Voir les médias</string>
     <string name="screenTitlePatientSeePictures">Voir les photos</string>
     <string name="screenTitlePatientSeeAudios">Voir les audios</string>
+    <string name="screenTitlePatientSeeTexts">Voir les textes</string>
     <string name="screenTitlePatientSeeMediasSpecificPerson">Voir les médias avec une personne</string>
     <string name="screenTitlePatientMap">Carte</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
@@ -424,6 +425,8 @@
     <string name="seeMediasPicturesIcon">Photo</string>
     <string name="seeMediasAudios">Voir les audios</string>
     <string name="seeMediasAudiosIcon">Audio</string>
+    <string name="seeMediasTexts">Voir les textes</string>
+    <string name="seeMediasTextsIcon">Texte</string>
 
     <!-- SeePictures -->
     <string name="seePicturesTitle">Voir les photos</string>
@@ -444,6 +447,16 @@
     <string name="seeAudiosErrorNoCircle">Vous ne faites pas encore partie d\'un cercle de soins.</string>
     <string name="seeAudiosErrorLoadCircle">Impossible de charger le cercle de soins.</string>
     <string name="seeAudiosErrorLoadMedia">Impossible de charger les médias.</string>
+
+    <!-- SeeTexts -->
+    <string name="seeTextsTitle">Voir les textes</string>
+    <string name="seeTextsEmpty">Il n\'y a pas encore de textes.</string>
+    <string name="seeTextsRetry">Réessayer</string>
+    <string name="seeTextsErrorNoProfile">Aucun profil trouvé.</string>
+    <string name="seeTextsErrorLoadProfile">Impossible de charger le profil.</string>
+    <string name="seeTextsErrorNoCircle">Aucun cercle de soins trouvé pour ce patient.</string>
+    <string name="seeTextsErrorLoadCircle">Impossible de charger le cercle de soins.</string>
+    <string name="seeTextsErrorLoadMedia">Impossible de charger les médias.</string>
 
     <!-- SeeMediasSpecificPerson -->
     <string name="seeMediasSpecificPersonTitle">Voir les médias avec %1$s</string>
