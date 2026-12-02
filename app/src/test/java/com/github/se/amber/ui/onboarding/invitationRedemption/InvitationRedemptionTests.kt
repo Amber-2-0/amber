@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.invitationRedemption
 
@@ -22,9 +23,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.invitation.InvitationError
 import com.github.se.amber.data.invitation.InvitationRedemptionRepository
 import com.github.se.amber.data.invitation.InvitationRedemptionResult
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
@@ -63,9 +67,13 @@ class InvitationRedemptionUITests {
     redeemSuccessCount = 0
     backCount = 0
     lastRedemptionResult = null
+    val circles = mockk<CareCircleRepository>()
+    coEvery { circles.getCircle(any()) } returns Result.success(CareCircle(id = "circle-1"))
     val viewModel =
         InvitationRedemptionViewModel(
             invitationRedemptionRepository = repository,
+            circleRepository = circles,
+            photoRepository = FakePersonPhotoRepository(),
         )
     composeTestRule.setContent {
       InvitationRedemptionScreen(

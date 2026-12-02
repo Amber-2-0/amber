@@ -1,6 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor
 
 package com.github.se.amber.ui.media
 
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.github.se.amber.data.media.picture.PersonPhotoRef
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
@@ -93,6 +95,9 @@ fun DisplayBox(
 /**
  * Displays a clickable button for a person related to a media.
  *
+ * When [Person.id] is set, the photo stored for that person in the signed-in user's active circle
+ * is loaded.
+ *
  * @param person the person to display
  * @param onClick called with the id of the person when the button is clicked
  * @param modifier modifier to apply to the button
@@ -105,8 +110,9 @@ fun DisplayRelatedPersonButton(
     testTag: String? = null,
 ) {
   val nameToUse = person.nickname?.takeIf { it.isNotBlank() } ?: person.firstName
-  // the column is already placed here in advance for when the profile picture will be implemented
+  val stored = person.id.takeIf { it.isNotBlank() }?.let(::PersonPhotoRef)
   Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    PersonPhoto(model = stored, name = nameToUse)
     DisplayPatientButton(
         modifier = modifier.padding(PADDING_MINI),
         buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,

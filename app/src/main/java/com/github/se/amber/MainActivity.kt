@@ -1,7 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
@@ -44,6 +43,7 @@ import com.github.se.amber.ui.caregiver.CaregiverHomeScreen
 import com.github.se.amber.ui.caregiver.parameters.CaregiverParameterScreen
 import com.github.se.amber.ui.caregiver.parameters.changeCareCircle.ChangeCareCircleScreen
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationScreen
+import com.github.se.amber.ui.caregiver.parameters.savedPlaces.SavedPlacesScreen
 import com.github.se.amber.ui.caregiver.upload.UploadScreen
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
@@ -139,7 +139,6 @@ fun AmberApp(
       composable(route = AuthScreen.Auth.route) {
         EmailSignInScreen(
             credentialManager = credentialManager,
-            // onContinue will be implemented in M3
             onGoogleSignIn = { navigationActions.navigateTo(TransitionScreen.RoleLoading) },
         )
       }
@@ -242,6 +241,7 @@ fun AmberApp(
             onSwitchCareCircleClick = {
               navigationActions.navigateTo(CaregiverScreen.ChangeCareCircle)
             },
+            onSavedPlacesClick = { navigationActions.navigateTo(CaregiverScreen.SavedPlaces) },
             onCreateInvitationClick = {
               navigationActions.navigateTo(CaregiverScreen.CreateInvitationCode)
             },
@@ -250,6 +250,11 @@ fun AmberApp(
             },
             onSignOutClick = { navigationActions.navigateTo(CaregiverScreen.SignOut) },
             onDeleteAccountClick = { navigationActions.navigateTo(CaregiverScreen.DeleteAccount) },
+        )
+      }
+      composable(route = CaregiverScreen.SavedPlaces.route) {
+        SavedPlacesScreen(
+            onBackClick = { navigationActions.goBack() },
         )
       }
       composable(route = CaregiverScreen.SignOut.route) {

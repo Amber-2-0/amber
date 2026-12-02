@@ -1,17 +1,23 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleError
 import com.github.se.amber.data.circle.PlaceWrite
 import com.github.se.amber.data.circle.PlaceWriteFailure
 import com.github.se.amber.data.circle.SavedPlacesRepository
+import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
 import com.github.se.amber.data.location.FakeLocationUpdatesRepository
 import com.github.se.amber.data.location.LocationUpdate
+import com.github.se.amber.data.location.LocationUpdatesRepositoryProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.TestPlaces.GENEVA
@@ -22,7 +28,10 @@ import com.github.se.amber.model.location.TestPositions.LAUSANNE_FLON
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,6 +51,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -146,10 +156,100 @@ class SavedPlacesViewModelTest {
   }
 
   private fun createViewModel() =
-      SavedPlacesViewModel(circles, profiles, activeCircle, search, location)
+      SavedPlacesViewModel(
+          placesRepository = circles,
+          profileRepository = profiles,
+          activeCircleRepository = activeCircle,
+          placeSearchRepository = search,
+          locationUpdatesRepository = location,
+      )
 
   private val SavedPlacesViewModel.content
     get() = uiState.value as SavedPlacesUIState.Content
+
+  @Test
+  fun initialState_skipsLoad_andRetryLeavesItUnchanged() =
+      runTest(dispatcher) {
+        val initial = SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad)
+        val viewModel =
+            SavedPlacesViewModel(
+                initialState = initial,
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+            )
+
+        assertEquals(initial, viewModel.uiState.value)
+        viewModel.retry()
+        assertEquals(initial, viewModel.uiState.value)
+      }
+
+  /**
+   * When constructor repos are omitted, the ViewModel reads them from the app-wide providers.
+   * Covers the lazy `?: Provider.default.repository` branches (Sonar new-code conditions).
+   */
+  @Test
+  fun omittedRepositoriesAreReadFromProviders() =
+      runTest(dispatcher) {
+        mockkObject(SavedPlacesRepositoryProvider.Companion)
+        mockkObject(ProfileRepositoryProvider.Companion)
+        mockkObject(ActiveCircleRepositoryProvider.Companion)
+        mockkObject(PlaceSearchRepositoryProvider.Companion)
+        mockkObject(LocationUpdatesRepositoryProvider.Companion)
+        every { SavedPlacesRepositoryProvider.default } returns
+            SavedPlacesRepositoryProvider { circles }
+        every { ProfileRepositoryProvider.default } returns ProfileRepositoryProvider { profiles }
+        every { ActiveCircleRepositoryProvider.default } returns
+            ActiveCircleRepositoryProvider { activeCircle }
+        every { PlaceSearchRepositoryProvider.default } returns
+            PlaceSearchRepositoryProvider { search }
+        every { LocationUpdatesRepositoryProvider.default } returns
+            LocationUpdatesRepositoryProvider { location }
+        try {
+          val viewModel = SavedPlacesViewModel()
+          assertEquals(listOf(bakery, home), viewModel.content.places)
+        } finally {
+          unmockkObject(SavedPlacesRepositoryProvider.Companion)
+          unmockkObject(ProfileRepositoryProvider.Companion)
+          unmockkObject(ActiveCircleRepositoryProvider.Companion)
+          unmockkObject(PlaceSearchRepositoryProvider.Companion)
+          unmockkObject(LocationUpdatesRepositoryProvider.Companion)
+        }
+      }
+
+  @Test
+  fun initialState_clearErrorMsg_onlyClearsContentErrors() =
+      runTest(dispatcher) {
+        val loading =
+            SavedPlacesViewModel(
+                initialState = SavedPlacesUIState.Loading,
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+            )
+        loading.clearErrorMsg()
+        assertEquals(SavedPlacesUIState.Loading, loading.uiState.value)
+
+        val content =
+            SavedPlacesViewModel(
+                initialState =
+                    SavedPlacesUIState.Content(
+                        places = listOf(home),
+                        errorMsgRes = R.string.savedPlacesErrorSave,
+                    ),
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+            )
+        content.clearErrorMsg()
+        assertNull(content.content.errorMsgRes)
+      }
 
   @Test
   fun showsActiveCirclePlacesByNameAndFollowsCircleSwitch() =

@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.signIn
 
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -28,7 +28,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,7 +50,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
@@ -70,7 +68,6 @@ import com.github.se.amber.ui.theme.PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.SURFACE_SMALL
-import com.github.se.amber.ui.theme.TEXT_FIELD_SMALL
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialog
 
@@ -170,46 +167,6 @@ internal fun AuthenticationLayout(
       )
     }
   }
-}
-
-/**
- * Displays a text input field styled consistently across authentication screens.
- *
- * The field supports different keyboard configurations and visual transformations so that it can be
- * reused for both email and password input. Its colors come from the theme.
- *
- * @param modifier Modifier applied to the text field.
- * @param value Current value displayed in the input field.
- * @param onValueChange Called whenever the field value changes.
- * @param placeholder Text displayed while the field is empty.
- * @param keyboardOptions Keyboard configuration appropriate for the expected input.
- * @param visualTransformation Transformation applied when displaying the text, such as hiding
- *   password characters.
- */
-@Composable
-internal fun AuthenticationTextField(
-    modifier: Modifier = Modifier,
-    value: String = "",
-    onValueChange: (String) -> Unit = {},
-    placeholder: String = "",
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
-) {
-  OutlinedTextField(
-      value = value,
-      onValueChange = onValueChange,
-      modifier = modifier.fillMaxWidth().height(TEXT_FIELD_SMALL),
-      singleLine = true,
-      placeholder = {
-        AuthenticationText(
-            text = placeholder,
-            style = MaterialTheme.typography.bodySmall,
-        )
-      },
-      keyboardOptions = keyboardOptions,
-      visualTransformation = visualTransformation,
-      shape = RoundedCornerShape(ROUND_CORNER),
-  )
 }
 
 /**
@@ -441,7 +398,6 @@ internal fun AuthenticationComponentsPreview() {
   AmberAppTheme {
     AuthenticationLayout {
       AuthenticationText(text = "Screen heading", style = MaterialTheme.typography.titleMedium)
-      AuthenticationTextField(placeholder = "email@domain.com")
       AuthenticationButton(text = "Continue")
       AuthenticationButton(text = "Disabled", enabled = false)
       AuthenticationHighlights(

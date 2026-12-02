@@ -7,6 +7,18 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
+ * The latest [Recurrence.untilAt]: the last millisecond of the year 9999, in UTC. It keeps untilAt
+ * plus a duration far below the largest long, so the rules can add them without overflowing.
+ */
+const val MAX_UNTIL_AT = 253_402_300_799_999L
+
+/**
+ * The most [Recurrence.cancelledStarts] a series holds. It keeps the document far below Firestore's
+ * size limit. Delete the series and create a new one to cancel more.
+ */
+const val MAX_CANCELLED_STARTS = 1000
+
+/**
  * The calendar unit a repeating appointment counts in. It holds only what belongs to the unit: the
  * [ChronoUnit] for the date arithmetic. How many units lie between two occurrences is
  * [Recurrence.every], so every rhythm works without a new value here.
@@ -38,12 +50,12 @@ enum class RecurrenceUnit(val chronoUnit: ChronoUnit) {
  * @property every how many [unit]s lie between two occurrences. It is at least 1. 2 with
  *   [RecurrenceUnit.WEEK] means every 2 week.
  * @property untilAt the last time an occurrence may start, in epoch milliseconds. It is not before
- *   [Appointment.startAt]. Null means the series has no end.
+ *   [Appointment.startAt], and not after [MAX_UNTIL_AT]. Null means the series has no end.
  * @property cancelledStarts the start of each occurrence cancelled on its own, in epoch
  *   milliseconds. The series stays as it is, and only those occurrences are left out. For a weekly
  *   physio on Tuesdays at 10:00 with no session on 24 November, it holds 24 November 10:00. It
  *   holds exact start times: if the series moves, the old cancelled starts no longer match any
- *   occurrence and are simply ignored.
+ *   occurrence and are simply ignored. It holds at most [MAX_CANCELLED_STARTS] values.
  * @property zoneId the time zone the series counts its clock times in, such as "Europe/Zurich". So
  *   every phone finds the same occurrences, wherever it is: a caregiver abroad gets the physio at
  *   10:00 Zurich time, and the cancelled starts still match. Null until the repository fills in the

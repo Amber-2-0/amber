@@ -1,0 +1,259 @@
+// Written by Yuhan YANG, with assistance from Cursor.
+
+package com.github.se.amber.ui.caregiver.parameters.savedPlaces
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.github.se.amber.R
+import com.github.se.amber.model.location.Place
+import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
+import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
+import com.github.se.amber.ui.navigation.TopNavigationAction
+import com.github.se.amber.ui.navigation.TopNavigationMenu
+import com.github.se.amber.ui.theme.BORDER_THICKNESS
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.theme.PADDING_BIG
+import com.github.se.amber.ui.theme.PADDING_MEDIUM
+import com.github.se.amber.ui.theme.ROUND_CORNER
+import com.github.se.amber.ui.theme.SURFACE_MEDIUM
+import com.github.se.amber.ui.theme.WEIGHT_ONE
+import com.github.se.amber.ui.utils.DisplayInformation
+
+/** Test tags of [SavedPlacesScreen]. */
+object SavedPlacesTestTags {
+  const val TITLE = "saved_places_title"
+  const val LOADING = "saved_places_loading"
+  const val ERROR = "saved_places_error"
+  const val RETRY = "saved_places_retry"
+  const val EMPTY = "saved_places_empty"
+  const val LIST = "saved_places_list"
+  const val FEED_LOST = "saved_places_feed_lost"
+
+  fun placeRow(placeId: String = "") = "saved_places_row_$placeId"
+}
+
+/**
+ * Read-only caregiver screen for the active circle's saved places.
+ *
+ * Layout follows
+ * [com.github.se.amber.ui.caregiver.parameters.changeCareCircle.ChangeCareCircleScreen]: cancel top
+ * bar, then Loading / BlockingError / Content. Add, rename and delete belong to a follow-up PR;
+ * this screen only lists places and recovers a stopped feed with Retry.
+ *
+ * @param viewModel Provides [SavedPlacesUIState].
+ * @param onBackClick Called when the top-bar back control is pressed.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SavedPlacesScreen(
+    viewModel: SavedPlacesViewModel = viewModel(),
+    onBackClick: () -> Unit = {},
+) {
+  val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val context = LocalContext.current
+  val resources = LocalResources.current
+
+  LaunchedEffect(uiState) {
+    val content = uiState as? SavedPlacesUIState.Content ?: return@LaunchedEffect
+    content.errorMsgRes?.let { errorMsgRes ->
+      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
+      viewModel.clearErrorMsg()
+    }
+  }
+
+  Scaffold(
+      topBar = {
+        TopAppBar(
+            title = {
+              Column(modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_SMALL)) {
+                TopNavigationMenu(
+                    action = TopNavigationAction.CANCEL,
+                    onBackClick = onBackClick,
+                )
+                DisplayCaregiverTitle(
+                    modifier = Modifier.testTag(SavedPlacesTestTags.TITLE),
+                    title = stringResource(R.string.savedPlacesTitle),
+                )
+              }
+            }
+        )
+      }
+  ) { paddingValues ->
+    val contentModifier = Modifier.padding(paddingValues)
+    // Local copy so `when` can smart-cast the delegated uiState.
+    when (val state = uiState) {
+      SavedPlacesUIState.Loading -> {
+        Box(
+            modifier = contentModifier.fillMaxSize().padding(horizontal = CAREGIVER_PADDING_MEDIUM),
+            contentAlignment = Alignment.Center,
+        ) {
+          CircularProgressIndicator(
+              modifier = Modifier.testTag(SavedPlacesTestTags.LOADING),
+              color = MaterialTheme.colorScheme.primary,
+          )
+        }
+      }
+      is SavedPlacesUIState.BlockingError -> {
+        Column(
+            modifier =
+                contentModifier
+                    .fillMaxSize()
+                    .padding(CAREGIVER_PADDING_MEDIUM)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement =
+                Arrangement.spacedBy(CAREGIVER_PADDING_SMALL, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          Text(
+              text = stringResource(state.errorMsgRes),
+              modifier = Modifier.testTag(SavedPlacesTestTags.ERROR),
+              color = MaterialTheme.colorScheme.error,
+              style = MaterialTheme.typography.titleMedium,
+              textAlign = TextAlign.Center,
+          )
+          DisplayCaregiverButton(
+              text = stringResource(R.string.savedPlacesRetry),
+              onClick = viewModel::retry,
+              buttonTestTag = SavedPlacesTestTags.RETRY,
+          )
+        }
+      }
+      is SavedPlacesUIState.Content -> {
+        Column(
+            modifier =
+                contentModifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        horizontal = CAREGIVER_PADDING_MEDIUM,
+                        vertical = CAREGIVER_PADDING_BIG,
+                    ),
+            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_BIG),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          if (state.feedLost) {
+            Column(
+                modifier = Modifier.fillMaxWidth().testTag(SavedPlacesTestTags.FEED_LOST),
+                verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+              DisplayInformation(
+                  sentences = listOf(stringResource(R.string.savedPlacesErrorStopped)),
+                  color = MaterialTheme.colorScheme.error,
+              )
+              DisplayCaregiverButton(
+                  text = stringResource(R.string.savedPlacesRetry),
+                  onClick = viewModel::retry,
+                  buttonTestTag = SavedPlacesTestTags.RETRY,
+              )
+            }
+          }
+
+          if (state.places.isEmpty()) {
+            DisplayInformation(
+                modifier = Modifier.testTag(SavedPlacesTestTags.EMPTY),
+                sentences = listOf(stringResource(R.string.savedPlacesEmpty)),
+            )
+          } else {
+            Column(
+                modifier = Modifier.fillMaxWidth().testTag(SavedPlacesTestTags.LIST),
+                verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+            ) {
+              state.places.forEach { place -> SavedPlaceRow(place = place) }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
+ * One saved place row: circle [Icons.Outlined.Place] plus name and optional address.
+ *
+ * Visual style matches [com.github.se.amber.ui.caregiver.DisplayBoxWithIconText], without a click
+ * action in this read-only PR.
+ */
+@Composable
+private fun SavedPlaceRow(place: Place = Place()) {
+  Row(
+      modifier =
+          Modifier.fillMaxWidth()
+              .border(
+                  width = BORDER_THICKNESS,
+                  color = MaterialTheme.colorScheme.tertiary,
+                  shape = RoundedCornerShape(ROUND_CORNER),
+              )
+              .clip(RoundedCornerShape(ROUND_CORNER))
+              .padding(PADDING_MEDIUM)
+              .testTag(SavedPlacesTestTags.placeRow(place.id)),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(PADDING_BIG),
+  ) {
+    Box(
+        modifier =
+            Modifier.size(SURFACE_MEDIUM)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.tertiary),
+        contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+          imageVector = Icons.Outlined.Place,
+          contentDescription = stringResource(R.string.savedPlacesPlaceIcon),
+          tint = MaterialTheme.colorScheme.onTertiary,
+      )
+    }
+    Column(modifier = Modifier.weight(WEIGHT_ONE)) {
+      Text(
+          text = place.name,
+          color = MaterialTheme.colorScheme.onBackground,
+          style = MaterialTheme.typography.bodyLarge,
+      )
+      val address = place.location.placeName.orEmpty()
+      if (address.isNotBlank() && address != place.name) {
+        Text(
+            text = address,
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.bodySmall,
+        )
+      }
+    }
+  }
+}

@@ -1,5 +1,4 @@
 // Written by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
@@ -115,10 +114,10 @@ class TabsTest {
   }
 
   @Test
-  fun patientSeeTextsScreenHasRouteAndTitle() {
-    assertEquals("patient_see_texts", PatientScreen.SeeTexts.route)
-    assertEquals(R.string.screenTitlePatientSeeTexts, PatientScreen.SeeTexts.title)
-    assertEquals(false, PatientScreen.SeeTexts.isTopLevelDestination)
+  fun caregiverSavedPlacesScreenHasRouteAndTitle() {
+    assertEquals("caregiver_saved_places", CaregiverScreen.SavedPlaces.route)
+    assertEquals(R.string.screenTitleCaregiverSavedPlaces, CaregiverScreen.SavedPlaces.title)
+    assertEquals(false, CaregiverScreen.SavedPlaces.isTopLevelDestination)
   }
 
   @Test
