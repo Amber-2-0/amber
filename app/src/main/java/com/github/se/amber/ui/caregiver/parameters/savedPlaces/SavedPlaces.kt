@@ -73,6 +73,7 @@ import com.github.se.amber.ui.theme.PADDING_BIG
 import com.github.se.amber.ui.theme.PADDING_MEDIUM
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
+import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialog
 
@@ -177,18 +178,108 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
         )
       }
   ) { paddingValues ->
-    // Body already disables add/rename/delete while feedLost; no second canEdit guard here.
-    SavedPlacesBody(
-        uiState = uiState,
-        modifier = Modifier.padding(paddingValues),
-        onRetry = viewModel::retry,
-        onAddClick = { showAddDialog = true },
-        onRenameClick = { place ->
-          renamingPlace = place
-          renameName = place.name
-        },
-        onDeleteClick = { place -> deletingPlace = place },
-    )
+    val contentModifier = Modifier.padding(paddingValues)
+    // Local copy so `when` can smart-cast the delegated uiState.
+    when (val state = uiState) {
+      SavedPlacesUIState.Loading -> {
+        Box(
+            modifier = contentModifier.fillMaxSize().padding(horizontal = CAREGIVER_PADDING_MEDIUM),
+            contentAlignment = Alignment.Center,
+        ) {
+          CircularProgressIndicator(
+              modifier = Modifier.testTag(SavedPlacesTestTags.LOADING),
+              color = MaterialTheme.colorScheme.primary,
+          )
+        }
+      }
+      is SavedPlacesUIState.BlockingError -> {
+        Column(
+            modifier =
+                contentModifier
+                    .fillMaxSize()
+                    .padding(CAREGIVER_PADDING_MEDIUM)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement =
+                Arrangement.spacedBy(CAREGIVER_PADDING_SMALL, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          Text(
+              text = stringResource(state.errorMsgRes),
+              modifier = Modifier.testTag(SavedPlacesTestTags.ERROR),
+              color = MaterialTheme.colorScheme.error,
+              style = MaterialTheme.typography.titleMedium,
+              textAlign = TextAlign.Center,
+          )
+          DisplayCaregiverButton(
+              text = stringResource(R.string.savedPlacesRetry),
+              onClick = viewModel::retry,
+              buttonTestTag = SavedPlacesTestTags.RETRY,
+          )
+        }
+      }
+      is SavedPlacesUIState.Content -> {
+        Column(
+            modifier =
+                contentModifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        horizontal = CAREGIVER_PADDING_MEDIUM,
+                        vertical = CAREGIVER_PADDING_BIG,
+                    ),
+            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_BIG),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          DisplayCaregiverButton(
+              text = stringResource(R.string.savedPlacesAddButton),
+              onClick = { showAddDialog = true },
+              enabled = !state.feedLost,
+              buttonTestTag = SavedPlacesTestTags.ADD_BUTTON,
+          )
+          if (state.feedLost) {
+            Column(
+                modifier = Modifier.fillMaxWidth().testTag(SavedPlacesTestTags.FEED_LOST),
+                verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+              DisplayInformation(
+                  sentences = listOf(stringResource(R.string.savedPlacesErrorStopped)),
+                  color = MaterialTheme.colorScheme.error,
+              )
+              DisplayCaregiverButton(
+                  text = stringResource(R.string.savedPlacesRetry),
+                  onClick = viewModel::retry,
+                  buttonTestTag = SavedPlacesTestTags.RETRY,
+              )
+            }
+          }
+
+          if (state.places.isEmpty()) {
+            DisplayInformation(
+                modifier = Modifier.testTag(SavedPlacesTestTags.EMPTY),
+                sentences = listOf(stringResource(R.string.savedPlacesEmpty)),
+            )
+          } else {
+            Column(
+                modifier = Modifier.fillMaxWidth().testTag(SavedPlacesTestTags.LIST),
+                verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+            ) {
+              state.places.forEach { place ->
+                SavedPlaceRow(
+                    place = place,
+                    actionsEnabled = !state.feedLost,
+                    onRenameClick = {
+                      renamingPlace = place
+                      renameName = place.name
+                    },
+                    onDeleteClick = { deletingPlace = place },
+                )
+              }
+            }
+          }
+        }
+      }
+    }
   }
   if (showAddDialog && content != null) {
     AddSavedPlaceDialog(
@@ -267,125 +358,14 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
   }
 }
 
-@Composable
-internal fun SavedPlacesBody(
-    uiState: SavedPlacesUIState,
-    modifier: Modifier = Modifier,
-    onRetry: () -> Unit = {},
-    onAddClick: () -> Unit = {},
-    onRenameClick: (Place) -> Unit = {},
-    onDeleteClick: (Place) -> Unit = {},
-) {
-  when (uiState) {
-    SavedPlacesUIState.Loading -> {
-      Box(
-          modifier = modifier.fillMaxSize().padding(horizontal = CAREGIVER_PADDING_MEDIUM),
-          contentAlignment = Alignment.Center,
-      ) {
-        CircularProgressIndicator(
-            modifier = Modifier.testTag(SavedPlacesTestTags.LOADING),
-            color = MaterialTheme.colorScheme.primary,
-        )
-      }
-    }
-    is SavedPlacesUIState.BlockingError -> {
-      Column(
-          modifier =
-              modifier
-                  .fillMaxSize()
-                  .padding(CAREGIVER_PADDING_MEDIUM)
-                  .verticalScroll(rememberScrollState()),
-          verticalArrangement =
-              Arrangement.spacedBy(CAREGIVER_PADDING_SMALL, Alignment.CenterVertically),
-          horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-        Text(
-            text = stringResource(uiState.errorMsgRes),
-            modifier = Modifier.testTag(SavedPlacesTestTags.ERROR),
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        DisplayCaregiverButton(
-            text = stringResource(R.string.savedPlacesRetry),
-            onClick = onRetry,
-            buttonTestTag = SavedPlacesTestTags.RETRY,
-        )
-      }
-    }
-    is SavedPlacesUIState.Content -> {
-      Column(
-          modifier =
-              modifier
-                  .fillMaxSize()
-                  .verticalScroll(rememberScrollState())
-                  .padding(
-                      horizontal = CAREGIVER_PADDING_MEDIUM,
-                      vertical = CAREGIVER_PADDING_BIG,
-                  ),
-          verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_BIG),
-          horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-        DisplayCaregiverButton(
-            text = stringResource(R.string.savedPlacesAddButton),
-            onClick = onAddClick,
-            enabled = !uiState.feedLost,
-            buttonTestTag = SavedPlacesTestTags.ADD_BUTTON,
-        )
-        if (uiState.feedLost) {
-          Column(
-              modifier = Modifier.fillMaxWidth().testTag(SavedPlacesTestTags.FEED_LOST),
-              verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
-              horizontalAlignment = Alignment.CenterHorizontally,
-          ) {
-            DisplayInformation(
-                sentences = listOf(stringResource(R.string.savedPlacesErrorStopped)),
-                color = MaterialTheme.colorScheme.error,
-            )
-            DisplayCaregiverButton(
-                text = stringResource(R.string.savedPlacesRetry),
-                onClick = onRetry,
-                buttonTestTag = SavedPlacesTestTags.RETRY,
-            )
-          }
-        }
-
-        if (uiState.places.isEmpty()) {
-          Text(
-              text = stringResource(R.string.savedPlacesEmpty),
-              modifier = Modifier.testTag(SavedPlacesTestTags.EMPTY),
-              color = MaterialTheme.colorScheme.onBackground,
-              style = MaterialTheme.typography.bodyLarge,
-              textAlign = TextAlign.Center,
-          )
-        } else {
-          Column(
-              modifier = Modifier.fillMaxWidth().testTag(SavedPlacesTestTags.LIST),
-              verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
-          ) {
-            uiState.places.forEach { place ->
-              SavedPlaceRow(
-                  place = place,
-                  actionsEnabled = !uiState.feedLost,
-                  onRenameClick = { onRenameClick(place) },
-                  onDeleteClick = { onDeleteClick(place) },
-              )
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
 /**
  * One saved place row: circle [Icons.Outlined.Place] plus name and optional address.
  *
  * Visual style matches [com.github.se.amber.ui.caregiver.DisplayBoxWithIconText].
  */
 @Composable
-internal fun SavedPlaceRow(
-    place: Place = Place(id = "", name = "", location = GeoLocation()),
+private fun SavedPlaceRow(
+    place: Place = Place(),
     actionsEnabled: Boolean = true,
     onRenameClick: () -> Unit = {},
     onDeleteClick: () -> Unit = {},
@@ -417,7 +397,7 @@ internal fun SavedPlaceRow(
           tint = MaterialTheme.colorScheme.onTertiary,
       )
     }
-    Column(modifier = Modifier.weight(1f)) {
+    Column(modifier = Modifier.weight(WEIGHT_ONE)) {
       Text(
           text = place.name,
           color = MaterialTheme.colorScheme.onBackground,
@@ -455,7 +435,7 @@ internal fun SavedPlaceRow(
 }
 
 @Composable
-internal fun AddSavedPlaceDialog(
+private fun AddSavedPlaceDialog(
     name: String = "",
     query: String = "",
     suggestions: List<GeoLocation> = emptyList(),
@@ -589,7 +569,7 @@ internal fun AddSavedPlaceDialog(
 }
 
 @Composable
-internal fun RenameSavedPlaceDialog(
+private fun RenameSavedPlaceDialog(
     value: String = "",
     canSave: Boolean = false,
     onValueChange: (String) -> Unit = {},
@@ -619,7 +599,7 @@ internal fun RenameSavedPlaceDialog(
 }
 
 @Composable
-internal fun DeleteSavedPlaceDialog(
+private fun DeleteSavedPlaceDialog(
     placeName: String = "",
     onDismiss: () -> Unit = {},
     onConfirm: () -> Unit = {},
@@ -653,72 +633,39 @@ private val previewPlaces =
             name = "Dr. Martin",
             location = GeoLocation(lat = 46.53, lng = 6.64, placeName = "Rue du Midi 12"),
         ),
-        Place(
-            id = "pharmacy",
-            name = "Pharmacy",
-            location = GeoLocation(lat = 46.51, lng = 6.62, placeName = "Place Bel-Air"),
-        ),
     )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Preview(showBackground = true)
 @Composable
-internal fun SavedPlacesPreviewShell(
-    uiState: SavedPlacesUIState,
-    onBackClick: () -> Unit = {},
-) {
+private fun SavedPlacesScreenPreview() {
   AmberAppTheme(dynamicColor = false) {
-    Scaffold(
-        topBar = {
-          TopAppBar(
-              title = {
-                Column(modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_SMALL)) {
-                  TopNavigationMenu(
-                      action = TopNavigationAction.CANCEL,
-                      onBackClick = onBackClick,
-                  )
-                  DisplayCaregiverTitle(
-                      modifier = Modifier.testTag(SavedPlacesTestTags.TITLE),
-                      title = stringResource(R.string.savedPlacesTitle),
-                  )
-                }
-              }
-          )
-        }
-    ) { padding ->
-      SavedPlacesBody(
-          uiState = uiState,
-          modifier = Modifier.padding(padding),
-      )
-    }
+    SavedPlacesScreen(
+        viewModel =
+            SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = previewPlaces))
+    )
   }
 }
 
-@Preview(name = "Saved places", showBackground = true, showSystemUi = true)
+@Preview(showBackground = true)
 @Composable
-internal fun SavedPlacesContentPreview() {
-  SavedPlacesPreviewShell(SavedPlacesUIState.Content(places = previewPlaces))
+private fun SavedPlacesEmptyScreenPreview() {
+  AmberAppTheme(dynamicColor = false) {
+    SavedPlacesScreen(
+        viewModel =
+            SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = emptyList()))
+    )
+  }
 }
 
-@Preview(name = "Saved places empty", showBackground = true, showSystemUi = true)
+@Preview(showBackground = true)
 @Composable
-internal fun SavedPlacesEmptyPreview() {
-  SavedPlacesPreviewShell(SavedPlacesUIState.Content(places = emptyList()))
-}
-
-@Preview(name = "Saved places loading", showBackground = true, showSystemUi = true)
-@Composable
-internal fun SavedPlacesLoadingPreview() {
-  SavedPlacesPreviewShell(SavedPlacesUIState.Loading)
-}
-
-@Preview(name = "Saved places error", showBackground = true, showSystemUi = true)
-@Composable
-internal fun SavedPlacesErrorPreview() {
-  SavedPlacesPreviewShell(SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad))
-}
-
-@Preview(name = "Saved places feed lost", showBackground = true, showSystemUi = true)
-@Composable
-internal fun SavedPlacesFeedLostPreview() {
-  SavedPlacesPreviewShell(SavedPlacesUIState.Content(places = previewPlaces, feedLost = true))
+private fun SavedPlacesFeedLostScreenPreview() {
+  AmberAppTheme(dynamicColor = false) {
+    SavedPlacesScreen(
+        viewModel =
+            SavedPlacesViewModel(
+                initialState = SavedPlacesUIState.Content(places = previewPlaces, feedLost = true)
+            )
+    )
+  }
 }

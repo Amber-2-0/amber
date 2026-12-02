@@ -2,43 +2,100 @@
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
+import android.Manifest
 import android.content.Context
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.PlaceWriteFailure
+import com.github.se.amber.data.circle.SavedPlacesRepository
+import com.github.se.amber.data.location.FakeLocationUpdatesRepository
+import com.github.se.amber.data.location.LocationUpdate
+import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
+import com.github.se.amber.model.location.TestPositions.GPS_ACCURACY_METERS
+import com.github.se.amber.model.location.TestPositions.LAUSANNE_FLON
+import com.github.se.amber.model.user.Person
+import com.github.se.amber.model.user.Role
+import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowToast
 
-/** Compose tests for [SavedPlacesScreen] body states and dialogs. */
+/** Compose tests for [SavedPlacesScreen]: its states, add / rename / delete dialogs and wiring. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class SavedPlacesScreenTest {
   @get:Rule val composeTestRule = createComposeRule()
 
+  private val dispatcher = UnconfinedTestDispatcher()
+
+  @Before
+  fun setUp() {
+    Dispatchers.setMain(dispatcher)
+  }
+
+  @After
+  fun tearDown() {
+    Dispatchers.resetMain()
+  }
+
   private fun string(id: Int, vararg args: Any): String =
       ApplicationProvider.getApplicationContext<Context>().getString(id, *args)
 
-  private fun plural(id: Int, quantity: Int, vararg args: Any): String =
+  private fun plural(id: Int, quantity: Int): String =
       ApplicationProvider.getApplicationContext<Context>()
           .resources
-          .getQuantityString(id, quantity, *args)
+          .getQuantityString(id, quantity, quantity)
 
   private val samplePlaces =
       listOf(
@@ -56,133 +113,162 @@ class SavedPlacesScreenTest {
 
   private val lausanne =
       GeoLocation(lat = 46.5197, lng = 6.6323, placeName = "Rue du Midi 12, Lausanne")
-  private val geneva = GeoLocation(lat = 46.2044, lng = 6.1432, placeName = "Geneva")
 
-  private fun setBody(
-      uiState: SavedPlacesUIState,
-      onRetry: () -> Unit = {},
-      onAdd: () -> Unit = {},
-      onRename: (Place) -> Unit = {},
-      onDelete: (Place) -> Unit = {},
+  private fun setScreen(
+      state: SavedPlacesUIState,
+      onBackClick: () -> Unit = {},
+      viewModel: SavedPlacesViewModel = SavedPlacesViewModel(initialState = state),
+      permissionRegistry: ActivityResultRegistryOwner? = null,
   ) {
     composeTestRule.setContent {
       AmberAppTheme(dynamicColor = false) {
-        SavedPlacesBody(
-            uiState = uiState,
-            onRetry = onRetry,
-            onAddClick = onAdd,
-            onRenameClick = onRename,
-            onDeleteClick = onDelete,
-        )
+        val registryProviders =
+            listOfNotNull(permissionRegistry?.let { LocalActivityResultRegistryOwner provides it })
+        CompositionLocalProvider(*registryProviders.toTypedArray()) {
+          SavedPlacesScreen(viewModel = viewModel, onBackClick = onBackClick)
+        }
       }
     }
   }
+
+  /** ViewModel over in-memory fakes, with an instant search debounce. */
+  private fun createViewModel(
+      places: FakePlacesRepository = FakePlacesRepository(),
+      location: FakeLocationUpdatesRepository = FakeLocationUpdatesRepository(permission = true),
+  ): SavedPlacesViewModel {
+    val profile =
+        UserProfile(
+            uid = "u1",
+            role = Role.CAREGIVER,
+            person = Person(firstName = "Caregiver"),
+            circleIds = listOf("c1"),
+        )
+    val profiles = mockk<ProfileRepository>()
+    coEvery { profiles.getCurrentProfile() } returns Result.success(profile)
+    coEvery { profiles.getProfile(any()) } returns Result.success(profile)
+
+    val active = mockk<ActiveCircleRepository>()
+    every { active.activeCircleId(any(), any()) } returns flowOf("c1")
+
+    val search = mockk<PlaceSearchRepository>()
+    coEvery { search.search(any()) } coAnswers
+        {
+          Result.success(if ((args[0] as String).isBlank()) emptyList() else listOf(lausanne))
+        }
+
+    return SavedPlacesViewModel(
+        placesRepository = places,
+        profileRepository = profiles,
+        activeCircleRepository = active,
+        placeSearchRepository = search,
+        locationUpdatesRepository = location,
+        placeSearchDebounce = Duration.ZERO,
+    )
+  }
+
+  private fun locationWithPosition() =
+      FakeLocationUpdatesRepository(permission = true).apply {
+        updates.value =
+            LocationUpdate.Position(LAUSANNE_FLON.copy(accuracyMeters = GPS_ACCURACY_METERS))
+      }
+
+  private fun waitUntilContent(
+      viewModel: SavedPlacesViewModel,
+      condition: (SavedPlacesUIState.Content) -> Boolean = { true },
+  ) {
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      (viewModel.uiState.value as? SavedPlacesUIState.Content)?.let(condition) == true
+    }
+  }
+
+  private fun field(sectionTag: String) =
+      composeTestRule.onNode(
+          hasTestTag(DisplayTextFieldTestTags.TEXT) and hasAnyAncestor(hasTestTag(sectionTag)),
+          useUnmergedTree = true,
+      )
 
   private fun ComposeContentTestRule.onNodeWithTextContaining(text: String) =
       onNode(hasText(text, substring = true), useUnmergedTree = true)
 
   @Test
-  fun bodyStates_showExpectedComponentsAndCallbacks() {
-    var state by mutableStateOf<SavedPlacesUIState>(SavedPlacesUIState.Loading)
-    var retries = 0
-    var addClicks = 0
-    var renamedPlaceId: String? = null
-    var deletedPlaceId: String? = null
-
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        SavedPlacesBody(
-            uiState = state,
-            onRetry = { retries++ },
-            onAddClick = { addClicks++ },
-            onRenameClick = { renamedPlaceId = it.id },
-            onDeleteClick = { deletedPlaceId = it.id },
-        )
-      }
-    }
-
+  fun loadingStateIsDisplayed() {
+    setScreen(SavedPlacesUIState.Loading)
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.LOADING).assertIsDisplayed()
+  }
 
-    composeTestRule.runOnIdle {
-      state = SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad)
-    }
+  @Test
+  fun blockingErrorShowsMessageAndRetry() {
+    setScreen(SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad))
     composeTestRule
         .onNodeWithTag(SavedPlacesTestTags.ERROR)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.savedPlacesErrorLoad))
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).performClick()
-
-    composeTestRule.runOnIdle { state = SavedPlacesUIState.Content(places = emptyList()) }
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
-    composeTestRule
-        .onNodeWithTag(SavedPlacesTestTags.EMPTY)
-        .assertIsDisplayed()
-        .assertTextEquals(string(R.string.savedPlacesEmpty))
-
-    val withBlankAndSameNameAddress =
-        samplePlaces +
-            Place(id = "no-address", name = "No address") +
-            Place(
-                id = "same-name",
-                name = "Park",
-                location = GeoLocation(lat = 46.5, lng = 6.6, placeName = "Park"),
-            )
-    composeTestRule.runOnIdle {
-      state = SavedPlacesUIState.Content(places = withBlankAndSameNameAddress)
-    }
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.LIST).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("home")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("doctor")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("no-address")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("same-name")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("home")).performClick()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.deleteButton("doctor")).performClick()
-
-    composeTestRule.runOnIdle {
-      state = SavedPlacesUIState.Content(places = samplePlaces, feedLost = true)
-    }
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.FEED_LOST).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).assertIsNotEnabled()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("home")).assertIsNotEnabled()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.deleteButton("home")).assertIsNotEnabled()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).performClick()
-
-    assertEquals(2, retries)
-    assertEquals(1, addClicks)
-    assertEquals("home", renamedPlaceId)
-    assertEquals("doctor", deletedPlaceId)
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).assertIsDisplayed()
   }
 
   @Test
-  fun bodyAddRenameDeleteCallbacks_fireWhenEnabled() {
-    var addClicks = 0
-    var renamed: Place? = null
-    var deleted: Place? = null
-    setBody(
-        uiState = SavedPlacesUIState.Content(places = samplePlaces),
-        onAdd = { addClicks++ },
-        onRename = { renamed = it },
-        onDelete = { deleted = it },
-    )
+  fun emptyContentShowsEmptyMessage() {
+    setScreen(SavedPlacesUIState.Content(places = emptyList()))
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.EMPTY).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.savedPlacesEmpty)).assertIsDisplayed()
+  }
 
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("doctor")).performClick()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.deleteButton("home")).performClick()
+  @Test
+  fun contentShowsPlaceNamesAndAddresses() {
+    val noAddress = Place(id = "no-address", name = "No address")
+    // Its address only repeats its name, so it isn't shown a second time.
+    val sameAsName =
+        Place(id = "station", name = "Gare", location = GeoLocation(placeName = "Gare"))
+    setScreen(SavedPlacesUIState.Content(places = samplePlaces + noAddress + sameAsName))
 
-    assertEquals(1, addClicks)
-    assertEquals("doctor", renamed?.id)
-    assertEquals("home", deleted?.id)
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.LIST).assertIsDisplayed()
+    samplePlaces.forEach { place ->
+      composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow(place.id)).assertIsDisplayed()
+      composeTestRule.onNodeWithText(place.name).assertIsDisplayed()
+      composeTestRule.onNodeWithText(checkNotNull(place.location.placeName)).assertIsDisplayed()
+    }
+    composeTestRule.onNodeWithText(noAddress.name).assertIsDisplayed()
+    composeTestRule.onAllNodesWithText(sameAsName.name).assertCountEquals(1)
+  }
+
+  @Test
+  fun feedLostShowsBannerKeepsPlacesAndBlocksEdits() {
+    setScreen(SavedPlacesUIState.Content(places = samplePlaces, feedLost = true))
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.FEED_LOST).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("home")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).assertIsNotEnabled()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("home")).assertIsNotEnabled()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.deleteButton("home")).assertIsNotEnabled()
+  }
+
+  @Test
+  fun bothRetryButtonsCallRetry() {
+    val viewModel = mockk<SavedPlacesViewModel>(relaxed = true)
+    val state =
+        MutableStateFlow<SavedPlacesUIState>(
+            SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad)
+        )
+    every { viewModel.uiState } returns state
+    setScreen(state.value, viewModel = viewModel)
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).performClick()
+    composeTestRule.runOnIdle {
+      state.value = SavedPlacesUIState.Content(places = samplePlaces, feedLost = true)
+    }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RETRY).performClick()
+
+    verify(exactly = 2) { viewModel.retry() }
   }
 
   @Test
   fun screenShowsTitleAndBackCallsCallback() {
     var backs = 0
-    composeTestRule.setContent {
-      SavedPlacesPreviewShell(
-          uiState = SavedPlacesUIState.Content(places = emptyList()),
-          onBackClick = { backs++ },
-      )
-    }
+    setScreen(
+        state = SavedPlacesUIState.Content(places = emptyList()),
+        onBackClick = { backs++ },
+    )
 
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
@@ -190,181 +276,268 @@ class SavedPlacesScreenTest {
   }
 
   @Test
-  fun addDialog_showsHintStatusesSearchResultsAndCallbacks() {
-    var name by mutableStateOf("Pharmacy")
-    var query by mutableStateOf("")
-    var here by mutableStateOf<HereState>(HereState.Idle)
-    var suggestions by mutableStateOf(emptyList<GeoLocation>())
-    var searching by mutableStateOf(false)
-    var canSave by mutableStateOf(false)
-    var locateClicks = 0
-    var dismisses = 0
-    var saves = 0
-    var picked: GeoLocation? = null
-
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        AddSavedPlaceDialog(
-            name = name,
-            query = query,
-            suggestions = suggestions,
-            isSearching = searching,
-            hereState = here,
-            canSave = canSave,
-            onNameChange = { name = it },
-            onQueryChange = { query = it },
-            onSuggestionClick = { picked = it },
-            onLocateHereClick = { locateClicks++ },
-            onDismiss = { dismisses++ },
-            onSave = { saves++ },
+  fun contentErrorToastIsCleared() {
+    val initial =
+        SavedPlacesUIState.Content(
+            places = samplePlaces,
+            errorMsgRes = R.string.savedPlacesErrorSave,
         )
-      }
-    }
+    val viewModel = SavedPlacesViewModel(initialState = initial)
+    setScreen(state = initial, viewModel = viewModel)
 
+    composeTestRule.waitForIdle()
+    assertEquals(string(R.string.savedPlacesErrorSave), ShadowToast.getTextOfLatestToast())
+    assertNull((viewModel.uiState.value as SavedPlacesUIState.Content).errorMsgRes)
+  }
+
+  @Test
+  fun addDialogShowsHereStatusesAndSearchFeedback() {
+    val viewModel = mockk<SavedPlacesViewModel>(relaxed = true)
+    val state =
+        MutableStateFlow<SavedPlacesUIState>(SavedPlacesUIState.Content(places = samplePlaces))
+    every { viewModel.uiState } returns state
+    setScreen(state.value, viewModel = viewModel)
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
     composeTestRule
         .onNodeWithTag(SavedPlacesTestTags.ADD_ADDRESS_HINT)
-        .assertIsDisplayed()
         .assertTextEquals(string(R.string.savedPlacesAddressHint))
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsNotEnabled()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_USE_HERE).performClick()
 
-    composeTestRule.runOnIdle { here = HereState.Locating }
-    composeTestRule
-        .onNodeWithTag(SavedPlacesTestTags.ADD_HERE_STATUS)
-        .assertTextEquals(string(R.string.savedPlacesHereLocating))
+    mapOf(
+            HereState.Locating to R.string.savedPlacesHereLocating,
+            HereState.Found(lausanne) to R.string.savedPlacesHereFound,
+            HereState.NoPermission to R.string.savedPlacesHereNoPermission,
+            HereState.LocationOff to R.string.savedPlacesHereLocationOff,
+            HereState.NotFound to R.string.savedPlacesHereNotFound,
+        )
+        .forEach { (here, messageRes) ->
+          composeTestRule.runOnIdle {
+            state.value = SavedPlacesUIState.Content(places = samplePlaces, here = here)
+          }
+          composeTestRule
+              .onNodeWithTag(SavedPlacesTestTags.ADD_HERE_STATUS)
+              .assertTextEquals(string(messageRes))
+        }
 
-    composeTestRule.runOnIdle { here = HereState.Found(lausanne) }
+    field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("ab")
     composeTestRule
-        .onNodeWithTag(SavedPlacesTestTags.ADD_HERE_STATUS)
-        .assertTextEquals(string(R.string.savedPlacesHereFound))
-
-    composeTestRule.runOnIdle { here = HereState.NoPermission }
-    composeTestRule
-        .onNodeWithTag(SavedPlacesTestTags.ADD_HERE_STATUS)
-        .assertTextEquals(string(R.string.savedPlacesHereNoPermission))
-
-    composeTestRule.runOnIdle { here = HereState.LocationOff }
-    composeTestRule
-        .onNodeWithTag(SavedPlacesTestTags.ADD_HERE_STATUS)
-        .assertTextEquals(string(R.string.savedPlacesHereLocationOff))
-
-    composeTestRule.runOnIdle { here = HereState.NotFound }
-    composeTestRule
-        .onNodeWithTag(SavedPlacesTestTags.ADD_HERE_STATUS)
-        .assertTextEquals(string(R.string.savedPlacesHereNotFound))
-
-    composeTestRule.runOnIdle {
-      here = HereState.Idle
-      query = "ab"
-    }
-    composeTestRule
-        .onNodeWithTextContaining(plural(R.plurals.savedPlacesSearchTooShort, 3, 3))
+        .onNodeWithTextContaining(plural(R.plurals.savedPlacesSearchTooShort, 3))
         .assertIsDisplayed()
 
+    field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("cde")
     composeTestRule.runOnIdle {
-      query = "Lausanne"
-      searching = true
+      state.value = SavedPlacesUIState.Content(places = samplePlaces, isSearching = true)
     }
     composeTestRule.onNodeWithTextContaining(string(R.string.locationSearching)).assertIsDisplayed()
 
-    composeTestRule.runOnIdle {
-      searching = false
-      suggestions = emptyList()
-    }
+    composeTestRule.runOnIdle { state.value = SavedPlacesUIState.Content(places = samplePlaces) }
     composeTestRule
         .onNodeWithTextContaining(string(R.string.locationNoPlaceFound))
         .assertIsDisplayed()
 
-    composeTestRule.runOnIdle { suggestions = listOf(lausanne, geneva) }
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
+    composeTestRule.runOnIdle {
+      state.value =
+          SavedPlacesUIState.Content(
+              places = samplePlaces,
+              searchResults = listOf(lausanne, GeoLocation(placeName = "Geneva")),
+          )
+    }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(1)).assertIsDisplayed()
+  }
 
-    composeTestRule.runOnIdle { canSave = true }
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsEnabled().performClick()
+  @Test
+  fun addRenameAndDeleteWorkEndToEnd() {
+    val repo = FakePlacesRepository(listOf(samplePlaces.first()))
+    val viewModel = createViewModel(places = repo)
+    setScreen(state = SavedPlacesUIState.Loading, viewModel = viewModel)
+    waitUntilContent(viewModel)
+
+    // Add by address suggestion, after dismissing a first attempt.
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_CLOSE).performClick()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_DIALOG).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
+    field(SavedPlacesTestTags.ADD_NAME).performTextInput("Pharmacy")
+    field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("Rue du Midi")
+    waitUntilContent(viewModel) { it.searchResults.isNotEmpty() }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsEnabled().performClick()
+    composeTestRule.waitForIdle()
+    assertEquals(lausanne, repo.saved().single { it.name == "Pharmacy" }.location)
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_DIALOG).assertDoesNotExist()
 
-    assertEquals(1, locateClicks)
-    assertEquals(lausanne, picked)
-    assertEquals(1, saves)
-    assertEquals(1, dismisses)
-  }
-
-  @Test
-  fun renameDialog_savesAndDismisses() {
-    var value by mutableStateOf("Home")
-    var saves = 0
-    var dismisses = 0
-
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        RenameSavedPlaceDialog(
-            value = value,
-            canSave = value.trim().isNotBlank() && value.trim() != "Home",
-            onValueChange = { value = it },
-            onDismiss = { dismisses++ },
-            onSave = { saves++ },
-        )
-      }
-    }
-
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_DIALOG).assertIsDisplayed()
+    // Rename: Save needs a new, non-blank name; closing keeps the old one.
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("home")).performClick()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_SAVE).assertIsNotEnabled()
-
-    composeTestRule.runOnIdle { value = "My home" }
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_SAVE).assertIsEnabled().performClick()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_CLOSE).performClick()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("home")).performClick()
+    field(SavedPlacesTestTags.RENAME_NAME).performTextClearance()
+    field(SavedPlacesTestTags.RENAME_NAME).performTextInput("My home")
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_SAVE).assertIsEnabled().performClick()
+    composeTestRule.waitForIdle()
+    assertEquals("My home", repo.saved().first { it.id == "home" }.name)
 
-    assertEquals(1, saves)
-    assertEquals(1, dismisses)
-  }
-
-  @Test
-  fun savedPlaceRow_defaultActionsStayEnabledAndTagged() {
-    var renamed = 0
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        SavedPlaceRow(
-            place =
-                Place(
-                    id = "park",
-                    name = "Park",
-                    location = GeoLocation(placeName = "Park"),
-                ),
-            onRenameClick = { renamed++ },
-        )
-      }
-    }
-
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("park")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("park")).assertIsEnabled()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.deleteButton("park")).assertIsEnabled()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("park")).performClick()
-    assertEquals(1, renamed)
-  }
-
-  @Test
-  fun deleteDialog_confirmsAndDismisses() {
-    var confirms = 0
-    var dismisses = 0
-
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        DeleteSavedPlaceDialog(
-            placeName = "Home",
-            onDismiss = { dismisses++ },
-            onConfirm = { confirms++ },
-        )
-      }
-    }
-
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.DELETE_DIALOG).assertIsDisplayed()
+    // Delete: closing keeps the place, confirming removes it.
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.deleteButton("home")).performClick()
     composeTestRule
-        .onNodeWithTextContaining(string(R.string.savedPlacesDeleteMessage, "Home"))
+        .onNodeWithTextContaining(string(R.string.savedPlacesDeleteMessage, "My home"))
         .assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SavedPlacesTestTags.DELETE_CONFIRM).performClick()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.DELETE_CLOSE).performClick()
-
-    assertEquals(1, confirms)
-    assertEquals(1, dismisses)
+    assertTrue(repo.saved().any { it.id == "home" })
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.deleteButton("home")).performClick()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.DELETE_CONFIRM).performClick()
+    composeTestRule.waitForIdle()
+    assertTrue(repo.saved().none { it.id == "home" })
   }
+
+  @Test
+  fun addDialog_keepsOneSelectedLocationWhenSwitchingModes() {
+    val repo = FakePlacesRepository()
+    val viewModel = createViewModel(places = repo, location = locationWithPosition())
+    setScreen(state = SavedPlacesUIState.Loading, viewModel = viewModel)
+    waitUntilContent(viewModel)
+
+    // Here first, then a suggestion: Save must store the suggestion coordinates.
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
+    field(SavedPlacesTestTags.ADD_NAME).performTextInput("From search")
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_USE_HERE).performClick()
+    waitUntilContent(viewModel) { it.here is HereState.Found }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsEnabled()
+    field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("Rue du Midi")
+    waitUntilContent(viewModel) { it.here is HereState.Idle }
+    // Typing clears the GPS pick; Save stays off until a suggestion is chosen.
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsNotEnabled()
+    waitUntilContent(viewModel) { it.searchResults.isNotEmpty() }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
+    waitUntilContent(viewModel) { it.searchResults.isEmpty() }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsEnabled().performClick()
+    composeTestRule.waitForIdle()
+    val fromSearch = repo.saved().single { it.name == "From search" }
+    assertEquals(lausanne.lat, fromSearch.location.lat)
+    assertEquals(lausanne.lng, fromSearch.location.lng)
+
+    // Suggestion first, then I'm here: Save must store the GPS coordinates.
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
+    field(SavedPlacesTestTags.ADD_NAME).performTextInput("From here")
+    field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("Rue du Midi")
+    waitUntilContent(viewModel) { it.searchResults.isNotEmpty() }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_USE_HERE).performClick()
+    waitUntilContent(viewModel) { it.here is HereState.Found }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsEnabled().performClick()
+    composeTestRule.waitForIdle()
+    val fromHere = repo.saved().single { it.name == "From here" }
+    assertEquals(LAUSANNE_FLON.lat, fromHere.location.lat)
+    assertEquals(LAUSANNE_FLON.lng, fromHere.location.lng)
+  }
+
+  @Test
+  fun addDialog_permissionGranted_locatesHereAfterRequest() {
+    val location = FakeLocationUpdatesRepository(permission = false)
+    val registry = FakePermissionRegistryOwner(grantedPermissions)
+    val viewModel = createViewModel(location = location)
+    requestPermissionFromAddDialog(viewModel, registry)
+
+    // The system grant arrives with the answer: the screen must locate again.
+    location.permission = true
+    location.updates.value =
+        LocationUpdate.Position(LAUSANNE_FLON.copy(accuracyMeters = GPS_ACCURACY_METERS))
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_USE_HERE).performClick()
+
+    assertEquals(1, registry.requestCount.get())
+    waitUntilContent(viewModel) { it.here is HereState.Found }
+  }
+
+  @Test
+  fun addDialog_permissionDenied_keepsNoPermissionStatus() {
+    val registry = FakePermissionRegistryOwner(deniedPermissions)
+    val viewModel = createViewModel(location = FakeLocationUpdatesRepository(permission = false))
+    requestPermissionFromAddDialog(viewModel, registry)
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_USE_HERE).performClick()
+    composeTestRule.waitForIdle()
+
+    assertEquals(1, registry.requestCount.get())
+    assertTrue(
+        (viewModel.uiState.value as SavedPlacesUIState.Content).here is HereState.NoPermission
+    )
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsNotEnabled()
+  }
+
+  /** Opens the add dialog and taps "I'm here" once, which ends in [HereState.NoPermission]. */
+  private fun requestPermissionFromAddDialog(
+      viewModel: SavedPlacesViewModel,
+      registry: FakePermissionRegistryOwner,
+  ) {
+    setScreen(
+        state = SavedPlacesUIState.Loading,
+        viewModel = viewModel,
+        permissionRegistry = registry,
+    )
+    waitUntilContent(viewModel)
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_USE_HERE).performClick()
+    waitUntilContent(viewModel) { it.here is HereState.NoPermission }
+  }
+
+  /** In-memory places repository that mirrors list updates for UI tests. */
+  private class FakePlacesRepository(initialPlaces: List<Place> = emptyList()) :
+      SavedPlacesRepository {
+    private val places = MutableStateFlow(initialPlaces)
+    private var lastId = 0
+    override val writeFailures: Flow<PlaceWriteFailure> = MutableSharedFlow()
+
+    fun saved(): List<Place> = places.value
+
+    override fun observePlaces(circleId: String): Flow<List<Place>> = places
+
+    override suspend fun addPlace(circleId: String, place: Place): Result<Place> {
+      val added = place.copy(id = "id${++lastId}")
+      places.value += added
+      return Result.success(added)
+    }
+
+    override suspend fun updatePlace(circleId: String, place: Place): Result<Place> {
+      places.value = places.value.map { if (it.id == place.id) place else it }
+      return Result.success(place)
+    }
+
+    override suspend fun deletePlace(circleId: String, placeId: String): Result<Unit> {
+      places.value = places.value.filterNot { it.id == placeId }
+      return Result.success(Unit)
+    }
+  }
+
+  /** Answers every permission request with [result] and counts launches. */
+  private class FakePermissionRegistryOwner(private val result: Map<String, Boolean>) :
+      ActivityResultRegistryOwner {
+    val requestCount = AtomicInteger(0)
+
+    override val activityResultRegistry =
+        object : ActivityResultRegistry() {
+          override fun <I, O> onLaunch(
+              requestCode: Int,
+              contract: ActivityResultContract<I, O>,
+              input: I,
+              options: ActivityOptionsCompat?,
+          ) {
+            requestCount.incrementAndGet()
+            @Suppress("UNCHECKED_CAST") dispatchResult(requestCode, result as O)
+          }
+        }
+  }
+
+  private val grantedPermissions =
+      mapOf(
+          Manifest.permission.ACCESS_FINE_LOCATION to true,
+          Manifest.permission.ACCESS_COARSE_LOCATION to true,
+      )
+
+  private val deniedPermissions =
+      mapOf(
+          Manifest.permission.ACCESS_FINE_LOCATION to false,
+          Manifest.permission.ACCESS_COARSE_LOCATION to false,
+      )
 }

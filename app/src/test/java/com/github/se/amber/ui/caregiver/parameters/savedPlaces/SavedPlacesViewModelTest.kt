@@ -32,6 +32,8 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,8 +45,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -458,49 +458,48 @@ class SavedPlacesViewModelTest {
       }
 
   @Test
-  fun addressSearch_waitsForTypingPauseBeforeSending() =
-      runTest {
-        val testDispatcher = StandardTestDispatcher(testScheduler)
-        Dispatchers.setMain(testDispatcher)
-        try {
-          val viewModel = createViewModel(placeSearchDebounce = 300.milliseconds)
-          advanceUntilIdle()
-          assertTrue(viewModel.uiState.value is SavedPlacesUIState.Content)
+  fun addressSearch_waitsForTypingPauseBeforeSending() = runTest {
+    val testDispatcher = StandardTestDispatcher(testScheduler)
+    Dispatchers.setMain(testDispatcher)
+    try {
+      val viewModel = createViewModel(placeSearchDebounce = 300.milliseconds)
+      advanceUntilIdle()
+      assertTrue(viewModel.uiState.value is SavedPlacesUIState.Content)
 
-          viewModel.searchAddress("Lausanne")
-          runCurrent()
-          assertTrue(viewModel.content.isSearching)
-          assertTrue(search.answers.isEmpty())
+      viewModel.searchAddress("Lausanne")
+      runCurrent()
+      assertTrue(viewModel.content.isSearching)
+      assertTrue(search.answers.isEmpty())
 
-          advanceTimeBy(299)
-          runCurrent()
-          assertTrue(search.answers.isEmpty())
+      advanceTimeBy(299)
+      runCurrent()
+      assertTrue(search.answers.isEmpty())
 
-          advanceTimeBy(1)
-          runCurrent()
-          assertTrue(search.answers.containsKey("Lausanne"))
-          search.answers.getValue("Lausanne").complete(Result.success(listOf(LAUSANNE)))
-          advanceUntilIdle()
-          assertEquals(listOf(LAUSANNE), viewModel.content.searchResults)
+      advanceTimeBy(1)
+      runCurrent()
+      assertTrue(search.answers.containsKey("Lausanne"))
+      search.answers.getValue("Lausanne").complete(Result.success(listOf(LAUSANNE)))
+      advanceUntilIdle()
+      assertEquals(listOf(LAUSANNE), viewModel.content.searchResults)
 
-          // A newer keystroke restarts the pause
-          search.answers.clear()
-          viewModel.searchAddress("Lau")
-          runCurrent()
-          advanceTimeBy(200)
-          viewModel.searchAddress("Lausanne Flon")
-          runCurrent()
-          advanceTimeBy(299)
-          runCurrent()
-          assertTrue(search.answers.isEmpty())
-          advanceTimeBy(1)
-          runCurrent()
-          assertTrue(search.answers.containsKey("Lausanne Flon"))
-          assertFalse(search.answers.containsKey("Lau"))
-        } finally {
-          Dispatchers.setMain(dispatcher)
-        }
-      }
+      // A newer keystroke restarts the pause
+      search.answers.clear()
+      viewModel.searchAddress("Lau")
+      runCurrent()
+      advanceTimeBy(200)
+      viewModel.searchAddress("Lausanne Flon")
+      runCurrent()
+      advanceTimeBy(299)
+      runCurrent()
+      assertTrue(search.answers.isEmpty())
+      advanceTimeBy(1)
+      runCurrent()
+      assertTrue(search.answers.containsKey("Lausanne Flon"))
+      assertFalse(search.answers.containsKey("Lau"))
+    } finally {
+      Dispatchers.setMain(dispatcher)
+    }
+  }
 
   @Test
   fun hereFindsTheFirstPrecisePositionAndStopsTheGps() =
