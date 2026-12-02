@@ -46,6 +46,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BOARD_OF_PEOPLE_MIN_CELL_WIDTH
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 
 /** Test tags used by the Board of people screen. */
 object BoardOfPeopleTestTags {
@@ -58,6 +59,8 @@ object BoardOfPeopleTestTags {
   const val PATIENT_TITLE = "board_of_people_patient_title"
   const val CAREGIVERS_TITLE = "board_of_people_caregivers_title"
   const val OTHERS_TITLE = "board_of_people_others_title"
+
+  const val DIVIDER = "board_of_people_divider"
 
   fun person(id: String) = "board_of_people_person_$id"
 }
@@ -241,7 +244,13 @@ private fun LazyGridScope.peopleSection(
   if (people.isEmpty()) return
 
   if (withDivider) {
-    item(span = { GridItemSpan(maxLineSpan) }) { HorizontalDivider() }
+    item(span = { GridItemSpan(maxLineSpan) }) {
+      HorizontalDivider(
+          modifier = Modifier.testTag(BoardOfPeopleTestTags.DIVIDER),
+          thickness = DIVIDER_THICKNESS,
+          color = MaterialTheme.colorScheme.tertiary,
+      )
+    }
   }
   item(span = { GridItemSpan(maxLineSpan) }) {
     val actualStyle =

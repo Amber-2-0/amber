@@ -9,10 +9,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -358,6 +360,28 @@ class BoardOfPeopleScreenTest {
 
   @Test
   @Config(qualifiers = PHONE_SCREEN)
+  fun screen_showsADividerAboveTheCaregiversAndOthersSections_butNotAboveThePatient() {
+    setScreen(contentFor(isPatient = true))
+
+    // One divider for the caregivers section, one for the others section (none for the patient)
+    val dividers = composeTestRule.onAllNodesWithTag(BoardOfPeopleTestTags.DIVIDER)
+    dividers.assertCountEquals(2)
+
+    val patientTitle = topOf(BoardOfPeopleTestTags.PATIENT_TITLE)
+    val firstDivider = dividers[0].getUnclippedBoundsInRoot().top
+    val caregiversTitle = topOf(BoardOfPeopleTestTags.CAREGIVERS_TITLE)
+    val secondDivider = dividers[1].getUnclippedBoundsInRoot().top
+    val othersTitle = topOf(BoardOfPeopleTestTags.OTHERS_TITLE)
+
+    // Each divider is drawn above the title of its section
+    assertTrue(patientTitle < firstDivider)
+    assertTrue(firstDivider < caregiversTitle)
+    assertTrue(caregiversTitle < secondDivider)
+    assertTrue(secondDivider < othersTitle)
+  }
+
+  @Test
+  @Config(qualifiers = PHONE_SCREEN)
   fun screen_hidesTheSectionsWithoutPeople() {
     // The patient has not joined yet and nobody is without an account
     setScreen(
@@ -372,6 +396,7 @@ class BoardOfPeopleScreenTest {
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CAREGIVERS_TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.PATIENT_TITLE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.OTHERS_TITLE).assertDoesNotExist()
+    composeTestRule.onAllNodesWithTag(BoardOfPeopleTestTags.DIVIDER).assertCountEquals(1)
   }
 
   @Test
@@ -383,6 +408,7 @@ class BoardOfPeopleScreenTest {
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.PATIENT_TITLE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CAREGIVERS_TITLE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.OTHERS_TITLE).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.DIVIDER).assertDoesNotExist()
   }
 
   @Test
