@@ -3,6 +3,7 @@
 package com.github.se.amber.ui.patient.guidance
 
 import android.content.res.Configuration
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,17 +15,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.RoundaboutRight
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Straight
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.TurnLeft
 import androidx.compose.material.icons.outlined.TurnRight
 import androidx.compose.material.icons.outlined.TurnSharpLeft
@@ -32,6 +37,7 @@ import androidx.compose.material.icons.outlined.TurnSharpRight
 import androidx.compose.material.icons.outlined.TurnSlightLeft
 import androidx.compose.material.icons.outlined.TurnSlightRight
 import androidx.compose.material.icons.outlined.UTurnLeft
+import androidx.compose.material.icons.outlined.WrongLocation
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -227,7 +233,11 @@ private fun GuidancePlacesCard(
           horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
           verticalAlignment = Alignment.CenterVertically,
       ) {
-        GuidanceIconBox(if (areSearchResults) Icons.Outlined.LocationOn else icon, SURFACE_MEDIUM)
+        GuidanceIconBox(
+            if (areSearchResults) Icons.Outlined.LocationOn else icon,
+            SURFACE_MEDIUM,
+            isTappable = true,
+        )
         Column(modifier = Modifier.weight(WEIGHT_ONE)) {
           Text(
               text = if (areSearchResults) place.address ?: place.name else place.name,
@@ -260,7 +270,9 @@ internal fun GuidanceLoading(destinationName: String = "") {
 }
 
 /**
- * What to do next, in very large text with its arrow, and why the guidance may be paused.
+ * What to do next, in very large text with its arrow. While the guidance is paused, why it is takes
+ * the step's place, in a grey box so it doesn't look like a button: an old step would send the
+ * patient the wrong way.
  *
  * @param modifier where the card goes, over the map.
  * @param guiding the guidance going on.
@@ -273,40 +285,51 @@ internal fun GuidanceStepCard(
   Card(
       modifier = modifier.fillMaxWidth().testTag(GuidanceTestTags.STEP),
       shape = RoundedCornerShape(ROUND_CORNER),
-      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+      colors =
+          CardDefaults.cardColors(
+              containerColor = MaterialTheme.colorScheme.surface,
+              contentColor = MaterialTheme.colorScheme.onSurface,
+          ),
       elevation = CardDefaults.cardElevation(defaultElevation = PATIENT_PADDING_MINI),
   ) {
-    Column(
+    Row(
         modifier = Modifier.padding(PATIENT_PADDING_SMALL),
-        verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
+        horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-      Row(
-          horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
-          verticalAlignment = Alignment.CenterVertically,
-      ) {
+      val pause = guiding.pause()
+      if (pause == null) {
         GuidanceIconBox(guiding.nextManeuver.icon())
         Text(
             text = guiding.stepText(),
             modifier = Modifier.weight(WEIGHT_ONE),
             style = MaterialTheme.typography.headlineLarge,
         )
+      } else {
+        val (textRes, icon) = pause
+        GuidanceIconBox(icon)
+        Text(
+            text = stringResource(textRes),
+            modifier = Modifier.weight(WEIGHT_ONE).testTag(GuidanceTestTags.STEP_STATUS),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.error,
+        )
       }
-      val status =
-          when {
-            guiding.isLocationOff -> R.string.guidanceLocationOff
-            guiding.isFindingNewRoute -> R.string.guidanceFindingNewRoute
-            guiding.isOffRoute -> R.string.guidanceOffRoute
-            else -> null
-          }
-      status?.let { GuidanceMessage(stringResource(it), GuidanceTestTags.STEP_STATUS, true) }
     }
   }
 }
 
 /**
  * The route as a line on the map, with the destination's pin and the patient's dot. The camera
- * starts at the route's start and follows [position] as the patient walks.
+ * starts at the route's start and follows [position] as the patient walks, keeping the zoom they
+ * chose.
  *
+ * The map is shown with a route already there, when guidance starts: the camera only starts at the
+ * route if it has one the first time the map is drawn.
+ *
+ * @param modifier the map's size and place.
+ * @param route the route to draw; null once guidance stopped, so no line, pin or dot.
+ * @param position the patient's last position, which the camera follows; null before the first.
  * @param contentPadding the space the step card and the Stop button cover, kept clear of the
  *   patient's dot and Google's zoom buttons.
  */
@@ -348,7 +371,12 @@ internal fun GuidanceRouteMap(
   }
 }
 
-/** "You're there!" with the place's name, and a button to finish. */
+/**
+ * "You're there!" with the place's name, and a button to finish.
+ *
+ * @param destinationName the name of the place the patient is at.
+ * @param onDone called by the Done button.
+ */
 @Composable
 internal fun GuidanceArrived(destinationName: String = "", onDone: () -> Unit = {}) {
   Column(
@@ -422,16 +450,28 @@ private fun GuidanceMessage(text: String = "", testTag: String = "", isWarning: 
 }
 
 /**
- * An icon in a yellow box, as on the map's recenter button, [boxSize] wide. Decorative: the text
- * next to it says the same.
+ * An icon in a box, grey so it doesn't look like one of the buttons, or in the button color when
+ * [isTappable]. Decorative: the text next to it says the same.
+ *
+ * @param icon the icon in the box.
+ * @param boxSize how wide and tall the box is.
+ * @param isTappable whether the row around the box can be tapped, like a place to choose.
  */
 @Composable
 @NonRestartableComposable
-private fun GuidanceIconBox(icon: ImageVector = Icons.Outlined.Flag, boxSize: Dp = SURFACE_BIG) {
+private fun GuidanceIconBox(
+    icon: ImageVector = Icons.Outlined.Flag,
+    boxSize: Dp = SURFACE_BIG,
+    isTappable: Boolean = false,
+) {
   Box(
       modifier =
           Modifier.size(boxSize)
-              .background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(ROUND_CORNER)),
+              .background(
+                  if (isTappable) MaterialTheme.colorScheme.tertiary
+                  else MaterialTheme.colorScheme.tertiaryContainer,
+                  RoundedCornerShape(ROUND_CORNER),
+              ),
       contentAlignment = Alignment.Center,
   ) {
     Icon(
@@ -442,6 +482,18 @@ private fun GuidanceIconBox(icon: ImageVector = Icons.Outlined.Flag, boxSize: Dp
     )
   }
 }
+
+/**
+ * Why the guidance is paused, with its icon; null while it goes on. The location being off comes
+ * first: without it, being off the route or finding a new one can't be known.
+ */
+private fun GuidancePhase.Guiding.pause(): Pair<Int, ImageVector>? =
+    when {
+      isLocationOff -> R.string.guidanceLocationOff to Icons.Outlined.LocationOff
+      isFindingNewRoute -> R.string.guidanceFindingNewRoute to Icons.Outlined.Sync
+      isOffRoute -> R.string.guidanceOffRoute to Icons.Outlined.WrongLocation
+      else -> null
+    }
 
 /** What to do next, with the distance: "Turn left in 50 m", or "Pharmacy is in 20 m". */
 @Composable
@@ -464,7 +516,8 @@ private fun GuidancePhase.Guiding.stepText(): String {
 }
 
 /** The arrow for this maneuver; a flag when the destination comes next (null). */
-private fun Maneuver?.icon(): ImageVector =
+@VisibleForTesting
+internal fun Maneuver?.icon(): ImageVector =
     when (this) {
       null -> Icons.Outlined.Flag
       Maneuver.SLIGHT_LEFT -> Icons.Outlined.TurnSlightLeft
@@ -539,7 +592,10 @@ private val previewGuiding =
 @Composable
 internal fun GuidanceUtilsPreview() {
   AmberAppTheme {
-    Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL)) {
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+    ) {
       GuidanceChoosing(previewChoosing)
       GuidanceStepCard(guiding = previewGuiding)
       GuidanceRouteMap(Modifier.fillMaxWidth().height(SURFACE_BIG))

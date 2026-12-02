@@ -4,6 +4,17 @@ package com.github.se.amber.ui.patient.guidance
 
 import android.content.Context
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.RoundaboutRight
+import androidx.compose.material.icons.outlined.Straight
+import androidx.compose.material.icons.outlined.TurnLeft
+import androidx.compose.material.icons.outlined.TurnRight
+import androidx.compose.material.icons.outlined.TurnSharpLeft
+import androidx.compose.material.icons.outlined.TurnSharpRight
+import androidx.compose.material.icons.outlined.TurnSlightLeft
+import androidx.compose.material.icons.outlined.TurnSlightRight
+import androidx.compose.material.icons.outlined.UTurnLeft
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -127,40 +138,50 @@ class GuidanceUtilsTest {
   }
 
   @Test
-  fun eachNextManeuver_showsItsOwnWords_andTheDestinationComesLast() {
-    val words =
+  fun eachNextManeuver_showsItsOwnWordsAndArrow_andTheDestinationComesLast() {
+    val expected =
         mapOf(
-            Maneuver.DEPART to R.string.guidanceStepStraight,
-            Maneuver.STRAIGHT to R.string.guidanceStepStraight,
-            Maneuver.SLIGHT_LEFT to R.string.guidanceStepSlightLeft,
-            Maneuver.LEFT to R.string.guidanceStepLeft,
-            Maneuver.SHARP_LEFT to R.string.guidanceStepSharpLeft,
-            Maneuver.SLIGHT_RIGHT to R.string.guidanceStepSlightRight,
-            Maneuver.RIGHT to R.string.guidanceStepRight,
-            Maneuver.SHARP_RIGHT to R.string.guidanceStepSharpRight,
-            Maneuver.U_TURN to R.string.guidanceStepUTurn,
-            Maneuver.ROUNDABOUT to R.string.guidanceStepRoundabout,
-            Maneuver.UNKNOWN to R.string.guidanceStepKeepGoing,
+            Maneuver.DEPART to (R.string.guidanceStepStraight to Icons.Outlined.Straight),
+            Maneuver.STRAIGHT to (R.string.guidanceStepStraight to Icons.Outlined.Straight),
+            Maneuver.SLIGHT_LEFT to
+                (R.string.guidanceStepSlightLeft to Icons.Outlined.TurnSlightLeft),
+            Maneuver.LEFT to (R.string.guidanceStepLeft to Icons.Outlined.TurnLeft),
+            Maneuver.SHARP_LEFT to (R.string.guidanceStepSharpLeft to Icons.Outlined.TurnSharpLeft),
+            Maneuver.SLIGHT_RIGHT to
+                (R.string.guidanceStepSlightRight to Icons.Outlined.TurnSlightRight),
+            Maneuver.RIGHT to (R.string.guidanceStepRight to Icons.Outlined.TurnRight),
+            Maneuver.SHARP_RIGHT to
+                (R.string.guidanceStepSharpRight to Icons.Outlined.TurnSharpRight),
+            Maneuver.U_TURN to (R.string.guidanceStepUTurn to Icons.Outlined.UTurnLeft),
+            Maneuver.ROUNDABOUT to
+                (R.string.guidanceStepRoundabout to Icons.Outlined.RoundaboutRight),
+            Maneuver.UNKNOWN to (R.string.guidanceStepKeepGoing to Icons.Outlined.Straight),
         )
-    assertEquals("every maneuver is listed", Maneuver.entries.toSet(), words.keys)
+    assertEquals("every maneuver is listed", Maneuver.entries.toSet(), expected.keys)
     var guiding by
         mutableStateOf(GuidancePhase.Guiding(pharmacy, L_ROUTE, metersToNextManeuver = meters))
     composeTestRule.setContent { AmberAppTheme { GuidanceStepCard(guiding = guiding) } }
 
-    words.forEach { (maneuver, wordsRes) ->
+    expected.forEach { (maneuver, wordsAndArrow) ->
+      val (wordsRes, arrow) = wordsAndArrow
       guiding = guiding.copy(nextManeuver = maneuver)
       composeTestRule.onNodeWithText(string(wordsRes, meters)).assertIsDisplayed()
+      assertEquals("$maneuver's arrow", arrow, maneuver.icon())
     }
     guiding = guiding.copy(nextManeuver = null)
     composeTestRule
         .onNodeWithText(string(R.string.guidanceStepDestination, pharmacy.name, meters))
         .assertIsDisplayed()
+    assertEquals(Icons.Outlined.Flag, guiding.nextManeuver.icon())
   }
 
   @Test
-  fun theStepCard_saysWhyTheGuidanceMayBePaused_locationOffFirst() {
-    var guiding by mutableStateOf(GuidancePhase.Guiding(pharmacy, L_ROUTE))
+  fun theStepCard_whilePaused_saysWhyInsteadOfTheStep_locationOffFirst() {
+    val walking = GuidancePhase.Guiding(pharmacy, L_ROUTE)
+    var guiding by mutableStateOf(walking)
     composeTestRule.setContent { AmberAppTheme { GuidanceStepCard(guiding = guiding) } }
+    val step = string(R.string.guidanceStepRight, meters)
+    composeTestRule.onNodeWithText(step).assertIsDisplayed()
     composeTestRule.onNodeWithTag(GuidanceTestTags.STEP_STATUS).assertDoesNotExist()
 
     val statuses =
@@ -176,11 +197,17 @@ class GuidanceUtilsTest {
       composeTestRule
           .onNodeWithTag(GuidanceTestTags.STEP_STATUS)
           .assertTextEquals(string(statusRes))
+      // An old step would send the patient the wrong way
+      composeTestRule.onNodeWithText(step).assertDoesNotExist()
     }
+
+    guiding = walking
+    composeTestRule.onNodeWithText(step).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.STEP_STATUS).assertDoesNotExist()
   }
 
   @Test
-  fun theRouteMap_drawsTheRoute_andFollowsThePatient() {
+  fun theRouteMap_remainsDisplayed_whenPatientPositionChanges() {
     var position by mutableStateOf(START)
     composeTestRule.setContent {
       AmberAppTheme {
@@ -216,6 +243,7 @@ class GuidanceUtilsTest {
 
     phase = GuidancePhase.Arrived(pharmacy)
     composeTestRule.onNodeWithText(string(R.string.guidanceArrivedTitle)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(pharmacy.name).assertIsDisplayed()
     composeTestRule.onNodeWithTag(GuidanceTestTags.DONE).performClick()
     assertEquals(1, dones)
 
