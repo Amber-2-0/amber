@@ -72,6 +72,7 @@ import com.github.se.amber.ui.patient.seeMedias.SeeMediasScreen
 import com.github.se.amber.ui.patient.seeMedias.audios.SeeAudiosScreen
 import com.github.se.amber.ui.patient.seeMedias.medias.specificPerson.SeeMediasSpecificPersonScreen
 import com.github.se.amber.ui.patient.seeMedias.pictures.SeePicturesScreen
+import com.github.se.amber.ui.patient.seeMedias.texts.SeeTextsScreen
 import com.github.se.amber.ui.theme.AmberAppTheme
 
 class MainActivity : ComponentActivity() {
@@ -300,6 +301,7 @@ fun AmberApp(
         SeeMediasScreen(
             onSeePictureClick = { navigationActions.navigateTo(PatientScreen.SeePictures) },
             onSeeAudioClick = { navigationActions.navigateTo(PatientScreen.SeeAudios) },
+            onSeeTextClick = { navigationActions.navigateTo(PatientScreen.SeeTexts) },
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
         )
       }
@@ -315,6 +317,13 @@ fun AmberApp(
       }
       composable(route = PatientScreen.SeeAudios.route) {
         SeeAudiosScreen(
+            onBackClick = { navigationActions.goBack() },
+            onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+            onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
+        )
+      }
+      composable(route = PatientScreen.SeeTexts.route) {
+        SeeTextsScreen(
             onBackClick = { navigationActions.goBack() },
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
             onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },

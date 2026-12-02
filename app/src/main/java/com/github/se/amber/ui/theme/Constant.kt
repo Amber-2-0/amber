@@ -1,8 +1,11 @@
 // Written by LaMaier.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.theme
@@ -136,9 +139,6 @@ const val HALF = 0.5f
 const val WEIGHT_FIFTEENTH = 0.15f
 
 const val WEIGHT_TWO = 2f
-
-// ------- GENERAL WIDTH --------
-const val CAREGIVER_TITLE_WIDTH = 1f
 
 // ------- DIALOG - POPUP --------
 const val DIALOG_WIDTH = 0.8f
