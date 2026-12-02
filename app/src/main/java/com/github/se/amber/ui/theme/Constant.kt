@@ -1,8 +1,5 @@
 // Written by LaMaier.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Yuhan YANG, with assistance from Cursor
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
@@ -205,10 +202,3 @@ const val MINUTES_PER_HOUR = 60
 
 /** Minutes in a day, to tell a reminder in whole days from one in hours. */
 const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
-
-// ------- BOARD OF PEOPLE -------
-/**
- * Narrowest a person cell of the board of people gets. The grid fits as many columns as it can with
- * cells at least this wide.
- */
-val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp
