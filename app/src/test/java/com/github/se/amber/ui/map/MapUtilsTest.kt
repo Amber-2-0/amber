@@ -45,6 +45,7 @@ class MapUtilsTest {
   private val context: Context = ApplicationProvider.getApplicationContext()
 
   @Test
+  @Config(qualifiers = "fr")
   fun recenterMessageShowsTheTranslatedReasonAsAnAndroidToast() {
     ShadowToast.reset()
     val reasons =
@@ -252,15 +253,16 @@ class MapUtilsTest {
   }
 
   @Test
-  fun positionCard_displaysEachState_andGoSomewhereAndRecenterPassTheirClicks() {
+  fun positionCard_displaysEachStateAndAddress_andGoSomewhereAndRecenterPassTheirClicks() {
     val location = mutableStateOf<MediaMapLocationState>(MediaMapLocationState.Searching)
+    val address = mutableStateOf<String?>(null)
     var recenters = 0
     var goSomewheres = 0
     composeTestRule.setContent {
       AmberAppTheme {
         Column {
           MapRecenterButton(onRecenter = { recenters++ })
-          MapPositionCard(locationState = location.value, onGoSomewhere = { goSomewheres++ })
+          MapPositionCard(locationState = location.value, address = address.value, onGoSomewhere = { goSomewheres++ })
         }
       }
     }
@@ -312,6 +314,26 @@ class MapUtilsTest {
         .assertTextEquals(context.getString(R.string.guidanceGoSomewhere))
         .performClick()
     assertEquals(statesAndMessages.size to 1, recenters to goSomewheres)
+
+    // The address replaces the generic title, but only for a real position
+    val genericTitle =
+        composeTestRule.onNodeWithText(context.getString(R.string.patientMapYourPosition))
+
+    // Located with an address: the address replaces the generic title
+    location.value = MediaMapLocationState.Located(DevicePosition(46.52, 6.63))
+    address.value = "Rue de Bourg 12"
+    composeTestRule.onNodeWithText("Rue de Bourg 12").assertIsDisplayed()
+    genericTitle.assertDoesNotExist()
+
+    // Blank address: back to the generic title
+    address.value = " "
+    genericTitle.assertIsDisplayed()
+
+    // Not located → generic title, even if an address is still there
+    location.value = MediaMapLocationState.LocationOff
+    address.value = "Rue de Bourg 12"
+    genericTitle.assertIsDisplayed()
+    composeTestRule.onNodeWithText("Rue de Bourg 12").assertDoesNotExist()
   }
 
   @Test

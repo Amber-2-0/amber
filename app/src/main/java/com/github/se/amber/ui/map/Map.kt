@@ -119,7 +119,7 @@ fun MapScreen(
   val content = mediaState as? MediaMapUIState.Content
   val placeSearchState by viewModel.placeSearchState.collectAsStateWithLifecycle()
   val locationState by viewModel.locationState.collectAsStateWithLifecycle()
-  val positionAddress by viewModel.positionAddress.collectAsStateWithLifecycle(initialValue = null)
+  val positionAddress by viewModel.positionAddress.collectAsStateWithLifecycle()
   val userPosition = (locationState as? MediaMapLocationState.Located)?.position
   var centeredOnFreshPosition by rememberSaveable { mutableStateOf(false) }
   val cameraScope = rememberCoroutineScope()
@@ -309,7 +309,14 @@ fun MapScreen(
 }
 
 /**
- * Shows the map's translated recenter feedback with the same Android Toast used by other screens.
+ * Shows the map's translated recenter feedback.
+ *
+ * These arguments have no defaults: the caller supplies the current UI context and locale-aware
+ * resources, while the recenter action determines which message to display.
+ *
+ * @param context Context used to create the Toast.
+ * @param resources Resources for resolving the message in the current app language.
+ * @param messageRes String resource selected by the recenter action.
  */
 internal fun showMapRecenterMessage(
     context: Context,

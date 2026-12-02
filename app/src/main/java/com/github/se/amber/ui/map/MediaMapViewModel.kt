@@ -33,6 +33,7 @@ import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.NEARBY_EXIT_MARGIN_METERS
 import com.github.se.amber.model.location.NEARBY_MAX_ACCURACY_METERS
+import com.github.se.amber.model.location.distanceMeters
 import com.github.se.amber.model.location.isPreciseWithin
 import com.github.se.amber.model.location.nearby
 import com.github.se.amber.model.location.pointOrNull
@@ -194,6 +195,8 @@ data class MapPlaceSearchState(
  */
 internal const val MAP_LOCATION_STOP_DELAY_MILLIS = 5_000L
 
+internal const val ADDRESS_LOOKUP_MIN_DISTANCE_METERS = 30.0
+
 internal const val MAP_PLACE_SEARCH_DELAY_MILLIS = 300L
 
 /**
@@ -330,32 +333,41 @@ class MediaMapViewModel(
 
   /**
    * Street address for the position shown on the map. The repository handles reverse geocoding;
-   * this flow only starts a lookup when coordinates change and exposes its result to the card.
+   * this flow looks up a new address after a move of at least [ADDRESS_LOOKUP_MIN_DISTANCE_METERS]
+   * and keeps the previous address during the lookup.
    */
-  val positionAddress: Flow<String?> =
+  val positionAddress: StateFlow<String?> =
       locationState
-          // Ignore accuracy and last-known changes at the same point so they do not repeat lookup.
+          // Ignore accuracy and last-known changes, plus GPS movement too small to change streets.
           .map { (it as? MediaMapLocationState.Located)?.position?.let { p -> p.lat to p.lng } }
-          .distinctUntilChanged()
+          .distinctUntilChanged { old, new ->
+            old != null &&
+                new != null &&
+                distanceMeters(old.first, old.second, new.first, new.second) <
+                    ADDRESS_LOOKUP_MIN_DISTANCE_METERS
+          }
           .flatMapLatest { coordinates ->
             // No location means the old address must disappear. A new point cancels the prior call.
             if (coordinates == null) flowOf<String?>(null)
             else
                 flow<String?> {
-                  // Clear the old address while the new one is being resolved.
-                  emit(null)
-                  emit(
-                      addressLookupRepository
-                          .addressOf(coordinates.first, coordinates.second)
-                          .getOrNull()
-                  )
-                }
+                      emit(
+                          addressLookupRepository
+                              .addressOf(coordinates.first, coordinates.second)
+                              .getOrNull()
+                      )
+                    }
+                    .catch { e ->
+                      // A failed lookup leaves the card's translated title in place.
+                      Log.e(TAG, "Error looking up the position address", e)
+                      emit(null)
+                    }
           }
-          .catch { e ->
-            // A failed lookup leaves the card's translated title in place.
-            Log.e(TAG, "Error looking up the position address", e)
-            emit(null)
-          }
+          .stateIn(
+              viewModelScope,
+              SharingStarted.WhileSubscribed(MAP_LOCATION_STOP_DELAY_MILLIS),
+              null,
+          )
 
   private var loadJob: Job? = null
 

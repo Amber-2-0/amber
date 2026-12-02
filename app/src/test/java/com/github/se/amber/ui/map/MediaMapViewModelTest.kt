@@ -186,7 +186,7 @@ class MediaMapViewModelTest {
     val lookedUp = mutableListOf<Pair<Double, Double>>()
     val lookup = AddressLookupRepository { lat, lng ->
       lookedUp += lat to lng
-      Result.success(if (lat == 46.52) "Rue de Bourg 12" else null)
+      Result.success(if (lat == 46.52) "Rue de Bourg 12" else "Rue de Gare 8")
     }
     val viewModel = createViewModel(addressLookup = lookup)
     val addresses = mutableListOf<String?>()
@@ -205,9 +205,16 @@ class MediaMapViewModelTest {
     assertEquals("Rue de Bourg 12", addresses.last())
     assertEquals(1, lookedUp.size)
 
+    // A small GPS update should neither look up the address nor clear the card title.
+    locationUpdates.updates.value = LocationUpdate.Position(DevicePosition(46.5201, 6.63))
+    assertEquals("Rue de Bourg 12", addresses.last())
+    assertEquals(1, lookedUp.size)
+
     val second = DevicePosition(46.53, 6.64)
+    val addressCountBeforeMove = addresses.size
     locationUpdates.updates.value = LocationUpdate.Position(second)
-    assertNull(addresses.last())
+    assertEquals("Rue de Gare 8", addresses.last())
+    assertEquals(listOf("Rue de Gare 8"), addresses.drop(addressCountBeforeMove))
     assertEquals(listOf(first.lat to first.lng, second.lat to second.lng), lookedUp)
 
     locationUpdates.updates.value = LocationUpdate.LocationOff
@@ -249,7 +256,6 @@ class MediaMapViewModelTest {
 
     locationUpdates.updates.value = LocationUpdate.Position(DevicePosition(46.52, 6.63))
     assertEquals(1, lookups)
-    assertTrue(addresses.isNotEmpty())
     assertNull(addresses.last())
   }
 
