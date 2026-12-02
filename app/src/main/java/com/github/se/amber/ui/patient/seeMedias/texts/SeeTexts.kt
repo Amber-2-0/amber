@@ -4,6 +4,7 @@ package com.github.se.amber.ui.patient.seeMedias.texts
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
@@ -11,6 +12,7 @@ import com.github.se.amber.ui.media.DisplayTextStory
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMedias
 import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasConfig
+import com.github.se.amber.ui.theme.AmberAppTheme
 
 /** Test tags for the title, messages, and text cards on [SeeTextsScreen]. */
 object SeeTextsTestTags {
@@ -66,4 +68,11 @@ fun SeeTextsScreen(
   ) { text, _, modifier ->
     DisplayTextStory(text = text, modifier = modifier)
   }
+}
+
+/** Preview of [SeeTextsScreen] using the Amber application theme. */
+@Preview(showBackground = true)
+@Composable
+fun SeeTextsScreenPreview() {
+  AmberAppTheme { SeeTextsScreen(onBackClick = {}, onTabSelected = {}) }
 }
