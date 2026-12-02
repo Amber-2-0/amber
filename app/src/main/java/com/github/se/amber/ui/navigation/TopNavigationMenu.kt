@@ -109,14 +109,6 @@ fun TopNavigationMenu(
   }
 }
 
-/** Preview of [TopNavigationMenu] using the Amber application theme. */
-@Preview(showBackground = true)
-@Composable
-internal fun TopNavigationMenuPreview() {
-  // Omit [action] so the default CANCEL branch is exercised by preview/tests.
-  AmberAppTheme(dynamicColor = false) { TopNavigationMenu() }
-}
-
 /** Stable tags for [CancelTopBar]. */
 object CancelTopBarTestTags {
   const val TITLE = "cancel_top_bar_title"
@@ -156,6 +148,14 @@ fun CancelTopBar(
       DisplayCaregiverTitle(modifier = Modifier.testTag(titleTestTag), title = title)
     }
   }
+}
+
+/** Preview of [TopNavigationMenu] using the Amber application theme. */
+@Preview(showBackground = true)
+@Composable
+internal fun TopNavigationMenuPreview() {
+  // Omit [action] so the default CANCEL branch is exercised by preview/tests.
+  AmberAppTheme(dynamicColor = false) { TopNavigationMenu() }
 }
 
 /** Preview of [CancelTopBar] using the Amber application theme. */
