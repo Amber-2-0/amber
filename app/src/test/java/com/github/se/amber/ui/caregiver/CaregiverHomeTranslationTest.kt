@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
@@ -7,13 +8,19 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import com.github.se.amber.R
+import com.github.se.amber.model.authentication.AuthRepository
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,6 +33,20 @@ import org.robolectric.shadows.ShadowToast
 @Config(qualifiers = "fr")
 class CaregiverHomeTranslationTest {
   @get:Rule val composeTestRule = createComposeRule()
+
+  @Before
+  fun setUp() {
+    // The calendar of the screen reads the signed-in user: without this, it would use Firebase.
+    // A signed-out user makes it stop there, before it uses any other repository.
+    mockkObject(AuthRepositoryProvider)
+    every { AuthRepositoryProvider.repository } returns
+        mockk<AuthRepository> { every { currentUser } returns null }
+  }
+
+  @After
+  fun tearDown() {
+    unmockkObject(AuthRepositoryProvider)
+  }
 
   private fun setScreen(state: CaregiverHomeUIState) {
     val viewModel = mockk<CaregiverHomeViewModel>(relaxed = true)

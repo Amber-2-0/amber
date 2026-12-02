@@ -16,9 +16,9 @@ import com.github.se.amber.model.location.GeoLocation
  * one-off place. The repository fills in [lastEndAt] and the update fields itself. On create, it
  * also fills in the creator fields. It never trusts the values it is given for them.
  *
- * Read: the calendar queries the appointments of a window of days (lastEndAt > its start and
- * startAt < its end) and keeps a snapshot listener, so changes made by other members show up live.
- * An appointment that started before the window and isn't over is listed too.
+ * Read: the repository queries the appointments of a window of days (lastEndAt > its start and
+ * startAt < its end), then expands each one into its occurrences in the window. Screens keep a
+ * snapshot listener on it, so changes made by other members show up live.
  *
  * Status: planned, soon, ongoing and passed are computed on the phone with the helpers of
  * CalendarStatus.kt, such as `statusAt`. They are never stored.
@@ -29,9 +29,11 @@ import com.github.se.amber.model.location.GeoLocation
  * - it passes the checks of `validationError`: [title] isn't blank, [startAt] is set,
  *   [durationMinutes] is null or between 1 and 1440, and [reminderMinutesBefore] holds at most 5
  *   values from 0 to 7 days;
- * - [lastEndAt] is [startAt] plus [durationMinutes], or plus 60 minutes when it is null;
- * - [recurrence] is null. The check of [lastEndAt] above only fits a one-off appointment, so the
- *   rules refuse a series;
+ * - [lastEndAt] fits the end, which is [startAt] plus [durationMinutes], or plus 60 minutes when it
+ *   is null. For a one-off appointment, it is that end. For a series without an end, it is
+ *   Long.MAX_VALUE. For a series with one, it lies between that end and [Recurrence.untilAt] plus
+ *   the duration;
+ * - [recurrence] is null or a valid series, as `validationError` checks, with a known unit;
  * - every field has the type this class expects, so the app can read it back;
  * - [updatedBy] is the user saving it;
  * - every attendee is a member of the circle.
@@ -47,9 +49,9 @@ import com.github.se.amber.model.location.GeoLocation
  * them: [patientId] and the attendees (see `isLinkedTo`).
  *
  * Recurrence: an appointment with a [recurrence] repeats, such as physio every Tuesday. It is
- * stored once, as one document for the whole series. Read appointments through `occurrencesIn`,
- * which gives each occurrence in a window of days as a copy with its own [startAt]. Edit or delete
- * the appointment itself, never a copy (see `occurrencesIn`).
+ * stored once, as one document for the whole series. The repository's reads of a window give each
+ * occurrence as a copy with its own [startAt] (see `occurrencesIn`). Edit the appointment read with
+ * `getAppointment`, never a copy. A single occurrence is cancelled with `cancelOccurrence`.
  *
  * New fields must get a default value, so documents written before they existed can still be read.
  * Computed values must be extension functions, like [validationError]. Firestore stores every

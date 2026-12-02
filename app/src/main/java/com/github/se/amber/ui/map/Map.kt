@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,9 +52,12 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.GoogleMapComposable
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlinx.coroutines.launch
 
 /** Stable tag used by UI tests to locate the Google Maps view. */
@@ -75,6 +80,7 @@ private const val SEARCH_ZOOM = 16f
  * @param onTabSelected Called when the user selects a patient navigation tab.
  * @param viewModel Handles location, place search, and recenter actions.
  * @param cameraPositionState Camera state shared with the map; callers can observe camera moves.
+ * @param mediaPin Draws one place-group pin and forwards taps to its selection callback.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,7 +96,19 @@ fun MapScreen(
               INITIAL_ZOOM,
           )
     },
+    mediaPin: @Composable @GoogleMapComposable (LatLng, String?, () -> Unit) -> Unit =
+        { position, title, select ->
+          Marker(
+              state = rememberUpdatedMarkerState(position = position),
+              title = title,
+              onClick = { selectMapMarker(select) },
+          )
+        },
 ) {
+  val mediaState by viewModel.uiState.collectAsStateWithLifecycle()
+  val careCircle by viewModel.careCircle.collectAsStateWithLifecycle()
+  val playbackStates by viewModel.playbackStates.collectAsStateWithLifecycle()
+  val content = mediaState as? MediaMapUIState.Content
   val placeSearchState by viewModel.placeSearchState.collectAsStateWithLifecycle()
   val locationState by viewModel.locationState.collectAsStateWithLifecycle()
   val userPosition = (locationState as? MediaMapLocationState.Located)?.position
@@ -189,7 +207,30 @@ fun MapScreen(
                   end = PATIENT_PADDING_MINI,
                   bottom = cardHeight + recenterButtonHeight + PATIENT_PADDING_SMALL,
               ),
-      )
+      ) {
+        // Each place group has one pin and one selection, even when its media have nearby points.
+        for (marker in content?.markers.orEmpty()) {
+          key(marker.id) {
+            mediaPin(LatLng(marker.lat, marker.lng), marker.placeName) {
+              focusManager.clearFocus()
+              viewModel.selectMarker(marker.id)
+            }
+          }
+        }
+      }
+      // The ViewModel loads the circle before its pins, so media files have storage details here.
+      val selectedMarker = content?.selectedMarker
+      val selectedCircle = careCircle
+      if (selectedMarker != null && selectedCircle != null) {
+        MapMediaPopup(
+            marker = selectedMarker,
+            circle = selectedCircle,
+            playbackStates = playbackStates,
+            onPlayPause = viewModel::onPlayPause,
+            onRestart = viewModel::onRestart,
+            onDismiss = viewModel::dismissMarker,
+        )
+      }
       MapSearchField(
           modifier = Modifier.align(Alignment.TopCenter).padding(PATIENT_PADDING_SMALL),
           state = placeSearchState,
@@ -251,6 +292,12 @@ fun MapScreen(
       )
     }
   }
+}
+
+/** Selects a map pin and consumes the Google Maps click event. */
+internal fun selectMapMarker(select: () -> Unit): Boolean {
+  select()
+  return true
 }
 
 /** Preview of the patient map; [viewModel] can be supplied by tests to avoid live repositories. */
