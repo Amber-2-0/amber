@@ -29,6 +29,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.user.Person
+import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
+import com.github.se.amber.ui.navigation.CaregiverTab
+import com.github.se.amber.ui.navigation.PatientTab
+import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import io.mockk.every
 import io.mockk.mockk
@@ -227,6 +231,29 @@ class BoardOfPeopleScreenTest {
           .onNodeWithTag(BoardOfPeopleTestTags.TITLE)
           .assertIsDisplayed()
           .assertTextEquals(string(R.string.boardOfPeopleTitle))
+    }
+  }
+
+  @Test
+  fun screen_showsTheBottomBar_onlyInContentAndEmptyStates() {
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Loading)
+    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
+
+    val statesAndVisibility: List<Pair<BoardOfPeopleUIState, Boolean>> =
+        listOf(
+            BoardOfPeopleUIState.Loading to false,
+            BoardOfPeopleUIState.BlockingError(R.string.mediaCardErrorLoadCircle) to false,
+            BoardOfPeopleUIState.Empty to true,
+            contentFor(isPatient = true) to true,
+            contentFor(isPatient = false) to true,
+        )
+    for ((state, isShown) in statesAndVisibility) {
+      stateFlow.value = state
+      composeTestRule.waitForIdle()
+
+      val bottomBar =
+          composeTestRule.onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
+      if (isShown) bottomBar.assertIsDisplayed() else bottomBar.assertDoesNotExist()
     }
   }
 
@@ -489,6 +516,42 @@ class BoardOfPeopleScreenTest {
 
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
     assertEquals(2, goBackClicks)
+  }
+
+  @Test
+  @Config(qualifiers = PHONE_SCREEN)
+  fun bottomBar_showsTheTabsOfTheRole_andCallsOnTabSelected() {
+    val selected = mutableListOf<Tab>()
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Loading)
+    val mocked = mockedViewModel(stateFlow)
+    composeTestRule.setContent {
+      BoardOfPeopleScreen(viewModel = mocked, onTabSelected = { selected.add(it) })
+    }
+
+    // Patient: the bar has a Map tab. Caregiver: it has an Upload tab and no Map tab.
+    stateFlow.value = contentFor(isPatient = true)
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(CaregiverTab.Upload))
+        .assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.SeeMedias))
+        .performClick()
+
+    stateFlow.value = contentFor(isPatient = false)
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
+        .assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(CaregiverTab.Upload))
+        .assertIsDisplayed()
+        .performClick()
+
+    assertEquals(listOf<Tab>(PatientTab.SeeMedias, CaregiverTab.Upload), selected)
   }
 
   @Test

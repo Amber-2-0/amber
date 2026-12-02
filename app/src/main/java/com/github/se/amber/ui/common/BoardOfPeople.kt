@@ -38,6 +38,11 @@ import com.github.se.amber.R
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.media.DisplayRelatedPersonButton
+import com.github.se.amber.ui.navigation.BottomNavigationMenu
+import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
+import com.github.se.amber.ui.navigation.CaregiverTab
+import com.github.se.amber.ui.navigation.PatientTab
+import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenu
 import com.github.se.amber.ui.patient.DisplayPatientButton
@@ -70,6 +75,7 @@ object BoardOfPeopleTestTags {
  *
  * @param viewModel The view model that manages the screen state and actions.
  * @param onBack The callback invoked when the user cancels.
+ * @param onTabSelected Callback invoked when the user selects a bottom navigation tab.
  * @param onPersonClick The callback invoked with the id of a person when its button is clicked.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,6 +83,7 @@ object BoardOfPeopleTestTags {
 fun BoardOfPeopleScreen(
     viewModel: BoardOfPeopleViewModel = viewModel(),
     onBack: () -> Unit = {},
+    onTabSelected: (Tab) -> Unit = {},
     onPersonClick: (String) -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -107,6 +114,25 @@ fun BoardOfPeopleScreen(
               }
             }
         )
+      },
+      bottomBar = {
+        if (uiState is BoardOfPeopleUIState.Content || uiState is BoardOfPeopleUIState.Empty) {
+          if (isPatient) {
+            BottomNavigationMenu(
+                selectedTab = PatientTab.Home,
+                onTabSelected = onTabSelected,
+                tabs = PatientTab.patientTabs,
+                modifier = Modifier.testTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU),
+            )
+          } else {
+            BottomNavigationMenu(
+                selectedTab = CaregiverTab.Setting,
+                onTabSelected = onTabSelected,
+                tabs = CaregiverTab.caregiverTabs,
+                modifier = Modifier.testTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU),
+            )
+          }
+        }
       },
       content = { paddingValues ->
         val state = uiState
