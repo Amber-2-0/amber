@@ -4,6 +4,7 @@ package com.github.se.amber.ui.common
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -105,6 +106,29 @@ class BoardOfPeopleScreenTest {
   private fun emptyStateViewModel() =
       mockedViewModel(MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty))
 
+  /** A role of the current user, and the title of the patient section expected for it. */
+  private class RoleCase(
+      val name: String,
+      val isPatient: Boolean,
+      @StringRes val expectedPatientSectionTitle: Int,
+  )
+
+  private fun roleCases() =
+      listOf(
+          RoleCase("patient", true, R.string.boardOfPeoplePatientSectionForPatient),
+          RoleCase("caregiver", false, R.string.boardOfPeoplePatientSection),
+      )
+
+  /** A content with one person per section, seen by a patient or by a caregiver. */
+  private fun contentFor(isPatient: Boolean, careCircleName: String = "Family circle") =
+      BoardOfPeopleUIState.Content(
+          careCircleName = careCircleName,
+          patient = makePerson("p", "Arthur"),
+          caregivers = listOf(makePerson("c1", "Alice")),
+          others = listOf(makePerson("o1", "Claire")),
+          isPatient = isPatient,
+      )
+
   // ---------------------------------------------------------------------------------------------
   // Tests
   // ---------------------------------------------------------------------------------------------
@@ -191,6 +215,7 @@ class BoardOfPeopleScreenTest {
             BoardOfPeopleUIState.BlockingError(R.string.mediaCardErrorLoadCircle),
             BoardOfPeopleUIState.Empty,
             BoardOfPeopleUIState.Content(careCircleName = "Family circle"),
+            BoardOfPeopleUIState.Content(careCircleName = "Family circle", isPatient = false),
         )
     for (state in states) {
       stateFlow.value = state
@@ -249,6 +274,7 @@ class BoardOfPeopleScreenTest {
             patient = makePerson("p", "Arthur", nickname = "Papi"),
             caregivers = listOf(makePerson("c1", "Alice"), makePerson("c2", "Bob")),
             others = listOf(makePerson("o1", "Claire")),
+            isPatient = false,
         )
     )
 
@@ -273,6 +299,39 @@ class BoardOfPeopleScreenTest {
     composeTestRule.onNodeWithText("Alice").assertIsDisplayed()
     composeTestRule.onNodeWithText("Bob").assertIsDisplayed()
     composeTestRule.onNodeWithText("Claire").assertIsDisplayed()
+  }
+
+  @Test
+  @Config(qualifiers = PHONE_SCREEN)
+  fun screen_showsTheTitlesOfTheRole_forPatientAndCaregiver() {
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Loading)
+    val mocked = mockedViewModel(stateFlow)
+    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mocked) }
+
+    for (case in roleCases()) {
+      stateFlow.value = contentFor(isPatient = case.isPatient)
+      composeTestRule.waitForIdle()
+
+      composeTestRule
+          .onNodeWithTag(BoardOfPeopleTestTags.TITLE)
+          .assertIsDisplayed()
+          .assertTextEquals(string(R.string.boardOfPeopleTitle))
+      composeTestRule
+          .onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
+          .assertIsDisplayed()
+          .assertTextEquals("Family circle")
+      composeTestRule
+          .onNodeWithTag(BoardOfPeopleTestTags.PATIENT_TITLE)
+          .assertIsDisplayed()
+          .assertTextEquals(string(case.expectedPatientSectionTitle))
+      // The other sections have the same title for both roles
+      composeTestRule
+          .onNodeWithTag(BoardOfPeopleTestTags.CAREGIVERS_TITLE)
+          .assertTextEquals(string(R.string.boardOfPeopleCaregiversSection))
+      composeTestRule
+          .onNodeWithTag(BoardOfPeopleTestTags.OTHERS_TITLE)
+          .assertTextEquals(string(R.string.boardOfPeopleOthersSection))
+    }
   }
 
   @Test
@@ -506,25 +565,25 @@ class BoardOfPeopleScreenTest {
   @Test
   @Config(qualifiers = FRENCH_PHONE_SCREEN)
   fun sectionTitlesAreShownInFrench_withANonBreakingSpaceBeforeTheColon() {
-    setScreen(
-        BoardOfPeopleUIState.Content(
-            careCircleName = "Famille d'Arthur",
-            patient = makePerson("p", "Arthur"),
-            caregivers = listOf(makePerson("c1", "Alice")),
-            others = listOf(makePerson("o1", "Claire")),
-        )
-    )
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Loading)
+    val mocked = mockedViewModel(stateFlow)
+    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mocked) }
 
-    val titles =
-        mapOf(
-            BoardOfPeopleTestTags.PATIENT_TITLE to R.string.boardOfPeoplePatientSection,
-            BoardOfPeopleTestTags.CAREGIVERS_TITLE to R.string.boardOfPeopleCaregiversSection,
-            BoardOfPeopleTestTags.OTHERS_TITLE to R.string.boardOfPeopleOthersSection,
-        )
-    for ((tag, res) in titles) {
-      composeTestRule.onNodeWithTag(tag).assertIsDisplayed().assertTextEquals(string(res))
-      assertTrue(string(res).endsWith("\u00A0:"))
-      assertNotEquals(englishString(res), string(res))
+    for (case in roleCases()) {
+      stateFlow.value = contentFor(isPatient = case.isPatient, careCircleName = "Famille d'Arthur")
+      composeTestRule.waitForIdle()
+
+      val titles =
+          mapOf(
+              BoardOfPeopleTestTags.PATIENT_TITLE to case.expectedPatientSectionTitle,
+              BoardOfPeopleTestTags.CAREGIVERS_TITLE to R.string.boardOfPeopleCaregiversSection,
+              BoardOfPeopleTestTags.OTHERS_TITLE to R.string.boardOfPeopleOthersSection,
+          )
+      for ((tag, res) in titles) {
+        composeTestRule.onNodeWithTag(tag).assertIsDisplayed().assertTextEquals(string(res))
+        assertTrue(string(res).endsWith("\u00A0:"))
+        assertNotEquals(englishString(res), string(res))
+      }
     }
   }
 

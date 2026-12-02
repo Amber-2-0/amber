@@ -457,7 +457,7 @@ class BoardOfPeopleViewModelTest {
     assertNull(defaults.patient)
     assertTrue(defaults.caregivers.isEmpty())
     assertTrue(defaults.others.isEmpty())
-    assertFalse(defaults.isPatient)
+    assertTrue(defaults.isPatient)
 
     val state =
         BoardOfPeopleUIState.Content(
@@ -481,7 +481,7 @@ class BoardOfPeopleViewModelTest {
             patient = null,
             caregivers = emptyList(),
             others = emptyList(),
-            isPatient = false,
+            isPatient = true,
         ),
     )
   }
@@ -512,7 +512,7 @@ class BoardOfPeopleViewModelTest {
             state.copy(caregivers = emptyList()),
             state.copy(others = listOf(alice)),
             state.copy(others = emptyList()),
-            state.copy(isPatient = true),
+            state.copy(isPatient = false),
         )
     differentStates.forEach { assertNotEquals(state, it) }
 

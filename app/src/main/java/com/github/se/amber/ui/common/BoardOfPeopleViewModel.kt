@@ -58,7 +58,7 @@ sealed interface BoardOfPeopleUIState {
       val patient: Person? = null,
       val caregivers: List<Person> = emptyList(),
       val others: List<Person> = emptyList(),
-      val isPatient: Boolean = false,
+      val isPatient: Boolean = true,
   ) : BoardOfPeopleUIState
 }
 

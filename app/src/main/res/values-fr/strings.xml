@@ -531,6 +531,7 @@
     <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucun cercle de soins.</string>
     <string name="boardOfPeopleRetry">Réessayer</string>
     <string name="boardOfPeoplePatientSection">Patient&#160;:</string>
+    <string name="boardOfPeoplePatientSectionForPatient">Moi&#160;:</string>
     <string name="boardOfPeopleCaregiversSection">Tous les aidants&#160;:</string>
     <string name="boardOfPeopleOthersSection">Autres personnes&#160;:</string>
     <string name="boardOfPeopleErrorNoProfile">Aucun profil trouvé.</string>

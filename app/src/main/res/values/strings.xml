@@ -533,6 +533,7 @@
     <string name="boardOfPeopleEmpty">You don\'t belong to any care circle.</string>
     <string name="boardOfPeopleRetry">Retry</string>
     <string name="boardOfPeoplePatientSection">Patient:</string>
+    <string name="boardOfPeoplePatientSectionForPatient">Me:</string>
     <string name="boardOfPeopleCaregiversSection">All caregivers:</string>
     <string name="boardOfPeopleOthersSection">Other people:</string>
     <string name="boardOfPeopleErrorNoProfile">No profile found.</string>
