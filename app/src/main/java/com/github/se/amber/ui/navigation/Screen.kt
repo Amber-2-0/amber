@@ -199,6 +199,12 @@ sealed class PatientScreen(
           title = R.string.screenTitlePatientSeeAudios,
       )
 
+  data object SeeTexts :
+      PatientScreen(
+          route = "patient_see_texts",
+          title = R.string.screenTitlePatientSeeTexts,
+      )
+
   data object SeeMediasSpecificPerson :
       PatientScreen(
           route = "patient_see_medias_specific_person/{${NavArgs.PERSON_ID}}",

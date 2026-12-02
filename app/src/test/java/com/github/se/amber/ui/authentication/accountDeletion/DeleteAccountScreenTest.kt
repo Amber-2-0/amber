@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -234,6 +235,8 @@ class DeleteAccountScreenTest {
         DeleteAccountUIState(warningsLoaded = true, isLoading = false, isDeleting = true)
     setScreen(isPatient = true)
 
+    // Title stays visible while Cancel is hidden (statusBarsPadding keeps it below the system bar).
+    composeTestRule.onNodeWithTag(DeleteAccountTestTags.TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithText(string(R.string.deleteAccountProgress)).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DeleteAccountTestTags.BUTTON).assertDoesNotExist()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertDoesNotExist()

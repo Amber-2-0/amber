@@ -37,6 +37,7 @@
     <string name="screenTitlePatientSeeMedias">See Medias</string>
     <string name="screenTitlePatientSeePictures">See Pictures</string>
     <string name="screenTitlePatientSeeAudios">See Audios</string>
+    <string name="screenTitlePatientSeeTexts">See Texts</string>
     <string name="screenTitlePatientSeeMediasSpecificPerson">See Medias with a person</string>
     <string name="screenTitlePatientMap">Map</string>
     <string name="screenTitlePatientGuidance">Go somewhere</string>
@@ -422,6 +423,8 @@
     <string name="seeMediasPicturesIcon">Picture</string>
     <string name="seeMediasAudios">See Audios</string>
     <string name="seeMediasAudiosIcon">Audio</string>
+    <string name="seeMediasTexts">See Texts</string>
+    <string name="seeMediasTextsIcon">Text</string>
 
     <!-- SeePictures -->
     <string name="seePicturesTitle">See Pictures</string>
@@ -442,6 +445,16 @@
     <string name="seeAudiosErrorNoCircle">You\'re not in a care circle yet..</string>
     <string name="seeAudiosErrorLoadCircle">Failed to load the care circle.</string>
     <string name="seeAudiosErrorLoadMedia">Failed to load the media.</string>
+
+    <!-- SeeTexts -->
+    <string name="seeTextsTitle">See Texts</string>
+    <string name="seeTextsEmpty">There are no texts yet.</string>
+    <string name="seeTextsRetry">Retry</string>
+    <string name="seeTextsErrorNoProfile">No profile found.</string>
+    <string name="seeTextsErrorLoadProfile">Failed to load the profile.</string>
+    <string name="seeTextsErrorNoCircle">No care circle found for this patient.</string>
+    <string name="seeTextsErrorLoadCircle">Failed to load the care circle.</string>
+    <string name="seeTextsErrorLoadMedia">Failed to load the media.</string>
 
     <!-- SeeMediasSpecificPerson -->
     <string name="seeMediasSpecificPersonTitle">See Medias with %1$s</string>
@@ -621,6 +634,10 @@
     <plurals name="appointmentDetailsReminderDays">
         <item quantity="one">%1$d day before</item>
         <item quantity="other">%1$d days before</item>
+    </plurals>
+    <plurals name="appointmentDetailsReminderMinutes">
+        <item quantity="one">%1$d minute before</item>
+        <item quantity="other">%1$d minutes before</item>
     </plurals>
 
     <!-- Saved places (caregiver) -->
