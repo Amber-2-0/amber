@@ -616,6 +616,11 @@
         <item quantity="many">%1$d jours avant</item>
         <item quantity="other">%1$d jours avant</item>
     </plurals>
+    <plurals name="appointmentDetailsReminderMinutes">
+        <item quantity="one">%1$d minute avant</item>
+        <item quantity="many">%1$d minutes avant</item>
+        <item quantity="other">%1$d minutes avant</item>
+    </plurals>
 
     <!-- Lieux enregistrés (aidant) -->
     <string name="savedPlacesTitle">Lieux enregistrés</string>
