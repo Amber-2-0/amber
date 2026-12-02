@@ -211,35 +211,11 @@ class BoardOfPeopleScreenTest {
   }
 
   @Test
-  fun screen_showsTheTitle_inEveryState() {
+  fun screen_showsTheTitleAndTheBottomBar_onlyInContentAndEmptyStates() {
     val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Loading)
     composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
 
-    val states =
-        listOf(
-            BoardOfPeopleUIState.Loading,
-            BoardOfPeopleUIState.BlockingError(R.string.mediaCardErrorLoadCircle),
-            BoardOfPeopleUIState.Empty(),
-            BoardOfPeopleUIState.Empty(isPatient = false),
-            BoardOfPeopleUIState.Content(careCircleName = "Family circle"),
-            BoardOfPeopleUIState.Content(careCircleName = "Family circle", isPatient = false),
-        )
-    for (state in states) {
-      stateFlow.value = state
-      composeTestRule.waitForIdle()
-
-      composeTestRule
-          .onNodeWithTag(BoardOfPeopleTestTags.TITLE)
-          .assertIsDisplayed()
-          .assertTextEquals(string(R.string.boardOfPeopleTitle))
-    }
-  }
-
-  @Test
-  fun screen_showsTheBottomBar_onlyInContentAndEmptyStates() {
-    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Loading)
-    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
-
+    // The role is only known in these two states: the title and the bottom bar wait for it
     val statesAndVisibility: List<Pair<BoardOfPeopleUIState, Boolean>> =
         listOf(
             BoardOfPeopleUIState.Loading to false,
@@ -253,9 +229,16 @@ class BoardOfPeopleScreenTest {
       stateFlow.value = state
       composeTestRule.waitForIdle()
 
+      val title = composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.TITLE)
       val bottomBar =
           composeTestRule.onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
-      if (isShown) bottomBar.assertIsDisplayed() else bottomBar.assertDoesNotExist()
+      if (isShown) {
+        title.assertIsDisplayed().assertTextEquals(string(R.string.boardOfPeopleTitle))
+        bottomBar.assertIsDisplayed()
+      } else {
+        title.assertDoesNotExist()
+        bottomBar.assertDoesNotExist()
+      }
     }
   }
 

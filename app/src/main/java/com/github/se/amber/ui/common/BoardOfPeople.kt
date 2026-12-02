@@ -94,6 +94,8 @@ fun BoardOfPeopleScreen(
         is BoardOfPeopleUIState.Empty -> state.isPatient
         else -> true
       }
+  // The role is only known in these two states: the title and the bottom bar wait for it
+  val isRoleKnown = uiState is BoardOfPeopleUIState.Content || uiState is BoardOfPeopleUIState.Empty
 
   LaunchedEffect(Unit) { viewModel.load() }
 
@@ -105,23 +107,25 @@ fun BoardOfPeopleScreen(
                 // This screen will need to have the TopNavigationAction.GO_BACK once it's
                 // implemented
                 TopNavigationMenu(Modifier, TopNavigationAction.CANCEL, onBack)
-                if (isPatient) {
-                  DisplayPatientTitle(
-                      title = stringResource(R.string.boardOfPeopleTitle),
-                      testTag = BoardOfPeopleTestTags.TITLE,
-                  )
-                } else {
-                  DisplayCaregiverTitle(
-                      Modifier.testTag(BoardOfPeopleTestTags.TITLE),
-                      stringResource(R.string.boardOfPeopleTitle),
-                  )
+                if (isRoleKnown) {
+                  if (isPatient) {
+                    DisplayPatientTitle(
+                        title = stringResource(R.string.boardOfPeopleTitle),
+                        testTag = BoardOfPeopleTestTags.TITLE,
+                    )
+                  } else {
+                    DisplayCaregiverTitle(
+                        Modifier.testTag(BoardOfPeopleTestTags.TITLE),
+                        stringResource(R.string.boardOfPeopleTitle),
+                    )
+                  }
                 }
               }
             }
         )
       },
       bottomBar = {
-        if (uiState is BoardOfPeopleUIState.Content || uiState is BoardOfPeopleUIState.Empty) {
+        if (isRoleKnown) {
           if (isPatient) {
             BottomNavigationMenu(
                 selectedTab = PatientTab.Home,
