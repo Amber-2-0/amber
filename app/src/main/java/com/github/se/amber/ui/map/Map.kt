@@ -6,6 +6,7 @@
 package com.github.se.amber.ui.map
 
 import android.Manifest
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -28,8 +29,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -118,6 +121,8 @@ fun MapScreen(
   var centeredOnFreshPosition by rememberSaveable { mutableStateOf(false) }
   val cameraScope = rememberCoroutineScope()
   val focusManager = LocalFocusManager.current
+  val context = LocalContext.current
+  val resources = LocalResources.current
 
   // Create an Android permission launcher (this does not show the dialog yet)
   // RequestMultiplePermission() lets the screen ask for both precise and approximate user location
@@ -291,7 +296,13 @@ fun MapScreen(
                         )
                     )
                   }
-              MapRecenterAction.PositionUnavailable -> Unit
+              is MapRecenterAction.ShowMessage ->
+                  Toast.makeText(
+                          context,
+                          resources.getString(action.messageRes),
+                          Toast.LENGTH_SHORT,
+                      )
+                      .show()
             }
           },
       )

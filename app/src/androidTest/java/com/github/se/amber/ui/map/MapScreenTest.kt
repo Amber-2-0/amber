@@ -347,7 +347,7 @@ class MapScreenTest {
 
     // No fix yet: recenter leaves the screen searching; a disabled provider updates the card.
     composeTestRule.onNodeWithTag(MapTestTags.RECENTER).performClick()
-    assertEquals(MapRecenterAction.PositionUnavailable, recenterAction)
+    assertEquals(MapRecenterAction.ShowMessage(R.string.patientMapSearching), recenterAction)
     assertEquals(MediaMapLocationState.Searching, viewModel.locationState.value)
 
     updates.value = LocationUpdate.LocationOff

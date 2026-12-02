@@ -525,13 +525,13 @@ class MediaMapViewModelTest {
 
     locationUpdates.permission = true
     viewModel.refreshPermission()
-    assertEquals(MapRecenterAction.PositionUnavailable, viewModel.recenter())
+    assertEquals(MapRecenterAction.ShowMessage(R.string.patientMapSearching), viewModel.recenter())
 
     locationUpdates.updates.value = LocationUpdate.Position(atLausannePin)
     assertEquals(MapRecenterAction.MoveTo(atLausannePin), viewModel.recenter())
 
     locationUpdates.updates.value = LocationUpdate.LocationOff
-    assertEquals(MapRecenterAction.PositionUnavailable, viewModel.recenter())
+    assertEquals(MapRecenterAction.ShowMessage(R.string.patientMapLocationOff), viewModel.recenter())
   }
 
   @Test
@@ -939,6 +939,10 @@ class MediaMapViewModelTest {
     viewModel.showMap()
 
     assertEquals(MediaMapLocationState.Unavailable, viewModel.location())
+    assertEquals(
+        MapRecenterAction.ShowMessage(R.string.patientMapLocationUnavailable),
+        viewModel.recenter(),
+    )
     assertEquals(twoPins, viewModel.content().markers)
   }
 

@@ -156,8 +156,12 @@ sealed interface MapRecenterAction {
    */
   data class MoveTo(val position: DevicePosition) : MapRecenterAction
 
-  /** Keep the camera in place while the device searches or location is unavailable. */
-  data object PositionUnavailable : MapRecenterAction
+  /**
+   * Keep the camera in place and show why recentering cannot proceed.
+   *
+   * @param messageRes Translated message for the current GPS state.
+   */
+  data class ShowMessage(@param:StringRes val messageRes: Int) : MapRecenterAction
 }
 
 /**
@@ -409,7 +413,12 @@ class MediaMapViewModel(
       when (val location = locationState.value) {
         MediaMapLocationState.NoPermission -> MapRecenterAction.RequestPermission
         is MediaMapLocationState.Located -> MapRecenterAction.MoveTo(location.position)
-        else -> MapRecenterAction.PositionUnavailable
+        MediaMapLocationState.Searching ->
+            MapRecenterAction.ShowMessage(R.string.patientMapSearching)
+        MediaMapLocationState.LocationOff ->
+            MapRecenterAction.ShowMessage(R.string.patientMapLocationOff)
+        MediaMapLocationState.Unavailable ->
+            MapRecenterAction.ShowMessage(R.string.patientMapLocationUnavailable)
       }
 
   /**
