@@ -87,8 +87,13 @@ fun BoardOfPeopleScreen(
     onPersonClick: (String) -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  // The role is only known once the care circle is loaded: until then, the patient title is shown
-  val isPatient = (uiState as? BoardOfPeopleUIState.Content)?.isPatient ?: true
+  // The role is only known once the profile is loaded: until then, the patient layout is shown
+  val isPatient =
+      when (val state = uiState) {
+        is BoardOfPeopleUIState.Content -> state.isPatient
+        is BoardOfPeopleUIState.Empty -> state.isPatient
+        else -> true
+      }
 
   LaunchedEffect(Unit) { viewModel.load() }
 

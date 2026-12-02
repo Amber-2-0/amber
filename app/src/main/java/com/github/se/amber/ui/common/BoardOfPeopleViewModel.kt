@@ -40,8 +40,13 @@ sealed interface BoardOfPeopleUIState {
    */
   data class BlockingError(@param:StringRes val errorMsgRes: Int) : BoardOfPeopleUIState
 
-  /** The user does not belong to any care circle. */
-  data object Empty : BoardOfPeopleUIState
+  /**
+   * The user has no active care circle, so there is nobody to show.
+   *
+   * @property isPatient Whether the current user is a patient or a caregiver. It only changes the
+   *   look of the screen (title, bottom bar), as for [Content].
+   */
+  data class Empty(val isPatient: Boolean = true) : BoardOfPeopleUIState
 
   /**
    * The care circle of the user.
@@ -123,7 +128,7 @@ class BoardOfPeopleViewModel(
         // Switching circle must not leave the previous one visible while the new one loads.
         _uiState.value = BoardOfPeopleUIState.Loading
         if (circleId == null) {
-          _uiState.value = BoardOfPeopleUIState.Empty
+          _uiState.value = BoardOfPeopleUIState.Empty(isPatient = user.role == Role.PATIENT)
           return@collectLatest
         }
 

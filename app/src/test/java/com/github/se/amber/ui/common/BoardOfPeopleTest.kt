@@ -110,7 +110,7 @@ class BoardOfPeopleScreenTest {
 
   /** A mocked view model that stays in the empty state. */
   private fun emptyStateViewModel() =
-      mockedViewModel(MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty))
+      mockedViewModel(MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty()))
 
   /** A role of the current user, and the title of the patient section expected for it. */
   private class RoleCase(
@@ -144,7 +144,7 @@ class BoardOfPeopleScreenTest {
   @Test
   fun screen_showsEmptyMessageThenTheCareCircleName_whenTheStateChanges() {
     val circleName = "Family circle"
-    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty)
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty())
     composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
 
     composeTestRule
@@ -163,7 +163,7 @@ class BoardOfPeopleScreenTest {
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.EMPTY).assertDoesNotExist()
 
     // And back to the empty state
-    stateFlow.value = BoardOfPeopleUIState.Empty
+    stateFlow.value = BoardOfPeopleUIState.Empty()
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.EMPTY).assertIsDisplayed()
@@ -219,7 +219,8 @@ class BoardOfPeopleScreenTest {
         listOf(
             BoardOfPeopleUIState.Loading,
             BoardOfPeopleUIState.BlockingError(R.string.mediaCardErrorLoadCircle),
-            BoardOfPeopleUIState.Empty,
+            BoardOfPeopleUIState.Empty(),
+            BoardOfPeopleUIState.Empty(isPatient = false),
             BoardOfPeopleUIState.Content(careCircleName = "Family circle"),
             BoardOfPeopleUIState.Content(careCircleName = "Family circle", isPatient = false),
         )
@@ -243,7 +244,8 @@ class BoardOfPeopleScreenTest {
         listOf(
             BoardOfPeopleUIState.Loading to false,
             BoardOfPeopleUIState.BlockingError(R.string.mediaCardErrorLoadCircle) to false,
-            BoardOfPeopleUIState.Empty to true,
+            BoardOfPeopleUIState.Empty() to true,
+            BoardOfPeopleUIState.Empty(isPatient = false) to true,
             contentFor(isPatient = true) to true,
             contentFor(isPatient = false) to true,
         )
@@ -503,7 +505,7 @@ class BoardOfPeopleScreenTest {
   @Test
   fun screen_callsGoBack_inBothStates() {
     var goBackClicks = 0
-    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty)
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty())
     composeTestRule.setContent {
       BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow), onBack = { goBackClicks++ })
     }
@@ -550,6 +552,16 @@ class BoardOfPeopleScreenTest {
         .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(CaregiverTab.Upload))
         .assertIsDisplayed()
         .performClick()
+
+    // The empty state also shows the bar of the role of the user
+    stateFlow.value = BoardOfPeopleUIState.Empty(isPatient = false)
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(CaregiverTab.Upload))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
+        .assertDoesNotExist()
 
     assertEquals(listOf<Tab>(PatientTab.SeeMedias, CaregiverTab.Upload), selected)
   }
@@ -615,7 +627,7 @@ class BoardOfPeopleScreenTest {
   @Test
   @Config(qualifiers = "fr")
   fun screenIsShownInFrench_whenEmpty() {
-    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty)
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty())
     composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
 
     composeTestRule

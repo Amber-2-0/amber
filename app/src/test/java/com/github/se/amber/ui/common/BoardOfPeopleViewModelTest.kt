@@ -354,14 +354,26 @@ class BoardOfPeopleViewModelTest {
   }
 
   @Test
-  fun load_noActiveCircle_isEmpty() = runTest {
-    stubCurrentUser(aliceProfile)
-    stubActiveCircle(aliceProfile, flowOf(null))
+  fun load_noActiveCircle_isEmptyWithTheRoleOfTheCurrentUser() = runTest {
+    val cases =
+        listOf(
+            Triple("the user is a caregiver", aliceProfile, false),
+            Triple("the user is the patient", patientProfile, true),
+        )
 
-    val viewModel = createViewModel()
-    advanceUntilIdle()
+    for ((name, user, expectedIsPatient) in cases) {
+      stubCurrentUser(user)
+      stubActiveCircle(user, flowOf(null))
 
-    assertEquals(BoardOfPeopleUIState.Empty, viewModel.uiState.value)
+      val viewModel = createViewModel()
+      advanceUntilIdle()
+
+      assertEquals(
+          name,
+          BoardOfPeopleUIState.Empty(isPatient = expectedIsPatient),
+          viewModel.uiState.value,
+      )
+    }
     coVerify(exactly = 0) { circleRepository.getCircle(any()) }
   }
 
@@ -411,10 +423,11 @@ class BoardOfPeopleViewModelTest {
     assertEquals(listOf(alice), state.caregivers)
     assertTrue(state.others.isEmpty())
 
-    // Having no active circle anymore shows the empty state.
+    // Having no active circle anymore shows the empty state, with the role of the user (a
+    // caregiver here).
     activeCircleId.value = null
     advanceUntilIdle()
-    assertEquals(BoardOfPeopleUIState.Empty, viewModel.uiState.value)
+    assertEquals(BoardOfPeopleUIState.Empty(isPatient = false), viewModel.uiState.value)
   }
 
   @Test
@@ -521,6 +534,27 @@ class BoardOfPeopleViewModelTest {
   }
 
   @Test
+  fun empty_defaultsCopyEqualsAndToString() {
+    val defaults = BoardOfPeopleUIState.Empty()
+    val caregiverState = BoardOfPeopleUIState.Empty(isPatient = false)
+
+    assertTrue(defaults.isPatient)
+    assertTrue(defaults.component1())
+    assertFalse(caregiverState.isPatient)
+
+    assertTrue(defaults == defaults)
+    assertEquals(defaults, BoardOfPeopleUIState.Empty(isPatient = true))
+    assertEquals(defaults.hashCode(), BoardOfPeopleUIState.Empty(isPatient = true).hashCode())
+    assertEquals(defaults, defaults.copy())
+    assertEquals(caregiverState, defaults.copy(isPatient = false))
+    assertNotEquals(defaults, caregiverState)
+    assertFalse(defaults.equals(null))
+    assertFalse(defaults.equals("Empty"))
+    assertEquals("Empty(isPatient=true)", defaults.toString())
+    assertEquals("Empty(isPatient=false)", caregiverState.toString())
+  }
+
+  @Test
   fun blockingError_keepsEqualsCopyAndToString() {
     val state = BoardOfPeopleUIState.BlockingError(errorMsgRes = 42)
     val sameState = BoardOfPeopleUIState.BlockingError(errorMsgRes = 42)
@@ -533,31 +567,27 @@ class BoardOfPeopleViewModelTest {
     assertEquals(state, state.copy())
     assertEquals(2, state.copy(errorMsgRes = 2).errorMsgRes)
     assertNotEquals(state, state.copy(errorMsgRes = 2))
-    assertNotEquals(state, BoardOfPeopleUIState.Empty)
+    assertNotEquals(state, BoardOfPeopleUIState.Empty())
     assertFalse(state.equals(null))
     assertFalse(state.equals("42"))
     assertTrue(state.toString().contains("42"))
   }
 
   @Test
-  fun loadingAndEmpty_areDistinctSingletons() {
+  fun loading_isASingletonDistinctFromTheOtherStates() {
     assertSame(BoardOfPeopleUIState.Loading, BoardOfPeopleUIState.Loading)
-    assertSame(BoardOfPeopleUIState.Empty, BoardOfPeopleUIState.Empty)
     assertEquals(BoardOfPeopleUIState.Loading.hashCode(), BoardOfPeopleUIState.Loading.hashCode())
-    assertEquals(BoardOfPeopleUIState.Empty.hashCode(), BoardOfPeopleUIState.Empty.hashCode())
     assertEquals("Loading", BoardOfPeopleUIState.Loading.toString())
-    assertEquals("Empty", BoardOfPeopleUIState.Empty.toString())
     assertFalse(BoardOfPeopleUIState.Loading.equals(null))
-    assertFalse(BoardOfPeopleUIState.Empty.equals(null))
 
     val others =
         listOf(
-            BoardOfPeopleUIState.Empty,
+            BoardOfPeopleUIState.Empty(),
             BoardOfPeopleUIState.Content(),
             BoardOfPeopleUIState.BlockingError(1),
         )
     others.forEach { assertNotEquals(BoardOfPeopleUIState.Loading, it) }
-    assertNotEquals(BoardOfPeopleUIState.Empty, BoardOfPeopleUIState.Content())
+    assertNotEquals(BoardOfPeopleUIState.Empty(), BoardOfPeopleUIState.Content())
   }
 
   private companion object {
