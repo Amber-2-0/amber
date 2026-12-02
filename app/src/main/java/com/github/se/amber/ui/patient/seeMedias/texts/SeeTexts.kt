@@ -99,7 +99,7 @@ fun SeeTextsScreen(
  */
 @Composable
 fun DisplayTextStory(
-    text: MediaItem.Text,
+    text: MediaItem.Text = MediaItem.Text(),
     modifier: Modifier = Modifier,
 ) {
   Column(
