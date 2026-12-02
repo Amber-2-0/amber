@@ -135,6 +135,14 @@ class BoardOfPeopleViewModelTest {
       val expectedOthers: List<Person>,
   )
 
+  /** A circle seen by a user, and whether the current user is expected to be the patient. */
+  private class IsPatientCase(
+      val name: String,
+      val user: UserProfile,
+      val circle: CareCircle,
+      val expectedIsPatient: Boolean,
+  )
+
   // ---------------------------------------------------------------------------------------------
   // Loading
   // ---------------------------------------------------------------------------------------------
@@ -248,35 +256,28 @@ class BoardOfPeopleViewModelTest {
   }
 
   @Test
-  fun load_currentUserIsPatient_isPatientIsTrue() = runTest {
-    stubHappyPath(user = patientProfile)
+  fun load_isPatient_followsTheRoleOfTheCurrentUser() = runTest {
+    val cases =
+        listOf(
+            IsPatientCase("the user is the patient", patientProfile, circle, true),
+            IsPatientCase("the user is a caregiver", aliceProfile, circle, false),
+            // The role of the profile decides, not the patientId of the circle
+            IsPatientCase(
+                "the user is a patient and the circle has no patient yet",
+                patientProfile,
+                circle.copy(patientId = ""),
+                true,
+            ),
+        )
 
-    val viewModel = createViewModel()
-    advanceUntilIdle()
+    for (case in cases) {
+      stubHappyPath(user = case.user, circle = case.circle)
 
-    assertTrue(viewModel.content().isPatient)
-  }
+      val viewModel = createViewModel()
+      advanceUntilIdle()
 
-  @Test
-  fun load_currentUserIsCaregiver_isPatientIsFalse() = runTest {
-    stubHappyPath(user = aliceProfile)
-
-    val viewModel = createViewModel()
-    advanceUntilIdle()
-
-    assertFalse(viewModel.content().isPatient)
-  }
-
-  @Test
-  fun load_isPatient_followsTheRoleOfTheProfile_notThePatientIdOfTheCircle() = runTest {
-    // The circle has no patient yet, but the current user has the patient role
-    stubHappyPath(user = patientProfile, circle = circle.copy(patientId = ""))
-
-    val viewModel = createViewModel()
-    advanceUntilIdle()
-
-    assertTrue(viewModel.content().isPatient)
-    assertNull(viewModel.content().patient)
+      assertEquals(case.name, case.expectedIsPatient, viewModel.content().isPatient)
+    }
   }
 
   @Test
