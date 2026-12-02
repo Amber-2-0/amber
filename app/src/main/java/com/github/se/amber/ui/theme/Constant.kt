@@ -202,3 +202,10 @@ const val MINUTES_PER_HOUR = 60
 
 /** Minutes in a day, to tell a reminder in whole days from one in hours. */
 const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+
+// ------- BOARD OF PEOPLE -------
+/**
+ * Narrowest a person cell of the board of people gets. The grid fits as many columns as it can with
+ * cells at least this wide.
+ */
+val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp
