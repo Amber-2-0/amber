@@ -74,6 +74,7 @@
     <!-- SignOut -->
     <string name="signOutTitle">Sign out</string>
     <string name="signOutExplanation">You will be signed out of Amber on this device. You can sign in again at any time.</string>
+    <string name="signOutMediaWarning">Unsent media will be lost.</string>
     <string name="signOutButton">Sign out</string>
     <string name="signOutSuccess">Logout successful</string>
     <string name="signOutError">Could not sign out. Please try again.</string>

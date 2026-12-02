@@ -70,6 +70,7 @@
     <!-- SignOut -->
     <string name="signOutTitle">Déconnexion</string>
     <string name="signOutExplanation">Vous serez déconnecté d\'Amber sur cet appareil. Vous pourrez vous reconnecter à tout moment.</string>
+    <string name="signOutMediaWarning">Les médias non envoyés seront perdus.</string>
     <string name="signOutButton">Se déconnecter</string>
     <string name="signOutSuccess">Déconnexion réussie</string>
     <string name="signOutError">Impossible de se déconnecter. Veuillez réessayer.</string>
