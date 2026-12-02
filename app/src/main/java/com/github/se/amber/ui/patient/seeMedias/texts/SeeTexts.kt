@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -94,13 +95,14 @@ fun SeeTextsScreen(
  * A blank or whitespace-only [MediaItem.Text.title] is omitted so the body stays the first visible
  * line.
  *
- * @param text the approved text memory to display.
  * @param modifier width and layout constraints from [SeeGeneralMedias].
+ * @param text the approved text memory to display.
  */
+@NonRestartableComposable
 @Composable
 fun DisplayTextStory(
-    text: MediaItem.Text = MediaItem.Text(),
     modifier: Modifier = Modifier,
+    text: MediaItem.Text = MediaItem.Text(),
 ) {
   Column(
       modifier = modifier,
