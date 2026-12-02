@@ -215,6 +215,7 @@
     <string name="deleteAccountCleanupError">Your account was deleted, but this device could not be cleared. Tap Finish deleting to retry.</string>
     <string name="deleteAccountUnknownError">Could not delete the account. Please try again.</string>
     <string name="deleteAccountNetworkError">Check your connection and try again.</string>
+    <string name="deleteAccountErrorOffline">You\'re offline. Connect to the internet to delete your account.</string>
     <string name="deleteAccountWrongAccountError">Use the Google account you\'re signed in with.</string>
     <string name="deleteAccountNoGoogleAccountError">No Google account found. Please add one to your device to confirm account deletion.</string>
     <string name="deleteAccountReauthenticationError">Could not confirm your Google account. Please try again.</string>
