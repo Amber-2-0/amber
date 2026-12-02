@@ -1,5 +1,6 @@
 <resources>
     <!-- Modified by Alaabrine, with assistance from Cursor -->
+    <!-- Modified by Alaabrine, with assistance from Grok (xAI) via Cursor. -->
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
@@ -50,6 +51,7 @@
     <string name="signInGoogleLoading">Signing in…</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
     <string name="signInErrorFailed">Sign-in failed. Please try again.</string>
+    <string name="signInErrorOffline">You\'re offline. Connect to the internet to sign in.</string>
     <string name="signInTermsFooter">By signing in, you agree to our %1$s and %2$s.</string>
 
     <!-- Terms -->

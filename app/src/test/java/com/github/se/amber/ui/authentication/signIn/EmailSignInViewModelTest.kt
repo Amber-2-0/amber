@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Grok (xAI) via Cursor.
 
 package com.github.se.amber.ui.authentication
 
@@ -11,8 +12,12 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialInterruptedException
+import androidx.credentials.exceptions.GetCredentialUnknownException
 import androidx.credentials.exceptions.NoCredentialException
 import com.github.se.amber.R
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.consent.FakeTermsConsentRepository
 import com.github.se.amber.data.consent.TermsConsentRepositoryProvider
 import com.github.se.amber.model.authentication.AuthRepository
@@ -21,6 +26,7 @@ import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.ui.authentication.signIn.EmailSignInUIState
 import com.github.se.amber.ui.authentication.signIn.EmailSignInViewModel
 import com.github.se.amber.ui.utils.UiText
+import com.google.firebase.FirebaseNetworkException
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -57,6 +63,7 @@ class EmailSignInViewModelTest {
   private val context = mockk<Context>()
   private val credentialManager = mockk<CredentialManager>()
   private val terms = FakeTermsConsentRepository()
+  private val connectivity = FakeConnectivityMonitor(online = true)
   private lateinit var viewModel: EmailSignInViewModel
 
   /** Stubs Credential Manager to return a credential for repository sign-in tests. */
@@ -74,7 +81,7 @@ class EmailSignInViewModelTest {
     Dispatchers.setMain(StandardTestDispatcher())
     every { repository.currentUser } returns null
     every { context.getString(R.string.default_web_client_id) } returns "client-id"
-    viewModel = EmailSignInViewModel(repository, terms)
+    viewModel = EmailSignInViewModel(repository, terms, connectivity)
   }
 
   @After
@@ -92,7 +99,13 @@ class EmailSignInViewModelTest {
     val user = AuthUser("existing-user")
     every { repository.currentUser } returns user
 
-    assertEquals(user, EmailSignInViewModel(repository, terms).uiState.value.user)
+    assertEquals(
+        user,
+        EmailSignInViewModel(repository, terms, FakeConnectivityMonitor(online = true))
+            .uiState
+            .value
+            .user,
+    )
   }
 
   @Test
@@ -104,10 +117,16 @@ class EmailSignInViewModelTest {
     mockkObject(TermsConsentRepositoryProvider.Companion)
     every { TermsConsentRepositoryProvider.default } returns
         TermsConsentRepositoryProvider { terms }
+    mockkObject(ConnectivityMonitorProvider)
+    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor(online = true)
     try {
       assertEquals(user, EmailSignInViewModel().uiState.value.user)
     } finally {
-      unmockkObject(AuthRepositoryProvider, TermsConsentRepositoryProvider.Companion)
+      unmockkObject(
+          AuthRepositoryProvider,
+          TermsConsentRepositoryProvider.Companion,
+          ConnectivityMonitorProvider,
+      )
     }
   }
 
@@ -150,7 +169,7 @@ class EmailSignInViewModelTest {
 
     // A full disk: sign-in still goes on, and this phone asks again next time
     val failing = FakeTermsConsentRepository().apply { failAccept = true }
-    val other = EmailSignInViewModel(repository, failing)
+    val other = EmailSignInViewModel(repository, failing, FakeConnectivityMonitor(online = true))
     other.acceptTerms(context, credentialManager)
     advanceUntilIdle()
     assertFalse(failing.accepted.value)
@@ -183,7 +202,7 @@ class EmailSignInViewModelTest {
     coEvery { repository.signInWithGoogle(credential) } returns
         Result.success(AuthUser("signed-in"))
     val slow = FakeTermsConsentRepository(accepted = true).apply { isRead.value = false }
-    val waiting = EmailSignInViewModel(repository, slow)
+    val waiting = EmailSignInViewModel(repository, slow, FakeConnectivityMonitor(online = true))
 
     waiting.onGoogleSignInClick(context, credentialManager)
     advanceUntilIdle()
@@ -201,7 +220,12 @@ class EmailSignInViewModelTest {
     val credential = stubCredential()
     coEvery { repository.signInWithGoogle(credential) } returns
         Result.success(AuthUser("signed-in"))
-    val accepted = EmailSignInViewModel(repository, FakeTermsConsentRepository(accepted = true))
+    val accepted =
+        EmailSignInViewModel(
+            repository,
+            FakeTermsConsentRepository(accepted = true),
+            FakeConnectivityMonitor(online = true),
+        )
     advanceUntilIdle()
 
     accepted.onGoogleSignInClick(context, credentialManager)
@@ -365,5 +389,51 @@ class EmailSignInViewModelTest {
     advanceUntilIdle()
 
     assertEquals(UiText.Resource(R.string.signInErrorFailed), viewModel.uiState.value.error)
+  }
+
+  @Test
+  fun offlineSignInShowsOfflineMessageWithoutRequestingCredential() = runTest {
+    connectivity.isOnline.value = false
+
+    viewModel.signInWithGoogle(context, credentialManager)
+    advanceUntilIdle()
+
+    coVerify(exactly = 0) { credentialManager.getCredential(context, any<GetCredentialRequest>()) }
+    assertEquals(UiText.Resource(R.string.signInErrorOffline), viewModel.uiState.value.error)
+    assertFalse(viewModel.uiState.value.isLoading)
+  }
+
+  @Test
+  fun firebaseNetworkExceptionShowsOfflineMessage() = runTest {
+    val credential = stubCredential()
+    coEvery { repository.signInWithGoogle(credential) } returns
+        Result.failure(FirebaseNetworkException("Offline"))
+
+    viewModel.signInWithGoogle(context, credentialManager)
+    advanceUntilIdle()
+
+    assertEquals(UiText.Resource(R.string.signInErrorOffline), viewModel.uiState.value.error)
+  }
+
+  @Test
+  fun interruptedCredentialRequestShowsOfflineMessage() = runTest {
+    coEvery { credentialManager.getCredential(context, any<GetCredentialRequest>()) } throws
+        GetCredentialInterruptedException()
+
+    viewModel.signInWithGoogle(context, credentialManager)
+    advanceUntilIdle()
+
+    assertEquals(UiText.Resource(R.string.signInErrorOffline), viewModel.uiState.value.error)
+  }
+
+  @Test
+  fun unknownCredentialExceptionShowsOfflineMessage() = runTest {
+    coEvery { credentialManager.getCredential(context, any<GetCredentialRequest>()) } throws
+        GetCredentialUnknownException()
+
+    viewModel.signInWithGoogle(context, credentialManager)
+    advanceUntilIdle()
+
+    assertEquals(UiText.Resource(R.string.signInErrorOffline), viewModel.uiState.value.error)
   }
 }

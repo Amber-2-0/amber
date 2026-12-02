@@ -1,5 +1,6 @@
 <resources>
     <!-- Modified by Alaabrine, with assistance from Cursor -->
+    <!-- Modified by Alaabrine, with assistance from Grok (xAI) via Cursor. -->
 
     <!-- Navigation -->
     <string name="navigationTabHome">Accueil</string>
@@ -46,6 +47,7 @@
     <string name="signInGoogleLoading">Connexion…</string>
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
     <string name="signInErrorFailed">La connexion a échoué. Veuillez réessayer.</string>
+    <string name="signInErrorOffline">Vous êtes hors ligne. Connectez-vous à internet pour vous connecter.</string>
     <string name="signInTermsFooter">En vous connectant, vous acceptez nos %1$s et notre %2$s.</string>
 
     <!-- Terms -->

@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Grok (xAI) via Cursor.
 
 package com.github.se.amber.ui.authentication.signIn
 
@@ -10,10 +11,14 @@ import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialInterruptedException
+import androidx.credentials.exceptions.GetCredentialUnknownException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.consent.TermsConsentRepository
 import com.github.se.amber.data.consent.TermsConsentRepositoryProvider
 import com.github.se.amber.model.authentication.AuthRepository
@@ -58,11 +63,13 @@ data class EmailSignInUIState(
  *
  * @param repository Repository used to access authentication operations.
  * @param termsRepository Remembers whether the terms were accepted on this phone.
+ * @param connectivityMonitor Tells whether the phone is online, so sign-in can say when it isn't.
  */
 class EmailSignInViewModel(
     private val repository: AuthRepository = AuthRepositoryProvider.repository,
     private val termsRepository: TermsConsentRepository =
         TermsConsentRepositoryProvider.default.repository,
+    private val connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
 ) : ViewModel() {
 
   private val _uiState =
@@ -141,8 +148,9 @@ class EmailSignInViewModel(
    * Starts Google authentication using Android Credential Manager.
    *
    * A successful authentication stores the authenticated user in [uiState]. Cancelling the Google
-   * account picker returns the screen to its idle state without displaying an error. Signing out
-   * will be handled in the ViewModel of the screen that allows sign-out.
+   * account picker returns the screen to its idle state without displaying an error. Without a
+   * connection, the screen says the phone is offline and does not open Google. Signing out will be
+   * handled in the ViewModel of the screen that allows sign-out.
    *
    * @param context Android context used by Credential Manager and to access the OAuth client ID.
    * @param credentialManager Credential Manager used to request the Google credential.
@@ -152,6 +160,13 @@ class EmailSignInViewModel(
       credentialManager: CredentialManager,
   ) {
     if (_uiState.value.isLoading) return
+
+    // Read once. Without a connection, show Amber's message instead of opening Google.
+    val isOnline = connectivityMonitor.isOnline.value
+    if (!isOnline) {
+      _uiState.update { state -> state.copy(error = UiText.Resource(R.string.signInErrorOffline)) }
+      return
+    }
 
     _uiState.update { state -> state.copy(isLoading = true, error = null) }
 
@@ -199,12 +214,20 @@ class EmailSignInViewModel(
       } catch (e: CancellationException) { // Propagate to caller
         throw e
       } catch (e: Exception) {
-        // The exception message is for logs only; the user sees a translated message
+        // The exception message is for logs only; the user sees a translated message.
+        // FirebaseNetworkException is matched by name: this ViewModel must not import Firebase.
         Log.e(TAG, "Google sign-in failed", e)
+        val offline =
+            e is GetCredentialInterruptedException ||
+                e is GetCredentialUnknownException ||
+                e.javaClass.name == "com.google.firebase.FirebaseNetworkException"
         _uiState.update { state ->
           state.copy(
               isLoading = false,
-              error = UiText.Resource(R.string.signInErrorFailed),
+              error =
+                  UiText.Resource(
+                      if (offline) R.string.signInErrorOffline else R.string.signInErrorFailed
+                  ),
           )
         }
       }
