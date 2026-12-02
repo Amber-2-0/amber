@@ -13,7 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Covers the icon-above-text preview and the case where that flag is set without an icon. */
+/** Unit tests for caregiver UI helpers: button icon-above-text layout. */
 @RunWith(RobolectricTestRunner::class)
 class CaregiverUtilsUnitTest {
   @get:Rule val composeTestRule = createComposeRule()

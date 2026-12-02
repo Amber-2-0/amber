@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.navigation
 
@@ -89,5 +90,70 @@ class TopNavigationMenuRobolectricTest {
     composeTestRule.setContent { AmberAppTheme { TopNavigationMenu() } }
 
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertTextEquals("Cancel")
+  }
+
+  // ---------- CancelTopBar ----------
+
+  @Test
+  fun cancelTopBar_showsCancelMenuAndCaregiverTitle_andInvokesOnBackClick() {
+    var backClicks = 0
+    composeTestRule.setContent {
+      AmberAppTheme {
+        CancelTopBar(
+            title = "Upload",
+            titleTestTag = TITLE_TAG,
+            onBackClick = { backClicks++ },
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TITLE_TAG).assertIsDisplayed().assertTextEquals("Upload")
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    assertEquals(1, backClicks)
+  }
+
+  @Test
+  fun cancelTopBar_showCancelFalse_hidesCancelMenu_andKeepsTitle() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        CancelTopBar(
+            title = "Delete",
+            titleTestTag = TITLE_TAG,
+            isPatient = true,
+            showCancel = false,
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithTag(TITLE_TAG).assertIsDisplayed().assertTextEquals("Delete")
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU)
+        .assertDoesNotExist()
+  }
+
+  @Test
+  fun cancelTopBar_showTitleFalse_hidesTitle_andKeepsCancel() {
+    composeTestRule.setContent {
+      AmberAppTheme { CancelTopBar(title = "Guiding", titleTestTag = TITLE_TAG, showTitle = false) }
+    }
+
+    composeTestRule.onNodeWithTag(TITLE_TAG).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU).assertIsDisplayed()
+  }
+
+  @Test
+  fun cancelTopBar_previewRendersWithoutCrashing() {
+    composeTestRule.setContent { CancelTopBarPreview() }
+
+    composeTestRule
+        .onNodeWithTag(CancelTopBarTestTags.TITLE)
+        .assertIsDisplayed()
+        .assertTextEquals("Title")
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU).assertIsDisplayed()
+  }
+
+  private companion object {
+    const val TITLE_TAG = "cancel_top_bar_test_title"
   }
 }

@@ -1,8 +1,8 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
@@ -71,29 +71,26 @@ class PatientUtilsTest {
   // ---------- DisplayPatientTitle ----------
 
   @Test
-  fun title_isDisplayedWithGivenText() {
-    composeTestRule.setContent { AmberAppTheme { DisplayPatientTitle(title = "My Stories") } }
+  fun title_isDisplayed() {
+    composeTestRule.setContent {
+      AmberAppTheme { DisplayPatientTitle(title = "My Stories", testTag = "custom_title") }
+    }
 
-    composeTestRule
-        .onNodeWithTag(PatientUtilsTestTags.TITLE)
-        .assertIsDisplayed()
-        .assertTextEquals("My Stories")
+    composeTestRule.onNodeWithTag("custom_title").assertIsDisplayed().assertTextEquals("My Stories")
+    composeTestRule.onNodeWithText("My Stories").assertIsDisplayed()
   }
 
   @Test
-  fun title_isFoundByText() {
-    composeTestRule.setContent { AmberAppTheme { DisplayPatientTitle(title = "Pictures") } }
-
-    composeTestRule.onNodeWithText("Pictures").assertIsDisplayed()
-  }
-
-  @Test
-  fun title_fillsParentWidth() {
+  fun title_wrapsItsContent() {
     composeTestRule.setContent {
       AmberAppTheme { Box(Modifier.width(300.dp)) { DisplayPatientTitle(title = "Width") } }
     }
 
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.TITLE).assertWidthIsEqualTo(300.dp)
+    // CenterAlignedTopAppBar needs wrap-content titles; callers pass fillMaxWidth when needed.
+    assertTrue(
+        composeTestRule.onNodeWithTag(PatientUtilsTestTags.TITLE).getUnclippedBoundsInRoot().width <
+            300.dp
+    )
   }
 
   @Test
@@ -109,19 +106,11 @@ class PatientUtilsTest {
   }
 
   @Test
-  fun title_usesCustomTestTag() {
-    composeTestRule.setContent {
-      AmberAppTheme { DisplayPatientTitle(title = "Custom", testTag = "custom_title") }
-    }
-
-    composeTestRule.onNodeWithTag("custom_title").assertIsDisplayed().assertTextEquals("Custom")
-  }
-
-  @Test
-  fun title_withAllDefaults_isDisplayed() {
+  fun title_withAllDefaults_exists() {
+    // Empty wrap-content titles can have zero size, so they may not assert as "displayed".
     composeTestRule.setContent { AmberAppTheme { DisplayPatientTitle() } }
 
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.TITLE).assertExists()
   }
 
   @Test
