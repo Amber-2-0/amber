@@ -638,34 +638,28 @@ private val previewPlaces =
 @Preview(showBackground = true)
 @Composable
 private fun SavedPlacesScreenPreview() {
-  AmberAppTheme(dynamicColor = false) {
-    SavedPlacesScreen(
-        viewModel =
-            SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = previewPlaces))
-    )
+  val previewViewModel = remember {
+    SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = previewPlaces))
   }
+  AmberAppTheme(dynamicColor = false) { SavedPlacesScreen(viewModel = previewViewModel) }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun SavedPlacesEmptyScreenPreview() {
-  AmberAppTheme(dynamicColor = false) {
-    SavedPlacesScreen(
-        viewModel =
-            SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = emptyList()))
-    )
+  val previewViewModel = remember {
+    SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = emptyList()))
   }
+  AmberAppTheme(dynamicColor = false) { SavedPlacesScreen(viewModel = previewViewModel) }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun SavedPlacesFeedLostScreenPreview() {
-  AmberAppTheme(dynamicColor = false) {
-    SavedPlacesScreen(
-        viewModel =
-            SavedPlacesViewModel(
-                initialState = SavedPlacesUIState.Content(places = previewPlaces, feedLost = true)
-            )
+  val previewViewModel = remember {
+    SavedPlacesViewModel(
+        initialState = SavedPlacesUIState.Content(places = previewPlaces, feedLost = true)
     )
   }
+  AmberAppTheme(dynamicColor = false) { SavedPlacesScreen(viewModel = previewViewModel) }
 }
