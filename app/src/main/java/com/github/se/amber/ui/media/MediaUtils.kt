@@ -111,7 +111,10 @@ fun DisplayRelatedPersonButton(
 ) {
   val nameToUse = person.nickname?.takeIf { it.isNotBlank() } ?: person.firstName
   val stored = person.id.takeIf { it.isNotBlank() }?.let(::PersonPhotoRef)
-  Column(horizontalAlignment = Alignment.CenterHorizontally) {
+  Column(
+      modifier = modifier,
+      horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
     PersonPhoto(model = stored, name = nameToUse)
     DisplayPatientButton(
         buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,

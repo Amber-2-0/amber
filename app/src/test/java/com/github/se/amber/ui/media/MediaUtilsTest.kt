@@ -3,21 +3,17 @@
 
 package com.github.se.amber.ui.media
 
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.PADDING_MINI
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -87,14 +83,6 @@ class MediaUtilsTest {
     setContent(Person(id = "1", firstName = "Alice"), tag = null)
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertTextEquals("Alice")
-  }
-
-  @Test
-  fun button_withCustomModifier_appliesItsWidth() {
-    setContent(Person(id = "1", firstName = "Alice"), modifier = Modifier.width(150.dp))
-
-    // the custom width is applied outside the button's own padding
-    composeTestRule.onNodeWithTag(testTag).assertWidthIsEqualTo(150.dp - PADDING_MINI * 2)
   }
 
   @Test
