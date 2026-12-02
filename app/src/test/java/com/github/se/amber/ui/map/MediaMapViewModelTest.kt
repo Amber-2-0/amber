@@ -181,6 +181,78 @@ class MediaMapViewModelTest {
 
   private fun MediaMapViewModel.content() = uiState.value as MediaMapUIState.Content
 
+  @Test
+  fun positionAddressFollowsCoordinatesAndClearsWhenLocationTurnsOff() {
+    val lookedUp = mutableListOf<Pair<Double, Double>>()
+    val lookup = AddressLookupRepository { lat, lng ->
+      lookedUp += lat to lng
+      Result.success(if (lat == 46.52) "Rue de Bourg 12" else null)
+    }
+    val viewModel = createViewModel(addressLookup = lookup)
+    val addresses = mutableListOf<String?>()
+    shownMaps +=
+        CoroutineScope(Dispatchers.Main).launch {
+          viewModel.positionAddress.collect { addresses += it }
+        }
+
+    val first = DevicePosition(46.52, 6.63)
+    locationUpdates.updates.value = LocationUpdate.Position(first)
+    assertEquals("Rue de Bourg 12", addresses.last())
+    assertEquals(listOf(first.lat to first.lng), lookedUp)
+
+    // A last-known update at the same coordinates keeps the address without another lookup.
+    locationUpdates.updates.value = LocationUpdate.Searching
+    assertEquals("Rue de Bourg 12", addresses.last())
+    assertEquals(1, lookedUp.size)
+
+    val second = DevicePosition(46.53, 6.64)
+    locationUpdates.updates.value = LocationUpdate.Position(second)
+    assertNull(addresses.last())
+    assertEquals(listOf(first.lat to first.lng, second.lat to second.lng), lookedUp)
+
+    locationUpdates.updates.value = LocationUpdate.LocationOff
+    assertNull(addresses.last())
+  }
+
+  @Test
+  fun positionAddressFallsBackWhenLookupThrows() {
+    var lookups = 0
+    val lookup = AddressLookupRepository { _, _ ->
+      lookups++
+      throw IllegalStateException("lookup unavailable")
+    }
+    val viewModel = createViewModel(addressLookup = lookup)
+    val addresses = mutableListOf<String?>()
+    shownMaps +=
+        CoroutineScope(Dispatchers.Main).launch {
+          viewModel.positionAddress.collect { addresses += it }
+        }
+
+    locationUpdates.updates.value = LocationUpdate.Position(DevicePosition(46.52, 6.63))
+    assertEquals(1, lookups)
+    assertNull(addresses.last())
+  }
+
+  @Test
+  fun positionAddressFallsBackWhenLookupReturnsFailure() {
+    var lookups = 0
+    val lookup = AddressLookupRepository { _, _ ->
+      lookups++
+      Result.failure(IllegalStateException("address service unavailable"))
+    }
+    val viewModel = createViewModel(addressLookup = lookup)
+    val addresses = mutableListOf<String?>()
+    shownMaps +=
+        CoroutineScope(Dispatchers.Main).launch {
+          viewModel.positionAddress.collect { addresses += it }
+        }
+
+    locationUpdates.updates.value = LocationUpdate.Position(DevicePosition(46.52, 6.63))
+    assertEquals(1, lookups)
+    assertTrue(addresses.isNotEmpty())
+    assertNull(addresses.last())
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Content / Empty
   // ---------------------------------------------------------------------------------------------

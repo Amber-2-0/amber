@@ -315,6 +315,31 @@ class MapUtilsTest {
   }
 
   @Test
+  fun positionCardShowsAddressOnlyWhenLocatedAndAddressIsUsable() {
+    val location =
+        mutableStateOf<MediaMapLocationState>(
+            MediaMapLocationState.Located(DevicePosition(46.52, 6.63))
+        )
+    val address = mutableStateOf<String?>(null)
+    composeTestRule.setContent {
+      AmberAppTheme { MapPositionCard(locationState = location.value, address = address.value) }
+    }
+
+    val genericTitle = context.getString(R.string.patientMapYourPosition)
+    composeTestRule.onNodeWithText(genericTitle).assertIsDisplayed()
+    address.value = "   "
+    composeTestRule.onNodeWithText(genericTitle).assertIsDisplayed()
+
+    address.value = "Rue de Bourg 12"
+    composeTestRule.onNodeWithText("Rue de Bourg 12").assertIsDisplayed()
+    composeTestRule.onNodeWithText(genericTitle).assertDoesNotExist()
+
+    location.value = MediaMapLocationState.Searching
+    composeTestRule.onNodeWithText(genericTitle).assertIsDisplayed()
+    composeTestRule.onNodeWithText("Rue de Bourg 12").assertDoesNotExist()
+  }
+
+  @Test
   @Config(qualifiers = "fr")
   fun mapHelpers_displayFrenchLabels() {
     composeTestRule.setContent {
@@ -370,5 +395,11 @@ class MapUtilsTest {
     composeTestRule
         .onNodeWithText(context.getString(R.string.patientMapSearching))
         .assertIsDisplayed()
+  }
+
+  @Test
+  fun mediaPopupPreviewRendersItsDefaultDialog() {
+    composeTestRule.setContent { MapMediaPopupPreview() }
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertIsDisplayed()
   }
 }
