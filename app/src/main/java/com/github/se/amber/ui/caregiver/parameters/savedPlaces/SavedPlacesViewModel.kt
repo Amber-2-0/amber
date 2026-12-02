@@ -144,6 +144,12 @@ class SavedPlacesViewModel(
     private val placeSearchDebounce: Duration = PLACE_SEARCH_DEBOUNCE,
 ) : ViewModel() {
 
+  /**
+   * No-argument constructor for [androidx.lifecycle.viewmodel.compose.viewModel]. The debounce
+   * parameter is a value class, so Java reflection cannot see a generated empty constructor.
+   */
+  constructor() : this(initialState = null)
+
   // Capture constructor args so lazy defaults can fall back without shadowing.
   private val placesRepositoryOverride = placesRepository
   private val profileRepositoryOverride = profileRepository
