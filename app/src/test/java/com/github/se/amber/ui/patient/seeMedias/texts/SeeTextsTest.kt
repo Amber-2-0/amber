@@ -69,6 +69,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** Narrow width that makes the long story wrap past the collapsed line count. */
+private val LONG_STORY_WIDTH = 280.dp
+
+/** Viewport height so the expanded story scrolls and Show less can be brought on screen. */
+private val LONG_STORY_VIEWPORT_HEIGHT = 640.dp
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -215,7 +221,9 @@ class SeeTextsScreenTest {
     composeTestRule.setContent {
       AmberAppTheme(dynamicColor = false) {
         Box(
-            Modifier.width(280.dp).height(640.dp).verticalScroll(rememberScrollState()),
+            Modifier.width(LONG_STORY_WIDTH)
+                .height(LONG_STORY_VIEWPORT_HEIGHT)
+                .verticalScroll(rememberScrollState()),
         ) {
           DisplayTextStory(
               text = MediaItem.Text(id = "long", title = "Long story", text = longBody),
