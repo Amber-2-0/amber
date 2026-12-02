@@ -43,9 +43,14 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -155,13 +160,14 @@ class SavedPlacesViewModelTest {
     Dispatchers.resetMain()
   }
 
-  private fun createViewModel() =
+  private fun createViewModel(placeSearchDebounce: Duration = Duration.ZERO) =
       SavedPlacesViewModel(
           placesRepository = circles,
           profileRepository = profiles,
           activeCircleRepository = activeCircle,
           placeSearchRepository = search,
           locationUpdatesRepository = location,
+          placeSearchDebounce = placeSearchDebounce,
       )
 
   private val SavedPlacesViewModel.content
@@ -418,19 +424,82 @@ class SavedPlacesViewModelTest {
         assertEquals(R.string.savedPlacesErrorSearch, viewModel.content.errorMsgRes)
 
         // Replaced by a newer search: only the newer answer counts
+        viewModel.clearErrorMsg()
+        search.answers.clear()
         viewModel.searchAddress("Lau")
         viewModel.searchAddress("Lausanne Flon")
-        search.answers.getValue("Lau").complete(Result.success(listOf(GENEVA)))
+        assertTrue(search.answers.containsKey("Lausanne Flon"))
+        search.answers["Lau"]?.complete(Result.success(listOf(GENEVA)))
         assertTrue(viewModel.content.isSearching)
         search.answers.getValue("Lausanne Flon").complete(Result.success(listOf(LAUSANNE)))
         assertEquals(listOf(LAUSANNE), viewModel.content.searchResults)
 
-        // Blank, and form closed while searching
+        // A slow older answer must not overwrite the newer field / error toast
+        search.answers.clear()
+        viewModel.clearErrorMsg()
+        viewModel.searchAddress("Zurich")
+        val stale = search.answers.getValue("Zurich")
+        viewModel.searchAddress("Bern")
+        stale.complete(Result.failure(IllegalStateException("stale")))
+        assertNull(viewModel.content.errorMsgRes)
+        assertTrue(viewModel.content.isSearching)
+        search.answers.getValue("Bern").complete(Result.success(listOf(GENEVA)))
+        assertEquals(listOf(GENEVA), viewModel.content.searchResults)
+
+        // Short / blank clears at once; form closed while searching
+        viewModel.searchAddress("La")
+        assertEquals(emptyList<GeoLocation>(), viewModel.content.searchResults)
+        assertFalse(viewModel.content.isSearching)
         viewModel.searchAddress(" ")
         assertEquals(emptyList<GeoLocation>(), viewModel.content.searchResults)
         viewModel.searchAddress("Bern")
         viewModel.closeForm()
         assertFalse(viewModel.content.isSearching)
+      }
+
+  @Test
+  fun addressSearch_waitsForTypingPauseBeforeSending() =
+      runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
+        try {
+          val viewModel = createViewModel(placeSearchDebounce = 300.milliseconds)
+          advanceUntilIdle()
+          assertTrue(viewModel.uiState.value is SavedPlacesUIState.Content)
+
+          viewModel.searchAddress("Lausanne")
+          runCurrent()
+          assertTrue(viewModel.content.isSearching)
+          assertTrue(search.answers.isEmpty())
+
+          advanceTimeBy(299)
+          runCurrent()
+          assertTrue(search.answers.isEmpty())
+
+          advanceTimeBy(1)
+          runCurrent()
+          assertTrue(search.answers.containsKey("Lausanne"))
+          search.answers.getValue("Lausanne").complete(Result.success(listOf(LAUSANNE)))
+          advanceUntilIdle()
+          assertEquals(listOf(LAUSANNE), viewModel.content.searchResults)
+
+          // A newer keystroke restarts the pause
+          search.answers.clear()
+          viewModel.searchAddress("Lau")
+          runCurrent()
+          advanceTimeBy(200)
+          viewModel.searchAddress("Lausanne Flon")
+          runCurrent()
+          advanceTimeBy(299)
+          runCurrent()
+          assertTrue(search.answers.isEmpty())
+          advanceTimeBy(1)
+          runCurrent()
+          assertTrue(search.answers.containsKey("Lausanne Flon"))
+          assertFalse(search.answers.containsKey("Lau"))
+        } finally {
+          Dispatchers.setMain(dispatcher)
+        }
       }
 
   @Test
@@ -498,4 +567,38 @@ class SavedPlacesViewModelTest {
         advanceTimeBy(HERE_TIMEOUT_MILLIS + 1)
         assertEquals(HereState.Idle, viewModel.content.here)
       }
+
+  @Test
+  fun clearHere_dropsAFoundResultAndStopsLocating() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+        location.updates.value = LocationUpdate.Searching
+
+        viewModel.locateHere()
+        assertEquals(HereState.Locating, viewModel.content.here)
+        viewModel.clearHere()
+        assertEquals(HereState.Idle, viewModel.content.here)
+        assertFalse(location.isRunning)
+
+        viewModel.locateHere()
+        location.updates.value = LocationUpdate.Position(preciseHere)
+        assertTrue(viewModel.content.here is HereState.Found)
+        viewModel.clearHere()
+        assertEquals(HereState.Idle, viewModel.content.here)
+        location.updates.value =
+            LocationUpdate.Position(preciseHere.copy(accuracyMeters = GPS_ACCURACY_METERS + 1f))
+        assertEquals(HereState.Idle, viewModel.content.here)
+      }
+
+  @Test
+  fun selectedLocationToSave_prefersPickedSuggestionThenHereThenNull() {
+    val picked = GeoLocation(lat = 1.0, lng = 2.0, placeName = "Picked")
+    val here = GeoLocation(lat = 3.0, lng = 4.0, placeName = "Here")
+
+    assertEquals(picked, selectedLocationToSave(picked, HereState.Found(here)))
+    assertEquals(here, selectedLocationToSave(null, HereState.Found(here)))
+    assertNull(selectedLocationToSave(null, HereState.Idle))
+    assertNull(selectedLocationToSave(null, HereState.Locating))
+    assertNull(selectedLocationToSave(null, HereState.NotFound))
+  }
 }

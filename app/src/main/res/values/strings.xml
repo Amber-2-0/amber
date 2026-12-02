@@ -631,7 +631,10 @@
     <string name="savedPlacesHereNoPermission">Location permission is needed. Tap I\'m here now again after allowing it.</string>
     <string name="savedPlacesHereLocationOff">Location is turned off in your phone settings.</string>
     <string name="savedPlacesHereNotFound">Couldn\'t find a precise position. Try the address search.</string>
-    <string name="savedPlacesSearchTooShort">Type at least %1$d characters to search.</string>
+    <plurals name="savedPlacesSearchTooShort">
+        <item quantity="one">Type at least %1$d character to search.</item>
+        <item quantity="other">Type at least %1$d characters to search.</item>
+    </plurals>
     <string name="savedPlacesRename">Rename</string>
     <string name="savedPlacesRenameTitle">Rename saved place</string>
     <string name="savedPlacesDelete">Delete</string>

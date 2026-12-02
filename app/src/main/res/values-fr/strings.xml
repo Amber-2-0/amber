@@ -631,7 +631,11 @@
     <string name="savedPlacesHereNoPermission">L\'autorisation de localisation est nécessaire. Touchez «&#160;Je suis ici&#160;» après l\'avoir accordée.</string>
     <string name="savedPlacesHereLocationOff">La localisation est désactivée dans les réglages du téléphone.</string>
     <string name="savedPlacesHereNotFound">Impossible de trouver une position précise. Essayez la recherche d\'adresse.</string>
-    <string name="savedPlacesSearchTooShort">Saisissez au moins %1$d caractères pour lancer la recherche.</string>
+    <plurals name="savedPlacesSearchTooShort">
+        <item quantity="one">Saisissez au moins %1$d caractère pour lancer la recherche.</item>
+        <item quantity="many">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
+        <item quantity="other">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
+    </plurals>
     <string name="savedPlacesRename">Renommer</string>
     <string name="savedPlacesRenameTitle">Renommer le lieu enregistré</string>
     <string name="savedPlacesDelete">Supprimer</string>

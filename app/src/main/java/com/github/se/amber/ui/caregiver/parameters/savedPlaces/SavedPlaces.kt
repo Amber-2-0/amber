@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -176,18 +177,17 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
         )
       }
   ) { paddingValues ->
+    // Body already disables add/rename/delete while feedLost; no second canEdit guard here.
     SavedPlacesBody(
         uiState = uiState,
         modifier = Modifier.padding(paddingValues),
         onRetry = viewModel::retry,
-        onAddClick = { if (canEdit) showAddDialog = true },
+        onAddClick = { showAddDialog = true },
         onRenameClick = { place ->
-          if (canEdit) {
-            renamingPlace = place
-            renameName = place.name
-          }
+          renamingPlace = place
+          renameName = place.name
         },
-        onDeleteClick = { place -> if (canEdit) deletingPlace = place },
+        onDeleteClick = { place -> deletingPlace = place },
     )
   }
   if (showAddDialog && content != null) {
@@ -200,19 +200,26 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
         canSave =
             canEdit &&
                 addName.trim().isNotBlank() &&
-                (pickedLocation != null || content.here is HereState.Found),
+                selectedLocationToSave(pickedLocation, content.here) != null,
         onNameChange = { addName = it },
         onQueryChange = { query ->
           addQuery = query
           pickedLocation = null
-          if (query.length < MIN_PLACE_QUERY_LENGTH) viewModel.searchAddress("")
-          else viewModel.searchAddress(query)
+          // Typing means the GPS pick is no longer the place to save.
+          viewModel.clearHere()
+          viewModel.searchAddress(query)
         },
         onSuggestionClick = { location ->
           pickedLocation = location
           addQuery = location.placeName.orEmpty()
+          viewModel.clearHere()
+          // Drop the list once a suggestion is chosen.
+          viewModel.searchAddress("")
         },
         onLocateHereClick = {
+          pickedLocation = null
+          addQuery = ""
+          viewModel.searchAddress("")
           if (content.here == HereState.NoPermission) {
             permissionLauncher.launch(
                 arrayOf(
@@ -226,12 +233,10 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
         },
         onDismiss = { closeAddDialog() },
         onSave = {
-          val location =
-              pickedLocation
-                  ?: (content.here as? HereState.Found)?.location
-                  ?: return@AddSavedPlaceDialog
-          viewModel.addPlace(addName.trim(), location)
-          closeAddDialog()
+          selectedLocationToSave(pickedLocation, content.here)?.let { location ->
+            viewModel.addPlace(addName.trim(), location)
+            closeAddDialog()
+          }
         },
     )
   }
@@ -379,7 +384,7 @@ internal fun SavedPlacesBody(
  * Visual style matches [com.github.se.amber.ui.caregiver.DisplayBoxWithIconText].
  */
 @Composable
-private fun SavedPlaceRow(
+internal fun SavedPlaceRow(
     place: Place = Place(id = "", name = "", location = GeoLocation()),
     actionsEnabled: Boolean = true,
     onRenameClick: () -> Unit = {},
@@ -549,8 +554,9 @@ internal fun AddSavedPlaceDialog(
           query.length < MIN_PLACE_QUERY_LENGTH ->
               Text(
                   text =
-                      stringResource(
-                          R.string.savedPlacesSearchTooShort,
+                      pluralStringResource(
+                          R.plurals.savedPlacesSearchTooShort,
+                          MIN_PLACE_QUERY_LENGTH,
                           MIN_PLACE_QUERY_LENGTH,
                       ),
                   style = MaterialTheme.typography.bodySmall,

@@ -1,5 +1,4 @@
 // Written by Yuhan YANG, with assistance from Cursor.
-// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -35,6 +34,11 @@ class SavedPlacesScreenTest {
 
   private fun string(id: Int, vararg args: Any): String =
       ApplicationProvider.getApplicationContext<Context>().getString(id, *args)
+
+  private fun plural(id: Int, quantity: Int, vararg args: Any): String =
+      ApplicationProvider.getApplicationContext<Context>()
+          .resources
+          .getQuantityString(id, quantity, *args)
 
   private val samplePlaces =
       listOf(
@@ -115,12 +119,22 @@ class SavedPlacesScreenTest {
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.savedPlacesEmpty))
 
-    val withBlankAddress = samplePlaces + Place(id = "no-address", name = "No address")
-    composeTestRule.runOnIdle { state = SavedPlacesUIState.Content(places = withBlankAddress) }
+    val withBlankAndSameNameAddress =
+        samplePlaces +
+            Place(id = "no-address", name = "No address") +
+            Place(
+                id = "same-name",
+                name = "Park",
+                location = GeoLocation(lat = 46.5, lng = 6.6, placeName = "Park"),
+            )
+    composeTestRule.runOnIdle {
+      state = SavedPlacesUIState.Content(places = withBlankAndSameNameAddress)
+    }
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.LIST).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("home")).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("doctor")).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("no-address")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("same-name")).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("home")).performClick()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.deleteButton("doctor")).performClick()
 
@@ -244,7 +258,7 @@ class SavedPlacesScreenTest {
       query = "ab"
     }
     composeTestRule
-        .onNodeWithTextContaining(string(R.string.savedPlacesSearchTooShort, 3))
+        .onNodeWithTextContaining(plural(R.plurals.savedPlacesSearchTooShort, 3, 3))
         .assertIsDisplayed()
 
     composeTestRule.runOnIdle {
@@ -302,6 +316,30 @@ class SavedPlacesScreenTest {
 
     assertEquals(1, saves)
     assertEquals(1, dismisses)
+  }
+
+  @Test
+  fun savedPlaceRow_defaultActionsStayEnabledAndTagged() {
+    var renamed = 0
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        SavedPlaceRow(
+            place =
+                Place(
+                    id = "park",
+                    name = "Park",
+                    location = GeoLocation(placeName = "Park"),
+                ),
+            onRenameClick = { renamed++ },
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.placeRow("park")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("park")).assertIsEnabled()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.deleteButton("park")).assertIsEnabled()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("park")).performClick()
+    assertEquals(1, renamed)
   }
 
   @Test
