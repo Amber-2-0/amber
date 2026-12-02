@@ -4,12 +4,16 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.ui.createProfile
+package com.github.se.amber.ui.onboarding.createProfile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
+import com.github.se.amber.data.media.picture.PickedImage
+import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileCreationError
 import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
@@ -18,9 +22,6 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
-import com.github.se.amber.ui.onboarding.createProfile.CreateProfileUIState
-import com.github.se.amber.ui.onboarding.createProfile.CreateProfileViewModel
-import com.github.se.amber.ui.onboarding.createProfile.PROFILE_LOAD_TIMEOUT
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -28,11 +29,17 @@ import io.mockk.mockk
 import io.mockk.unmockkAll
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -45,7 +52,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /**
  * Unit tests for [CreateProfileViewModel] with a mocked [ProfileRepository].
@@ -55,6 +64,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateProfileViewModelTests {
+
+  @get:Rule val folder = TemporaryFolder()
 
   private val testDispatcher = StandardTestDispatcher()
   private lateinit var profileRepository: ProfileRepository
@@ -73,7 +84,7 @@ class CreateProfileViewModelTests {
     coEvery { profileRepository.getCurrentProfile() } returns Result.success(null)
     successCount = 0
     lastSuccessRole = null
-    viewModel = CreateProfileViewModel(profileRepository = profileRepository)
+    viewModel = createProfileViewModel(profileRepository)
     // the start-up read finds no saved profile, so each test starts from the empty form
     testDispatcher.scheduler.advanceUntilIdle()
   }
@@ -238,6 +249,147 @@ class CreateProfileViewModelTests {
     runCurrent()
 
     assertFalse(closed.uiState.value.isLoading)
+  }
+
+  @Test
+  fun clearingTheScreenReleasesThePhotoPreview() = runTest {
+    val file = folder.newFile("create-profile-preview.jpg")
+    val cleanup = Job()
+    val vm =
+        createProfileViewModel(
+            profileRepository = profileRepository,
+            pictureReader =
+                SelectedPictureReader {
+                  PickedImage(file, TEST_PICKED_IMAGE_SIDE, TEST_PICKED_IMAGE_SIDE)
+                },
+            cleanupScope = CoroutineScope(Dispatchers.Unconfined + cleanup),
+        )
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onChoosePhoto("content://gallery/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertEquals(file.path, vm.photoState.value.previewPath)
+    assertTrue(file.exists())
+
+    clear(vm)
+    awaitCleanup(cleanup)
+
+    assertFalse(file.exists())
+  }
+
+  @Test
+  fun clearingTheScreenDiscardsTheCameraCaptures() = runTest {
+    val capture = folder.newFile("create-profile-capture.jpg")
+    val camera = FakeCapturedPictureSource().apply { files["content://capture/1"] = capture }
+    val cleanup = Job()
+    val vm =
+        createProfileViewModel(
+            profileRepository = profileRepository,
+            capturedPictureSource = camera,
+            cleanupScope = CoroutineScope(Dispatchers.Unconfined + cleanup),
+        )
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onTakePhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onCaptureResult(saved = true)
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onTakePhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertEquals(capture.path, vm.photoState.value.previewPath)
+
+    clear(vm)
+    awaitCleanup(cleanup)
+
+    assertEquals(listOf("content://capture/1", "content://capture/2"), camera.discarded)
+    assertFalse(capture.exists())
+  }
+
+  @Test
+  fun clearingAScreenWithoutAPhotoDoesNothing() = runTest {
+    val camera = FakeCapturedPictureSource()
+    val cleanup = Job()
+    val vm =
+        createProfileViewModel(
+            profileRepository = profileRepository,
+            capturedPictureSource = camera,
+            cleanupScope = CoroutineScope(Dispatchers.Unconfined + cleanup),
+        )
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    clear(vm)
+    awaitCleanup(cleanup)
+
+    assertTrue(camera.discarded.isEmpty())
+  }
+
+  @Test
+  fun thePhotoActionsReachThePhotoState() = runTest {
+    val capture = folder.newFile("create-profile-actions.jpg")
+    val camera = FakeCapturedPictureSource().apply { files["content://capture/1"] = capture }
+    val vm =
+        createProfileViewModel(
+            profileRepository = profileRepository,
+            capturedPictureSource = camera,
+        )
+    testDispatcher.scheduler.advanceUntilIdle()
+    val requests = mutableListOf<String>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testDispatcher.scheduler)) {
+      vm.captureRequests.collect { requests += it }
+    }
+
+    vm.onTakePhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertEquals(listOf("content://capture/1"), requests)
+    assertTrue(vm.photoState.value.busy)
+
+    vm.onCaptureResult(saved = true)
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertEquals(capture.path, vm.photoState.value.previewPath)
+    assertFalse(vm.photoState.value.busy)
+
+    vm.onTakePhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onCameraUnavailable()
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertEquals(R.string.createProfileErrorCamera, vm.photoState.value.errorRes)
+    assertFalse(vm.photoState.value.busy)
+
+    vm.clearPhotoError()
+    assertNull(vm.photoState.value.errorRes)
+  }
+
+  @Test
+  fun aGalleryResultDuringAProfileSaveIsIgnored() = runTest {
+    val gate = CompletableDeferred<Unit>()
+    val photos = FakePersonPhotoRepository()
+    val file = folder.newFile("late-gallery.jpg")
+    coEvery { profileRepository.createProfile(any(), any()) } coAnswers
+        {
+          gate.await()
+          Result.success(Unit)
+        }
+    val vm =
+        createProfileViewModel(
+            profileRepository = profileRepository,
+            photoRepository = photos,
+            pictureReader =
+                SelectedPictureReader {
+                  PickedImage(file, TEST_PICKED_IMAGE_SIDE, TEST_PICKED_IMAGE_SIDE)
+                },
+        )
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onNameChange("Ada")
+    vm.onSurnameChange("Lovelace")
+    vm.onRoleSelected(Role.PATIENT, onSuccess)
+    testDispatcher.scheduler.runCurrent()
+    assertTrue(vm.uiState.value.isSaving)
+
+    vm.onChoosePhoto("content://gallery/late")
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertTrue(photos.calls.isEmpty())
+    assertNull(vm.photoState.value.previewPath)
+    gate.complete(Unit)
+    testDispatcher.scheduler.advanceUntilIdle()
   }
 
   // ---------- Name format ----------
@@ -827,7 +979,7 @@ class CreateProfileViewModelTests {
     otherNames.forEach { stored ->
       coEvery { profileRepository.getCurrentProfile() } returns
           Result.success(savedProfile(role = Role.PATIENT).copy(person = stored))
-      viewModel = CreateProfileViewModel(profileRepository = profileRepository)
+      viewModel = createProfileViewModel(profileRepository)
       // the role buttons wait for the start-up read of the saved profile
       advanceUntilIdle()
       fillValidNameAndSurname()
@@ -939,7 +1091,7 @@ class CreateProfileViewModelTests {
 
   /** Picks Patient on a new screen with a valid name and returns the message it shows. */
   private fun TestScope.failedMessageOfAFreshScreen(): Int? {
-    viewModel = CreateProfileViewModel(profileRepository = profileRepository)
+    viewModel = createProfileViewModel(profileRepository)
     // the role buttons wait for the start-up read of the saved profile
     advanceUntilIdle()
     fillValidNameAndSurname()
@@ -951,8 +1103,11 @@ class CreateProfileViewModelTests {
   /** A new ViewModel whose start-up read of the saved profile answers with [load]. */
   private fun viewModelLoading(load: suspend () -> Result<UserProfile?>): CreateProfileViewModel {
     coEvery { profileRepository.getCurrentProfile() } coAnswers { load() }
-    return CreateProfileViewModel(profileRepository = profileRepository)
+    return createProfileViewModel(profileRepository)
   }
+
+  /** Waits until the cleanup work started on [cleanup] has finished. */
+  private fun awaitCleanup(cleanup: Job) = runBlocking { cleanup.children.toList().joinAll() }
 
   /** Clears [vm] the way Android does when its screen is gone: its store is cleared. */
   private fun clear(vm: CreateProfileViewModel) {

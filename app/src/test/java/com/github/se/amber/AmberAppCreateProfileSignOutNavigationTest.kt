@@ -1,6 +1,7 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor (Grok).
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber
 
@@ -70,6 +71,9 @@ class AmberAppCreateProfileSignOutNavigationTest {
     mockkObject(ActiveCircleRepositoryProvider.Companion)
     every { ActiveCircleRepositoryProvider.default } returns
         ActiveCircleRepositoryProvider { PreviewActiveCircleRepository }
+
+    // Create Profile's ViewModel builds its photo defaults from these, which open Firebase.
+    stubDefaultPhotoProviders()
   }
 
   @After

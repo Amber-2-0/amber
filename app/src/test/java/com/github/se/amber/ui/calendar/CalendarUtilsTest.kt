@@ -8,18 +8,125 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
+import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Tests [calendarCells]: the layout of a month in a grid; and [calendarIconSize] */
+/**
+ * Tests [calendarCells]: the layout of a month in a grid; [calendarIconSize]; the appointment
+ * details popup: [appointmentDateText], [appointmentClockText] and [appointmentEndText]; and
+ * [appointmentDays]: the days that have an appointment.
+ */
 class CalendarUtilsTest {
+  // ---------- appointmentDateText ----------
+
+  // Monday 30 November 2026, 10:00.
+  private val appointmentStart = LocalDateTime.of(2026, 11, 30, 10, 0)
+
+  @Test
+  fun dateTextIsTheFullDayWithACapitalInFrench() {
+    assertEquals("Lundi 30 novembre 2026", appointmentDateText(appointmentStart, Locale.FRENCH))
+  }
+
+  @Test
+  fun dateTextFollowsTheLanguage() {
+    assertNotEquals(
+        appointmentDateText(appointmentStart, Locale.FRENCH),
+        appointmentDateText(appointmentStart, Locale.US),
+    )
+  }
+
+  // ---------- appointmentClockText ----------
+
+  @Test
+  fun clockTextIsTheTimeAloneInFrench() {
+    assertEquals("10:00", appointmentClockText(appointmentStart, Locale.FRENCH))
+  }
+
+  // ---------- appointmentEndText ----------
+
+  @Test
+  fun endTextIsTheClockTimeWhenItEndsTheSameDay() {
+    val end = appointmentStart.plusHours(1)
+    assertEquals(
+        appointmentClockText(end, Locale.FRENCH),
+        appointmentEndText(appointmentStart, end, Locale.FRENCH),
+    )
+  }
+
+  @Test
+  fun endTextHasTheDayWhenItEndsAnotherDay() {
+    // Ends on Tuesday 1 December 2026 at 01:00: the medium date, then the short time.
+    assertEquals(
+        "1 déc. 2026 01:00",
+        appointmentEndText(appointmentStart, appointmentStart.plusHours(15), Locale.FRENCH),
+    )
+  }
+
+  // ---------- Defaults of the formatting helpers ----------
+
+  @Test
+  fun dateTextUsesThePhoneLanguageByDefault() {
+    assertEquals(
+        appointmentDateText(appointmentStart, Locale.getDefault()),
+        appointmentDateText(appointmentStart),
+    )
+  }
+
+  @Test
+  fun dateTextWithoutParametersIsWritten() {
+    assertTrue(appointmentDateText().isNotBlank())
+  }
+
+  @Test
+  fun clockTextUsesThePhoneLanguageByDefault() {
+    assertEquals(
+        appointmentClockText(appointmentStart, Locale.getDefault()),
+        appointmentClockText(appointmentStart),
+    )
+  }
+
+  @Test
+  fun clockTextWithoutParametersIsWritten() {
+    assertTrue(appointmentClockText().isNotBlank())
+  }
+
+  @Test
+  fun endTextEndsAtTheStartByDefault() {
+    assertEquals(
+        appointmentClockText(appointmentStart, Locale.FRENCH),
+        appointmentEndText(start = appointmentStart, locale = Locale.FRENCH),
+    )
+  }
+
+  @Test
+  fun endTextUsesThePhoneLanguageByDefault() {
+    val end = appointmentStart.plusHours(15)
+    assertEquals(
+        appointmentEndText(appointmentStart, end, Locale.getDefault()),
+        appointmentEndText(appointmentStart, end),
+    )
+  }
+
+  @Test
+  fun endTextWithoutParametersIsWritten() {
+    assertTrue(appointmentEndText().isNotBlank())
+  }
+
   // ---------- calendarCells ----------
 
   // November 2026 has 30 days and starts on a Sunday.
@@ -116,6 +223,92 @@ class CalendarUtilsTest {
   @Test
   fun iconSizeOfACaregiverIsTheCaregiverIconSize() {
     assertEquals(CAREGIVER_ICON_SIZE, calendarIconSize(isPatient = false))
+  }
+
+  // ---------- appointmentDays ----------
+
+  private fun appointmentAt(start: LocalDateTime, minutes: Int = 60) =
+      Appointment(
+          startAt = start.toInstant(ZoneOffset.UTC).toEpochMilli(),
+          lastEndAt = start.plusMinutes(minutes.toLong()).toInstant(ZoneOffset.UTC).toEpochMilli(),
+          durationMinutes = minutes,
+      )
+
+  private fun daysInNovember(vararg appointments: Appointment) =
+      appointmentDays(appointments.toList(), november, ZoneOffset.UTC)
+
+  @Test
+  fun noAppointmentGivesNoDay() {
+    assertEquals(emptySet<Int>(), daysInNovember())
+  }
+
+  @Test
+  fun eachDayWithAnAppointmentIsGiven() {
+    val days =
+        daysInNovember(
+            appointmentAt(LocalDateTime.of(2026, 11, 12, 9, 0)),
+            appointmentAt(LocalDateTime.of(2026, 11, 20, 9, 0)),
+        )
+    assertEquals(setOf(12, 20), days)
+  }
+
+  @Test
+  fun twoAppointmentsOnTheSameDayGiveThatDayOnce() {
+    val days =
+        daysInNovember(
+            appointmentAt(LocalDateTime.of(2026, 11, 12, 9, 0)),
+            appointmentAt(LocalDateTime.of(2026, 11, 12, 15, 0)),
+        )
+    assertEquals(setOf(12), days)
+  }
+
+  @Test
+  fun theFirstAndLastDaysOfTheMonthAreIncluded() {
+    val days =
+        daysInNovember(
+            appointmentAt(LocalDateTime.of(2026, 11, 1, 0, 0)),
+            appointmentAt(LocalDateTime.of(2026, 11, 30, 23, 0)),
+        )
+    assertEquals(setOf(1, 30), days)
+  }
+
+  @Test
+  fun anAppointmentOfAnotherMonthIsIgnored() {
+    val days = daysInNovember(appointmentAt(LocalDateTime.of(2026, 12, 12, 9, 0)))
+    assertEquals(emptySet<Int>(), days)
+  }
+
+  @Test
+  fun anAppointmentEndingAfterMidnightOnlyGivesItsStartDay() {
+    val days = daysInNovember(appointmentAt(LocalDateTime.of(2026, 11, 12, 23, 30)))
+    assertEquals(setOf(12), days)
+  }
+
+  @Test
+  fun anAppointmentStartedInThePreviousMonthIsIgnored() {
+    val days = daysInNovember(appointmentAt(LocalDateTime.of(2026, 10, 31, 23, 30)))
+    assertEquals(emptySet<Int>(), days)
+  }
+
+  @Test
+  fun theDayIsCountedInTheGivenZone() {
+    // 23:30 UTC on the 12th is already the 13th one hour east.
+    val appointment = appointmentAt(LocalDateTime.of(2026, 11, 12, 23, 30))
+    val days = appointmentDays(listOf(appointment), november, ZoneOffset.ofHours(1))
+    assertEquals(setOf(13), days)
+  }
+
+  @Test
+  fun byDefaultTheDaysOfTheCurrentMonthInThePhoneZoneAreGiven() {
+    val today = LocalDate.now()
+    val noon = today.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val appointment = Appointment(startAt = noon, durationMinutes = 60)
+    assertEquals(setOf(today.dayOfMonth), appointmentDays(listOf(appointment)))
+  }
+
+  @Test
+  fun withoutAnyParameterThereIsNoDay() {
+    assertEquals(emptySet<Int>(), appointmentDays())
   }
 
   /**

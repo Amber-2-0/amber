@@ -6,10 +6,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.occurrencesIn
+import com.github.se.amber.model.calendar.dayWindow
+import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import java.time.DayOfWeek
+import java.time.LocalDateTime
 import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 /**
  * Text style of the month and year at the top of the calendar.
@@ -75,3 +84,78 @@ internal fun calendarCells(
 
   return beforeFirstDay + days + afterLastDay
 }
+
+/**
+ * The days of [month] on which at least one of the [appointments] starts. Only the start counts: an
+ * appointment ending after midnight does not mark the next day.
+ *
+ * @param appointments the appointments to look at. Those starting in another month are ignored.
+ * @param month the month to look at.
+ * @param zone the time zone the days are counted in. Defaults to the phone's.
+ * @return the days of the month (1 to 31) that have an appointment.
+ */
+internal fun appointmentDays(
+    appointments: List<Appointment> = emptyList(),
+    month: YearMonth = YearMonth.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): Set<Int> {
+  val window = dayWindow(month.atDay(1), month.lengthOfMonth(), zone)
+  return appointments
+      .asSequence()
+      .flatMap { it.occurrencesIn(window) }
+      .map { it.startAt.toLocalDate(zone) }
+      .filter { YearMonth.from(it) == month }
+      .map { it.dayOfMonth }
+      .toSet()
+}
+
+/**
+ * The day of an appointment, written in full as the language of [locale] writes it, with a capital
+ * first letter ("Monday, November 30, 2026" / "Lundi 30 novembre 2026").
+ *
+ * @param dateTime when the appointment starts.
+ * @param locale the app language.
+ * @return the day, to show under the title of the appointment.
+ */
+internal fun appointmentDateText(
+    dateTime: LocalDateTime = LocalDateTime.now(),
+    locale: Locale = Locale.getDefault(),
+): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+        .withLocale(locale)
+        .format(dateTime)
+        // e.g. lowercase in French ("lundi"), which looks wrong at the start of a line.
+        .replaceFirstChar { it.titlecase(locale) }
+
+/**
+ * The clock time of [dateTime], as the language of [locale] writes it ("10:00 AM" / "10:00").
+ *
+ * @param dateTime the time to write.
+ * @param locale the app language.
+ * @return the clock time, without the day.
+ */
+internal fun appointmentClockText(
+    dateTime: LocalDateTime = LocalDateTime.now(),
+    locale: Locale = Locale.getDefault(),
+): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(dateTime)
+
+/**
+ * The end of an appointment, as the language of [locale] writes it. It is the clock time alone when
+ * the appointment ends on the day it starts. Otherwise the day is written too, so that an
+ * appointment ending after midnight isn't read as ending before it starts.
+ *
+ * @param start when the appointment starts.
+ * @param end when the appointment ends.
+ * @param locale the app language.
+ * @return the end, to show after the start time.
+ */
+internal fun appointmentEndText(
+    start: LocalDateTime = LocalDateTime.now(),
+    end: LocalDateTime = start,
+    locale: Locale = Locale.getDefault(),
+): String =
+    if (end.toLocalDate() == start.toLocalDate()) appointmentClockText(end, locale)
+    else
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withLocale(locale)
+            .format(end)

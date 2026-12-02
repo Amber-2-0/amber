@@ -1,6 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.ui.createProfile
+package com.github.se.amber.ui.onboarding.createProfile
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -14,7 +14,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -22,9 +24,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
-import com.github.se.amber.data.media.picture.CapturedPictureSource
+import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
-import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.session.SessionRepository
 import com.github.se.amber.data.session.SessionRepositoryProvider
@@ -36,10 +37,6 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleRepository
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
-import com.github.se.amber.ui.onboarding.createProfile.CreateProfileScreen
-import com.github.se.amber.ui.onboarding.createProfile.CreateProfileTestTags
-import com.github.se.amber.ui.onboarding.createProfile.CreateProfileViewModel
-import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,11 +45,13 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowToast
@@ -61,98 +60,105 @@ import org.robolectric.shadows.ShadowToast
 @RunWith(RobolectricTestRunner::class)
 class CreateProfileCameraTest {
   @get:Rule val composeTestRule = createComposeRule()
+  @get:Rule val folder = TemporaryFolder()
+
+  private val camera = FakeCapturedPictureSource()
 
   @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
   @After fun tearDown() = Dispatchers.resetMain()
 
   @Test
-  fun takingAPhotoShowsItAndACancelClearsTheBusyFlag() {
-    val file = File.createTempFile("saved-", ".jpg")
-    val viewModel = viewModel(file)
-    try {
-      val results = CameraResults(saved = true)
-      show(viewModel, results)
-      composeTestRule
-          .onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO)
-          .performScrollTo()
-          .performClick()
-      composeTestRule.waitForIdle()
-      composeTestRule
-          .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
-          .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
-      assertEquals(file.path, viewModel.camera.state.value.previewPath)
-      results.saved = false
-      composeTestRule
-          .onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO)
-          .performScrollTo()
-          .performClick()
-      composeTestRule.waitForIdle()
-      composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertDoesNotExist()
-    } finally {
-      file.delete()
-    }
+  fun theCircleOffersTakeAndChooseInAMenu() {
+    show(viewModel(), CameraResults())
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
+    composeTestRule
+        .onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.createProfileTakePhoto))
+    composeTestRule
+        .onNodeWithTag(CreateProfileTestTags.CHOOSE_PHOTO)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.createProfileChoosePhoto))
   }
 
   @Test
-  fun aMissingOrBlockedCameraShowsTheCameraMessage() {
-    val viewModel = viewModel(File("unused"))
+  fun takingAPhotoShowsItAndACancelKeepsItAndClearsTheBusyFlag() {
+    val file = folder.newFile("saved.jpg")
+    camera.files["content://capture/1"] = file
+    val viewModel = viewModel()
+    val results = CameraResults(saved = true)
+    show(viewModel, results)
+    takePhoto()
+    composeTestRule
+        .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
+        .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
+    assertEquals(file.path, viewModel.photoState.value.previewPath)
+    assertTrue(camera.discarded.isEmpty())
+
+    results.saved = false
+    takePhoto()
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertDoesNotExist()
+    assertEquals(listOf("content://capture/2"), camera.discarded)
+    assertEquals(file.path, viewModel.photoState.value.previewPath)
+    composeTestRule
+        .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
+        .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
+  }
+
+  @Test
+  fun aMissingOrBlockedCameraShowsTheCameraMessageEachTime() {
+    val viewModel = viewModel()
     val results = CameraResults(error = ActivityNotFoundException())
     show(viewModel, results)
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performScrollTo().performClick()
-    composeTestRule.waitForIdle()
+    takePhoto()
+    assertEquals(1, ShadowToast.shownToastCount())
     assertEquals(string(R.string.createProfileErrorCamera), ShadowToast.getTextOfLatestToast())
-    assertNull(viewModel.camera.state.value.errorRes)
+    assertNull(viewModel.photoState.value.errorRes)
+    assertFalse(viewModel.photoState.value.busy)
     results.error = SecurityException("blocked")
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performScrollTo().performClick()
-    composeTestRule.waitForIdle()
+    takePhoto()
+    assertEquals(2, ShadowToast.shownToastCount())
     assertEquals(string(R.string.createProfileErrorCamera), ShadowToast.getTextOfLatestToast())
+    assertEquals(listOf("content://capture/1", "content://capture/2"), camera.discarded)
   }
 
   @Test
-  fun signOutWaitsAndAResultDuringASaveIsDropped() {
-    val gate = CompletableDeferred<String>()
+  fun signOutWaitsWhileTheCaptureIsPreparedAndACancelledShotIsDiscarded() {
+    val gate = CompletableDeferred<Unit>()
+    camera.createGate = gate
     var signedOut = 0
     val photos = FakePersonPhotoRepository()
-    val viewModel =
-        CreateProfileViewModel(
-            profileRepository =
-                object : ProfileRepository {
-                  override suspend fun createProfile(person: Person, role: Role): Result<Unit> {
-                    CompletableDeferred<Unit>().await()
-                    return Result.success(Unit)
-                  }
-
-                  override suspend fun updateOnboardingProfile(person: Person, role: Role) =
-                      Result.success(Unit)
-
-                  override suspend fun getCurrentProfile() = Result.success(null)
-
-                  override suspend fun getProfile(uid: String) = Result.success(null)
-                },
-            photoRepository = photos,
-            capturedPictureSource =
-                object : CapturedPictureSource {
-                  override suspend fun newCaptureUri(keeping: String?) = gate.await()
-
-                  override suspend fun read(uri: String) = PickedImage(File("unused"), 2, 2)
-
-                  override suspend fun discard(uri: String) = Unit
-                },
-        )
-    show(viewModel, CameraResults(saved = true), signOut { signedOut++ })
-    viewModel.camera.take()
+    val viewModel = viewModel(photos)
+    show(viewModel, CameraResults(saved = false), signOut { signedOut++ })
+    viewModel.onTakePhoto()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).assertIsNotEnabled()
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).assertIsNotEnabled()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
     assertEquals(0, signedOut)
-    viewModel.onNameChange("Ada")
-    viewModel.onSurnameChange("Lovelace")
-    viewModel.onRoleSelected(Role.PATIENT) {}
-    gate.complete("content://capture/late")
+
+    gate.complete(Unit)
     composeTestRule.waitForIdle()
+    assertEquals(listOf("content://capture/1"), camera.discarded)
+    assertFalse(viewModel.photoState.value.busy)
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).assertIsEnabled()
     assertTrue(photos.calls.isEmpty())
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    assertEquals(1, signedOut)
+  }
+
+  /** Opens the photo menu and picks Take a photo, which launches the camera. */
+  private fun takePhoto() {
+    composeTestRule
+        .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
+        .performScrollTo()
+        .performClick()
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.TAKE_PHOTO).performClick()
+    composeTestRule.waitForIdle()
   }
 
   private fun show(
@@ -172,18 +178,11 @@ class CreateProfileCameraTest {
     }
   }
 
-  private fun viewModel(file: File) =
-      CreateProfileViewModel(
+  private fun viewModel(photos: FakePersonPhotoRepository = FakePersonPhotoRepository()) =
+      createProfileViewModel(
           profileRepository = idleProfiles(),
-          photoRepository = FakePersonPhotoRepository(),
-          capturedPictureSource =
-              object : CapturedPictureSource {
-                override suspend fun newCaptureUri(keeping: String?) = "content://capture/ui"
-
-                override suspend fun read(uri: String) = PickedImage(file, 2, 2)
-
-                override suspend fun discard(uri: String) = Unit
-              },
+          photoRepository = photos,
+          capturedPictureSource = camera,
       )
 
   private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)

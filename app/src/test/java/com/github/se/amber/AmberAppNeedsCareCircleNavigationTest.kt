@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber
 
@@ -13,9 +14,13 @@ import androidx.credentials.Credential
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
+import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationRedemptionRepository
 import com.github.se.amber.data.invitation.InvitationRedemptionRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationRedemptionResult
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.data.session.SessionRepository
@@ -77,6 +82,9 @@ class AmberAppNeedsCareCircleNavigationTest {
     mockkObject(ActiveCircleRepositoryProvider.Companion)
     every { ActiveCircleRepositoryProvider.default } returns
         ActiveCircleRepositoryProvider { PreviewActiveCircleRepository }
+
+    // Create Profile's ViewModel builds its photo defaults from these, which open Firebase.
+    stubDefaultPhotoProviders()
   }
 
   @After
@@ -140,6 +148,14 @@ class AmberAppNeedsCareCircleNavigationTest {
 
   @Test
   fun patientWithoutCircle_cancelFromInvitationReturnsToCreateProfile() {
+    // The invitation screen builds its ViewModel from these defaults. The real ones open Firebase.
+    mockkObject(CareCircleRepositoryProvider.Companion)
+    every { CareCircleRepositoryProvider.default } returns
+        CareCircleRepositoryProvider { mockk<CareCircleRepository>(relaxed = true) }
+    mockkObject(PersonPhotoRepositoryProvider.Companion)
+    every { PersonPhotoRepositoryProvider.default } returns
+        PersonPhotoRepositoryProvider { FakePersonPhotoRepository() }
+
     val navController = launch(profile(Role.PATIENT))
     openCreateProfile(navController)
     enterNameAndChoose(PatientUtilsTestTags.BUTTON)

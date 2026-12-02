@@ -3,7 +3,6 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -12,9 +11,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
 import com.github.se.amber.data.media.picture.CapturedPictureSource
+import com.github.se.amber.data.media.picture.PendingPhotoUploadScope
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
+import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.media.picture.capturedPictures
+import com.github.se.amber.data.media.picture.reader
 import com.github.se.amber.data.profile.ProfileCreationError
 import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
@@ -28,7 +30,7 @@ import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -104,26 +106,43 @@ data class CreateProfileUIState(
  * that read ends.
  *
  * @param profileRepository source of profile create/read operations.
- * @param photoRepository pending-photo store. Null uses the app one, on the first capture.
- * @param capturedPictures camera files. Null uses the app ones, on the first capture.
+ * @param photoRepository pending-photo store that keeps the optional profile photo.
+ * @param pictureReader reads a picture chosen in the gallery.
+ * @param capturedPictureSource creates, reads and discards the files the camera app writes to.
+ * @param cleanupScope scope that outlives this screen, used to delete the preview and the capture
+ *   files once the screen is gone.
  */
 class CreateProfileViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
-    photoRepository: PersonPhotoRepository? = null,
-    capturedPictureSource: CapturedPictureSource? = null,
+    private val photoRepository: PersonPhotoRepository =
+        PersonPhotoRepositoryProvider.default.repository,
+    private val pictureReader: SelectedPictureReader = reader,
+    private val capturedPictureSource: CapturedPictureSource = capturedPictures,
+    private val cleanupScope: CoroutineScope = PendingPhotoUploadScope.default,
 ) : ViewModel() {
 
-  private val cleanupScope = CoroutineScope(Dispatchers.IO)
-  val camera =
-      ProfilePhotoCamera(
-          photos = { photoRepository ?: PersonPhotoRepositoryProvider.default.repository },
-          pictures = { capturedPictureSource ?: capturedPictures },
+  /** Saves a camera or gallery picture as the pending photo and keeps its preview. */
+  private val photo =
+      ProfilePhoto(
+          photos = photoRepository,
+          gallery = pictureReader,
+          camera = capturedPictureSource,
           scope = viewModelScope,
       )
 
+  /** Preview, busy flag and last error of the optional profile photo. */
+  val photoState: StateFlow<ProfilePhoto.State> = photo.state
+
+  /** Capture URIs the camera app should write to; the screen launches the camera for each. */
+  val captureRequests: Flow<String> = photo.captureRequests
+
+  /** Mutable form state; [uiState] is its read-only view. */
   private val _uiState = MutableStateFlow(CreateProfileUIState(isLoading = true))
+
+  /** Form state: the typed fields, their errors, and the saving and loading flags. */
   val uiState: StateFlow<CreateProfileUIState> = _uiState.asStateFlow()
 
+  /** The profile read on start or saved by this screen, or null while there is none. */
   private var savedProfile: SavedOnboardingProfile? = null
 
   // Each is set once the user types in that field, even if they delete it again: the saved value
@@ -350,8 +369,30 @@ class CreateProfileViewModel(
     }
   }
 
+  /**
+   * Saves the gallery picture at [uri] as the pending photo. Ignored while a profile or a photo is
+   * already saving. A gallery result that arrives during sign-out is dropped by the screen.
+   */
+  fun onChoosePhoto(uri: String) {
+    if (_uiState.value.isSaving) return
+    photo.choose(uri)
+  }
+
+  /** Prepares a capture file for the camera: [captureRequests] emits its URI. */
+  fun onTakePhoto() = photo.take()
+
+  /** The camera app came back: [saved] is true when it wrote the picture, false on cancel. */
+  fun onCaptureResult(saved: Boolean) = photo.onCaptureResult(saved)
+
+  /** The camera app could not be opened. */
+  fun onCameraUnavailable() = photo.onCameraUnavailable()
+
+  /** Clears [ProfilePhoto.State.errorRes] once the toast was shown. */
+  fun clearPhotoError() = photo.clearError()
+
+  /** Deletes the preview and the capture files. The repository's pending copy stays. */
   override fun onCleared() {
-    camera.release(cleanupScope)
+    photo.release(cleanupScope)
   }
 }
 

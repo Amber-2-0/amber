@@ -3,9 +3,8 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.ui.createProfile
+package com.github.se.amber.ui.onboarding.createProfile
 
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -38,10 +37,6 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleRepository
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
-import com.github.se.amber.ui.onboarding.createProfile.CreateProfilePreview
-import com.github.se.amber.ui.onboarding.createProfile.CreateProfileScreen
-import com.github.se.amber.ui.onboarding.createProfile.CreateProfileTestTags
-import com.github.se.amber.ui.onboarding.createProfile.CreateProfileViewModel
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -80,7 +75,7 @@ class CreateProfileUITests {
   }
 
   private fun setCreateProfile(
-      viewModel: CreateProfileViewModel = CreateProfileViewModel(profileRepository()),
+      viewModel: CreateProfileViewModel = createProfileViewModel(profileRepository()),
       signOutViewModel: SignOutViewModel = viewModelFor(idleAuthRepository()),
       onSignedOut: () -> Unit = {},
       onProfileCreated: (Role) -> Unit = {},
@@ -112,7 +107,7 @@ class CreateProfileUITests {
       savedRole = role
       Result.success(Unit)
     }
-    setCreateProfile(CreateProfileViewModel(profileRepository = repository))
+    setCreateProfile(createProfileViewModel(repository))
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput(" $NAME ")
     composeTestRule
@@ -137,7 +132,7 @@ class CreateProfileUITests {
       savedPerson = person
       Result.success(Unit)
     }
-    setCreateProfile(CreateProfileViewModel(profileRepository = repository))
+    setCreateProfile(createProfileViewModel(repository))
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput(NAME)
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput(SURNAME)
@@ -154,7 +149,7 @@ class CreateProfileUITests {
       callCount++
       Result.success(Unit)
     }
-    setCreateProfile(CreateProfileViewModel(profileRepository = repository))
+    setCreateProfile(createProfileViewModel(repository))
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput(NAME)
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput(SURNAME)
@@ -184,7 +179,7 @@ class CreateProfileUITests {
 
           override suspend fun getProfile(uid: String) = Result.success(null)
         }
-    setCreateProfile(CreateProfileViewModel(profileRepository = repository))
+    setCreateProfile(createProfileViewModel(repository))
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput("Ada")
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput("Lovelace")
@@ -254,7 +249,7 @@ class CreateProfileUITests {
     var updateCalls = 0
     var nextScreenFor: Role? = null
     val viewModel =
-        CreateProfileViewModel(
+        createProfileViewModel(
             object : ProfileRepository {
               override suspend fun createProfile(person: Person, role: Role): Result<Unit> {
                 createdPerson = person
@@ -312,7 +307,7 @@ class CreateProfileUITests {
   fun roleButtonsStayDisabledWhileTheProfileIsSaving() {
     val gate = CompletableDeferred<Unit>()
     val viewModel =
-        CreateProfileViewModel(
+        createProfileViewModel(
             object : ProfileRepository {
               override suspend fun createProfile(person: Person, role: Role): Result<Unit> {
                 gate.await()
@@ -353,7 +348,7 @@ class CreateProfileUITests {
     var signOutCalls = 0
     var signedOutCount = 0
     val viewModel =
-        CreateProfileViewModel(
+        createProfileViewModel(
             object : ProfileRepository {
               override suspend fun createProfile(person: Person, role: Role): Result<Unit> {
                 gate.await()
@@ -444,7 +439,7 @@ class CreateProfileUITests {
     var signOutCalls = 0
     var signedOutCount = 0
     val profileViewModel =
-        CreateProfileViewModel(
+        createProfileViewModel(
             profileRepository =
                 object : ProfileRepository {
                   override suspend fun createProfile(person: Person, role: Role): Result<Unit> {

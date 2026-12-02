@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -109,19 +111,44 @@ internal const val HERE_TIMEOUT_MILLIS = 30_000L
  * Writes don't wait for the server (see [SavedPlacesRepository.addPlace]), so there is no saving
  * state: a place shows up in the list at once. If the server refuses one later, the place goes away
  * again and the save or delete message is shown (see [SavedPlacesRepository.writeFailures]).
+ *
+ * A supplied [initialState] is used only by previews and screen tests and skips automatic loading.
+ *
+ * @param initialState Optional preview / test state.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedPlacesViewModel(
-    private val placesRepository: SavedPlacesRepository =
-        SavedPlacesRepositoryProvider.default.repository,
-    private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
-    private val activeCircleRepository: ActiveCircleRepository =
-        ActiveCircleRepositoryProvider.default.repository,
-    private val placeSearchRepository: PlaceSearchRepository =
-        PlaceSearchRepositoryProvider.default.repository,
-    private val locationUpdatesRepository: LocationUpdatesRepository =
-        LocationUpdatesRepositoryProvider.default.repository,
+    initialState: SavedPlacesUIState? = null,
+    placesRepository: SavedPlacesRepository? = null,
+    profileRepository: ProfileRepository? = null,
+    activeCircleRepository: ActiveCircleRepository? = null,
+    placeSearchRepository: PlaceSearchRepository? = null,
+    locationUpdatesRepository: LocationUpdatesRepository? = null,
 ) : ViewModel() {
+
+  // Capture constructor args so lazy defaults can fall back without shadowing.
+  private val placesRepositoryOverride = placesRepository
+  private val profileRepositoryOverride = profileRepository
+  private val activeCircleRepositoryOverride = activeCircleRepository
+  private val placeSearchRepositoryOverride = placeSearchRepository
+  private val locationUpdatesRepositoryOverride = locationUpdatesRepository
+
+  // Resolved lazily so preview/test ViewModels with only [initialState] never touch Firebase.
+  private val placesRepository: SavedPlacesRepository by lazy {
+    placesRepositoryOverride ?: SavedPlacesRepositoryProvider.default.repository
+  }
+  private val profileRepository: ProfileRepository by lazy {
+    profileRepositoryOverride ?: ProfileRepositoryProvider.default.repository
+  }
+  private val activeCircleRepository: ActiveCircleRepository by lazy {
+    activeCircleRepositoryOverride ?: ActiveCircleRepositoryProvider.default.repository
+  }
+  private val placeSearchRepository: PlaceSearchRepository by lazy {
+    placeSearchRepositoryOverride ?: PlaceSearchRepositoryProvider.default.repository
+  }
+  private val locationUpdatesRepository: LocationUpdatesRepository by lazy {
+    locationUpdatesRepositoryOverride ?: LocationUpdatesRepositoryProvider.default.repository
+  }
 
   /** The places, or why there are none yet. */
   private sealed interface Loaded {
@@ -146,48 +173,69 @@ class SavedPlacesViewModel(
   private val form = MutableStateFlow(Form())
   private val errorMsgRes = MutableStateFlow<Int?>(null)
 
+  /** Fixed state for previews and screen tests when [initialState] was passed. */
+  private val previewUiState: MutableStateFlow<SavedPlacesUIState>? = initialState?.let {
+    MutableStateFlow(it)
+  }
+
   val uiState: StateFlow<SavedPlacesUIState> =
-      combine(loaded, form, errorMsgRes) { loaded, form, errorMsgRes ->
-            when (loaded) {
-              Loaded.Loading -> SavedPlacesUIState.Loading
-              is Loaded.Failed -> SavedPlacesUIState.BlockingError(loaded.errorMsgRes)
-              is Loaded.Places ->
-                  SavedPlacesUIState.Content(
-                      places = loaded.places,
-                      searchResults = form.searchResults,
-                      isSearching = form.isSearching,
-                      here = form.here,
-                      errorMsgRes = errorMsgRes,
-                      feedLost = loaded.feedLost,
-                  )
-            }
-          }
-          .stateIn(viewModelScope, SharingStarted.Eagerly, SavedPlacesUIState.Loading)
+      previewUiState?.asStateFlow()
+          ?: combine(loaded, form, errorMsgRes) { loaded, form, errorMsgRes ->
+                when (loaded) {
+                  Loaded.Loading -> SavedPlacesUIState.Loading
+                  is Loaded.Failed -> SavedPlacesUIState.BlockingError(loaded.errorMsgRes)
+                  is Loaded.Places ->
+                      SavedPlacesUIState.Content(
+                          places = loaded.places,
+                          searchResults = form.searchResults,
+                          isSearching = form.isSearching,
+                          here = form.here,
+                          errorMsgRes = errorMsgRes,
+                          feedLost = loaded.feedLost,
+                      )
+                }
+              }
+              .stateIn(viewModelScope, SharingStarted.Eagerly, SavedPlacesUIState.Loading)
 
   private var loadJob: Job? = null
   private var searchJob: Job? = null
   private var hereJob: Job? = null
 
   init {
-    load()
-    viewModelScope.launch {
-      placesRepository.writeFailures.collect { failure ->
-        Log.e(TAG, "The server refused a place write", failure.error)
-        errorMsgRes.value =
-            if (failure.write == PlaceWrite.DELETE) R.string.savedPlacesErrorDelete
-            else R.string.savedPlacesErrorSave
+    if (initialState == null) {
+      load()
+      viewModelScope.launch {
+        // Qualify with this so we use the lazy property, not the nullable constructor param.
+        this@SavedPlacesViewModel.placesRepository.writeFailures.collect { failure ->
+          Log.e(TAG, "The server refused a place write", failure.error)
+          errorMsgRes.value =
+              if (failure.write == PlaceWrite.DELETE) R.string.savedPlacesErrorDelete
+              else R.string.savedPlacesErrorSave
+        }
       }
     }
   }
 
   /**
    * Loads everything again and shows the loading state. Also ends
-   * [SavedPlacesUIState.Content.feedLost].
+   * [SavedPlacesUIState.Content.feedLost]. No-op when the ViewModel was created with
+   * [initialState].
    */
-  fun retry() = load()
+  fun retry() {
+    if (previewUiState != null) return
+    load()
+  }
 
   /** Clears the message shown once. */
   fun clearErrorMsg() {
+    val preview = previewUiState
+    if (preview != null) {
+      val current = preview.value
+      if (current is SavedPlacesUIState.Content) {
+        preview.value = current.copy(errorMsgRes = null)
+      }
+      return
+    }
     errorMsgRes.value = null
   }
 
