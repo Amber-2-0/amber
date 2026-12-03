@@ -7,6 +7,7 @@ import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
+import com.github.se.amber.data.location.AddressLookupRepository
 import com.github.se.amber.data.location.FakeLocationUpdatesRepository
 import com.github.se.amber.data.location.FakeMediaLocationRepository
 import com.github.se.amber.data.location.LocationUpdate
@@ -150,6 +151,9 @@ class MediaMapViewModelTest {
   private fun createViewModel(
       repository: MediaLocationRepository = mediaLocationRepository,
       placeSearch: PlaceSearchRepository = emptyPlaceSearch,
+      addressLookup: AddressLookupRepository = AddressLookupRepository { _, _ ->
+        Result.success(null)
+      },
   ) =
       MediaMapViewModel(
           repository,
@@ -161,6 +165,7 @@ class MediaMapViewModelTest {
           circleRepository,
           mediaRepository,
           audioPlayer,
+          addressLookup,
       )
 
   /**
@@ -175,6 +180,84 @@ class MediaMapViewModelTest {
           .also { shownMaps += it }
 
   private fun MediaMapViewModel.content() = uiState.value as MediaMapUIState.Content
+
+  @Test
+  fun positionAddressFollowsCoordinatesAndClearsWhenLocationTurnsOff() {
+    val lookedUp = mutableListOf<Pair<Double, Double>>()
+    val lookup = AddressLookupRepository { lat, lng ->
+      lookedUp += lat to lng
+      Result.success(if (lat == 46.52) "Rue de Bourg 12" else "Rue de Gare 8")
+    }
+    val viewModel = createViewModel(addressLookup = lookup)
+    val addresses = mutableListOf<String?>()
+    shownMaps +=
+        CoroutineScope(Dispatchers.Main).launch {
+          viewModel.positionAddress.collect { addresses += it }
+        }
+
+    val first = DevicePosition(46.52, 6.63)
+    locationUpdates.updates.value = LocationUpdate.Position(first)
+    assertEquals("Rue de Bourg 12", addresses.last())
+    assertEquals(listOf(first.lat to first.lng), lookedUp)
+
+    // A last-known update at the same coordinates keeps the address without another lookup.
+    locationUpdates.updates.value = LocationUpdate.Searching
+    assertEquals("Rue de Bourg 12", addresses.last())
+    assertEquals(1, lookedUp.size)
+
+    // A small GPS update should neither look up the address nor clear the card title.
+    locationUpdates.updates.value = LocationUpdate.Position(DevicePosition(46.5201, 6.63))
+    assertEquals("Rue de Bourg 12", addresses.last())
+    assertEquals(1, lookedUp.size)
+
+    val second = DevicePosition(46.53, 6.64)
+    val addressCountBeforeMove = addresses.size
+    locationUpdates.updates.value = LocationUpdate.Position(second)
+    assertEquals("Rue de Gare 8", addresses.last())
+    assertEquals(listOf("Rue de Gare 8"), addresses.drop(addressCountBeforeMove))
+    assertEquals(listOf(first.lat to first.lng, second.lat to second.lng), lookedUp)
+
+    locationUpdates.updates.value = LocationUpdate.LocationOff
+    assertNull(addresses.last())
+  }
+
+  @Test
+  fun positionAddressFallsBackWhenLookupThrows() {
+    var lookups = 0
+    val lookup = AddressLookupRepository { _, _ ->
+      lookups++
+      throw IllegalStateException("lookup unavailable")
+    }
+    val viewModel = createViewModel(addressLookup = lookup)
+    val addresses = mutableListOf<String?>()
+    shownMaps +=
+        CoroutineScope(Dispatchers.Main).launch {
+          viewModel.positionAddress.collect { addresses += it }
+        }
+
+    locationUpdates.updates.value = LocationUpdate.Position(DevicePosition(46.52, 6.63))
+    assertEquals(1, lookups)
+    assertNull(addresses.last())
+  }
+
+  @Test
+  fun positionAddressFallsBackWhenLookupReturnsFailure() {
+    var lookups = 0
+    val lookup = AddressLookupRepository { _, _ ->
+      lookups++
+      Result.failure(IllegalStateException("address service unavailable"))
+    }
+    val viewModel = createViewModel(addressLookup = lookup)
+    val addresses = mutableListOf<String?>()
+    shownMaps +=
+        CoroutineScope(Dispatchers.Main).launch {
+          viewModel.positionAddress.collect { addresses += it }
+        }
+
+    locationUpdates.updates.value = LocationUpdate.Position(DevicePosition(46.52, 6.63))
+    assertEquals(1, lookups)
+    assertNull(addresses.last())
+  }
 
   // ---------------------------------------------------------------------------------------------
   // Content / Empty
@@ -522,13 +605,16 @@ class MediaMapViewModelTest {
 
     locationUpdates.permission = true
     viewModel.refreshPermission()
-    assertEquals(MapRecenterAction.PositionUnavailable, viewModel.recenter())
+    assertEquals(MapRecenterAction.ShowMessage(R.string.patientMapSearching), viewModel.recenter())
 
     locationUpdates.updates.value = LocationUpdate.Position(atLausannePin)
     assertEquals(MapRecenterAction.MoveTo(atLausannePin), viewModel.recenter())
 
     locationUpdates.updates.value = LocationUpdate.LocationOff
-    assertEquals(MapRecenterAction.PositionUnavailable, viewModel.recenter())
+    assertEquals(
+        MapRecenterAction.ShowMessage(R.string.patientMapLocationOff),
+        viewModel.recenter(),
+    )
   }
 
   @Test
@@ -936,6 +1022,10 @@ class MediaMapViewModelTest {
     viewModel.showMap()
 
     assertEquals(MediaMapLocationState.Unavailable, viewModel.location())
+    assertEquals(
+        MapRecenterAction.ShowMessage(R.string.patientMapLocationUnavailable),
+        viewModel.recenter(),
+    )
     assertEquals(twoPins, viewModel.content().markers)
   }
 
