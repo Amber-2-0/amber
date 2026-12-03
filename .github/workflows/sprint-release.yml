@@ -1,0 +1,137 @@
+# Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+
+name: Sprint release
+
+# At the end of each sprint, builds the release APK from main and publishes it on the Releases tab,
+# as "Sprint <number>" with a changelog. ci.yml keeps updating the "latest-debug" prerelease on every
+# push to main; a sprint release stays as it was on that Friday.
+on:
+  # GitHub runs schedules in UTC. 7:15 UTC is 8:15 in Switzerland in winter, which covers every
+  # date below. Only these dates are listed, so the schedule stops by itself after 18 December.
+  # The day-of-week field stays "*": with both day fields set, cron runs when either one matches.
+  schedule:
+    - cron: "15 7 4,11,18 12 *"
+
+  # Lets a sprint release be made by hand, for example if GitHub delayed or skipped the scheduled run
+  workflow_dispatch:
+    inputs:
+      sprint:
+        description: "Sprint number. Leave empty on a scheduled date to use that date's sprint."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# Releases run one at a time, so two runs never create the same tag together
+concurrency:
+  group: sprint-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Sprint release
+    # A release is always built from main, even when it is run by hand from another branch
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Google Maps key of the memories map; without it, the app builds and the map shows no tiles
+    env:
+      MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+
+    # The set-up steps are the same as in ci.yml: keep them in sync (versions of the actions, the
+    # secrets), so the sprint APK is built like the one CI tests.
+    steps:
+      # The sprint number of each scheduled date. A number given by hand comes first.
+      - name: Name the release
+        id: name
+        env:
+          SPRINT_INPUT: ${{ inputs.sprint }}
+        run: |
+          sprint="$SPRINT_INPUT"
+          if [ -z "$sprint" ]; then
+            case "$(date -u +%m-%d)" in
+              12-04) sprint=8 ;;
+              12-11) sprint=9 ;;
+              12-18) sprint=10 ;;
+            esac
+          fi
+          if ! [[ "$sprint" =~ ^[0-9]+$ ]]; then
+            echo "::error::No sprint number for today. Run the workflow by hand and give the number."
+            exit 1
+          fi
+          echo "sprint=$sprint" >> "$GITHUB_OUTPUT"
+          echo "tag=sprint-$sprint" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7
+
+      - name: Setup JDK
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad #v6
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Gradle cache
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 #v6
+
+      - name: Decode google-services.json
+        env:
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES" ]; then
+            echo "$GOOGLE_SERVICES" | base64 --decode > ./app/google-services.json
+          else
+            echo "::warning::GOOGLE_SERVICES secret is not set. google-services.json will not be created."
+          fi
+
+      # The same key as CI. app/build.gradle.kts signs the release build with it, so the APK can be
+      # installed and Google Sign-In works. Without it, the release APK is unsigned.
+      - name: Decode CI keystore
+        env:
+          CI_DEBUG_KEYSTORE: ${{ secrets.CI_DEBUG_KEYSTORE }}
+        run: |
+          if [ -z "$CI_DEBUG_KEYSTORE" ]; then
+            echo "::error::The CI_DEBUG_KEYSTORE secret is not set, so the release APK can't be signed."
+            exit 1
+          fi
+          echo "$CI_DEBUG_KEYSTORE" | base64 --decode > app/ci-debug.keystore
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      # No tests here: a commit only reaches main after CI passed on its PR
+      - name: Build the release APK
+        run: ./gradlew assembleRelease --build-cache
+
+      # GitHub lists the PRs merged since the previous sprint release. That release is given
+      # explicitly: otherwise GitHub could compare with another one, such as latest-debug. The first
+      # sprint release has none, so GitHub picks where its list starts.
+      - name: Write the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.name.outputs.tag }}
+        run: |
+          previous=$(gh release list --exclude-pre-releases --exclude-drafts --limit 100 \
+            --json tagName --jq '.[].tagName' | grep '^sprint-' | grep -vx "$TAG" | head -n 1)
+          args=(-f tag_name="$TAG" -f target_commitish="$GITHUB_SHA")
+          if [ -n "$previous" ]; then
+            args+=(-f previous_tag_name="$previous")
+          fi
+          {
+            echo "Release APK built from $GITHUB_SHA."
+            echo
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" "${args[@]}" --jq .body
+          } > changelog.md
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 #v2.6.2
+        with:
+          tag_name: ${{ steps.name.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Sprint ${{ steps.name.outputs.sprint }}
+          body_path: changelog.md
+          prerelease: false
+          make_latest: true
+          files: app/build/outputs/apk/release/app-release.apk
