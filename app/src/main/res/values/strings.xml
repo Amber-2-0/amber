@@ -1,5 +1,5 @@
 <resources>
-    <!-- Modified by Alaabrine, with assistance from Cursor -->
+    <!-- Modified by Alaabrine, with assistance from Cursor and Grok (xAI) via Cursor. -->
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
@@ -51,6 +51,7 @@
     <string name="signInGoogleLoading">Signing in…</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
     <string name="signInErrorFailed">Sign-in failed. Please try again.</string>
+    <string name="signInErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="signInTermsFooter">By signing in, you agree to our %1$s and %2$s.</string>
 
     <!-- Terms -->
@@ -214,6 +215,7 @@
     <string name="deleteAccountCleanupError">Your account was deleted, but this device could not be cleared. Tap Finish deleting to retry.</string>
     <string name="deleteAccountUnknownError">Could not delete the account. Please try again.</string>
     <string name="deleteAccountNetworkError">Check your connection and try again.</string>
+    <string name="deleteAccountErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="deleteAccountWrongAccountError">Use the Google account you\'re signed in with.</string>
     <string name="deleteAccountNoGoogleAccountError">No Google account found. Please add one to your device to confirm account deletion.</string>
     <string name="deleteAccountReauthenticationError">Could not confirm your Google account. Please try again.</string>
