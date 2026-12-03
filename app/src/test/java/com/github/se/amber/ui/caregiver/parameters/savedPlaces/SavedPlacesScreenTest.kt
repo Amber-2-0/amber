@@ -383,7 +383,7 @@ class SavedPlacesScreenTest {
 
     composeTestRule.runOnIdle { state.value = SavedPlacesUIState.Content(places = samplePlaces) }
     composeTestRule
-        .onNodeWithTextContaining(string(R.string.locationNoPlaceFound))
+        .onNodeWithTextContaining(string(R.string.savedPlacesSearchNoResults))
         .assertIsDisplayed()
 
     composeTestRule.runOnIdle {
@@ -395,6 +395,26 @@ class SavedPlacesScreenTest {
     }
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(1)).assertIsDisplayed()
+  }
+
+  @Test
+  fun chosenSuggestion_hidesTheNoResultsMessage() {
+    val viewModel = createViewModel()
+    setScreen(state = SavedPlacesUIState.Loading, viewModel = viewModel)
+    waitUntilContent(viewModel)
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
+    field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("Rue du Midi")
+    waitUntilContent(viewModel) { it.searchResults.isNotEmpty() }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
+    composeTestRule.waitForIdle()
+
+    composeTestRule
+        .onNodeWithTextContaining(string(R.string.savedPlacesSearchNoResults))
+        .assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTextContaining(string(R.string.locationNoPlaceFound))
+        .assertDoesNotExist()
   }
 
   @Test

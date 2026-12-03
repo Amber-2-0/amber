@@ -654,6 +654,7 @@
         <item quantity="many">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
         <item quantity="other">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
     </plurals>
+    <string name="savedPlacesSearchNoResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
     <string name="savedPlacesRename">Renommer</string>
     <string name="savedPlacesRenameTitle">Renommer le lieu enregistré</string>
     <string name="savedPlacesDelete">Supprimer</string>

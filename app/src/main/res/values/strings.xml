@@ -652,6 +652,7 @@
         <item quantity="one">Type at least %1$d character to search.</item>
         <item quantity="other">Type at least %1$d characters to search.</item>
     </plurals>
+    <string name="savedPlacesSearchNoResults">No places found. Try another search.</string>
     <string name="savedPlacesRename">Rename</string>
     <string name="savedPlacesRenameTitle">Rename saved place</string>
     <string name="savedPlacesDelete">Delete</string>

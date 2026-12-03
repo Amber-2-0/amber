@@ -277,6 +277,9 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
         suggestions = content.searchResults,
         isSearching = content.isSearching,
         hereState = content.here,
+        // After a suggestion is chosen the field still shows its name, but search results are
+        // cleared — hide the search status so it does not look like "nothing was found".
+        suggestionSelected = pickedLocation != null,
         canSave =
             canEdit &&
                 addName.trim().isNotBlank() &&
@@ -447,6 +450,7 @@ private fun AddSavedPlaceDialog(
     suggestions: List<GeoLocation> = emptyList(),
     isSearching: Boolean = false,
     hereState: HereState = HereState.Idle,
+    suggestionSelected: Boolean = false,
     canSave: Boolean = false,
     onNameChange: (String) -> Unit = {},
     onQueryChange: (String) -> Unit = {},
@@ -509,7 +513,8 @@ private fun AddSavedPlaceDialog(
             style = MaterialTheme.typography.bodySmall,
         )
       }
-      if (query.isNotBlank()) {
+      // Skip search status once a suggestion fills the field; empty results then look like a miss.
+      if (query.isNotBlank() && !suggestionSelected) {
         when {
           query.length < MIN_PLACE_QUERY_LENGTH ->
               Text(
@@ -528,7 +533,7 @@ private fun AddSavedPlaceDialog(
               )
           suggestions.isEmpty() ->
               Text(
-                  text = stringResource(R.string.locationNoPlaceFound),
+                  text = stringResource(R.string.savedPlacesSearchNoResults),
                   style = MaterialTheme.typography.bodySmall,
               )
           else ->
