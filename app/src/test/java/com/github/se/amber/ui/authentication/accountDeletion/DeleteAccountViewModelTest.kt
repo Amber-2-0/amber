@@ -1,6 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Grok (xAI) via Cursor.
+// Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -40,7 +40,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -376,7 +375,7 @@ class DeleteAccountViewModelTest {
 
     coVerify(exactly = 1) { deletionRepository.clearLocalData() }
     coVerify(exactly = 1) { credentialManager.getCredential(context, any<GetCredentialRequest>()) }
-    assertNotEquals(R.string.deleteAccountErrorOffline, viewModel.uiState.value.errorMessageRes)
+    assertNull(viewModel.uiState.value.errorMessageRes)
   }
 
   @Test

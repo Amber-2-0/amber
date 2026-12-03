@@ -1,6 +1,5 @@
 <resources>
-    <!-- Modified by Alaabrine, with assistance from Cursor -->
-    <!-- Modified by Alaabrine, with assistance from Grok (xAI) via Cursor. -->
+    <!-- Modified by Alaabrine, with assistance from Cursor and Grok (xAI) via Cursor. -->
 
     <!-- Navigation -->
     <string name="navigationTabHome">Accueil</string>
@@ -47,7 +46,7 @@
     <string name="signInGoogleLoading">Connexion…</string>
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
     <string name="signInErrorFailed">La connexion a échoué. Veuillez réessayer.</string>
-    <string name="signInErrorOffline">Vous êtes hors ligne. Connectez-vous à internet pour vous connecter.</string>
+    <string name="signInErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="signInTermsFooter">En vous connectant, vous acceptez nos %1$s et notre %2$s.</string>
 
     <!-- Terms -->
@@ -215,7 +214,7 @@
     <string name="deleteAccountCleanupError">Votre compte a été supprimé, mais les données de cet appareil n\'ont pas pu être effacées. Appuyez sur «&#160;Terminer la suppression&#160;» pour réessayer.</string>
     <string name="deleteAccountUnknownError">Impossible de supprimer le compte. Veuillez réessayer.</string>
     <string name="deleteAccountNetworkError">Vérifiez votre connexion et réessayez.</string>
-    <string name="deleteAccountErrorOffline">Vous êtes hors ligne. Connectez-vous à internet pour supprimer votre compte.</string>
+    <string name="deleteAccountErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="deleteAccountWrongAccountError">Utilisez le compte Google avec lequel vous êtes connecté.</string>
     <string name="deleteAccountNoGoogleAccountError">Aucun compte Google trouvé. Ajoutez-en un à votre appareil pour confirmer la suppression du compte.</string>
     <string name="deleteAccountReauthenticationError">Impossible de confirmer votre compte Google. Veuillez réessayer.</string>

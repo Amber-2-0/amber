@@ -2,7 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Grok (xAI) via Cursor.
+// Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
 
 package com.github.se.amber.ui.authentication
 
@@ -23,10 +23,9 @@ import com.github.se.amber.data.consent.TermsConsentRepositoryProvider
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.authentication.AuthUser
+import com.github.se.amber.model.authentication.ReauthenticationError
 import com.github.se.amber.ui.authentication.signIn.EmailSignInUIState
 import com.github.se.amber.ui.authentication.signIn.EmailSignInViewModel
-import com.github.se.amber.ui.utils.UiText
-import com.google.firebase.FirebaseNetworkException
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -101,10 +100,7 @@ class EmailSignInViewModelTest {
 
     assertEquals(
         user,
-        EmailSignInViewModel(repository, terms, FakeConnectivityMonitor(online = true))
-            .uiState
-            .value
-            .user,
+        EmailSignInViewModel(repository, terms, connectivity).uiState.value.user,
     )
   }
 
@@ -118,7 +114,7 @@ class EmailSignInViewModelTest {
     every { TermsConsentRepositoryProvider.default } returns
         TermsConsentRepositoryProvider { terms }
     mockkObject(ConnectivityMonitorProvider)
-    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor(online = true)
+    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
     try {
       assertEquals(user, EmailSignInViewModel().uiState.value.user)
     } finally {
@@ -169,7 +165,7 @@ class EmailSignInViewModelTest {
 
     // A full disk: sign-in still goes on, and this phone asks again next time
     val failing = FakeTermsConsentRepository().apply { failAccept = true }
-    val other = EmailSignInViewModel(repository, failing, FakeConnectivityMonitor(online = true))
+    val other = EmailSignInViewModel(repository, failing, connectivity)
     other.acceptTerms(context, credentialManager)
     advanceUntilIdle()
     assertFalse(failing.accepted.value)
@@ -202,7 +198,7 @@ class EmailSignInViewModelTest {
     coEvery { repository.signInWithGoogle(credential) } returns
         Result.success(AuthUser("signed-in"))
     val slow = FakeTermsConsentRepository(accepted = true).apply { isRead.value = false }
-    val waiting = EmailSignInViewModel(repository, slow, FakeConnectivityMonitor(online = true))
+    val waiting = EmailSignInViewModel(repository, slow, connectivity)
 
     waiting.onGoogleSignInClick(context, credentialManager)
     advanceUntilIdle()
@@ -224,7 +220,7 @@ class EmailSignInViewModelTest {
         EmailSignInViewModel(
             repository,
             FakeTermsConsentRepository(accepted = true),
-            FakeConnectivityMonitor(online = true),
+            connectivity,
         )
     advanceUntilIdle()
 
@@ -241,11 +237,11 @@ class EmailSignInViewModelTest {
         IllegalStateException("Credential provider unavailable")
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
-    assertEquals(UiText.Resource(R.string.signInErrorFailed), viewModel.uiState.value.error)
+    assertEquals(R.string.signInErrorFailed, viewModel.uiState.value.errorMessageRes)
 
     viewModel.clearError()
 
-    assertNull(viewModel.uiState.value.error)
+    assertNull(viewModel.uiState.value.errorMessageRes)
   }
 
   @Test
@@ -258,7 +254,7 @@ class EmailSignInViewModelTest {
 
     assertFalse(viewModel.uiState.value.isLoading)
     // The exception message is for logs; the user sees a translated message
-    assertEquals(UiText.Resource(R.string.signInErrorFailed), viewModel.uiState.value.error)
+    assertEquals(R.string.signInErrorFailed, viewModel.uiState.value.errorMessageRes)
     assertNull(viewModel.uiState.value.user)
   }
 
@@ -269,7 +265,7 @@ class EmailSignInViewModelTest {
         IllegalStateException("Credential provider unavailable")
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
-    assertEquals(UiText.Resource(R.string.signInErrorFailed), viewModel.uiState.value.error)
+    assertEquals(R.string.signInErrorFailed, viewModel.uiState.value.errorMessageRes)
     val pending = CompletableDeferred<Unit>()
     coEvery { credentialManager.getCredential(context, any<GetCredentialRequest>()) } coAnswers
         {
@@ -281,7 +277,7 @@ class EmailSignInViewModelTest {
     runCurrent()
 
     assertTrue(viewModel.uiState.value.isLoading)
-    assertNull(viewModel.uiState.value.error)
+    assertNull(viewModel.uiState.value.errorMessageRes)
     pending.complete(Unit)
     advanceUntilIdle()
   }
@@ -341,7 +337,7 @@ class EmailSignInViewModelTest {
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
 
-    assertEquals(UiText.Resource(R.string.signInErrorFailed), viewModel.uiState.value.error)
+    assertEquals(R.string.signInErrorFailed, viewModel.uiState.value.errorMessageRes)
   }
 
   @Test
@@ -363,7 +359,7 @@ class EmailSignInViewModelTest {
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
 
-    assertNull(viewModel.uiState.value.error)
+    assertNull(viewModel.uiState.value.errorMessageRes)
   }
 
   @Test
@@ -374,10 +370,7 @@ class EmailSignInViewModelTest {
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
 
-    assertEquals(
-        UiText.Resource(R.string.signInErrorNoGoogleAccount),
-        viewModel.uiState.value.error,
-    )
+    assertEquals(R.string.signInErrorNoGoogleAccount, viewModel.uiState.value.errorMessageRes)
   }
 
   @Test
@@ -388,7 +381,7 @@ class EmailSignInViewModelTest {
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
 
-    assertEquals(UiText.Resource(R.string.signInErrorFailed), viewModel.uiState.value.error)
+    assertEquals(R.string.signInErrorFailed, viewModel.uiState.value.errorMessageRes)
   }
 
   @Test
@@ -399,41 +392,44 @@ class EmailSignInViewModelTest {
     advanceUntilIdle()
 
     coVerify(exactly = 0) { credentialManager.getCredential(context, any<GetCredentialRequest>()) }
-    assertEquals(UiText.Resource(R.string.signInErrorOffline), viewModel.uiState.value.error)
+    assertEquals(R.string.signInErrorOffline, viewModel.uiState.value.errorMessageRes)
     assertFalse(viewModel.uiState.value.isLoading)
   }
 
   @Test
-  fun firebaseNetworkExceptionShowsOfflineMessage() = runTest {
+  fun repositoryNetworkErrorShowsOfflineMessage() = runTest {
     val credential = stubCredential()
     coEvery { repository.signInWithGoogle(credential) } returns
-        Result.failure(FirebaseNetworkException("Offline"))
+        Result.failure(ReauthenticationError.Network)
 
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
 
-    assertEquals(UiText.Resource(R.string.signInErrorOffline), viewModel.uiState.value.error)
+    assertEquals(R.string.signInErrorOffline, viewModel.uiState.value.errorMessageRes)
   }
 
   @Test
-  fun interruptedCredentialRequestShowsOfflineMessage() = runTest {
+  fun interruptedCredentialRequestWhileOnlineShowsGenericMessage() = runTest {
     coEvery { credentialManager.getCredential(context, any<GetCredentialRequest>()) } throws
         GetCredentialInterruptedException()
 
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
 
-    assertEquals(UiText.Resource(R.string.signInErrorOffline), viewModel.uiState.value.error)
+    assertEquals(R.string.signInErrorFailed, viewModel.uiState.value.errorMessageRes)
   }
 
   @Test
-  fun unknownCredentialExceptionShowsOfflineMessage() = runTest {
-    coEvery { credentialManager.getCredential(context, any<GetCredentialRequest>()) } throws
-        GetCredentialUnknownException()
+  fun unknownCredentialExceptionAfterGoingOfflineShowsOfflineMessage() = runTest {
+    coEvery { credentialManager.getCredential(context, any<GetCredentialRequest>()) } coAnswers
+        {
+          connectivity.isOnline.value = false
+          throw GetCredentialUnknownException()
+        }
 
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
 
-    assertEquals(UiText.Resource(R.string.signInErrorOffline), viewModel.uiState.value.error)
+    assertEquals(R.string.signInErrorOffline, viewModel.uiState.value.errorMessageRes)
   }
 }
