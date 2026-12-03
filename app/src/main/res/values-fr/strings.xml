@@ -474,6 +474,10 @@
     <string name="seeMediasSpecificPersonErrorLoadCircle">Échec du chargement du cercle de soins.</string>
     <string name="seeMediasSpecificPersonErrorLoadMedia">Échec du chargement des médias.</string>
 
+    <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
+    <string name="textStoryShowMore">Voir plus</string>
+    <string name="textStoryShowLess">Voir moins</string>
+
     <!-- MediaCard: the details under a picture or an audio (ui/media/MediaCard.kt) -->
     <string name="mediaCardShowInfos">voir les infos</string>
     <string name="mediaCardHideInfos">masquer les infos</string>
