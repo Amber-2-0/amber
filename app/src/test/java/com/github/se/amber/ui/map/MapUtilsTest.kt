@@ -234,14 +234,15 @@ class MapUtilsTest {
   }
 
   @Test
-  fun positionCard_displaysEachState_andRecenterIsASeparateButtonThatPassesClicks() {
+  fun positionCard_displaysEachState_andGoSomewhereAndRecenterPassTheirClicks() {
     val location = mutableStateOf<MediaMapLocationState>(MediaMapLocationState.Searching)
     var recenters = 0
+    var goSomewheres = 0
     composeTestRule.setContent {
       AmberAppTheme {
         Column {
           MapRecenterButton(onRecenter = { recenters++ })
-          MapPositionCard(locationState = location.value)
+          MapPositionCard(locationState = location.value, onGoSomewhere = { goSomewheres++ })
         }
       }
     }
@@ -287,6 +288,12 @@ class MapUtilsTest {
       assertEquals(index + 1, recenters)
       previousMessage = message
     }
+
+    composeTestRule
+        .onNodeWithTag(MapTestTags.GO_SOMEWHERE)
+        .assertTextEquals(context.getString(R.string.guidanceGoSomewhere))
+        .performClick()
+    assertEquals(statesAndMessages.size to 1, recenters to goSomewheres)
   }
 
   @Test

@@ -40,6 +40,7 @@
     <string name="screenTitlePatientSeeTexts">See Texts</string>
     <string name="screenTitlePatientSeeMediasSpecificPerson">See Medias with a person</string>
     <string name="screenTitlePatientMap">Map</string>
+    <string name="screenTitlePatientGuidance">Go somewhere</string>
     <string name="screenTitlePatientParameters">Parameters</string>
     <string name="screenTitleCommonBoardOfPeople">See people in my care circle</string>
 
@@ -516,6 +517,7 @@
     <string name="guidanceProblemDailyLimit">Amber can\'t find more ways today. Try again tomorrow</string>
     <string name="guidanceProblemUnknown">The way could not be found</string>
     <string name="guidanceSearchError">The search did not work. Try again</string>
+    <string name="guidanceGoSomewhere">Go somewhere</string>
     <string name="guidanceDestinationsError">Some of your places could not be loaded</string>
     <string name="guidanceNoDestinations">No places saved yet. Look up an address below.</string>
     <string name="guidanceSearchHint">Look up an address</string>
@@ -528,6 +530,13 @@
     <string name="guidanceKindSearch">Address</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Finding the way to %1$s…</string>
+    <string name="guidanceConfirmTitle">Go to %1$s?</string>
+    <plurals name="guidanceWalkMinutes">
+        <item quantity="one">About %d minute walking</item>
+        <item quantity="other">About %d minutes walking</item>
+    </plurals>
+    <string name="guidanceGo">Go</string>
+    <string name="guidanceCancel">Cancel</string>
     <!-- %1$d is the distance in meters to the next turn -->
     <string name="guidanceStepStraight">Go straight for %1$d m</string>
     <string name="guidanceStepSlightLeft">Turn slightly left in %1$d m</string>
