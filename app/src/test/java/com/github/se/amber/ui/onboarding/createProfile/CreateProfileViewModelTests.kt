@@ -334,19 +334,19 @@ class CreateProfileViewModelTests {
     vm.onTakePhoto()
     testDispatcher.scheduler.advanceUntilIdle()
     assertEquals(listOf("content://capture/1"), requests)
-    assertTrue(vm.uiState.value.isBusy)
+    assertTrue(vm.uiState.value.isPhotoBusy)
 
     vm.onPictureCaptured("content://capture/1")
     testDispatcher.scheduler.advanceUntilIdle()
     assertEquals(capture.path, vm.uiState.value.photoPreviewPath)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
 
     vm.onTakePhoto()
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onCameraUnavailable("content://capture/2")
     testDispatcher.scheduler.advanceUntilIdle()
     assertEquals(R.string.createProfileErrorCamera, vm.uiState.value.photoErrorMsgRes)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
 
     vm.clearPhotoErrorMsg()
     assertNull(vm.uiState.value.photoErrorMsgRes)

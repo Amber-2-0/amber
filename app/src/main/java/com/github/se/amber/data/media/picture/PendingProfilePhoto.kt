@@ -60,7 +60,7 @@ class PendingProfilePhoto(
                   showPreview(file)
                   val previousCapture = savedCaptureUri
                   savedCaptureUri = null
-                  if (previousCapture != null) discardCapture(previousCapture)
+                  if (previousCapture != null) discard(previousCapture)
                   Result.success(Unit)
                 },
                 onFailure = { error ->
@@ -93,14 +93,14 @@ class PendingProfilePhoto(
                   Result.success(Unit)
                 },
                 onFailure = { error ->
-                  discardCapture(uri)
+                  discard(uri)
                   Result.failure(error)
                 },
             )
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
-        discardCapture(uri)
+        discard(uri)
         Result.failure(e)
       }
 
@@ -113,8 +113,22 @@ class PendingProfilePhoto(
     val path = previewPath
     savedCaptureUri = null
     previewPath = null
-    if (capture != null) discardCapture(capture)
+    if (capture != null) discard(capture)
     if (path != null) delete(path)
+  }
+
+  /**
+   * Discards the capture [uri]. A failure is logged: this is cleanup, and the caller already has
+   * the outcome of the save or cancel.
+   */
+  suspend fun discard(uri: String) {
+    try {
+      camera.discard(uri)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.e(TAG, "Couldn't discard the capture", e)
+    }
   }
 
   /** Makes [file] the preview and deletes the previous preview file when it is another one. */
@@ -128,7 +142,7 @@ class PendingProfilePhoto(
   private suspend fun rememberSavedCapture(uri: String) {
     val previous = savedCaptureUri
     savedCaptureUri = uri
-    if (previous != null && previous != uri) discardCapture(previous)
+    if (previous != null && previous != uri) discard(previous)
   }
 
   /**
@@ -136,20 +150,6 @@ class PendingProfilePhoto(
    */
   private suspend fun deleteIfNotPreview(file: File) {
     if (file.path != previewPath) delete(file.path)
-  }
-
-  /**
-   * Discards the capture [uri]. A failure is logged: this is cleanup, and the caller already has
-   * the outcome of the save.
-   */
-  private suspend fun discardCapture(uri: String) {
-    try {
-      camera.discard(uri)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Log.e(TAG, "Couldn't discard the capture", e)
-    }
   }
 
   /** Deletes the file at [path] on [ioDispatcher]. A file that is already gone is fine. */

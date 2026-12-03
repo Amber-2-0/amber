@@ -62,7 +62,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param errorMsgRes actionable repository failure message, or null when there is none. Shown under
  *   the role buttons. The photo toast uses [photoErrorMsgRes], so the two messages don't share a
  *   field.
- * @param isBusy true while a profile photo is being chosen, taken or saved.
+ * @param isPhotoBusy true while a profile photo is being chosen, taken or saved.
  * @param photoPreviewPath local preview file shown in the photo circle, or null when there is none.
  * @param photoErrorMsgRes toast message for the last photo failure, or null when there is none.
  */
@@ -74,7 +74,7 @@ data class CreateProfileUIState(
     val isSaving: Boolean = false,
     val isLoading: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
-    val isBusy: Boolean = false,
+    val isPhotoBusy: Boolean = false,
     val photoPreviewPath: String? = null,
     @param:StringRes val photoErrorMsgRes: Int? = null,
 ) {
@@ -404,24 +404,26 @@ class CreateProfileViewModel(
    */
   fun onOpenGallery(): Boolean = tryStartBusy()
 
-  /** The gallery picker could not be opened. Clears [CreateProfileUIState.isBusy]. */
+  /** The gallery picker could not be opened. Clears [CreateProfileUIState.isPhotoBusy]. */
   fun onGalleryUnavailable() {
     Log.e(TAG, "Couldn't open the gallery")
-    _uiState.update { it.copy(isBusy = false) }
+    _uiState.update { it.copy(isPhotoBusy = false) }
   }
 
   /**
    * The gallery picker came back.
    *
-   * [uri] null means the user dismissed it: only [CreateProfileUIState.isBusy] is cleared. A URI is
-   * saved as the pending photo.
+   * [uri] null means the user dismissed it: only [CreateProfileUIState.isPhotoBusy] is cleared. A
+   * URI is saved as the pending photo.
    */
   fun onGalleryResult(uri: String?) {
     if (uri == null) {
-      _uiState.update { it.copy(isBusy = false) }
+      _uiState.update { it.copy(isPhotoBusy = false) }
       return
     }
-    if (!_uiState.value.isBusy) tryStartBusy()
+    // No-op when already busy; covers a result after Android killed the app while the picker was
+    // open
+    tryStartBusy()
     viewModelScope.launch {
       try {
         val file = pictureReader.read(uri).file
@@ -436,7 +438,7 @@ class CreateProfileViewModel(
       } catch (e: Exception) {
         showPhotoError(e)
       } finally {
-        _uiState.update { it.copy(isBusy = false) }
+        _uiState.update { it.copy(isPhotoBusy = false) }
       }
     }
   }
@@ -453,12 +455,12 @@ class CreateProfileViewModel(
         inFlightCapture = uri
         captureRequestsChannel.send(uri)
       } catch (e: CancellationException) {
-        _uiState.update { it.copy(isBusy = false) }
+        _uiState.update { it.copy(isPhotoBusy = false) }
         throw e
       } catch (e: Exception) {
         Log.e(TAG, "Preparing a file for the camera failed", e)
         _uiState.update {
-          it.copy(isBusy = false, photoErrorMsgRes = R.string.createProfileErrorPhoto)
+          it.copy(isPhotoBusy = false, photoErrorMsgRes = R.string.createProfileErrorPhoto)
         }
       }
     }
@@ -471,6 +473,9 @@ class CreateProfileViewModel(
    */
   fun onPictureCaptured(uri: String) {
     if (inFlightCapture == uri) inFlightCapture = null
+    // No-op when already busy; covers a result after Android killed the app while the camera was
+    // open
+    tryStartBusy()
     viewModelScope.launch {
       try {
         val file = capturedPictureSource.read(uri).file
@@ -480,10 +485,10 @@ class CreateProfileViewModel(
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
-        discardCapture(uri)
+        pendingPhoto.discard(uri)
         showPhotoError(e)
       } finally {
-        _uiState.update { it.copy(isBusy = false) }
+        _uiState.update { it.copy(isPhotoBusy = false) }
       }
     }
   }
@@ -497,9 +502,9 @@ class CreateProfileViewModel(
     if (inFlightCapture == uri) inFlightCapture = null
     viewModelScope.launch {
       try {
-        discardCapture(uri)
+        pendingPhoto.discard(uri)
       } finally {
-        _uiState.update { it.copy(isBusy = false) }
+        _uiState.update { it.copy(isPhotoBusy = false) }
       }
     }
   }
@@ -526,8 +531,8 @@ class CreateProfileViewModel(
    * @return false, changing nothing, when a picture is already being chosen or saved.
    */
   private fun tryStartBusy(): Boolean {
-    if (_uiState.value.isBusy) return false
-    _uiState.update { it.copy(isBusy = true, photoErrorMsgRes = null) }
+    if (_uiState.value.isPhotoBusy) return false
+    _uiState.update { it.copy(isPhotoBusy = true, photoErrorMsgRes = null) }
     return true
   }
 
@@ -544,24 +549,13 @@ class CreateProfileViewModel(
     _uiState.update { it.copy(photoErrorMsgRes = error.photoErrorMessage()) }
   }
 
-  /** Discards [uri]. A failure is logged: the screen has already moved on. */
-  private suspend fun discardCapture(uri: String) {
-    try {
-      capturedPictureSource.discard(uri)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Log.e(TAG, "Couldn't discard the capture", e)
-    }
-  }
-
   /** Deletes the preview and the capture files. The repository's pending copy stays. */
   override fun onCleared() {
     val inFlight = inFlightCapture
     val saved = pendingPhoto.savedCaptureUri
     cleanupScope.launch {
       pendingPhoto.release()
-      if (inFlight != null && inFlight != saved) discardCapture(inFlight)
+      if (inFlight != null && inFlight != saved) pendingPhoto.discard(inFlight)
     }
   }
 }

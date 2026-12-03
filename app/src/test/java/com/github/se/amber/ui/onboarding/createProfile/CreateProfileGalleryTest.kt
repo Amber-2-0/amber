@@ -100,7 +100,7 @@ class CreateProfileGalleryTest {
     registry.deliver()
     composeTestRule.waitForIdle()
     assertNull(viewModel.uiState.value.photoPreviewPath)
-    assertFalse(viewModel.uiState.value.isBusy)
+    assertFalse(viewModel.uiState.value.isPhotoBusy)
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertDoesNotExist()
   }
 
@@ -133,7 +133,7 @@ class CreateProfileGalleryTest {
     viewModel.onGalleryResult("content://gallery/pending")
     composeTestRule.waitForIdle()
 
-    assertTrue(viewModel.uiState.value.isBusy)
+    assertTrue(viewModel.uiState.value.isPhotoBusy)
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertIsDisplayed()
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).assertIsNotEnabled()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
@@ -156,7 +156,7 @@ class CreateProfileGalleryTest {
     viewModel.onGalleryResult("content://gallery/pending")
     composeTestRule.waitForIdle()
 
-    assertTrue(viewModel.uiState.value.isBusy)
+    assertTrue(viewModel.uiState.value.isPhotoBusy)
     composeTestRule
         .onNodeWithTag(PatientUtilsTestTags.BUTTON)
         .performScrollTo()

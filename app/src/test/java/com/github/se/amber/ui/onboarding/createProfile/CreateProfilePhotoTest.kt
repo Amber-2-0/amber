@@ -37,7 +37,7 @@ import org.junit.rules.TemporaryFolder
  * Photo behaviour of [CreateProfileViewModel]: the busy flag, the toast, and which files are kept.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ProfilePhotoTest {
+class CreateProfilePhotoTest {
   @get:Rule val folder = TemporaryFolder()
 
   private val photos = FakePersonPhotoRepository()
@@ -51,7 +51,7 @@ class ProfilePhotoTest {
     val vm = photoViewModel { pickedImage(file) }
     choose(vm, "content://gallery/1")
     assertEquals(file.path, vm.uiState.value.photoPreviewPath)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
     assertNull(vm.uiState.value.photoErrorMsgRes)
     assertEquals(listOf("savePendingPhoto"), photos.calls)
   }
@@ -90,13 +90,13 @@ class ProfilePhotoTest {
     }
     assertTrue(vm.onOpenGallery())
     vm.onGalleryResult("content://gallery/1")
-    assertTrue(vm.uiState.value.isBusy)
+    assertTrue(vm.uiState.value.isPhotoBusy)
     assertFalse(vm.onOpenGallery())
     gate.complete(pickedImage(file))
     advanceUntilIdle()
     assertEquals(1, reads)
     assertEquals(file.path, vm.uiState.value.photoPreviewPath)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
     assertEquals(listOf("savePendingPhoto"), photos.calls)
   }
 
@@ -104,9 +104,9 @@ class ProfilePhotoTest {
   fun aDismissedGalleryClearsBusyWithoutSaving() = photoTest {
     val vm = photoViewModel()
     assertTrue(vm.onOpenGallery())
-    assertTrue(vm.uiState.value.isBusy)
+    assertTrue(vm.uiState.value.isPhotoBusy)
     vm.onGalleryResult(null)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
     assertNull(vm.uiState.value.photoPreviewPath)
     assertTrue(photos.calls.isEmpty())
   }
@@ -116,7 +116,7 @@ class ProfilePhotoTest {
     val vm = photoViewModel()
     assertTrue(vm.onOpenGallery())
     vm.onGalleryUnavailable()
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
     assertNull(vm.uiState.value.photoErrorMsgRes)
     assertTrue(photos.calls.isEmpty())
   }
@@ -136,7 +136,7 @@ class ProfilePhotoTest {
     assertEquals(kept.path, vm.uiState.value.photoPreviewPath)
     assertTrue(kept.exists())
     assertFalse(rejected.exists())
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
   }
 
   @Test
@@ -170,7 +170,7 @@ class ProfilePhotoTest {
     choose(vm, "content://gallery/1")
     assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.photoErrorMsgRes)
     assertNull(vm.uiState.value.photoPreviewPath)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
     assertTrue(photos.calls.isEmpty())
   }
 
@@ -179,7 +179,7 @@ class ProfilePhotoTest {
     val vm = photoViewModel { throw CancellationException("stop") }
     choose(vm, "content://gallery/1")
     assertNull(vm.uiState.value.photoErrorMsgRes)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
   }
 
   // ---------- Camera ----------
@@ -192,10 +192,10 @@ class ProfilePhotoTest {
       vm.captureRequests.collect { requests += it }
     }
     vm.onTakePhoto()
-    assertTrue(vm.uiState.value.isBusy)
+    assertTrue(vm.uiState.value.isPhotoBusy)
     advanceUntilIdle()
     assertEquals(listOf("content://capture/1"), requests)
-    assertTrue(vm.uiState.value.isBusy)
+    assertTrue(vm.uiState.value.isPhotoBusy)
     assertEquals(listOf<String?>(null), camera.kept)
   }
 
@@ -206,7 +206,7 @@ class ProfilePhotoTest {
     val vm = photoViewModel()
     capture(vm, saved = true)
     assertEquals(file.path, vm.uiState.value.photoPreviewPath)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
     assertEquals(listOf("savePendingPhoto"), photos.calls)
     assertTrue(camera.discarded.isEmpty())
   }
@@ -238,7 +238,7 @@ class ProfilePhotoTest {
     capture(vm, saved = false)
     assertEquals(listOf("content://capture/2"), camera.discarded)
     assertEquals(file.path, vm.uiState.value.photoPreviewPath)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
     assertTrue(file.exists())
   }
 
@@ -251,7 +251,7 @@ class ProfilePhotoTest {
     vm.onTakePhoto()
     advanceUntilIdle()
     assertEquals(1, camera.kept.size)
-    assertTrue(vm.uiState.value.isBusy)
+    assertTrue(vm.uiState.value.isPhotoBusy)
     assertFalse(vm.onOpenGallery())
     gate.complete(Unit)
     advanceUntilIdle()
@@ -265,7 +265,7 @@ class ProfilePhotoTest {
     vm.onTakePhoto()
     advanceUntilIdle()
     assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.photoErrorMsgRes)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
     assertTrue(photos.calls.isEmpty())
   }
 
@@ -275,7 +275,7 @@ class ProfilePhotoTest {
     val vm = photoViewModel()
     vm.onTakePhoto()
     advanceUntilIdle()
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
     assertNull(vm.uiState.value.photoErrorMsgRes)
   }
 
@@ -287,7 +287,7 @@ class ProfilePhotoTest {
     assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.photoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertNull(vm.uiState.value.photoPreviewPath)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
   }
 
   @Test
@@ -318,7 +318,7 @@ class ProfilePhotoTest {
     assertEquals(second.path, vm.uiState.value.photoPreviewPath)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertNull(vm.uiState.value.photoErrorMsgRes)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
   }
 
   @Test
@@ -330,7 +330,7 @@ class ProfilePhotoTest {
     advanceUntilIdle()
     assertEquals(R.string.createProfileErrorCamera, vm.uiState.value.photoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertFalse(vm.uiState.value.isBusy)
+    assertFalse(vm.uiState.value.isPhotoBusy)
   }
 
   // ---------- Both ----------

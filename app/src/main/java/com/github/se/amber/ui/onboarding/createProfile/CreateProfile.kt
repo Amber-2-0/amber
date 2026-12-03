@@ -146,7 +146,7 @@ fun CreateProfileScreen(
               TopNavigationMenu(
                   action = TopNavigationAction.SIGN_OUT,
                   onBackClick = {
-                    if (!uiState.isSaving && !uiState.isBusy) signOutViewModel.signOut()
+                    if (!uiState.isSaving && !uiState.isPhotoBusy) signOutViewModel.signOut()
                   },
               )
             }
@@ -175,7 +175,7 @@ fun CreateProfileScreen(
       ProfilePhotoPicker(
           name = uiState.name,
           previewPath = uiState.photoPreviewPath,
-          isBusy = uiState.isBusy,
+          isBusy = uiState.isPhotoBusy,
           enabled = !uiState.isSaving && !signOutState.isSigningOut,
           onTake = viewModel::onTakePhoto,
           onChoose = {
@@ -234,7 +234,7 @@ fun CreateProfileScreen(
           color = MaterialTheme.colorScheme.secondary,
       )
 
-      val canChooseRole = uiState.canSubmit && !signOutState.isSigningOut && !uiState.isBusy
+      val canChooseRole = uiState.canSubmit && !signOutState.isSigningOut && !uiState.isPhotoBusy
       DisplayPatientButton(
           text = stringResource(R.string.createProfilePatient),
           enabled = canChooseRole,
