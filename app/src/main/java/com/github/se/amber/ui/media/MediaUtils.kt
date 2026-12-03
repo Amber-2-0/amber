@@ -1,7 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.media
 
@@ -111,15 +111,18 @@ fun DisplayRelatedPersonButton(
 ) {
   val nameToUse = person.nickname?.takeIf { it.isNotBlank() } ?: person.firstName
   val stored = person.id.takeIf { it.isNotBlank() }?.let(::PersonPhotoRef)
-  Column(horizontalAlignment = Alignment.CenterHorizontally) {
+  Column(
+      modifier = modifier,
+      horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
     PersonPhoto(model = stored, name = nameToUse)
     DisplayPatientButton(
-        modifier = modifier.padding(PADDING_MINI),
         buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
         outlined = true,
         fillWidth = false,
         text = nameToUse,
         textStyle = MaterialTheme.typography.titleMedium,
+        textCloseToButton = true,
         onClick = { onClick(person.id) },
         testTag = testTag,
     )

@@ -28,7 +28,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.ui.authentication.signOut.SignOutTestTags
 import com.github.se.amber.ui.caregiver.parameters.CaregiverParametersTestTags
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags
-import com.github.se.amber.ui.common.BoardOfPeopleTestTags
 import com.github.se.amber.ui.map.MapScreenTestTags
 import com.github.se.amber.ui.map.MapTestTags
 import com.github.se.amber.ui.navigation.AuthScreen
@@ -553,7 +552,7 @@ class AmberAppNavigationTest {
     click(Tags.CAREGIVER_PARAMETERS_BOARD_OF_PEOPLE)
 
     assertRoute(CommonScreen.BoardOfPeople.route)
-    composeRule.onNodeWithTag(BoardOfPeopleTestTags.TITLE).assertExists()
+    composeRule.onNodeWithTag(Tags.BOARD_OF_PEOPLE_BACK).assertExists()
 
     click(Tags.BOARD_OF_PEOPLE_BACK)
     assertRoute(CaregiverScreen.Parameters.route)
@@ -627,7 +626,7 @@ class AmberAppNavigationTest {
     click(Tags.PATIENT_HOME_BOARD_OF_PEOPLE)
 
     assertRoute(CommonScreen.BoardOfPeople.route)
-    composeRule.onNodeWithTag(BoardOfPeopleTestTags.TITLE).assertExists()
+    composeRule.onNodeWithTag(Tags.BOARD_OF_PEOPLE_BACK).assertExists()
 
     click(Tags.BOARD_OF_PEOPLE_BACK)
 
