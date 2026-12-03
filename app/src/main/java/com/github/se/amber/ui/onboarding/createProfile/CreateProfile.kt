@@ -36,22 +36,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
-import com.github.se.amber.data.media.picture.CapturedPictureSource
-import com.github.se.amber.data.media.picture.PersonPhotoRepository
-import com.github.se.amber.data.media.picture.PickedImage
-import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleRepository
 import com.github.se.amber.ui.authentication.signOut.PreviewSignOutAuthRepository
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
+import com.github.se.amber.ui.media.rememberCameraActions
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenu
 import com.github.se.amber.ui.onboarding.AmberHeader
@@ -62,7 +57,6 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.utils.asString
-import java.io.File
 
 /** Stable tags for locating the form controls and validation messages in UI tests. */
 object CreateProfileTestTags {
@@ -89,8 +83,9 @@ object CreateProfileTestTags {
  * renders [viewModel] state and forwards user actions. [onProfileCreated] should navigate to the
  * next onboarding step. The top Sign out action ends the session without saving a profile.
  * [onSignedOut] runs after that succeeds. Sign out and the role buttons do nothing while a profile
- * or a photo is saving. A photo is optional: the circle under the title opens a menu to take a
- * photo with the camera or choose one in the gallery, unless a save or sign-out is already running.
+ * is saving or a photo is being chosen. A photo is optional: the circle under the title opens a
+ * menu to take a photo with the camera or choose one in the gallery, unless a save or sign-out is
+ * already running.
  *
  * @param modifier Modifier applied to the root profile layout.
  * @param onProfileCreated called with the saved [Role] after a successful create.
@@ -123,36 +118,23 @@ fun CreateProfileScreen(
   val currentOnSignedOut by rememberUpdatedState(onSignedOut)
   LaunchedEffect(signOutState.signedOut) { if (signOutState.signedOut) currentOnSignedOut() }
 
-  val photo by viewModel.photoState.collectAsStateWithLifecycle()
-  LaunchedEffect(photo.errorRes) {
-    photo.errorRes?.let { photoErrorRes ->
-      Toast.makeText(context, resources.getString(photoErrorRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearPhotoError()
+  LaunchedEffect(uiState.photoErrorMsgRes) {
+    uiState.photoErrorMsgRes?.let { photoErrorMsgRes ->
+      Toast.makeText(context, resources.getString(photoErrorMsgRes), Toast.LENGTH_SHORT).show()
+      viewModel.clearPhotoErrorMsg()
     }
   }
   val galleryLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        // Opening the picker does not set photo.busy, so a result can still arrive after sign-out
-        // started; drop it here. A result during a profile save is ignored in the ViewModel.
-        if (uri != null && !signOutViewModel.uiState.value.isSigningOut) {
-          viewModel.onChoosePhoto(uri.toString())
-        }
+        viewModel.onGalleryResult(uri?.toString())
       }
-  val cameraLauncher =
-      rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        viewModel.onCaptureResult(saved)
-      }
-  LaunchedEffect(cameraLauncher) {
-    viewModel.captureRequests.collect { uri ->
-      try {
-        cameraLauncher.launch(uri.toUri())
-      } catch (_: ActivityNotFoundException) {
-        viewModel.onCameraUnavailable()
-      } catch (_: SecurityException) {
-        viewModel.onCameraUnavailable()
-      }
-    }
-  }
+  val camera =
+      rememberCameraActions(
+          onPictureCaptured = viewModel::onPictureCaptured,
+          onCaptureCancelled = viewModel::onCaptureCancelled,
+          onCameraUnavailable = viewModel::onCameraUnavailable,
+      )
+  LaunchedEffect(camera) { viewModel.captureRequests.collect(camera.openCamera) }
 
   Scaffold(
       modifier = modifier.fillMaxSize(),
@@ -164,7 +146,7 @@ fun CreateProfileScreen(
               TopNavigationMenu(
                   action = TopNavigationAction.SIGN_OUT,
                   onBackClick = {
-                    if (!uiState.isSaving && !photo.busy) signOutViewModel.signOut()
+                    if (!uiState.isSaving && !uiState.isBusy) signOutViewModel.signOut()
                   },
               )
             }
@@ -192,13 +174,22 @@ fun CreateProfileScreen(
 
       ProfilePhotoPicker(
           name = uiState.name,
-          state = photo,
+          previewPath = uiState.photoPreviewPath,
+          isBusy = uiState.isBusy,
           enabled = !uiState.isSaving && !signOutState.isSigningOut,
           onTake = viewModel::onTakePhoto,
           onChoose = {
-            galleryLauncher.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
+            if (viewModel.onOpenGallery()) {
+              try {
+                galleryLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+              } catch (_: ActivityNotFoundException) {
+                viewModel.onGalleryUnavailable()
+              } catch (_: SecurityException) {
+                viewModel.onGalleryUnavailable()
+              }
+            }
           },
       )
 
@@ -243,7 +234,7 @@ fun CreateProfileScreen(
           color = MaterialTheme.colorScheme.secondary,
       )
 
-      val canChooseRole = uiState.canSubmit && !signOutState.isSigningOut && !photo.busy
+      val canChooseRole = uiState.canSubmit && !signOutState.isSigningOut && !uiState.isBusy
       DisplayPatientButton(
           text = stringResource(R.string.createProfilePatient),
           enabled = canChooseRole,
@@ -299,37 +290,6 @@ private fun ProfileNameField(
       error = error,
       errorTestTag = errorTag,
   )
-}
-
-/** Photo store for [CreateProfilePreview] that keeps nothing, so no Firebase is needed. */
-internal object PreviewPersonPhotoRepository : PersonPhotoRepository {
-  override suspend fun setPhoto(circle: CareCircle, personId: String, file: File) =
-      Result.success(Unit)
-
-  override suspend fun getPhotoFile(circle: CareCircle, storagePath: String) =
-      Result.failure<File>(UnsupportedOperationException("Preview"))
-
-  override suspend fun savePendingPhoto(file: File) = Result.success(Unit)
-
-  override suspend fun uploadPendingPhoto(circle: CareCircle) = Result.success(Unit)
-
-  override suspend fun clearLocalPhotos() = Unit
-}
-
-/** Gallery reader for [CreateProfilePreview]; the preview never picks a picture. */
-internal val PreviewPictureReader = SelectedPictureReader {
-  throw UnsupportedOperationException("Preview")
-}
-
-/** Camera files for [CreateProfilePreview]; the preview never opens the camera. */
-internal object PreviewCapturedPictureSource : CapturedPictureSource {
-  override suspend fun newCaptureUri(keeping: String?): String =
-      throw UnsupportedOperationException("Preview")
-
-  override suspend fun read(uri: String): PickedImage =
-      throw UnsupportedOperationException("Preview")
-
-  override suspend fun discard(uri: String) = Unit
 }
 
 /** Preview of [CreateProfileScreen] backed by in-memory fakes. */

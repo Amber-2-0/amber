@@ -11,8 +11,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
 import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
-import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
-import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileCreationError
 import com.github.se.amber.data.profile.ProfileReadError
@@ -258,16 +256,13 @@ class CreateProfileViewModelTests {
     val vm =
         createProfileViewModel(
             profileRepository = profileRepository,
-            pictureReader =
-                SelectedPictureReader {
-                  PickedImage(file, TEST_PICKED_IMAGE_SIDE, TEST_PICKED_IMAGE_SIDE)
-                },
+            pictureReader = SelectedPictureReader { pickedImage(file) },
             cleanupScope = CoroutineScope(Dispatchers.Unconfined + cleanup),
         )
     testDispatcher.scheduler.advanceUntilIdle()
-    vm.onChoosePhoto("content://gallery/1")
+    vm.onGalleryResult("content://gallery/1")
     testDispatcher.scheduler.advanceUntilIdle()
-    assertEquals(file.path, vm.photoState.value.previewPath)
+    assertEquals(file.path, vm.uiState.value.photoPreviewPath)
     assertTrue(file.exists())
 
     clear(vm)
@@ -290,11 +285,11 @@ class CreateProfileViewModelTests {
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onTakePhoto()
     testDispatcher.scheduler.advanceUntilIdle()
-    vm.onCaptureResult(saved = true)
+    vm.onPictureCaptured("content://capture/1")
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onTakePhoto()
     testDispatcher.scheduler.advanceUntilIdle()
-    assertEquals(capture.path, vm.photoState.value.previewPath)
+    assertEquals(capture.path, vm.uiState.value.photoPreviewPath)
 
     clear(vm)
     awaitCleanup(cleanup)
@@ -339,57 +334,22 @@ class CreateProfileViewModelTests {
     vm.onTakePhoto()
     testDispatcher.scheduler.advanceUntilIdle()
     assertEquals(listOf("content://capture/1"), requests)
-    assertTrue(vm.photoState.value.busy)
+    assertTrue(vm.uiState.value.isBusy)
 
-    vm.onCaptureResult(saved = true)
+    vm.onPictureCaptured("content://capture/1")
     testDispatcher.scheduler.advanceUntilIdle()
-    assertEquals(capture.path, vm.photoState.value.previewPath)
-    assertFalse(vm.photoState.value.busy)
+    assertEquals(capture.path, vm.uiState.value.photoPreviewPath)
+    assertFalse(vm.uiState.value.isBusy)
 
     vm.onTakePhoto()
     testDispatcher.scheduler.advanceUntilIdle()
-    vm.onCameraUnavailable()
+    vm.onCameraUnavailable("content://capture/2")
     testDispatcher.scheduler.advanceUntilIdle()
-    assertEquals(R.string.createProfileErrorCamera, vm.photoState.value.errorRes)
-    assertFalse(vm.photoState.value.busy)
+    assertEquals(R.string.createProfileErrorCamera, vm.uiState.value.photoErrorMsgRes)
+    assertFalse(vm.uiState.value.isBusy)
 
-    vm.clearPhotoError()
-    assertNull(vm.photoState.value.errorRes)
-  }
-
-  @Test
-  fun aGalleryResultDuringAProfileSaveIsIgnored() = runTest {
-    val gate = CompletableDeferred<Unit>()
-    val photos = FakePersonPhotoRepository()
-    val file = folder.newFile("late-gallery.jpg")
-    coEvery { profileRepository.createProfile(any(), any()) } coAnswers
-        {
-          gate.await()
-          Result.success(Unit)
-        }
-    val vm =
-        createProfileViewModel(
-            profileRepository = profileRepository,
-            photoRepository = photos,
-            pictureReader =
-                SelectedPictureReader {
-                  PickedImage(file, TEST_PICKED_IMAGE_SIDE, TEST_PICKED_IMAGE_SIDE)
-                },
-        )
-    testDispatcher.scheduler.advanceUntilIdle()
-    vm.onNameChange("Ada")
-    vm.onSurnameChange("Lovelace")
-    vm.onRoleSelected(Role.PATIENT, onSuccess)
-    testDispatcher.scheduler.runCurrent()
-    assertTrue(vm.uiState.value.isSaving)
-
-    vm.onChoosePhoto("content://gallery/late")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertTrue(photos.calls.isEmpty())
-    assertNull(vm.photoState.value.previewPath)
-    gate.complete(Unit)
-    testDispatcher.scheduler.advanceUntilIdle()
+    vm.clearPhotoErrorMsg()
+    assertNull(vm.uiState.value.photoErrorMsgRes)
   }
 
   // ---------- Name format ----------

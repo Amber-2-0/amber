@@ -1,16 +1,9 @@
 // Written by Alaabrine, with assistance from Cursor.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
 import android.content.Context
 import android.net.Uri
-import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.activity.result.ActivityResultRegistry
-import androidx.activity.result.ActivityResultRegistryOwner
-import androidx.activity.result.contract.ActivityResultContract
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -20,21 +13,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoError
 import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.media.picture.SelectedPictureReader
-import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.session.SessionRepository
 import com.github.se.amber.data.session.SessionRepositoryProvider
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthUser
-import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
-import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleRepository
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
@@ -48,6 +37,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -73,7 +63,7 @@ class CreateProfileGalleryTest {
     val file = folder.newFile("chosen.jpg")
     val registry = HeldGallery(Uri.parse("content://gallery/ada"))
     val viewModel = viewModel(file)
-    show(viewModel, registry)
+    composeTestRule.showCreateProfile(viewModel, registry)
     composeTestRule
         .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
         .assertIsDisplayed()
@@ -93,18 +83,24 @@ class CreateProfileGalleryTest {
     composeTestRule
         .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
         .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
-    assertEquals(file.path, viewModel.photoState.value.previewPath)
+    assertEquals(file.path, viewModel.uiState.value.photoPreviewPath)
   }
 
   @Test
   fun dismissingTheGalleryKeepsTheCircleEmpty() {
+    var signedOut = 0
     val registry = HeldGallery(null)
     val viewModel = viewModel(File("missing"))
-    show(viewModel, registry)
+    composeTestRule.showCreateProfile(viewModel, registry, createProfileSignOut { signedOut++ })
     chooseFromGallery()
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    assertEquals(0, signedOut)
+
     registry.deliver()
     composeTestRule.waitForIdle()
-    assertNull(viewModel.photoState.value.previewPath)
+    assertNull(viewModel.uiState.value.photoPreviewPath)
+    assertFalse(viewModel.uiState.value.isBusy)
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertDoesNotExist()
   }
 
@@ -113,11 +109,11 @@ class CreateProfileGalleryTest {
     val file = folder.newFile("failed.jpg")
     val photos = FakePersonPhotoRepository().apply { error = PersonPhotoError.Network }
     val viewModel = viewModel(file, photos)
-    show(viewModel, HeldGallery(null))
-    viewModel.onChoosePhoto("content://gallery/failed")
+    composeTestRule.showCreateProfile(viewModel, HeldGallery(null))
+    viewModel.onGalleryResult("content://gallery/failed")
     composeTestRule.waitForIdle()
     assertEquals(string(R.string.createProfileErrorPhoto), ShadowToast.getTextOfLatestToast())
-    assertNull(viewModel.photoState.value.errorRes)
+    assertNull(viewModel.uiState.value.photoErrorMsgRes)
   }
 
   @Test
@@ -126,14 +122,18 @@ class CreateProfileGalleryTest {
     var signedOut = 0
     val viewModel =
         createProfileViewModel(
-            profileRepository = profiles(),
+            profileRepository = idleProfiles(),
             pictureReader = SelectedPictureReader { gate.await() },
         )
-    show(viewModel, HeldGallery(null), signOutViewModel { signedOut++ })
-    viewModel.onChoosePhoto("content://gallery/pending")
+    composeTestRule.showCreateProfile(
+        viewModel,
+        HeldGallery(null),
+        createProfileSignOut { signedOut++ },
+    )
+    viewModel.onGalleryResult("content://gallery/pending")
     composeTestRule.waitForIdle()
 
-    assertTrue(viewModel.photoState.value.busy)
+    assertTrue(viewModel.uiState.value.isBusy)
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertIsDisplayed()
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).assertIsNotEnabled()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
@@ -147,16 +147,16 @@ class CreateProfileGalleryTest {
     val gate = CompletableDeferred<PickedImage>()
     val viewModel =
         createProfileViewModel(
-            profileRepository = profiles(),
+            profileRepository = idleProfiles(),
             pictureReader = SelectedPictureReader { gate.await() },
         )
-    show(viewModel, HeldGallery(null))
+    composeTestRule.showCreateProfile(viewModel, HeldGallery(null))
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput("Ada")
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput("Lovelace")
-    viewModel.onChoosePhoto("content://gallery/pending")
+    viewModel.onGalleryResult("content://gallery/pending")
     composeTestRule.waitForIdle()
 
-    assertTrue(viewModel.photoState.value.busy)
+    assertTrue(viewModel.uiState.value.isBusy)
     composeTestRule
         .onNodeWithTag(PatientUtilsTestTags.BUTTON)
         .performScrollTo()
@@ -176,13 +176,13 @@ class CreateProfileGalleryTest {
     val viewModel =
         createProfileViewModel(
             profileRepository =
-                profiles {
+                idleProfiles {
                   gate.await()
                   Result.success(Unit)
                 },
             photoRepository = photos,
         )
-    show(viewModel, registry)
+    composeTestRule.showCreateProfile(viewModel, registry)
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput("Ada")
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput("Lovelace")
     viewModel.onRoleSelected(Role.PATIENT) {}
@@ -216,7 +216,7 @@ class CreateProfileGalleryTest {
             return Result.success(Unit)
           }
         }
-    show(
+    composeTestRule.showCreateProfile(
         viewModel(File("unused"), photos),
         registry,
         SignOutViewModel(
@@ -242,84 +242,17 @@ class CreateProfileGalleryTest {
     composeTestRule.waitForIdle()
   }
 
-  private fun show(
-      viewModel: CreateProfileViewModel,
-      registry: HeldGallery,
-      signOutViewModel: SignOutViewModel = signOutViewModel {},
-  ) {
-    composeTestRule.setContent {
-      val owner = remember {
-        object : ActivityResultRegistryOwner {
-          override val activityResultRegistry: ActivityResultRegistry = registry
-        }
-      }
-      CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
-        CreateProfileScreen(viewModel = viewModel, signOutViewModel = signOutViewModel)
-      }
-    }
-  }
-
+  /** A create-profile ViewModel whose gallery reader returns [file]. */
   private fun viewModel(
       file: File,
       photos: FakePersonPhotoRepository = FakePersonPhotoRepository(),
   ) =
       createProfileViewModel(
-          profileRepository = profiles(),
+          profileRepository = idleProfiles(),
           photoRepository = photos,
-          pictureReader =
-              SelectedPictureReader {
-                PickedImage(file, TEST_PICKED_IMAGE_SIDE, TEST_PICKED_IMAGE_SIDE)
-              },
+          pictureReader = SelectedPictureReader { pickedImage(file) },
       )
 
+  /** The string [id] in the app's default language. */
   private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
-}
-
-private class HeldGallery(private val uri: Uri?) : ActivityResultRegistry() {
-  var launched = 0
-  private var deliverResult: (() -> Unit)? = null
-
-  fun deliver() = deliverResult?.invoke()
-
-  override fun <I, O> onLaunch(
-      requestCode: Int,
-      contract: ActivityResultContract<I, O>,
-      input: I,
-      options: ActivityOptionsCompat?,
-  ) {
-    launched++
-    deliverResult = { @Suppress("UNCHECKED_CAST") dispatchResult(requestCode, uri as O) }
-  }
-}
-
-private fun profiles(onCreate: suspend () -> Result<Unit> = { Result.success(Unit) }) =
-    object : ProfileRepository {
-      override suspend fun createProfile(person: Person, role: Role) = onCreate()
-
-      override suspend fun updateOnboardingProfile(person: Person, role: Role) =
-          Result.success(Unit)
-
-      override suspend fun getCurrentProfile() = Result.success<UserProfile?>(null)
-
-      override suspend fun getProfile(uid: String) = Result.success<UserProfile?>(null)
-    }
-
-private fun signOutViewModel(onSignOut: () -> Unit): SignOutViewModel {
-  val auth =
-      object : AuthRepository {
-        override val currentUser = AuthUser("uid")
-
-        override suspend fun signInWithGoogle(credential: androidx.credentials.Credential) =
-            error("unused")
-
-        override suspend fun reauthenticateWithGoogle(credential: androidx.credentials.Credential) =
-            error("unused")
-
-        override suspend fun signOut() = Result.success(Unit).also { onSignOut() }
-      }
-  return SignOutViewModel(
-      auth,
-      SessionRepositoryProvider { SessionRepository { auth.signOut() } },
-      PreviewActiveCircleRepository,
-  )
 }

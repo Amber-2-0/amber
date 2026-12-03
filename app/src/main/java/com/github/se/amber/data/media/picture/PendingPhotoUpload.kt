@@ -81,11 +81,12 @@ private const val UPLOAD_ATTEMPTS = 3
 private const val UPLOAD_RETRY_MS = 1_000L
 
 /**
- * Runs pending-photo uploads that must keep going after the screen that started them is gone.
+ * Runs pending-photo work that must keep going after the screen that started it is gone.
  *
  * Creating a circle or redeeming an invitation navigates to a new graph and clears that screen's
  * ViewModel. The upload is still waiting for the circle's bucket then, so it cannot use that
- * screen's viewModelScope.
+ * screen's viewModelScope. Creating a profile uses the same scope to delete the preview file and
+ * discard its capture files after that screen is gone. The repository's pending copy stays.
  */
 object PendingPhotoUploadScope {
   val default: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

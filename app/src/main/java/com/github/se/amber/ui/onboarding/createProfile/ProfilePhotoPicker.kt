@@ -43,9 +43,9 @@ import java.io.File
  * opens a menu to take a photo or choose one.
  *
  * @param name name typed so far, whose first letter fills an empty circle.
- * @param state preview, busy flag and last error of the photo.
- * @param enabled false to ignore taps, for example while a profile save or sign-out runs. Taps are
- *   also ignored while [ProfilePhoto.State.busy].
+ * @param previewPath local preview file shown in the circle, or null when there is none.
+ * @param isBusy true while a picture is being chosen, taken or saved. Taps are ignored then.
+ * @param enabled false to ignore taps, for example while a profile save or sign-out runs.
  * @param onTake called when the user picks Take a photo.
  * @param onChoose called when the user picks Choose a photo.
  * @param modifier modifier applied to the circle and its caption.
@@ -53,18 +53,18 @@ import java.io.File
 @Composable
 fun ProfilePhotoPicker(
     name: String,
-    state: ProfilePhoto.State,
+    previewPath: String?,
+    isBusy: Boolean,
     enabled: Boolean,
     onTake: () -> Unit,
     onChoose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
   var menuOpen by remember { mutableStateOf(false) }
-  val canOpen = enabled && !state.busy
+  val canOpen = enabled && !isBusy
   val description =
       stringResource(
-          if (state.previewPath != null) R.string.createProfilePhoto
-          else R.string.createProfilePhotoEmpty
+          if (previewPath != null) R.string.createProfilePhoto else R.string.createProfilePhotoEmpty
       )
   Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
     Box(contentAlignment = Alignment.Center) {
@@ -82,10 +82,9 @@ fun ProfilePhotoPicker(
               .semantics { contentDescription = description },
           contentAlignment = Alignment.Center,
       ) {
-        val preview = state.previewPath
-        if (preview != null) {
+        if (previewPath != null) {
           Image(
-              rememberAsyncImagePainter(File(preview)),
+              rememberAsyncImagePainter(File(previewPath)),
               contentDescription = null,
               modifier = Modifier.fillMaxSize(),
               contentScale = ContentScale.Crop,
@@ -104,7 +103,7 @@ fun ProfilePhotoPicker(
           )
         }
       }
-      if (state.busy) {
+      if (isBusy) {
         CircularProgressIndicator(Modifier.testTag(CreateProfileTestTags.PHOTO_BUSY))
       }
       DropdownMenu(expanded = menuOpen && canOpen, onDismissRequest = { menuOpen = false }) {

@@ -2,25 +2,29 @@
 
 package com.github.se.amber.ui.onboarding.createProfile
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
 import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoError
 import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.media.picture.SelectedPictureReader
-import java.io.File
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -29,6 +33,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
+/**
+ * Photo behaviour of [CreateProfileViewModel]: the busy flag, the toast, and which files are kept.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfilePhotoTest {
   @get:Rule val folder = TemporaryFolder()
@@ -39,423 +46,421 @@ class ProfilePhotoTest {
   // ---------- Gallery ----------
 
   @Test
-  fun aChosenPictureIsSavedAndShown() = runTest {
+  fun aChosenPictureIsSavedAndShown() = photoTest {
     val file = folder.newFile("chosen.jpg")
-    val profilePhoto = profilePhoto { img(file) }
-    profilePhoto.choose("content://gallery/1")
-    advanceUntilIdle()
-    assertEquals(file.path, profilePhoto.state.value.previewPath)
-    assertFalse(profilePhoto.state.value.busy)
-    assertNull(profilePhoto.state.value.errorRes)
+    val vm = photoViewModel { pickedImage(file) }
+    choose(vm, "content://gallery/1")
+    assertEquals(file.path, vm.uiState.value.photoPreviewPath)
+    assertFalse(vm.uiState.value.isBusy)
+    assertNull(vm.uiState.value.photoErrorMsgRes)
     assertEquals(listOf("savePendingPhoto"), photos.calls)
   }
 
   @Test
-  fun aSecondChoiceReplacesThePreviewAndDeletesTheFirstFile() = runTest {
+  fun aSecondChoiceReplacesThePreviewAndDeletesTheFirstFile() = photoTest {
     val first = folder.newFile("first.jpg")
     val second = folder.newFile("second.jpg")
-    val profilePhoto = profilePhoto { uri -> img(if (uri.endsWith("1")) first else second) }
-    profilePhoto.choose("content://gallery/1")
-    advanceUntilIdle()
-    profilePhoto.choose("content://gallery/2")
-    advanceUntilIdle()
-    assertEquals(second.path, profilePhoto.state.value.previewPath)
+    val vm = photoViewModel { uri -> pickedImage(if (uri.endsWith("1")) first else second) }
+    choose(vm, "content://gallery/1")
+    choose(vm, "content://gallery/2")
+    assertEquals(second.path, vm.uiState.value.photoPreviewPath)
     assertFalse(first.exists())
     assertTrue(second.exists())
     assertEquals(listOf("savePendingPhoto", "savePendingPhoto"), photos.calls)
   }
 
   @Test
-  fun choosingTheSameFileAgainKeepsIt() = runTest {
+  fun choosingTheSameFileAgainKeepsIt() = photoTest {
     val same = folder.newFile("same.jpg")
-    val profilePhoto = profilePhoto { img(same) }
-    profilePhoto.choose("content://gallery/1")
-    advanceUntilIdle()
-    profilePhoto.choose("content://gallery/2")
-    advanceUntilIdle()
+    val vm = photoViewModel { pickedImage(same) }
+    choose(vm, "content://gallery/1")
+    choose(vm, "content://gallery/2")
     assertTrue(same.exists())
-    assertEquals(same.path, profilePhoto.state.value.previewPath)
+    assertEquals(same.path, vm.uiState.value.photoPreviewPath)
   }
 
   @Test
-  fun aChoiceWhileBusyIsIgnored() = runTest {
+  fun aChoiceWhileBusyIsIgnored() = photoTest {
     val file = folder.newFile("busy.jpg")
     val gate = CompletableDeferred<PickedImage>()
     var reads = 0
-    val profilePhoto = profilePhoto {
+    val vm = photoViewModel {
       reads++
       gate.await()
     }
-    profilePhoto.choose("content://gallery/1")
-    assertTrue(profilePhoto.state.value.busy)
-    profilePhoto.choose("content://gallery/2")
-    gate.complete(img(file))
+    assertTrue(vm.onOpenGallery())
+    vm.onGalleryResult("content://gallery/1")
+    assertTrue(vm.uiState.value.isBusy)
+    assertFalse(vm.onOpenGallery())
+    gate.complete(pickedImage(file))
     advanceUntilIdle()
     assertEquals(1, reads)
-    assertEquals(file.path, profilePhoto.state.value.previewPath)
-    assertFalse(profilePhoto.state.value.busy)
+    assertEquals(file.path, vm.uiState.value.photoPreviewPath)
+    assertFalse(vm.uiState.value.isBusy)
     assertEquals(listOf("savePendingPhoto"), photos.calls)
   }
 
   @Test
-  fun aRejectedChoiceKeepsThePreviousPreviewAndDeletesTheRejectedFile() = runTest {
-    val kept = folder.newFile("kept.jpg")
-    val rejected = folder.newFile("rejected.jpg")
-    val profilePhoto = profilePhoto { uri -> img(if (uri.endsWith("1")) kept else rejected) }
-    profilePhoto.choose("content://gallery/1")
-    advanceUntilIdle()
-    photos.error = PersonPhotoError.CannotPreparePhoto
-    profilePhoto.choose("content://gallery/2")
-    advanceUntilIdle()
-    assertEquals(R.string.createProfileErrorCannotPreparePhoto, profilePhoto.state.value.errorRes)
-    assertEquals(kept.path, profilePhoto.state.value.previewPath)
-    assertTrue(kept.exists())
-    assertFalse(rejected.exists())
-    assertFalse(profilePhoto.state.value.busy)
-  }
-
-  @Test
-  fun aRejectedChoiceOfTheCurrentFileDoesNotDeleteIt() = runTest {
-    val current = folder.newFile("current.jpg")
-    val profilePhoto = profilePhoto { img(current) }
-    profilePhoto.choose("content://gallery/1")
-    advanceUntilIdle()
-    photos.error = PersonPhotoError.Network
-    profilePhoto.choose("content://gallery/2")
-    advanceUntilIdle()
-    assertTrue(current.exists())
-    assertEquals(current.path, profilePhoto.state.value.previewPath)
-    assertEquals(R.string.createProfileErrorPhoto, profilePhoto.state.value.errorRes)
-  }
-
-  @Test
-  fun aFailedFirstChoiceShowsTheGenericMessageAndClearErrorRemovesIt() = runTest {
-    val file = folder.newFile("generic.jpg")
-    photos.error = PersonPhotoError.Network
-    val profilePhoto = profilePhoto { img(file) }
-    profilePhoto.choose("content://gallery/1")
-    advanceUntilIdle()
-    assertEquals(R.string.createProfileErrorPhoto, profilePhoto.state.value.errorRes)
-    assertNull(profilePhoto.state.value.previewPath)
-    assertFalse(file.exists())
-    profilePhoto.clearError()
-    assertNull(profilePhoto.state.value.errorRes)
-  }
-
-  @Test
-  fun anUnreadableChoiceSetsTheMessageAndNoPreview() = runTest {
-    val profilePhoto = profilePhoto { throw IOException("unreadable") }
-    profilePhoto.choose("content://gallery/1")
-    advanceUntilIdle()
-    assertEquals(R.string.createProfileErrorPhoto, profilePhoto.state.value.errorRes)
-    assertNull(profilePhoto.state.value.previewPath)
-    assertFalse(profilePhoto.state.value.busy)
+  fun aDismissedGalleryClearsBusyWithoutSaving() = photoTest {
+    val vm = photoViewModel()
+    assertTrue(vm.onOpenGallery())
+    assertTrue(vm.uiState.value.isBusy)
+    vm.onGalleryResult(null)
+    assertFalse(vm.uiState.value.isBusy)
+    assertNull(vm.uiState.value.photoPreviewPath)
     assertTrue(photos.calls.isEmpty())
   }
 
   @Test
-  fun aCancelledChoiceClearsBusyWithoutAMessage() = runTest {
-    val profilePhoto =
-        ProfilePhoto(
-            photos = photos,
-            gallery = SelectedPictureReader { throw CancellationException("stop") },
-            camera = camera,
-            scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
-            ioDispatcher = StandardTestDispatcher(testScheduler),
-        )
-    profilePhoto.choose("content://gallery/1")
-    advanceUntilIdle()
-    assertNull(profilePhoto.state.value.errorRes)
-    assertFalse(profilePhoto.state.value.busy)
+  fun anUnavailableGalleryClearsBusyWithoutAMessage() = photoTest {
+    val vm = photoViewModel()
+    assertTrue(vm.onOpenGallery())
+    vm.onGalleryUnavailable()
+    assertFalse(vm.uiState.value.isBusy)
+    assertNull(vm.uiState.value.photoErrorMsgRes)
+    assertTrue(photos.calls.isEmpty())
+  }
+
+  @Test
+  fun aRejectedChoiceKeepsThePreviousPreviewAndDeletesTheRejectedFile() = photoTest {
+    val kept = folder.newFile("kept.jpg")
+    val rejected = folder.newFile("rejected.jpg")
+    val vm = photoViewModel { uri -> pickedImage(if (uri.endsWith("1")) kept else rejected) }
+    choose(vm, "content://gallery/1")
+    photos.error = PersonPhotoError.CannotPreparePhoto
+    choose(vm, "content://gallery/2")
+    assertEquals(
+        R.string.createProfileErrorCannotPreparePhoto,
+        vm.uiState.value.photoErrorMsgRes,
+    )
+    assertEquals(kept.path, vm.uiState.value.photoPreviewPath)
+    assertTrue(kept.exists())
+    assertFalse(rejected.exists())
+    assertFalse(vm.uiState.value.isBusy)
+  }
+
+  @Test
+  fun aRejectedChoiceOfTheCurrentFileDoesNotDeleteIt() = photoTest {
+    val current = folder.newFile("current.jpg")
+    val vm = photoViewModel { pickedImage(current) }
+    choose(vm, "content://gallery/1")
+    photos.error = PersonPhotoError.Network
+    choose(vm, "content://gallery/2")
+    assertTrue(current.exists())
+    assertEquals(current.path, vm.uiState.value.photoPreviewPath)
+    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.photoErrorMsgRes)
+  }
+
+  @Test
+  fun aFailedFirstChoiceShowsTheGenericMessageAndClearErrorRemovesIt() = photoTest {
+    val file = folder.newFile("generic.jpg")
+    photos.error = PersonPhotoError.Network
+    val vm = photoViewModel { pickedImage(file) }
+    choose(vm, "content://gallery/1")
+    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.photoErrorMsgRes)
+    assertNull(vm.uiState.value.photoPreviewPath)
+    assertFalse(file.exists())
+    vm.clearPhotoErrorMsg()
+    assertNull(vm.uiState.value.photoErrorMsgRes)
+  }
+
+  @Test
+  fun anUnreadableChoiceSetsTheMessageAndNoPreview() = photoTest {
+    val vm = photoViewModel { throw IOException("unreadable") }
+    choose(vm, "content://gallery/1")
+    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.photoErrorMsgRes)
+    assertNull(vm.uiState.value.photoPreviewPath)
+    assertFalse(vm.uiState.value.isBusy)
+    assertTrue(photos.calls.isEmpty())
+  }
+
+  @Test
+  fun aCancelledChoiceClearsBusyWithoutAMessage() = photoTest {
+    val vm = photoViewModel { throw CancellationException("stop") }
+    choose(vm, "content://gallery/1")
+    assertNull(vm.uiState.value.photoErrorMsgRes)
+    assertFalse(vm.uiState.value.isBusy)
   }
 
   // ---------- Camera ----------
 
   @Test
-  fun takeEmitsACaptureRequestAndStaysBusyUntilTheResult() = runTest {
-    val profilePhoto = profilePhoto()
+  fun takeEmitsACaptureRequestAndStaysBusyUntilTheResult() = photoTest {
+    val vm = photoViewModel()
     val requests = mutableListOf<String>()
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-      profilePhoto.captureRequests.collect { requests += it }
+      vm.captureRequests.collect { requests += it }
     }
-    profilePhoto.take()
-    assertTrue(profilePhoto.state.value.busy)
+    vm.onTakePhoto()
+    assertTrue(vm.uiState.value.isBusy)
     advanceUntilIdle()
     assertEquals(listOf("content://capture/1"), requests)
-    assertTrue(profilePhoto.state.value.busy)
+    assertTrue(vm.uiState.value.isBusy)
     assertEquals(listOf<String?>(null), camera.kept)
   }
 
   @Test
-  fun aSavedCaptureBecomesThePreview() = runTest {
+  fun aSavedCaptureBecomesThePreview() = photoTest {
     val file = folder.newFile("capture.jpg")
     camera.files["content://capture/1"] = file
-    val profilePhoto = profilePhoto()
-    capture(profilePhoto, saved = true)
-    assertEquals(file.path, profilePhoto.state.value.previewPath)
-    assertFalse(profilePhoto.state.value.busy)
+    val vm = photoViewModel()
+    capture(vm, saved = true)
+    assertEquals(file.path, vm.uiState.value.photoPreviewPath)
+    assertFalse(vm.uiState.value.isBusy)
     assertEquals(listOf("savePendingPhoto"), photos.calls)
     assertTrue(camera.discarded.isEmpty())
   }
 
   @Test
-  fun aSecondCaptureKeepsTheFirstUriWhileTakingAndThenDiscardsIt() = runTest {
+  fun aSecondCaptureKeepsTheFirstUriWhileTakingAndThenDiscardsIt() = photoTest {
     val first = folder.newFile("first-capture.jpg")
     val second = folder.newFile("second-capture.jpg")
     camera.files["content://capture/1"] = first
     camera.files["content://capture/2"] = second
-    val profilePhoto = profilePhoto()
-    capture(profilePhoto, saved = true)
-    profilePhoto.take()
+    val vm = photoViewModel()
+    capture(vm, saved = true)
+    vm.onTakePhoto()
     advanceUntilIdle()
     assertEquals(listOf<String?>(null, "content://capture/1"), camera.kept)
-    profilePhoto.onCaptureResult(saved = true)
+    vm.onPictureCaptured("content://capture/2")
     advanceUntilIdle()
-    assertEquals(second.path, profilePhoto.state.value.previewPath)
+    assertEquals(second.path, vm.uiState.value.photoPreviewPath)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertFalse(first.exists())
   }
 
   @Test
-  fun aCancelledCaptureIsDiscardedAndThePreviewStays() = runTest {
+  fun aCancelledCaptureIsDiscardedAndThePreviewStays() = photoTest {
     val file = folder.newFile("kept-capture.jpg")
     camera.files["content://capture/1"] = file
-    val profilePhoto = profilePhoto()
-    capture(profilePhoto, saved = true)
-    capture(profilePhoto, saved = false)
+    val vm = photoViewModel()
+    capture(vm, saved = true)
+    capture(vm, saved = false)
     assertEquals(listOf("content://capture/2"), camera.discarded)
-    assertEquals(file.path, profilePhoto.state.value.previewPath)
-    assertFalse(profilePhoto.state.value.busy)
+    assertEquals(file.path, vm.uiState.value.photoPreviewPath)
+    assertFalse(vm.uiState.value.isBusy)
     assertTrue(file.exists())
   }
 
   @Test
-  fun takeIsIgnoredWhileBusy() = runTest {
+  fun takeIsIgnoredWhileBusy() = photoTest {
     val gate = CompletableDeferred<Unit>()
     camera.createGate = gate
-    val profilePhoto = profilePhoto()
-    profilePhoto.take()
-    profilePhoto.take()
+    val vm = photoViewModel()
+    vm.onTakePhoto()
+    vm.onTakePhoto()
     advanceUntilIdle()
     assertEquals(1, camera.kept.size)
-    assertTrue(profilePhoto.state.value.busy)
+    assertTrue(vm.uiState.value.isBusy)
+    assertFalse(vm.onOpenGallery())
     gate.complete(Unit)
     advanceUntilIdle()
     assertEquals(1, camera.kept.size)
   }
 
   @Test
-  fun aResultWithoutARequestIsIgnored() = runTest {
-    val profilePhoto = profilePhoto()
-    profilePhoto.onCaptureResult(saved = true)
-    profilePhoto.onCaptureResult(saved = false)
-    advanceUntilIdle()
-    assertTrue(photos.calls.isEmpty())
-    assertTrue(camera.discarded.isEmpty())
-    assertFalse(profilePhoto.state.value.busy)
-  }
-
-  @Test
-  fun aResultIsHandledOnlyOncePerRequest() = runTest {
-    val file = folder.newFile("once.jpg")
-    camera.files["content://capture/1"] = file
-    val profilePhoto = profilePhoto()
-    capture(profilePhoto, saved = true)
-    profilePhoto.onCaptureResult(saved = true)
-    advanceUntilIdle()
-    assertEquals(listOf("savePendingPhoto"), photos.calls)
-  }
-
-  @Test
-  fun aCaptureThatCannotBeCreatedShowsTheGenericMessage() = runTest {
+  fun aCaptureThatCannotBeCreatedShowsTheGenericMessage() = photoTest {
     camera.failCreate = IOException("full")
-    val profilePhoto = profilePhoto()
-    profilePhoto.take()
+    val vm = photoViewModel()
+    vm.onTakePhoto()
     advanceUntilIdle()
-    assertEquals(R.string.createProfileErrorPhoto, profilePhoto.state.value.errorRes)
-    assertFalse(profilePhoto.state.value.busy)
-    profilePhoto.onCaptureResult(saved = true)
-    advanceUntilIdle()
+    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.photoErrorMsgRes)
+    assertFalse(vm.uiState.value.isBusy)
     assertTrue(photos.calls.isEmpty())
   }
 
   @Test
-  fun aCancelledPrepareClearsBusyWithoutAMessage() = runTest {
+  fun aCancelledPrepareClearsBusyWithoutAMessage() = photoTest {
     camera.failCreate = CancellationException("stop")
-    val profilePhoto =
-        ProfilePhoto(
-            photos = photos,
-            gallery = SelectedPictureReader { error("unused") },
-            camera = camera,
-            scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
-            ioDispatcher = StandardTestDispatcher(testScheduler),
-        )
-    profilePhoto.take()
+    val vm = photoViewModel()
+    vm.onTakePhoto()
     advanceUntilIdle()
-    assertFalse(profilePhoto.state.value.busy)
-    assertNull(profilePhoto.state.value.errorRes)
+    assertFalse(vm.uiState.value.isBusy)
+    assertNull(vm.uiState.value.photoErrorMsgRes)
   }
 
   @Test
-  fun anUnreadableCaptureIsDiscardedWithTheGenericMessage() = runTest {
+  fun anUnreadableCaptureIsDiscardedWithTheGenericMessage() = photoTest {
     camera.failRead = true
-    val profilePhoto = profilePhoto()
-    capture(profilePhoto, saved = true)
-    assertEquals(R.string.createProfileErrorPhoto, profilePhoto.state.value.errorRes)
+    val vm = photoViewModel()
+    capture(vm, saved = true)
+    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.photoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertNull(profilePhoto.state.value.previewPath)
-    assertFalse(profilePhoto.state.value.busy)
+    assertNull(vm.uiState.value.photoPreviewPath)
+    assertFalse(vm.uiState.value.isBusy)
   }
 
   @Test
-  fun aRejectedCaptureIsDiscardedAndClearErrorRemovesTheMessage() = runTest {
+  fun aRejectedCaptureIsDiscardedAndClearErrorRemovesTheMessage() = photoTest {
     photos.error = PersonPhotoError.CannotPreparePhoto
-    val profilePhoto = profilePhoto()
-    capture(profilePhoto, saved = true)
-    assertEquals(R.string.createProfileErrorCannotPreparePhoto, profilePhoto.state.value.errorRes)
+    val vm = photoViewModel()
+    capture(vm, saved = true)
+    assertEquals(
+        R.string.createProfileErrorCannotPreparePhoto,
+        vm.uiState.value.photoErrorMsgRes,
+    )
     assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertNull(profilePhoto.state.value.previewPath)
-    profilePhoto.clearError()
-    assertNull(profilePhoto.state.value.errorRes)
+    assertNull(vm.uiState.value.photoPreviewPath)
+    vm.clearPhotoErrorMsg()
+    assertNull(vm.uiState.value.photoErrorMsgRes)
   }
 
   @Test
-  fun aFailureWhileReleasingThePreviousCaptureKeepsThePreview() = runTest {
+  fun aFailureWhileReleasingThePreviousCaptureKeepsThePreview() = photoTest {
     val first = folder.newFile("first-release.jpg")
     val second = folder.newFile("second-release.jpg")
     camera.files["content://capture/1"] = first
     camera.files["content://capture/2"] = second
-    val profilePhoto = profilePhoto()
-    capture(profilePhoto, saved = true)
+    val vm = photoViewModel()
+    capture(vm, saved = true)
     camera.failDiscard = IOException("busy")
-    capture(profilePhoto, saved = true)
-    assertEquals(second.path, profilePhoto.state.value.previewPath)
+    capture(vm, saved = true)
+    assertEquals(second.path, vm.uiState.value.photoPreviewPath)
     assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertEquals(R.string.createProfileErrorPhoto, profilePhoto.state.value.errorRes)
-    assertFalse(profilePhoto.state.value.busy)
+    assertNull(vm.uiState.value.photoErrorMsgRes)
+    assertFalse(vm.uiState.value.isBusy)
   }
 
   @Test
-  fun anUnavailableCameraShowsTheCameraMessageAndDiscardsTheCapture() = runTest {
-    val profilePhoto = profilePhoto()
-    profilePhoto.take()
+  fun anUnavailableCameraShowsTheCameraMessageAndDiscardsTheCapture() = photoTest {
+    val vm = photoViewModel()
+    vm.onTakePhoto()
     advanceUntilIdle()
-    profilePhoto.onCameraUnavailable()
+    vm.onCameraUnavailable("content://capture/1")
     advanceUntilIdle()
-    assertEquals(R.string.createProfileErrorCamera, profilePhoto.state.value.errorRes)
+    assertEquals(R.string.createProfileErrorCamera, vm.uiState.value.photoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertFalse(profilePhoto.state.value.busy)
-  }
-
-  @Test
-  fun anUnavailableCameraBeforeTheCaptureIsReadyClearsBusy() = runTest {
-    val gate = CompletableDeferred<Unit>()
-    camera.createGate = gate
-    val profilePhoto = profilePhoto()
-    profilePhoto.take()
-    advanceUntilIdle()
-    assertTrue(profilePhoto.state.value.busy)
-    profilePhoto.onCameraUnavailable()
-    assertEquals(R.string.createProfileErrorCamera, profilePhoto.state.value.errorRes)
-    assertFalse(profilePhoto.state.value.busy)
-    assertTrue(camera.discarded.isEmpty())
-    gate.complete(Unit)
-    advanceUntilIdle()
+    assertFalse(vm.uiState.value.isBusy)
   }
 
   // ---------- Both ----------
 
   @Test
-  fun aChoiceAfterACaptureDeletesTheCaptureAndTheNextTakeKeepsNothing() = runTest {
+  fun aChoiceAfterACaptureDeletesTheCaptureAndTheNextTakeKeepsNothing() = photoTest {
     val capture = folder.newFile("capture-then-gallery.jpg")
     val chosen = folder.newFile("gallery-after-capture.jpg")
     camera.files["content://capture/1"] = capture
-    val profilePhoto = profilePhoto { img(chosen) }
-    capture(profilePhoto, saved = true)
-    profilePhoto.choose("content://gallery/1")
-    advanceUntilIdle()
-    assertEquals(chosen.path, profilePhoto.state.value.previewPath)
+    val vm = photoViewModel { pickedImage(chosen) }
+    capture(vm, saved = true)
+    choose(vm, "content://gallery/1")
+    assertEquals(chosen.path, vm.uiState.value.photoPreviewPath)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertFalse(capture.exists())
-    profilePhoto.take()
+    vm.onTakePhoto()
     advanceUntilIdle()
     assertEquals(listOf<String?>(null, null), camera.kept)
   }
 
   @Test
-  fun aCaptureAfterAChoiceDeletesTheChosenFile() = runTest {
+  fun aCaptureAfterAChoiceDeletesTheChosenFile() = photoTest {
     val chosen = folder.newFile("gallery-then-capture.jpg")
-    val capture = folder.newFile("capture-after-gallery.jpg")
-    camera.files["content://capture/1"] = capture
-    val profilePhoto = profilePhoto { img(chosen) }
-    profilePhoto.choose("content://gallery/1")
-    advanceUntilIdle()
-    capture(profilePhoto, saved = true)
-    assertEquals(capture.path, profilePhoto.state.value.previewPath)
+    val captureFile = folder.newFile("capture-after-gallery.jpg")
+    camera.files["content://capture/1"] = captureFile
+    val vm = photoViewModel { pickedImage(chosen) }
+    choose(vm, "content://gallery/1")
+    capture(vm, saved = true)
+    assertEquals(captureFile.path, vm.uiState.value.photoPreviewPath)
     assertFalse(chosen.exists())
     assertTrue(camera.discarded.isEmpty())
   }
 
   @Test
-  fun releaseDiscardsTheCapturesAndDeletesThePreview() = runTest {
+  fun releaseDiscardsTheCapturesAndDeletesThePreview() = photoTest {
     val first = folder.newFile("release-first.jpg")
     camera.files["content://capture/1"] = first
-    val profilePhoto = profilePhoto()
-    capture(profilePhoto, saved = true)
-    profilePhoto.take()
+    val vm = photoViewModel()
+    capture(vm, saved = true)
+    vm.onTakePhoto()
     advanceUntilIdle()
-    profilePhoto.release(CoroutineScope(StandardTestDispatcher(testScheduler)))
-    advanceUntilIdle()
+    release(vm)
     assertEquals(listOf("content://capture/1", "content://capture/2"), camera.discarded)
     assertFalse(first.exists())
   }
 
   @Test
-  fun releaseDiscardsASavedCaptureOnlyOnce() = runTest {
+  fun releaseDiscardsASavedCaptureOnlyOnce() = photoTest {
     val file = folder.newFile("release-once.jpg")
     camera.files["content://capture/1"] = file
-    val profilePhoto = profilePhoto()
-    capture(profilePhoto, saved = true)
-    profilePhoto.release(CoroutineScope(StandardTestDispatcher(testScheduler)))
-    advanceUntilIdle()
+    val vm = photoViewModel()
+    capture(vm, saved = true)
+    release(vm)
     assertEquals(listOf("content://capture/1"), camera.discarded)
   }
 
   @Test
-  fun releaseDeletesAChosenPreviewAndDoesNothingWhenThereIsNone() = runTest {
+  fun releaseDeletesAChosenPreviewAndDoesNothingWhenThereIsNone() = photoTest {
     val file = folder.newFile("release-gallery.jpg")
-    val profilePhoto = profilePhoto { img(file) }
-    val cleanup = CoroutineScope(StandardTestDispatcher(testScheduler))
-    profilePhoto.release(cleanup)
-    advanceUntilIdle()
+    val untouched = photoViewModel { pickedImage(file) }
+    release(untouched)
     assertTrue(file.exists())
-    profilePhoto.choose("content://gallery/1")
-    advanceUntilIdle()
-    profilePhoto.release(cleanup)
-    advanceUntilIdle()
+    assertTrue(camera.discarded.isEmpty())
+
+    val vm = photoViewModel { pickedImage(file) }
+    choose(vm, "content://gallery/1")
+    release(vm)
     assertFalse(file.exists())
     assertTrue(camera.discarded.isEmpty())
   }
 
-  /** Takes a picture and delivers the camera result, running everything to the end. */
-  private fun TestScope.capture(profilePhoto: ProfilePhoto, saved: Boolean) {
-    profilePhoto.take()
-    advanceUntilIdle()
-    profilePhoto.onCaptureResult(saved)
+  /** Runs [block] with [Dispatchers.Main] on this test's scheduler. */
+  private fun photoTest(block: suspend TestScope.() -> Unit) = runTest {
+    Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+    try {
+      block()
+    } finally {
+      Dispatchers.resetMain()
+    }
+  }
+
+  /** Opens the gallery and delivers [uri], running the save to the end. */
+  private fun TestScope.choose(vm: CreateProfileViewModel, uri: String) {
+    assertTrue(vm.onOpenGallery())
+    vm.onGalleryResult(uri)
     advanceUntilIdle()
   }
 
-  /** A [ProfilePhoto] on this test scope that reads gallery pictures with [read]. */
-  private fun TestScope.profilePhoto(
-      read: suspend (String) -> PickedImage = { error("No gallery picture") }
-  ) =
-      ProfilePhoto(
-          photos = photos,
-          gallery = SelectedPictureReader { uri -> read(uri) },
-          camera = camera,
-          scope = this,
-          ioDispatcher = StandardTestDispatcher(testScheduler),
-      )
+  /** Takes a picture and delivers the camera result, running everything to the end. */
+  private fun TestScope.capture(vm: CreateProfileViewModel, saved: Boolean) {
+    vm.onTakePhoto()
+    advanceUntilIdle()
+    val uri = "content://capture/${camera.kept.size}"
+    if (saved) vm.onPictureCaptured(uri) else vm.onCaptureCancelled(uri)
+    advanceUntilIdle()
+  }
 
-  private fun img(file: File) = PickedImage(file, TEST_PICKED_IMAGE_SIDE, TEST_PICKED_IMAGE_SIDE)
+  /** Clears [vm] and runs the cleanup that outlives the screen. */
+  private fun TestScope.release(vm: CreateProfileViewModel) {
+    val store = ViewModelStore()
+    ViewModelProvider(
+            store,
+            object : ViewModelProvider.Factory {
+              @Suppress("UNCHECKED_CAST")
+              override fun <T : ViewModel> create(modelClass: Class<T>): T = vm as T
+            },
+        )
+        .get(CreateProfileViewModel::class.java)
+    store.clear()
+    advanceUntilIdle()
+  }
+
+  /**
+   * A create-profile ViewModel on this test scheduler. [read] supplies gallery pictures.
+   *
+   * @param read reads the gallery URI and returns its picture.
+   */
+  private fun TestScope.photoViewModel(
+      read: suspend (String) -> PickedImage = { error("No gallery picture") }
+  ): CreateProfileViewModel {
+    val vm =
+        createProfileViewModel(
+            profileRepository = idleProfiles(),
+            photoRepository = photos,
+            pictureReader = SelectedPictureReader { uri -> read(uri) },
+            capturedPictureSource = camera,
+            cleanupScope = CoroutineScope(StandardTestDispatcher(testScheduler)),
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+        )
+    advanceUntilIdle()
+    return vm
+  }
 }
