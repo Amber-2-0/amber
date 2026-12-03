@@ -1,6 +1,5 @@
 <resources>
     <!-- Modified by Alaabrine, with assistance from Cursor and Grok (xAI) via Cursor. -->
-    <!-- Modified by Yuhan YANG, with assistance from Cursor -->
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
