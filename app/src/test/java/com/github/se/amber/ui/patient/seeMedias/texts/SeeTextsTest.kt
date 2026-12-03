@@ -190,9 +190,7 @@ class SeeTextsScreenTest {
     val viewModel = setContent()
     assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Content)
     composeTestRule.onNodeWithTag(TextStoryTestTags.title("1")).assertTextEquals("Market day")
-    composeTestRule
-        .onNodeWithTag(TextStoryTestTags.body("1"))
-        .assertTextEquals("We bought fruit.")
+    composeTestRule.onNodeWithTag(TextStoryTestTags.body("1")).assertTextEquals("We bought fruit.")
     composeTestRule.onNodeWithTag(SeeTextsTestTags.textCard("1")).assertExists()
     composeTestRule.onNodeWithTag(MediaCardTestTags.date("1")).assertExists()
     composeTestRule.onNodeWithTag(MediaCardTestTags.location("1")).assertExists()
@@ -248,9 +246,7 @@ class SeeTextsScreenTest {
         flowOf(listOf(MediaItem.Text(id = "bare", text = "Just the body.")))
     setContent()
     composeTestRule.onNodeWithTag(TextStoryTestTags.title("bare")).assertDoesNotExist()
-    composeTestRule
-        .onNodeWithTag(TextStoryTestTags.body("bare"))
-        .assertTextEquals("Just the body.")
+    composeTestRule.onNodeWithTag(TextStoryTestTags.body("bare")).assertTextEquals("Just the body.")
   }
 
   @Test

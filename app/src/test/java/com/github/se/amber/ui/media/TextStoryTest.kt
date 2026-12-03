@@ -140,9 +140,7 @@ class TextStoryTest {
 
     composeTestRule.onNodeWithTag("text_story_root").assertIsDisplayed()
     composeTestRule.onNodeWithTag(TextStoryTestTags.title("mod")).assertTextEquals("Tagged")
-    composeTestRule
-        .onNodeWithTag(TextStoryTestTags.body("mod"))
-        .assertTextEquals("Root modifier.")
+    composeTestRule.onNodeWithTag(TextStoryTestTags.body("mod")).assertTextEquals("Root modifier.")
   }
 
   @Test
