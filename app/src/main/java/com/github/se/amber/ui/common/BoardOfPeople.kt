@@ -21,9 +21,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,17 +34,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.user.Person
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.media.DisplayRelatedPersonButton
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
-import com.github.se.amber.ui.navigation.TopNavigationAction
-import com.github.se.amber.ui.navigation.TopNavigationMenu
 import com.github.se.amber.ui.patient.DisplayPatientButton
-import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BOARD_OF_PEOPLE_MIN_CELL_WIDTH
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -97,50 +92,24 @@ fun BoardOfPeopleScreen(
   // The role is only known in these two states: the title and the bottom bar wait for it
   val isRoleKnown = uiState is BoardOfPeopleUIState.Content || uiState is BoardOfPeopleUIState.Empty
 
-  LaunchedEffect(Unit) { viewModel.load() }
-
   Scaffold(
       topBar = {
-        TopAppBar(
-            title = {
-              Column(modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_SMALL)) {
-                // This screen will need to have the TopNavigationAction.GO_BACK once it's
-                // implemented
-                TopNavigationMenu(Modifier, TopNavigationAction.CANCEL, onBack)
-                if (isRoleKnown) {
-                  if (isPatient) {
-                    DisplayPatientTitle(
-                        title = stringResource(R.string.boardOfPeopleTitle),
-                        testTag = BoardOfPeopleTestTags.TITLE,
-                    )
-                  } else {
-                    DisplayCaregiverTitle(
-                        Modifier.testTag(BoardOfPeopleTestTags.TITLE),
-                        stringResource(R.string.boardOfPeopleTitle),
-                    )
-                  }
-                }
-              }
-            }
+        CancelTopBar(
+            title = stringResource(R.string.boardOfPeopleTitle),
+            titleTestTag = BoardOfPeopleTestTags.TITLE,
+            isPatient = isPatient,
+            showTitle = isRoleKnown,
+            onBackClick = onBack,
         )
       },
       bottomBar = {
         if (isRoleKnown) {
-          if (isPatient) {
-            BottomNavigationMenu(
-                selectedTab = PatientTab.Home,
-                onTabSelected = onTabSelected,
-                tabs = PatientTab.patientTabs,
-                modifier = Modifier.testTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU),
-            )
-          } else {
-            BottomNavigationMenu(
-                selectedTab = CaregiverTab.Setting,
-                onTabSelected = onTabSelected,
-                tabs = CaregiverTab.caregiverTabs,
-                modifier = Modifier.testTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU),
-            )
-          }
+          BottomNavigationMenu(
+              selectedTab = if (isPatient) PatientTab.Home else CaregiverTab.Setting,
+              onTabSelected = onTabSelected,
+              tabs = if (isPatient) PatientTab.patientTabs else CaregiverTab.caregiverTabs,
+              modifier = Modifier.testTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU),
+          )
         }
       },
       content = { paddingValues ->
@@ -270,7 +239,7 @@ fun BoardOfPeopleScreen(
  */
 private fun LazyGridScope.peopleSection(
     @StringRes titleRes: Int,
-    titleTag: String,
+    titleTag: String = "",
     people: List<Person>,
     withDivider: Boolean,
     onPersonClick: (String) -> Unit,
@@ -305,7 +274,7 @@ private fun LazyGridScope.peopleSection(
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
       DisplayRelatedPersonButton(
           person = person,
-          onClick = onPersonClick,
+          onClick = if (isPatient) onPersonClick else { _ -> },
           testTag = BoardOfPeopleTestTags.person(person.id),
       )
     }

@@ -129,7 +129,7 @@ class BoardOfPeopleScreenTest {
   private fun contentFor(isPatient: Boolean, careCircleName: String = "Family circle") =
       BoardOfPeopleUIState.Content(
           careCircleName = careCircleName,
-          patient = makePerson("p", "Arthur"),
+          patient = makePerson("p", "Arthur", nickname = "Papi"),
           caregivers = listOf(makePerson("c1", "Alice")),
           others = listOf(makePerson("o1", "Claire")),
           isPatient = isPatient,
@@ -168,22 +168,6 @@ class BoardOfPeopleScreenTest {
 
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.EMPTY).assertIsDisplayed()
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME).assertDoesNotExist()
-  }
-
-  @Test
-  fun screen_showsTheCareCircleName_whenTheStateIsContentFromTheStart() {
-    val circleName = "Arthur's family"
-    setScreen(BoardOfPeopleUIState.Content(careCircleName = circleName))
-
-    composeTestRule
-        .onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
-        .assertIsDisplayed()
-        .assertTextEquals(circleName)
-    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.EMPTY).assertDoesNotExist()
-    composeTestRule
-        .onNodeWithTag(BoardOfPeopleTestTags.TITLE)
-        .assertIsDisplayed()
-        .assertTextEquals(string(R.string.boardOfPeopleTitle))
   }
 
   @Test
@@ -259,65 +243,21 @@ class BoardOfPeopleScreenTest {
   // ---------- load() ----------
 
   @Test
-  fun screen_loadsTheCareCircle_whenItIsShown() {
-    val mocked = setScreen(BoardOfPeopleUIState.Loading)
-    composeTestRule.waitForIdle()
-
-    verify(exactly = 1) { mocked.load() }
-  }
-
-  @Test
-  fun retryButton_loadsTheCareCircleAgain() {
+  fun retryButton_loadsTheCareCircle() {
     val mocked = setScreen(BoardOfPeopleUIState.BlockingError(R.string.mediaCardErrorLoadCircle))
     composeTestRule.waitForIdle()
-    verify(exactly = 1) { mocked.load() }
+    verify(exactly = 0) { mocked.load() }
 
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.RETRY).performClick()
 
-    verify(exactly = 2) { mocked.load() }
+    verify(exactly = 1) { mocked.load() }
   }
 
   // ---------- Content ----------
 
   @Test
   @Config(qualifiers = PHONE_SCREEN)
-  fun screen_showsEverySectionWithItsPeople_whenTheStateIsContent() {
-    setScreen(
-        BoardOfPeopleUIState.Content(
-            careCircleName = "Family circle",
-            patient = makePerson("p", "Arthur", nickname = "Papi"),
-            caregivers = listOf(makePerson("c1", "Alice"), makePerson("c2", "Bob")),
-            others = listOf(makePerson("o1", "Claire")),
-            isPatient = false,
-        )
-    )
-
-    composeTestRule
-        .onNodeWithTag(BoardOfPeopleTestTags.PATIENT_TITLE)
-        .assertIsDisplayed()
-        .assertTextEquals(string(R.string.boardOfPeoplePatientSection))
-    composeTestRule
-        .onNodeWithTag(BoardOfPeopleTestTags.CAREGIVERS_TITLE)
-        .assertIsDisplayed()
-        .assertTextEquals(string(R.string.boardOfPeopleCaregiversSection))
-    composeTestRule
-        .onNodeWithTag(BoardOfPeopleTestTags.OTHERS_TITLE)
-        .assertIsDisplayed()
-        .assertTextEquals(string(R.string.boardOfPeopleOthersSection))
-    for (id in listOf("p", "c1", "c2", "o1")) {
-      composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.person(id)).assertIsDisplayed()
-    }
-    // The nickname is shown instead of the first name
-    composeTestRule.onNodeWithText("Papi").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Arthur").assertDoesNotExist()
-    composeTestRule.onNodeWithText("Alice").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Bob").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Claire").assertIsDisplayed()
-  }
-
-  @Test
-  @Config(qualifiers = PHONE_SCREEN)
-  fun screen_showsTheTitlesOfTheRole_forPatientAndCaregiver() {
+  fun screen_showsTheWholeBoard_forPatientAndCaregiver() {
     val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Loading)
     val mocked = mockedViewModel(stateFlow)
     composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mocked) }
@@ -326,6 +266,7 @@ class BoardOfPeopleScreenTest {
       stateFlow.value = contentFor(isPatient = case.isPatient)
       composeTestRule.waitForIdle()
 
+      // Title and circle name
       composeTestRule
           .onNodeWithTag(BoardOfPeopleTestTags.TITLE)
           .assertIsDisplayed()
@@ -334,62 +275,52 @@ class BoardOfPeopleScreenTest {
           .onNodeWithTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
           .assertIsDisplayed()
           .assertTextEquals("Family circle")
+
+      // Section titles (only the patient one depends on the role)
       composeTestRule
           .onNodeWithTag(BoardOfPeopleTestTags.PATIENT_TITLE)
           .assertIsDisplayed()
           .assertTextEquals(string(case.expectedPatientSectionTitle))
-      // The other sections have the same title for both roles
       composeTestRule
           .onNodeWithTag(BoardOfPeopleTestTags.CAREGIVERS_TITLE)
+          .assertIsDisplayed()
           .assertTextEquals(string(R.string.boardOfPeopleCaregiversSection))
       composeTestRule
           .onNodeWithTag(BoardOfPeopleTestTags.OTHERS_TITLE)
+          .assertIsDisplayed()
           .assertTextEquals(string(R.string.boardOfPeopleOthersSection))
+
+      // People: the nickname is shown instead of the first name
+      for (id in listOf("p", "c1", "o1")) {
+        composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.person(id)).assertIsDisplayed()
+      }
+      composeTestRule.onNodeWithText("Papi").assertIsDisplayed()
+      composeTestRule.onNodeWithText("Arthur").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Alice").assertIsDisplayed()
+      composeTestRule.onNodeWithText("Claire").assertIsDisplayed()
+
+      // Order and dividers: no divider above the patient, one above caregivers and others
+      val dividers = composeTestRule.onAllNodesWithTag(BoardOfPeopleTestTags.DIVIDER)
+      dividers.assertCountEquals(2)
+
+      val circleName = topOf(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
+      val patientTitle = topOf(BoardOfPeopleTestTags.PATIENT_TITLE)
+      val firstDivider = dividers[0].getUnclippedBoundsInRoot().top
+      val caregiversTitle = topOf(BoardOfPeopleTestTags.CAREGIVERS_TITLE)
+      val secondDivider = dividers[1].getUnclippedBoundsInRoot().top
+      val othersTitle = topOf(BoardOfPeopleTestTags.OTHERS_TITLE)
+
+      val order =
+          listOf(
+              circleName,
+              patientTitle,
+              firstDivider,
+              caregiversTitle,
+              secondDivider,
+              othersTitle,
+          )
+      assertEquals("${case.name}: wrong vertical order", order.sorted(), order)
     }
-  }
-
-  @Test
-  @Config(qualifiers = PHONE_SCREEN)
-  fun screen_showsTheSectionsInOrder_patientThenCaregiversThenOthers() {
-    setScreen(
-        BoardOfPeopleUIState.Content(
-            careCircleName = "Family circle",
-            patient = makePerson("p", "Arthur"),
-            caregivers = listOf(makePerson("c1", "Alice")),
-            others = listOf(makePerson("o1", "Claire")),
-        )
-    )
-
-    val circleName = topOf(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
-    val patientTitle = topOf(BoardOfPeopleTestTags.PATIENT_TITLE)
-    val caregiversTitle = topOf(BoardOfPeopleTestTags.CAREGIVERS_TITLE)
-    val othersTitle = topOf(BoardOfPeopleTestTags.OTHERS_TITLE)
-
-    assertTrue(circleName < patientTitle)
-    assertTrue(patientTitle < caregiversTitle)
-    assertTrue(caregiversTitle < othersTitle)
-  }
-
-  @Test
-  @Config(qualifiers = PHONE_SCREEN)
-  fun screen_showsADividerAboveTheCaregiversAndOthersSections_butNotAboveThePatient() {
-    setScreen(contentFor(isPatient = true))
-
-    // One divider for the caregivers section, one for the others section (none for the patient)
-    val dividers = composeTestRule.onAllNodesWithTag(BoardOfPeopleTestTags.DIVIDER)
-    dividers.assertCountEquals(2)
-
-    val patientTitle = topOf(BoardOfPeopleTestTags.PATIENT_TITLE)
-    val firstDivider = dividers[0].getUnclippedBoundsInRoot().top
-    val caregiversTitle = topOf(BoardOfPeopleTestTags.CAREGIVERS_TITLE)
-    val secondDivider = dividers[1].getUnclippedBoundsInRoot().top
-    val othersTitle = topOf(BoardOfPeopleTestTags.OTHERS_TITLE)
-
-    // Each divider is drawn above the title of its section
-    assertTrue(patientTitle < firstDivider)
-    assertTrue(firstDivider < caregiversTitle)
-    assertTrue(caregiversTitle < secondDivider)
-    assertTrue(secondDivider < othersTitle)
   }
 
   @Test
@@ -486,7 +417,7 @@ class BoardOfPeopleScreenTest {
   // ---------- Navigation and parameters ----------
 
   @Test
-  fun screen_callsGoBack_inBothStates() {
+  fun screen_callsGoBack_inEmptyAndContentStates() {
     var goBackClicks = 0
     val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Empty())
     composeTestRule.setContent {

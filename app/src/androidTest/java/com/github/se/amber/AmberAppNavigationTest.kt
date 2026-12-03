@@ -533,6 +533,7 @@ class AmberAppNavigationTest {
     click(Tags.CAREGIVER_PARAMETERS_BOARD_OF_PEOPLE)
 
     assertRoute(CommonScreen.BoardOfPeople.route)
+    composeRule.onNodeWithTag(Tags.BOARD_OF_PEOPLE_BACK).assertExists()
 
     click(Tags.BOARD_OF_PEOPLE_BACK)
     assertRoute(CaregiverScreen.Parameters.route)
@@ -606,6 +607,7 @@ class AmberAppNavigationTest {
     click(Tags.PATIENT_HOME_BOARD_OF_PEOPLE)
 
     assertRoute(CommonScreen.BoardOfPeople.route)
+    composeRule.onNodeWithTag(Tags.BOARD_OF_PEOPLE_BACK).assertExists()
 
     click(Tags.BOARD_OF_PEOPLE_BACK)
 

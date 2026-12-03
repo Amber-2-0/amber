@@ -3,14 +3,17 @@
 
 package com.github.se.amber.ui.media
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -83,6 +86,16 @@ class MediaUtilsTest {
     setContent(Person(id = "1", firstName = "Alice"), tag = null)
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertTextEquals("Alice")
+  }
+
+  @Test
+  fun person_withCustomModifier_appliesItToTheWholeCell() {
+    setContent(
+        Person(id = "1", firstName = "Alice"),
+        modifier = Modifier.width(150.dp).testTag("cell"),
+    )
+
+    composeTestRule.onNodeWithTag("cell").assertWidthIsEqualTo(150.dp)
   }
 
   @Test
