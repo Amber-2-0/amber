@@ -1,5 +1,5 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Alaabrine, with assistance from Grok (xAI) via Cursor.
+// Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -16,6 +16,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.PreviewSignOutAuthRepository
 import com.github.se.amber.ui.theme.AmberAppTheme
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 
 /** Local data source for the delete-account preview. */
@@ -51,7 +52,7 @@ private object PreviewDeleteAccountRepository :
 /** Always online, so the preview does not read the real network or Firebase. */
 private val previewConnectivityMonitor =
     object : ConnectivityMonitor {
-      override val isOnline = MutableStateFlow(true)
+      override val isOnline: StateFlow<Boolean> = MutableStateFlow(true)
       override val backOnline = emptyFlow<Unit>()
     }
 
