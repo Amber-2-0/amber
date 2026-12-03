@@ -2,7 +2,6 @@
 
 package com.github.se.amber.ui.media
 
-import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,8 +19,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
-import androidx.test.core.app.ApplicationProvider
-import com.github.se.amber.R
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.TEXT_STORY_COLLAPSED_MAX_LINES
@@ -42,9 +39,6 @@ private val LONG_STORY_VIEWPORT_HEIGHT = 640.dp
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class TextStoryTest {
-  private fun string(id: Int, vararg args: Any): String =
-      ApplicationProvider.getApplicationContext<Context>().getString(id, *args)
-
   @get:Rule val composeTestRule = createComposeRule()
 
   private val longBody =
@@ -74,10 +68,10 @@ class TextStoryTest {
   fun preview_showsShortAndLongTexts() {
     composeTestRule.setContent { TextStoryPreview() }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(TextStoryTestTags.storyTitle("short")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(TextStoryTestTags.storyBody("short")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(TextStoryTestTags.storyTitle("long")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(TextStoryTestTags.storyBody("long")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.title("short")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.body("short")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.title("long")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.body("long")).assertIsDisplayed()
   }
 
   @Test
@@ -96,11 +90,11 @@ class TextStoryTest {
     }
 
     composeTestRule
-        .onNodeWithTag(TextStoryTestTags.storyTitle("titled"))
+        .onNodeWithTag(TextStoryTestTags.title("titled"))
         .assertIsDisplayed()
         .assertTextEquals("Sunday walk")
     composeTestRule
-        .onNodeWithTag(TextStoryTestTags.storyBody("titled"))
+        .onNodeWithTag(TextStoryTestTags.body("titled"))
         .assertIsDisplayed()
         .assertTextEquals("We went to the park.")
   }
@@ -121,14 +115,14 @@ class TextStoryTest {
       }
     }
 
-    composeTestRule.onAllNodesWithTag(TextStoryTestTags.storyTitle("empty")).assertCountEquals(0)
-    composeTestRule.onAllNodesWithTag(TextStoryTestTags.storyTitle("spaces")).assertCountEquals(0)
+    composeTestRule.onAllNodesWithTag(TextStoryTestTags.title("empty")).assertCountEquals(0)
+    composeTestRule.onAllNodesWithTag(TextStoryTestTags.title("spaces")).assertCountEquals(0)
     composeTestRule
-        .onNodeWithTag(TextStoryTestTags.storyBody("empty"))
+        .onNodeWithTag(TextStoryTestTags.body("empty"))
         .assertIsDisplayed()
         .assertTextEquals("Just the body.")
     composeTestRule
-        .onNodeWithTag(TextStoryTestTags.storyBody("spaces"))
+        .onNodeWithTag(TextStoryTestTags.body("spaces"))
         .assertIsDisplayed()
         .assertTextEquals("Whitespace title should hide.")
   }
@@ -145,9 +139,9 @@ class TextStoryTest {
     }
 
     composeTestRule.onNodeWithTag("text_story_root").assertIsDisplayed()
-    composeTestRule.onNodeWithTag(TextStoryTestTags.storyTitle("mod")).assertTextEquals("Tagged")
+    composeTestRule.onNodeWithTag(TextStoryTestTags.title("mod")).assertTextEquals("Tagged")
     composeTestRule
-        .onNodeWithTag(TextStoryTestTags.storyBody("mod"))
+        .onNodeWithTag(TextStoryTestTags.body("mod"))
         .assertTextEquals("Root modifier.")
   }
 
@@ -155,7 +149,7 @@ class TextStoryTest {
   fun showMoreAndShowLess_toggleTheLongStoryBody() {
     setLongStoryContent()
 
-    composeTestRule.onNodeWithTag(TextStoryTestTags.storyTitle("long")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.title("long")).assertIsDisplayed()
     composeTestRule.onNodeWithTag(TextStoryTestTags.showMore("long")).assertIsDisplayed()
     composeTestRule.onNodeWithTag(TextStoryTestTags.showLess("long")).assertDoesNotExist()
 
@@ -180,7 +174,7 @@ class TextStoryTest {
     composeTestRule
         .onNodeWithTag(TextStoryTestTags.showMore("long"))
         .assertIsDisplayed()
-        .assertTextEquals(string(R.string.textStoryShowMore))
+        .assertTextEquals("Voir plus")
 
     composeTestRule.onNodeWithTag(TextStoryTestTags.showMore("long")).performClick()
     composeTestRule.waitForIdle()
@@ -188,6 +182,6 @@ class TextStoryTest {
         .onNodeWithTag(TextStoryTestTags.showLess("long"))
         .performScrollTo()
         .assertIsDisplayed()
-        .assertTextEquals(string(R.string.textStoryShowLess))
+        .assertTextEquals("Voir moins")
   }
 }

@@ -39,10 +39,10 @@ import com.github.se.amber.ui.theme.TEXT_STORY_COLLAPSED_MAX_LINES
 /** Test tags owned by [DisplayTextStory]. */
 object TextStoryTestTags {
   /** Test tag of the optional title above the body. */
-  fun storyTitle(id: String = "") = "text_story_title_$id"
+  fun title(id: String = "") = "text_story_title_$id"
 
   /** Test tag of the story body text. */
-  fun storyBody(id: String = "") = "text_story_body_$id"
+  fun body(id: String = "") = "text_story_body_$id"
 
   /** Test tag of the Show more button for a long story. */
   fun showMore(id: String = "") = "text_story_show_more_$id"
@@ -84,7 +84,7 @@ fun DisplayTextStory(
           text = text.title,
           color = MaterialTheme.colorScheme.primary,
           style = MaterialTheme.typography.headlineSmall,
-          modifier = Modifier.fillMaxWidth().testTag(TextStoryTestTags.storyTitle(text.id)),
+          modifier = Modifier.fillMaxWidth().testTag(TextStoryTestTags.title(text.id)),
       )
     }
     Text(
@@ -98,7 +98,7 @@ fun DisplayTextStory(
             canToggle = layout.hasVisualOverflow
           }
         },
-        modifier = Modifier.fillMaxWidth().testTag(TextStoryTestTags.storyBody(text.id)),
+        modifier = Modifier.fillMaxWidth().testTag(TextStoryTestTags.body(text.id)),
     )
     if (canToggle || expanded) {
       val showMore = !expanded
