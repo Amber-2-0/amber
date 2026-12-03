@@ -66,7 +66,7 @@ fun SeeTextsScreen(
       onTabSelected = onTabSelected,
       onPersonClick = onPersonClick,
   ) { text, _, modifier ->
-    DisplayTextStory(text = text, modifier = modifier)
+    DisplayTextStory(modifier = modifier, text = text)
   }
 }
 

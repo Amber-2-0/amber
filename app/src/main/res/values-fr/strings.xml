@@ -1,5 +1,6 @@
 <resources>
     <!-- Modified by Alaabrine, with assistance from Cursor -->
+    <!-- Modified by Yuhan YANG, with assistance from Cursor -->
 
     <!-- Navigation -->
     <string name="navigationTabHome">Accueil</string>
@@ -452,8 +453,6 @@
     <string name="seeTextsTitle">Voir les textes</string>
     <string name="seeTextsEmpty">Il n\'y a pas encore de textes.</string>
     <string name="seeTextsRetry">Réessayer</string>
-    <string name="seeTextsShowMore">Voir plus</string>
-    <string name="seeTextsShowLess">Voir moins</string>
     <string name="seeTextsErrorNoProfile">Aucun profil trouvé.</string>
     <string name="seeTextsErrorLoadProfile">Impossible de charger le profil.</string>
     <string name="seeTextsErrorNoCircle">Aucun cercle de soins trouvé pour ce patient.</string>
@@ -470,6 +469,10 @@
     <string name="seeMediasSpecificPersonErrorNoCircle">Vous ne faites pas encore partie d\'un cercle de soins.</string>
     <string name="seeMediasSpecificPersonErrorLoadCircle">Échec du chargement du cercle de soins.</string>
     <string name="seeMediasSpecificPersonErrorLoadMedia">Échec du chargement des médias.</string>
+
+    <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
+    <string name="textStoryShowMore">Voir plus</string>
+    <string name="textStoryShowLess">Voir moins</string>
 
     <!-- MediaCard: the details under a picture or an audio (ui/media/MediaCard.kt) -->
     <string name="mediaCardShowInfos">voir les infos</string>

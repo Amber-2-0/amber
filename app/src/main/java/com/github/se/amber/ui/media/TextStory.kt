@@ -4,7 +4,6 @@ package com.github.se.amber.ui.media
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,40 +34,37 @@ import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
-import com.github.se.amber.ui.theme.SEE_TEXTS_COLLAPSED_MAX_LINES
-import com.github.se.amber.ui.theme.darkGray
+import com.github.se.amber.ui.theme.TEXT_STORY_COLLAPSED_MAX_LINES
 
 /** Test tags owned by [DisplayTextStory]. */
 object TextStoryTestTags {
   /** Test tag of the optional title above the body. */
-  fun storyTitle(id: String = "") = "see_texts_story_title_$id"
+  fun storyTitle(id: String = "") = "text_story_title_$id"
 
   /** Test tag of the story body text. */
-  fun storyBody(id: String = "") = "see_texts_story_body_$id"
+  fun storyBody(id: String = "") = "text_story_body_$id"
 
   /** Test tag of the Show more button for a long story. */
-  fun showMore(id: String = "") = "see_texts_show_more_$id"
+  fun showMore(id: String = "") = "text_story_show_more_$id"
 
   /** Test tag of the Show less button for an expanded story. */
-  fun showLess(id: String = "") = "see_texts_show_less_$id"
+  fun showLess(id: String = "") = "text_story_show_less_$id"
 }
 
 /**
  * Shows one text: optional title, large body, and Show more / Show less when the body is longer
- * than [SEE_TEXTS_COLLAPSED_MAX_LINES] lines.
+ * than [TEXT_STORY_COLLAPSED_MAX_LINES] lines.
  *
  * @param text the approved text memory to display.
  * @param modifier width and layout constraints from the caller.
  */
 @Composable
 fun DisplayTextStory(
-    text: MediaItem.Text = MediaItem.Text(),
     modifier: Modifier = Modifier,
+    text: MediaItem.Text = MediaItem.Text(),
 ) {
   var expanded by rememberSaveable(text.id) { mutableStateOf(false) }
-  var canToggle by rememberSaveable(text.id) { mutableStateOf(false) }
-  val storyBackground =
-      if (isSystemInDarkTheme()) darkGray else MaterialTheme.colorScheme.tertiaryContainer
+  var canToggle by remember(text.id) { mutableStateOf(false) }
 
   Column(
       modifier =
@@ -78,7 +75,7 @@ fun DisplayTextStory(
                   RoundedCornerShape(ROUND_CORNER),
               )
               .clip(RoundedCornerShape(ROUND_CORNER))
-              .background(storyBackground)
+              .background(MaterialTheme.colorScheme.surfaceVariant)
               .padding(PATIENT_PADDING_SMALL),
       verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
   ) {
@@ -94,11 +91,11 @@ fun DisplayTextStory(
         text = text.text,
         color = MaterialTheme.colorScheme.onBackground,
         style = MaterialTheme.typography.bodyLarge,
-        maxLines = if (expanded) Int.MAX_VALUE else SEE_TEXTS_COLLAPSED_MAX_LINES,
+        maxLines = if (expanded) Int.MAX_VALUE else TEXT_STORY_COLLAPSED_MAX_LINES,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { layout ->
-          if (!expanded && layout.hasVisualOverflow) {
-            canToggle = true
+          if (!expanded) {
+            canToggle = layout.hasVisualOverflow
           }
         },
         modifier = Modifier.fillMaxWidth().testTag(TextStoryTestTags.storyBody(text.id)),
@@ -112,7 +109,7 @@ fun DisplayTextStory(
           fillWidth = false,
           text =
               stringResource(
-                  if (showMore) R.string.seeTextsShowMore else R.string.seeTextsShowLess,
+                  if (showMore) R.string.textStoryShowMore else R.string.textStoryShowLess,
               ),
           textStyle = MaterialTheme.typography.titleMedium,
           onClick = { expanded = !expanded },
@@ -124,10 +121,8 @@ fun DisplayTextStory(
   }
 }
 
-private const val PREVIEW_LONG_STORY_LINES = 8
-
 private val previewLongBody =
-    List(PREVIEW_LONG_STORY_LINES) {
+    List(TEXT_STORY_COLLAPSED_MAX_LINES + 1) {
           "This text is long enough for Show more to appear in the preview."
         }
         .joinToString("\n")

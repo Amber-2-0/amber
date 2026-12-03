@@ -1,5 +1,6 @@
 <resources>
     <!-- Modified by Alaabrine, with assistance from Cursor -->
+    <!-- Modified by Yuhan YANG, with assistance from Cursor -->
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
@@ -449,8 +450,6 @@
     <string name="seeTextsTitle">See Texts</string>
     <string name="seeTextsEmpty">There are no texts yet.</string>
     <string name="seeTextsRetry">Retry</string>
-    <string name="seeTextsShowMore">Show more</string>
-    <string name="seeTextsShowLess">Show less</string>
     <string name="seeTextsErrorNoProfile">No profile found.</string>
     <string name="seeTextsErrorLoadProfile">Failed to load the profile.</string>
     <string name="seeTextsErrorNoCircle">No care circle found for this patient.</string>
@@ -467,6 +466,10 @@
     <string name="seeMediasSpecificPersonErrorNoCircle">You\'re not in a care circle yet.</string>
     <string name="seeMediasSpecificPersonErrorLoadCircle">Failed to load the care circle.</string>
     <string name="seeMediasSpecificPersonErrorLoadMedia">Failed to load the media.</string>
+
+    <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
+    <string name="textStoryShowMore">Show more</string>
+    <string name="textStoryShowLess">Show less</string>
 
     <!-- MediaCard: the details under a picture or an audio (ui/media/MediaCard.kt) -->
     <string name="mediaCardShowInfos">show infos</string>

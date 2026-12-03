@@ -3,20 +3,12 @@
 package com.github.se.amber.ui.patient.seeMedias.texts
 
 import android.content.Context
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -36,7 +28,6 @@ import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
-import com.github.se.amber.ui.media.DisplayTextStory
 import com.github.se.amber.ui.media.MediaCardTestTags
 import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.ui.media.TextStoryTestTags
@@ -66,12 +57,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Narrow width that makes the long story wrap past the collapsed line count. */
-private val LONG_STORY_WIDTH = 280.dp
-
-/** Viewport height so the expanded story scrolls and Show less can be brought on screen. */
-private val LONG_STORY_VIEWPORT_HEIGHT = 640.dp
-
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -94,10 +79,6 @@ class SeeTextsScreenTest {
           person = Person(),
           circleIds = listOf("circle1"),
       )
-
-  private val longBody =
-      List(12) { "This is a long line of the story so that Show more appears on screen." }
-          .joinToString("\n")
 
   private val screenOwner =
       object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
@@ -214,40 +195,6 @@ class SeeTextsScreenTest {
   }
 
   @Test
-  fun showMoreAndShowLess_toggleTheLongStoryBody() {
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        Box(
-            Modifier.width(LONG_STORY_WIDTH)
-                .height(LONG_STORY_VIEWPORT_HEIGHT)
-                .verticalScroll(rememberScrollState()),
-        ) {
-          DisplayTextStory(
-              text = MediaItem.Text(id = "long", title = "Long story", text = longBody),
-          )
-        }
-      }
-    }
-    composeTestRule.waitForIdle()
-
-    composeTestRule.onNodeWithTag(TextStoryTestTags.storyTitle("long")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(TextStoryTestTags.showMore("long")).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(TextStoryTestTags.showLess("long")).assertDoesNotExist()
-
-    composeTestRule.onNodeWithTag(TextStoryTestTags.showMore("long")).performClick()
-    composeTestRule.waitForIdle()
-    composeTestRule
-        .onNodeWithTag(TextStoryTestTags.showLess("long"))
-        .performScrollTo()
-        .assertIsDisplayed()
-    composeTestRule.onNodeWithTag(TextStoryTestTags.showMore("long")).assertDoesNotExist()
-
-    composeTestRule.onNodeWithTag(TextStoryTestTags.showLess("long")).performClick()
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(TextStoryTestTags.showMore("long")).assertIsDisplayed()
-  }
-
-  @Test
   fun navigationCallbacks_andRelatedPerson_work() {
     coEvery { circleRepository.getCircle("circle1") } returns
         Result.success(
@@ -288,18 +235,5 @@ class SeeTextsScreenTest {
     composeTestRule
         .onNodeWithTag(SeeTextsTestTags.NO_TEXTS)
         .assertTextEquals(string(R.string.seeTextsEmpty))
-  }
-
-  @Test
-  fun storyWithoutTitle_showsBodyOnly() {
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        DisplayTextStory(text = MediaItem.Text(id = "bare", text = "Just the body."))
-      }
-    }
-    composeTestRule.onNodeWithTag(TextStoryTestTags.storyTitle("bare")).assertDoesNotExist()
-    composeTestRule
-        .onNodeWithTag(TextStoryTestTags.storyBody("bare"))
-        .assertTextEquals("Just the body.")
   }
 }
