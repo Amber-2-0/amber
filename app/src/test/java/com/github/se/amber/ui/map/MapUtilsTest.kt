@@ -44,6 +44,14 @@ class MapUtilsTest {
 
   private val context: Context = ApplicationProvider.getApplicationContext()
 
+  /** English resources used to detect fallback in tests configured for French. */
+  private val englishContext: Context
+    get() {
+      val configuration =
+          Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+      return context.createConfigurationContext(configuration)
+    }
+
   @Test
   @Config(qualifiers = "fr")
   fun recenterMessageShowsTheTranslatedReasonAsAnAndroidToast() {
@@ -57,6 +65,7 @@ class MapUtilsTest {
     reasons.forEach { reason ->
       showMapRecenterMessage(context, context.resources, reason)
       assertEquals(context.getString(reason), ShadowToast.getTextOfLatestToast())
+      assertNotEquals(englishContext.getString(reason), ShadowToast.getTextOfLatestToast())
     }
     assertEquals(reasons.size, ShadowToast.shownToastCount())
   }
@@ -355,9 +364,6 @@ class MapUtilsTest {
       }
     }
 
-    val englishConfiguration =
-        Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
-    val englishContext = context.createConfigurationContext(englishConfiguration)
     val keys =
         listOf(
             R.string.patientMapSearchHint,
