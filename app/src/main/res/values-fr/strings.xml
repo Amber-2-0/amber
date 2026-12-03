@@ -128,6 +128,8 @@
     <string name="createProfileSelectRole">Veuillez choisir votre rôle</string>
     <string name="createProfilePatient">Patient</string>
     <string name="createProfileCaregiver">Aidant</string>
+    <string name="createProfileTakePhoto">Prendre une photo</string>
+    <string name="createProfileChoosePhoto">Choisir une photo</string>
     <string name="createProfilePhoto">Photo de profil</string>
     <string name="createProfilePhotoEmpty">Aucune photo de profil</string>
     <string name="createProfileAddPhoto">Ajouter une photo</string>
@@ -142,6 +144,7 @@
     <string name="createProfileErrorUnknown">Impossible de créer votre profil. Veuillez réessayer.</string>
     <string name="createProfileErrorCannotPreparePhoto">Cette photo ne peut pas être utilisée. Choisissez-en une autre.</string>
     <string name="createProfileErrorPhoto">Impossible d\'enregistrer votre photo. Veuillez réessayer.</string>
+    <string name="createProfileErrorCamera">Impossible d\'ouvrir l\'appareil photo.</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">Nouveau cercle de soins</string>
