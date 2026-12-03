@@ -33,8 +33,10 @@
     <string name="screenTitlePatientSeeMedias">Voir les médias</string>
     <string name="screenTitlePatientSeePictures">Voir les photos</string>
     <string name="screenTitlePatientSeeAudios">Voir les audios</string>
+    <string name="screenTitlePatientSeeTexts">Voir les textes</string>
     <string name="screenTitlePatientSeeMediasSpecificPerson">Voir les médias avec une personne</string>
     <string name="screenTitlePatientMap">Carte</string>
+    <string name="screenTitlePatientGuidance">Aller quelque part</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
     <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soins</string>
 
@@ -427,6 +429,8 @@
     <string name="seeMediasPicturesIcon">Photo</string>
     <string name="seeMediasAudios">Voir les audios</string>
     <string name="seeMediasAudiosIcon">Audio</string>
+    <string name="seeMediasTexts">Voir les textes</string>
+    <string name="seeMediasTextsIcon">Texte</string>
 
     <!-- SeePictures -->
     <string name="seePicturesTitle">Voir les photos</string>
@@ -447,6 +451,16 @@
     <string name="seeAudiosErrorNoCircle">Vous ne faites pas encore partie d\'un cercle de soins.</string>
     <string name="seeAudiosErrorLoadCircle">Impossible de charger le cercle de soins.</string>
     <string name="seeAudiosErrorLoadMedia">Impossible de charger les médias.</string>
+
+    <!-- SeeTexts -->
+    <string name="seeTextsTitle">Voir les textes</string>
+    <string name="seeTextsEmpty">Il n\'y a pas encore de textes.</string>
+    <string name="seeTextsRetry">Réessayer</string>
+    <string name="seeTextsErrorNoProfile">Aucun profil trouvé.</string>
+    <string name="seeTextsErrorLoadProfile">Impossible de charger le profil.</string>
+    <string name="seeTextsErrorNoCircle">Aucun cercle de soins trouvé pour ce patient.</string>
+    <string name="seeTextsErrorLoadCircle">Impossible de charger le cercle de soins.</string>
+    <string name="seeTextsErrorLoadMedia">Impossible de charger les médias.</string>
 
     <!-- SeeMediasSpecificPerson -->
     <string name="seeMediasSpecificPersonTitle">Voir les médias avec %1$s</string>
@@ -508,6 +522,7 @@
     <string name="guidanceProblemDailyLimit">Amber ne peut plus chercher de chemin aujourd\'hui. Réessayez demain</string>
     <string name="guidanceProblemUnknown">Le chemin n\'a pas pu être trouvé</string>
     <string name="guidanceSearchError">La recherche n\'a pas marché. Réessayez</string>
+    <string name="guidanceGoSomewhere">Aller quelque part</string>
     <string name="guidanceDestinationsError">Certains de vos lieux n\'ont pas pu être chargés</string>
     <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessous.</string>
     <string name="guidanceSearchHint">Chercher une adresse</string>
@@ -520,6 +535,14 @@
     <string name="guidanceKindSearch">Adresse</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Recherche du chemin vers %1$s…</string>
+    <string name="guidanceConfirmTitle">Aller à %1$s&#160;?</string>
+    <plurals name="guidanceWalkMinutes">
+        <item quantity="one">Environ %d minute à pied</item>
+        <item quantity="many">Environ %d minutes à pied</item>
+        <item quantity="other">Environ %d minutes à pied</item>
+    </plurals>
+    <string name="guidanceGo">Y aller</string>
+    <string name="guidanceCancel">Annuler</string>
     <!-- %1$d is the distance in meters to the next turn -->
     <string name="guidanceStepStraight">Continuez tout droit sur %1$d m</string>
     <string name="guidanceStepSlightLeft">Tournez légèrement à gauche dans %1$d m</string>
@@ -615,6 +638,11 @@
         <item quantity="one">%1$d jour avant</item>
         <item quantity="many">%1$d jours avant</item>
         <item quantity="other">%1$d jours avant</item>
+    </plurals>
+    <plurals name="appointmentDetailsReminderMinutes">
+        <item quantity="one">%1$d minute avant</item>
+        <item quantity="many">%1$d minutes avant</item>
+        <item quantity="other">%1$d minutes avant</item>
     </plurals>
 
     <!-- Lieux enregistrés (aidant) -->

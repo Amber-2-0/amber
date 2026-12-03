@@ -145,6 +145,7 @@ class MapScreenTest {
             mockk<AudioPlayer>(relaxed = true) {
               every { state } returns MutableStateFlow(AudioState())
             },
+        addressLookupRepository = { _, _ -> Result.success(null) },
     )
   }
 
@@ -346,7 +347,7 @@ class MapScreenTest {
 
     // No fix yet: recenter leaves the screen searching; a disabled provider updates the card.
     composeTestRule.onNodeWithTag(MapTestTags.RECENTER).performClick()
-    assertEquals(MapRecenterAction.PositionUnavailable, recenterAction)
+    assertEquals(MapRecenterAction.ShowMessage(R.string.patientMapSearching), recenterAction)
     assertEquals(MediaMapLocationState.Searching, viewModel.locationState.value)
 
     updates.value = LocationUpdate.LocationOff
@@ -354,6 +355,8 @@ class MapScreenTest {
       viewModel.locationState.value == MediaMapLocationState.LocationOff
     }
     composeTestRule.onNodeWithText(text(R.string.patientMapLocationOff)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(MapTestTags.RECENTER).performClick()
+    assertEquals(MapRecenterAction.ShowMessage(R.string.patientMapLocationOff), recenterAction)
 
     // Last-known fix: show the cached-position status.
     val lastKnown = DevicePosition(46.52, 6.63, isLastKnown = true)
@@ -491,7 +494,9 @@ class MapScreenTest {
           emit(LocationUpdate.Searching)
           throw IllegalStateException("no Google Play services")
         }
-    val viewModel = createViewModel(failing, permissionStatus = { true })
+    val viewModel = spyk(createViewModel(failing, permissionStatus = { true }))
+    var recenterAction: MapRecenterAction? = null
+    every { viewModel.recenter() } answers { callOriginal().also { recenterAction = it } }
     showMap(viewModel, FakePermissionRegistryOwner(denied))
     composeTestRule.waitUntil(TIME_OUT) {
       viewModel.locationState.value == MediaMapLocationState.Unavailable
@@ -501,6 +506,10 @@ class MapScreenTest {
     composeTestRule.onNodeWithTag(MapScreenTestTags.GOOGLE_MAP).assertIsDisplayed()
     composeTestRule.onNodeWithText(text(R.string.patientMapLocationUnavailable)).assertIsDisplayed()
     composeTestRule.onNodeWithTag(MapTestTags.RECENTER).performClick()
+    assertEquals(
+        MapRecenterAction.ShowMessage(R.string.patientMapLocationUnavailable),
+        recenterAction,
+    )
     assertEquals(MediaMapLocationState.Unavailable, viewModel.locationState.value)
   }
 }

@@ -1,19 +1,24 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
 import android.Manifest
+import android.content.Context
+import android.content.res.Resources
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
@@ -27,8 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -77,6 +84,7 @@ private const val SEARCH_ZOOM = 16f
  *
  * @param modifier modifier applied to the screen
  * @param onTabSelected Called when the user selects a patient navigation tab.
+ * @param onGoSomewhere Called when the user wants to be guided somewhere.
  * @param viewModel Handles location, place search, and recenter actions.
  * @param cameraPositionState Camera state shared with the map; callers can observe camera moves.
  * @param mediaPin Draws one place-group pin and forwards taps to its selection callback.
@@ -86,6 +94,7 @@ private const val SEARCH_ZOOM = 16f
 fun MapScreen(
     modifier: Modifier = Modifier,
     onTabSelected: (Tab) -> Unit = {},
+    onGoSomewhere: () -> Unit = {},
     viewModel: MediaMapViewModel = viewModel(),
     // Lausanne is the fallback while GPS is searching or location access is unavailable.
     cameraPositionState: CameraPositionState = rememberCameraPositionState {
@@ -110,10 +119,13 @@ fun MapScreen(
   val content = mediaState as? MediaMapUIState.Content
   val placeSearchState by viewModel.placeSearchState.collectAsStateWithLifecycle()
   val locationState by viewModel.locationState.collectAsStateWithLifecycle()
+  val positionAddress by viewModel.positionAddress.collectAsStateWithLifecycle()
   val userPosition = (locationState as? MediaMapLocationState.Located)?.position
   var centeredOnFreshPosition by rememberSaveable { mutableStateOf(false) }
   val cameraScope = rememberCoroutineScope()
   val focusManager = LocalFocusManager.current
+  val context = LocalContext.current
+  val resources = LocalResources.current
 
   // Create an Android permission launcher (this does not show the dialog yet)
   // RequestMultiplePermission() lets the screen ask for both precise and approximate user location
@@ -171,7 +183,7 @@ fun MapScreen(
   Scaffold(
       modifier = modifier,
       topBar = {
-        TopAppBar(
+        CenterAlignedTopAppBar(
             title = { DisplayPatientTitle(title = stringResource(R.string.screenTitlePatientMap)) }
         )
       },
@@ -257,6 +269,8 @@ fun MapScreen(
                   .onSizeChanged { cardHeight = with(density) { it.height.toDp() } }
                   .padding(PATIENT_PADDING_SMALL),
           locationState = locationState,
+          onGoSomewhere = onGoSomewhere,
+          address = positionAddress,
       )
       MapRecenterButton(
           // On the right side, just above the position card
@@ -285,12 +299,31 @@ fun MapScreen(
                         )
                     )
                   }
-              MapRecenterAction.PositionUnavailable -> Unit
+              is MapRecenterAction.ShowMessage ->
+                  showMapRecenterMessage(context, resources, action.messageRes)
             }
           },
       )
     }
   }
+}
+
+/**
+ * Shows the map's translated recenter feedback.
+ *
+ * These arguments have no defaults: the caller supplies the current UI context and locale-aware
+ * resources, while the recenter action determines which message to display.
+ *
+ * @param context Context used to create the Toast.
+ * @param resources Resources for resolving the message in the current app language.
+ * @param messageRes String resource selected by the recenter action.
+ */
+internal fun showMapRecenterMessage(
+    context: Context,
+    resources: Resources,
+    @StringRes messageRes: Int,
+) {
+  Toast.makeText(context, resources.getString(messageRes), Toast.LENGTH_SHORT).show()
 }
 
 /** Selects a map pin and consumes the Google Maps click event. */

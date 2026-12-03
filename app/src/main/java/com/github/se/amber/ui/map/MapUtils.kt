@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Search
@@ -211,6 +212,7 @@ object MapTestTags {
   const val SUGGESTION = "map_search_suggestion"
   const val POSITION_CARD = "map_position_card"
   const val RECENTER = "map_recenter"
+  const val GO_SOMEWHERE = "map_go_somewhere"
 }
 
 /**
@@ -365,16 +367,21 @@ internal fun MapRecenterButton(modifier: Modifier = Modifier, onRecenter: () -> 
 }
 
 /**
- * Position card that reflects the live GPS state. [locationState] selects the translated status
- * text.
+ * Position card that reflects the live GPS state, with the button to be guided somewhere. A
+ * resolved [address] replaces the generic title when available; the smaller line still describes
+ * the GPS state.
  *
  * @param modifier Positions the card at the bottom of the map.
  * @param locationState Current permission, GPS, or position state supplied by the ViewModel.
+ * @param address Street address resolved for the current position, if available.
+ * @param onGoSomewhere Called when the user taps the Go somewhere button.
  */
 @Composable
 internal fun MapPositionCard(
     modifier: Modifier = Modifier,
     locationState: MediaMapLocationState = MediaMapLocationState.Searching,
+    address: String? = null,
+    onGoSomewhere: () -> Unit = {},
 ) {
   val detail =
       when (locationState) {
@@ -383,7 +390,6 @@ internal fun MapPositionCard(
         MediaMapLocationState.Searching -> R.string.patientMapSearching
         MediaMapLocationState.Unavailable -> R.string.patientMapLocationUnavailable
         is MediaMapLocationState.Located ->
-            // TODO the user location will be displayed later instead of a hard coded string
             if (locationState.position.isLastKnown) R.string.patientMapLastKnown
             else R.string.patientMapLocationFound
       }
@@ -401,6 +407,7 @@ internal fun MapPositionCard(
         horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+      // Give the status text the space left beside the Go somewhere button
       Column(
           modifier = Modifier.weight(WEIGHT_ONE),
           verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
@@ -411,7 +418,13 @@ internal fun MapPositionCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = stringResource(R.string.patientMapYourPosition),
+            text =
+                if (locationState is MediaMapLocationState.Located) {
+                  address?.takeIf { it.isNotBlank() }
+                      ?: stringResource(R.string.patientMapYourPosition)
+                } else {
+                  stringResource(R.string.patientMapYourPosition)
+                },
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
@@ -420,6 +433,15 @@ internal fun MapPositionCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
+      DisplayPatientButton(
+          onClick = onGoSomewhere,
+          text = stringResource(R.string.guidanceGoSomewhere),
+          textStyle = MaterialTheme.typography.labelLarge,
+          buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
+          fillWidth = false,
+          icon = Icons.AutoMirrored.Outlined.DirectionsWalk,
+          testTag = MapTestTags.GO_SOMEWHERE,
+      )
     }
   }
 }

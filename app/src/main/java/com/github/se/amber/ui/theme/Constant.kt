@@ -1,10 +1,9 @@
 // Written by LaMaier.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Yuhan YANG, with assistance from Cursor
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.theme
 
@@ -136,9 +135,6 @@ const val WEIGHT_FIFTEENTH = 0.15f
 
 const val WEIGHT_TWO = 2f
 
-// ------- GENERAL WIDTH --------
-const val CAREGIVER_TITLE_WIDTH = 1f
-
 // ------- DIALOG - POPUP --------
 const val DIALOG_WIDTH = 0.8f
 
@@ -198,3 +194,9 @@ const val CALENDAR_CELL_ASPECT_RATIO = 1f
 
 /** Thickness of the circle drawn around a day of the calendar that has an appointment. */
 val CALENDAR_CIRCLE_THICKNESS = 2.dp
+
+/** Minutes in an hour, to tell a reminder in whole hours from one in minutes. */
+const val MINUTES_PER_HOUR = 60
+
+/** Minutes in a day, to tell a reminder in whole days from one in hours. */
+const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
