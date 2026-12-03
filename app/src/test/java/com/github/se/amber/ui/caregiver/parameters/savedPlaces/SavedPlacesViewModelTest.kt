@@ -7,9 +7,9 @@ import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleError
+import com.github.se.amber.data.circle.FakePlacesRepository
 import com.github.se.amber.data.circle.PlaceWrite
 import com.github.se.amber.data.circle.PlaceWriteFailure
-import com.github.se.amber.data.circle.SavedPlacesRepository
 import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
 import com.github.se.amber.data.location.FakeLocationUpdatesRepository
 import com.github.se.amber.data.location.LocationUpdate
@@ -32,20 +32,20 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -58,57 +58,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedPlacesViewModelTest {
-
-  /**
-   * Keeps the places of each circle in memory. [failWith] makes every write fail with it, and
-   * [refusals] plays the server refusing a write later.
-   */
-  private class FakePlacesRepository : SavedPlacesRepository {
-    val places = MutableStateFlow<Map<String, List<Place>>>(emptyMap())
-    val feedFailure = MutableStateFlow<Throwable?>(null)
-    var failWith: CareCircleError? = null
-    val refusals = MutableSharedFlow<PlaceWriteFailure>()
-    private var lastId = 0
-
-    override val writeFailures: Flow<PlaceWriteFailure> = refusals
-
-    // Like the real listener, a failure already there ends the feed before any list, and one set
-    // later ends it after the lists already sent
-    override fun observePlaces(circleId: String): Flow<List<Place>> = flow {
-      feedFailure.value?.let { throw it }
-      emitAll(
-          merge(
-              places.map { it[circleId].orEmpty() },
-              feedFailure.filterNotNull().map<Throwable, List<Place>> { throw it },
-          )
-      )
-    }
-
-    override suspend fun addPlace(circleId: String, place: Place) =
-        save(circleId, place.copy(id = "id${++lastId}"))
-
-    override suspend fun updatePlace(circleId: String, place: Place) = save(circleId, place)
-
-    override suspend fun deletePlace(circleId: String, placeId: String): Result<Unit> {
-      failWith?.let {
-        return Result.failure(it)
-      }
-      edit(circleId) { list -> list.filterNot { it.id == placeId } }
-      return Result.success(Unit)
-    }
-
-    private fun save(circleId: String, place: Place): Result<Place> {
-      failWith?.let {
-        return Result.failure(it)
-      }
-      edit(circleId) { list -> list.filterNot { it.id == place.id } + place }
-      return Result.success(place)
-    }
-
-    private fun edit(circleId: String, change: (List<Place>) -> List<Place>) {
-      places.value = places.value + (circleId to change(places.value[circleId].orEmpty()))
-    }
-  }
 
   /** The active circle, which the test switches through [activeId]. */
   private class FakeActiveCircleRepository(initial: String?) : ActiveCircleRepository {
@@ -155,13 +104,17 @@ class SavedPlacesViewModelTest {
     Dispatchers.resetMain()
   }
 
-  private fun createViewModel() =
+  private fun createViewModel(
+      placeSearchDebounce: Duration = Duration.ZERO,
+      placeSearchRepository: PlaceSearchRepository = search,
+  ) =
       SavedPlacesViewModel(
           placesRepository = circles,
           profileRepository = profiles,
           activeCircleRepository = activeCircle,
-          placeSearchRepository = search,
+          placeSearchRepository = placeSearchRepository,
           locationUpdatesRepository = location,
+          placeSearchDebounce = placeSearchDebounce,
       )
 
   private val SavedPlacesViewModel.content
@@ -186,12 +139,8 @@ class SavedPlacesViewModelTest {
         assertEquals(initial, viewModel.uiState.value)
       }
 
-  /**
-   * When constructor repos are omitted, the ViewModel reads them from the app-wide providers.
-   * Covers the lazy `?: Provider.default.repository` branches (Sonar new-code conditions).
-   */
   @Test
-  fun omittedRepositoriesAreReadFromProviders() =
+  fun constructorWithoutRepositories_loadsTheActiveCirclePlaces() =
       runTest(dispatcher) {
         mockkObject(SavedPlacesRepositoryProvider.Companion)
         mockkObject(ProfileRepositoryProvider.Companion)
@@ -208,8 +157,10 @@ class SavedPlacesViewModelTest {
         every { LocationUpdatesRepositoryProvider.default } returns
             LocationUpdatesRepositoryProvider { location }
         try {
-          val viewModel = SavedPlacesViewModel()
-          assertEquals(listOf(bakery, home), viewModel.content.places)
+          assertEquals(
+              setOf("bakery", "Home"),
+              SavedPlacesViewModel().content.places.map { it.name }.toSet(),
+          )
         } finally {
           unmockkObject(SavedPlacesRepositoryProvider.Companion)
           unmockkObject(ProfileRepositoryProvider.Companion)
@@ -217,6 +168,24 @@ class SavedPlacesViewModelTest {
           unmockkObject(PlaceSearchRepositoryProvider.Companion)
           unmockkObject(LocationUpdatesRepositoryProvider.Companion)
         }
+      }
+
+  @Test
+  fun activeCirclePlaces_areSortedByNameIgnoringCase() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+        assertEquals(listOf(bakery, home), viewModel.content.places)
+      }
+
+  @Test
+  fun switchingTheActiveCircle_showsThatCircleAndWritesThere() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+        activeCircle.activeId.emit("circle2")
+        assertEquals(emptyList<Place>(), viewModel.content.places)
+
+        viewModel.addPlace("Café", GENEVA)
+        assertEquals(listOf("Café"), circles.places.value["circle2"].orEmpty().map { it.name })
       }
 
   @Test
@@ -249,20 +218,6 @@ class SavedPlacesViewModelTest {
             )
         content.clearErrorMsg()
         assertNull(content.content.errorMsgRes)
-      }
-
-  @Test
-  fun showsActiveCirclePlacesByNameAndFollowsCircleSwitch() =
-      runTest(dispatcher) {
-        val viewModel = createViewModel()
-        assertEquals(listOf(bakery, home), viewModel.content.places)
-
-        activeCircle.activeId.emit("circle2")
-        assertEquals(emptyList<Place>(), viewModel.content.places)
-
-        // Writes go to the circle shown now
-        viewModel.addPlace("Café", GENEVA)
-        assertEquals(listOf("Café"), circles.places.value["circle2"].orEmpty().map { it.name })
       }
 
   @Test
@@ -399,39 +354,151 @@ class SavedPlacesViewModelTest {
       }
 
   @Test
-  fun addressSearchClearsItsBusyFlagOnEveryEnding() =
+  fun addressSearch_successShowsResultsAndClearsTheBusyFlag() =
       runTest(dispatcher) {
         val viewModel = createViewModel()
-
-        // Found
         viewModel.searchAddress("Lausanne")
         assertTrue(viewModel.content.isSearching)
         search.answers.getValue("Lausanne").complete(Result.success(listOf(LAUSANNE)))
         assertFalse(viewModel.content.isSearching)
         assertEquals(listOf(LAUSANNE), viewModel.content.searchResults)
+      }
 
-        // Failed: the old results go, and the user is told
+  @Test
+  fun addressSearch_failureClearsResultsAndSaysSo() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
         viewModel.searchAddress("Geneva")
         search.answers.getValue("Geneva").complete(Result.failure(IllegalStateException()))
         assertFalse(viewModel.content.isSearching)
         assertEquals(emptyList<GeoLocation>(), viewModel.content.searchResults)
         assertEquals(R.string.savedPlacesErrorSearch, viewModel.content.errorMsgRes)
+      }
 
-        // Replaced by a newer search: only the newer answer counts
+  @Test
+  fun addressSearch_newerQueryIgnoresTheOlderAnswer() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
         viewModel.searchAddress("Lau")
         viewModel.searchAddress("Lausanne Flon")
-        search.answers.getValue("Lau").complete(Result.success(listOf(GENEVA)))
+        search.answers["Lau"]?.complete(Result.success(listOf(GENEVA)))
         assertTrue(viewModel.content.isSearching)
         search.answers.getValue("Lausanne Flon").complete(Result.success(listOf(LAUSANNE)))
         assertEquals(listOf(LAUSANNE), viewModel.content.searchResults)
+      }
 
-        // Blank, and form closed while searching
+  @Test
+  fun addressSearch_staleFailureDoesNotReplaceTheNewerResult() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.searchAddress("Zurich")
+        val stale = search.answers.getValue("Zurich")
+        viewModel.searchAddress("Bern")
+        stale.complete(Result.failure(IllegalStateException("stale")))
+        assertNull(viewModel.content.errorMsgRes)
+        assertTrue(viewModel.content.isSearching)
+        search.answers.getValue("Bern").complete(Result.success(listOf(GENEVA)))
+        assertEquals(listOf(GENEVA), viewModel.content.searchResults)
+      }
+
+  @Test
+  fun addressSearch_answerAfterCancellationDoesNotReplaceTheNewerResult() =
+      runTest(dispatcher) {
+        val swallowing =
+            object : PlaceSearchRepository {
+              val gates = mutableMapOf<String, CompletableDeferred<Result<List<GeoLocation>>>>()
+
+              override suspend fun search(query: String): Result<List<GeoLocation>> =
+                  try {
+                    gates.getOrPut(query) { CompletableDeferred() }.await()
+                  } catch (_: CancellationException) {
+                    Result.success(listOf(GENEVA))
+                  }
+            }
+        val viewModel = createViewModel(placeSearchRepository = swallowing)
+
+        viewModel.searchAddress("Zurich")
+        viewModel.searchAddress("Bern")
+
+        assertTrue(viewModel.content.isSearching)
+        assertEquals(emptyList<GeoLocation>(), viewModel.content.searchResults)
+        swallowing.gates.getValue("Bern").complete(Result.success(listOf(LAUSANNE)))
+        assertEquals(listOf(LAUSANNE), viewModel.content.searchResults)
+      }
+
+  @Test
+  fun addressSearch_tooShortOrBlankQueryClearsResultsAtOnce() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.searchAddress("Lausanne")
+        search.answers.getValue("Lausanne").complete(Result.success(listOf(LAUSANNE)))
+        assertEquals(listOf(LAUSANNE), viewModel.content.searchResults)
+
+        viewModel.searchAddress("La")
+        assertEquals(emptyList<GeoLocation>(), viewModel.content.searchResults)
+        assertFalse(viewModel.content.isSearching)
+
+        // Same completed answer is reused; only the clear-on-blank path matters here.
+        viewModel.searchAddress("Lausanne")
+        assertEquals(listOf(LAUSANNE), viewModel.content.searchResults)
         viewModel.searchAddress(" ")
         assertEquals(emptyList<GeoLocation>(), viewModel.content.searchResults)
+        assertFalse(viewModel.content.isSearching)
+      }
+
+  @Test
+  fun addressSearch_closingTheFormStopsTheSearch() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
         viewModel.searchAddress("Bern")
+        assertTrue(viewModel.content.isSearching)
         viewModel.closeForm()
         assertFalse(viewModel.content.isSearching)
       }
+
+  @Test
+  fun addressSearch_waitsForTypingPauseBeforeSending() = runTest {
+    val testDispatcher = StandardTestDispatcher(testScheduler)
+    Dispatchers.setMain(testDispatcher)
+    try {
+      val viewModel = createViewModel(placeSearchDebounce = 300.milliseconds)
+      advanceUntilIdle()
+      assertTrue(viewModel.uiState.value is SavedPlacesUIState.Content)
+
+      viewModel.searchAddress("Lausanne")
+      runCurrent()
+      assertTrue(viewModel.content.isSearching)
+      assertTrue(search.answers.isEmpty())
+
+      advanceTimeBy(299)
+      runCurrent()
+      assertTrue(search.answers.isEmpty())
+
+      advanceTimeBy(1)
+      runCurrent()
+      assertTrue(search.answers.containsKey("Lausanne"))
+      search.answers.getValue("Lausanne").complete(Result.success(listOf(LAUSANNE)))
+      advanceUntilIdle()
+      assertEquals(listOf(LAUSANNE), viewModel.content.searchResults)
+
+      // A newer keystroke restarts the pause
+      search.answers.clear()
+      viewModel.searchAddress("Lau")
+      runCurrent()
+      advanceTimeBy(200)
+      viewModel.searchAddress("Lausanne Flon")
+      runCurrent()
+      advanceTimeBy(299)
+      runCurrent()
+      assertTrue(search.answers.isEmpty())
+      advanceTimeBy(1)
+      runCurrent()
+      assertTrue(search.answers.containsKey("Lausanne Flon"))
+      assertFalse(search.answers.containsKey("Lau"))
+    } finally {
+      Dispatchers.setMain(dispatcher)
+    }
+  }
 
   @Test
   fun hereFindsTheFirstPrecisePositionAndStopsTheGps() =
@@ -457,40 +524,56 @@ class SavedPlacesViewModelTest {
       }
 
   @Test
-  fun hereLeavesLocatingOnEveryOtherEnding() =
+  fun locateHere_withoutPermission_saysNoPermission() =
       runTest(dispatcher) {
-        val viewModel = createViewModel()
-
-        // No permission: asked before starting the GPS
         location.permission = false
+        val viewModel = createViewModel()
         viewModel.locateHere()
         assertEquals(HereState.NoPermission, viewModel.content.here)
-        location.permission = true
+        assertFalse(location.isRunning)
+      }
 
-        // Location off
+  @Test
+  fun locateHere_whenLocationIsOff_saysSo() =
+      runTest(dispatcher) {
         location.updates.value = LocationUpdate.LocationOff
+        val viewModel = createViewModel()
         viewModel.locateHere()
         assertEquals(HereState.LocationOff, viewModel.content.here)
-        location.updates.value = LocationUpdate.Searching
+      }
 
-        // Permission taken back as the GPS starts
+  @Test
+  fun locateHere_securityException_saysNoPermission() =
+      runTest(dispatcher) {
         location.failure.value = SecurityException()
+        val viewModel = createViewModel()
         viewModel.locateHere()
         assertEquals(HereState.NoPermission, viewModel.content.here)
+      }
 
-        // No position service at all
+  @Test
+  fun locateHere_withoutALocationService_saysNotFound() =
+      runTest(dispatcher) {
         location.failure.value = IllegalStateException("no Play services")
+        val viewModel = createViewModel()
         viewModel.locateHere()
         assertEquals(HereState.NotFound, viewModel.content.here)
-        location.failure.value = null
+      }
 
-        // Nothing precise in time
+  @Test
+  fun locateHere_timesOutWithoutAPreciseFix() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
         viewModel.locateHere()
         advanceTimeBy(HERE_TIMEOUT_MILLIS + 1)
         assertEquals(HereState.NotFound, viewModel.content.here)
         assertFalse(location.isRunning)
+      }
 
-        // Form closed while locating: the GPS stops and nothing comes back later
+  @Test
+  fun locateHere_closeFormStopsTheGpsAndIgnoresALateResult() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
         viewModel.locateHere()
         viewModel.closeForm()
         assertEquals(HereState.Idle, viewModel.content.here)
@@ -498,4 +581,39 @@ class SavedPlacesViewModelTest {
         advanceTimeBy(HERE_TIMEOUT_MILLIS + 1)
         assertEquals(HereState.Idle, viewModel.content.here)
       }
+
+  @Test
+  fun clearHere_dropsAFoundResultAndStopsLocating() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+        location.updates.value = LocationUpdate.Searching
+
+        viewModel.locateHere()
+        assertEquals(HereState.Locating, viewModel.content.here)
+        viewModel.clearHere()
+        assertEquals(HereState.Idle, viewModel.content.here)
+        assertFalse(location.isRunning)
+
+        viewModel.locateHere()
+        location.updates.value = LocationUpdate.Position(preciseHere)
+        assertTrue(viewModel.content.here is HereState.Found)
+        viewModel.clearHere()
+        assertEquals(HereState.Idle, viewModel.content.here)
+        location.updates.value =
+            LocationUpdate.Position(preciseHere.copy(accuracyMeters = GPS_ACCURACY_METERS + 1f))
+        assertEquals(HereState.Idle, viewModel.content.here)
+      }
+
+  @Test
+  fun selectedLocationToSave_prefersPickedSuggestionThenHereThenNull() {
+    val picked = GeoLocation(lat = 1.0, lng = 2.0, placeName = "Picked")
+    val here = GeoLocation(lat = 3.0, lng = 4.0, placeName = "Here")
+
+    assertEquals(picked, selectedLocationToSave(picked, HereState.Found(here)))
+    assertEquals(here, selectedLocationToSave(null, HereState.Found(here)))
+    assertNull(selectedLocationToSave())
+    assertNull(selectedLocationToSave(null, HereState.Idle))
+    assertNull(selectedLocationToSave(null, HereState.Locating))
+    assertNull(selectedLocationToSave(null, HereState.NotFound))
+  }
 }

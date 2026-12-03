@@ -1,5 +1,5 @@
 <resources>
-    <!-- Modified by Alaabrine, with assistance from Cursor -->
+    <!-- Modified by Alaabrine, with assistance from Cursor and Grok (xAI) via Cursor. -->
     <!-- Modified by Yuhan YANG, with assistance from Cursor -->
 
     <!-- Navigation -->
@@ -37,6 +37,7 @@
     <string name="screenTitlePatientSeeTexts">Voir les textes</string>
     <string name="screenTitlePatientSeeMediasSpecificPerson">Voir les médias avec une personne</string>
     <string name="screenTitlePatientMap">Carte</string>
+    <string name="screenTitlePatientGuidance">Aller quelque part</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
     <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soins</string>
 
@@ -47,6 +48,7 @@
     <string name="signInGoogleLoading">Connexion…</string>
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
     <string name="signInErrorFailed">La connexion a échoué. Veuillez réessayer.</string>
+    <string name="signInErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="signInTermsFooter">En vous connectant, vous acceptez nos %1$s et notre %2$s.</string>
 
     <!-- Terms -->
@@ -214,6 +216,7 @@
     <string name="deleteAccountCleanupError">Votre compte a été supprimé, mais les données de cet appareil n\'ont pas pu être effacées. Appuyez sur «&#160;Terminer la suppression&#160;» pour réessayer.</string>
     <string name="deleteAccountUnknownError">Impossible de supprimer le compte. Veuillez réessayer.</string>
     <string name="deleteAccountNetworkError">Vérifiez votre connexion et réessayez.</string>
+    <string name="deleteAccountErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="deleteAccountWrongAccountError">Utilisez le compte Google avec lequel vous êtes connecté.</string>
     <string name="deleteAccountNoGoogleAccountError">Aucun compte Google trouvé. Ajoutez-en un à votre appareil pour confirmer la suppression du compte.</string>
     <string name="deleteAccountReauthenticationError">Impossible de confirmer votre compte Google. Veuillez réessayer.</string>
@@ -523,6 +526,7 @@
     <string name="guidanceProblemDailyLimit">Amber ne peut plus chercher de chemin aujourd\'hui. Réessayez demain</string>
     <string name="guidanceProblemUnknown">Le chemin n\'a pas pu être trouvé</string>
     <string name="guidanceSearchError">La recherche n\'a pas marché. Réessayez</string>
+    <string name="guidanceGoSomewhere">Aller quelque part</string>
     <string name="guidanceDestinationsError">Certains de vos lieux n\'ont pas pu être chargés</string>
     <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessous.</string>
     <string name="guidanceSearchHint">Chercher une adresse</string>
@@ -535,6 +539,14 @@
     <string name="guidanceKindSearch">Adresse</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Recherche du chemin vers %1$s…</string>
+    <string name="guidanceConfirmTitle">Aller à %1$s&#160;?</string>
+    <plurals name="guidanceWalkMinutes">
+        <item quantity="one">Environ %d minute à pied</item>
+        <item quantity="many">Environ %d minutes à pied</item>
+        <item quantity="other">Environ %d minutes à pied</item>
+    </plurals>
+    <string name="guidanceGo">Y aller</string>
+    <string name="guidanceCancel">Annuler</string>
     <!-- %1$d is the distance in meters to the next turn -->
     <string name="guidanceStepStraight">Continuez tout droit sur %1$d m</string>
     <string name="guidanceStepSlightLeft">Tournez légèrement à gauche dans %1$d m</string>
@@ -642,6 +654,30 @@
     <string name="savedPlacesEmpty">Aucun lieu enregistré. Ajoutez la maison, le médecin ou la pharmacie pour les retrouver facilement.</string>
     <string name="savedPlacesRetry">Réessayer</string>
     <string name="savedPlacesPlaceIcon">Lieu enregistré</string>
+    <string name="savedPlacesAddButton">Ajouter un lieu</string>
+    <string name="savedPlacesAddTitle">Ajouter un lieu enregistré</string>
+    <string name="savedPlacesNameLabel">Nom</string>
+    <string name="savedPlacesAddressLabel">Recherche d\'adresse</string>
+    <string name="savedPlacesAddressPlaceholder">Rechercher une adresse</string>
+    <string name="savedPlacesAddressHint">Pour trouver un lieu, saisissez un nom de rue et un numéro (par exemple&#160;: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesUseHere">Je suis ici</string>
+    <string name="savedPlacesHereLocating">Localisation en cours…</string>
+    <string name="savedPlacesHereFound">Position actuelle sélectionnée.</string>
+    <string name="savedPlacesHereNoPermission">L\'autorisation de localisation est nécessaire. Touchez «&#160;Je suis ici&#160;» après l\'avoir accordée.</string>
+    <string name="savedPlacesHereLocationOff">La localisation est désactivée dans les réglages du téléphone.</string>
+    <string name="savedPlacesHereNotFound">Impossible de trouver une position précise. Essayez la recherche d\'adresse.</string>
+    <plurals name="savedPlacesSearchTooShort">
+        <item quantity="one">Saisissez au moins %1$d caractère pour lancer la recherche.</item>
+        <item quantity="many">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
+        <item quantity="other">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
+    </plurals>
+    <string name="savedPlacesSearchNoResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
+    <string name="savedPlacesRename">Renommer</string>
+    <string name="savedPlacesRenameTitle">Renommer le lieu enregistré</string>
+    <string name="savedPlacesDelete">Supprimer</string>
+    <string name="savedPlacesDeleteTitle">Supprimer le lieu enregistré&#160;?</string>
+    <string name="savedPlacesDeleteMessage">Voulez-vous vraiment supprimer «&#160;%1$s&#160;»&#160;?</string>
+    <string name="savedPlacesSave">Enregistrer</string>
 
     <!-- Lieux enregistrés (aidant) : erreurs -->
     <string name="savedPlacesErrorNoProfile">Aucun profil trouvé.</string>
