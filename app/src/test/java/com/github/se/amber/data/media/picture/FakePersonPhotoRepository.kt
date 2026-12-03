@@ -18,7 +18,8 @@ import kotlinx.coroutines.CompletableDeferred
  * the previous path, because the contract deletes the previous photo. [savePendingPhoto] keeps its
  * file in [pendingPhoto] until [uploadPendingPhoto] stores it (only when the circle has a bucket)
  * or [clearLocalPhotos] drops it. Set [error] to make every call fail with it and change nothing:
- * [clearLocalPhotos] throws it, and the others return it.
+ * [clearLocalPhotos] throws it, and the others return it. Set [saveFailure] or [uploadFailure] to
+ * make that one call throw instead of returning a failure.
  */
 class FakePersonPhotoRepository : PersonPhotoRepository {
 
@@ -43,6 +44,9 @@ class FakePersonPhotoRepository : PersonPhotoRepository {
   /** When set, [uploadPendingPhoto] throws this instead of returning a failure. */
   var uploadFailure: Throwable? = null
 
+  /** When set, [savePendingPhoto] throws this instead of returning a failure. */
+  var saveFailure: Throwable? = null
+
   /** When set, [uploadPendingPhoto] suspends until this completes. */
   var uploadGate: CompletableDeferred<Unit>? = null
 
@@ -65,8 +69,13 @@ class FakePersonPhotoRepository : PersonPhotoRepository {
             ?: throw PersonPhotoError.Unknown(IllegalStateException("No photo at $storagePath"))
       }
 
-  override suspend fun savePendingPhoto(file: File): Result<Unit> =
-      call("savePendingPhoto") { pendingPhoto = file }
+  override suspend fun savePendingPhoto(file: File): Result<Unit> {
+    saveFailure?.let {
+      calls += "savePendingPhoto"
+      throw it
+    }
+    return call("savePendingPhoto") { pendingPhoto = file }
+  }
 
   override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> {
     uploadGate?.await()
