@@ -195,7 +195,11 @@ data class MapPlaceSearchState(
  */
 internal const val MAP_LOCATION_STOP_DELAY_MILLIS = 5_000L
 
-internal const val ADDRESS_LOOKUP_MIN_DISTANCE_METERS = 30.0
+/**
+ * How far the patient must move before the address is looked up again: a few GPS meters rarely
+ * change the street.
+ */
+internal const val ADDRESS_LOOKUP_MIN_DISTANCE_METERS = 15.0
 
 internal const val MAP_PLACE_SEARCH_DELAY_MILLIS = 300L
 
