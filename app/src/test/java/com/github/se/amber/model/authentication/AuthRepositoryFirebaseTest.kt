@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Composer via Cursor.
 
 package com.github.se.amber.model.authentication
 
@@ -330,6 +331,17 @@ class AuthRepositoryFirebaseTest {
         .thenReturn(Tasks.forException<AuthResult>(failure))
 
     assertSame(failure, repository.signInWithGoogle(credential).exceptionOrNull())
+  }
+
+  @Test
+  fun firebaseNetworkExceptionIsMappedToNetworkError() = runBlocking {
+    `when`(auth.signInWithCredential(firebaseCredential))
+        .thenReturn(Tasks.forException(FirebaseNetworkException("Offline")))
+
+    assertSame(
+        ReauthenticationError.Network,
+        repository.signInWithGoogle(credential).exceptionOrNull(),
+    )
   }
 
   @Test
