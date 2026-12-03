@@ -33,6 +33,7 @@
     <string name="screenTitleDeleteAccount">Delete account</string>
     <string name="screenTitleCaregiverChangeCareCircle">Switch Care Circle</string>
     <string name="screenTitleCaregiverSavedPlaces">Saved places</string>
+    <string name="screenTitleCaregiverAddAppointment">Add an event</string>
     <string name="screenTitlePatientHome">Home</string>
     <string name="screenTitlePatientSeeMedias">See Medias</string>
     <string name="screenTitlePatientSeePictures">See Pictures</string>

@@ -13,6 +13,7 @@ import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneId
@@ -107,6 +108,29 @@ internal fun appointmentDays(
       .filter { YearMonth.from(it) == month }
       .map { it.dayOfMonth }
       .toSet()
+}
+
+/**
+ * The appointment that starts first on [date]. As for [appointmentDays], only the start counts: an
+ * appointment that started the day before and ends on [date] is not on [date]. A repeated
+ * appointment gives its occurrence of that day, so its start is the one of [date].
+ *
+ * @param appointments the appointments to look at.
+ * @param date the day to look at.
+ * @param zone the time zone the days are counted in. Defaults to the phone's.
+ * @return the earliest appointment starting on [date], or null when none starts on it.
+ */
+internal fun firstAppointmentOfDay(
+    appointments: List<Appointment> = emptyList(),
+    date: LocalDate = LocalDate.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): Appointment? {
+  val window = dayWindow(date, 1, zone)
+  return appointments
+      .asSequence()
+      .flatMap { it.occurrencesIn(window) }
+      .filter { it.startAt.toLocalDate(zone) == date }
+      .minByOrNull { it.startAt }
 }
 
 /**

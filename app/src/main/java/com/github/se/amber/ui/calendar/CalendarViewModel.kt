@@ -10,6 +10,7 @@ import com.github.se.amber.R
 import com.github.se.amber.data.appointment.AppointmentWindow
 import com.github.se.amber.data.appointment.UserAppointmentsObserver
 import com.github.se.amber.model.appointment.Appointment
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.Job
@@ -55,6 +56,10 @@ class CalendarViewModel(
   private var loadJob: Job? = null
   private var loadedAsPatient = true
 
+  // The appointments loaded for the displayed month, to find the one of a clicked day. They aren't
+  // in the UI state: nothing is drawn from them, they are only read when a day is clicked.
+  private var monthAppointments: List<Appointment> = emptyList()
+
   /** Displays the month before the current one. */
   fun showPreviousMonth() {
     showMonth(_uiState.value.month.minusMonths(1))
@@ -64,6 +69,15 @@ class CalendarViewModel(
   fun showNextMonth() {
     showMonth(_uiState.value.month.plusMonths(1))
   }
+
+  /**
+   * The appointment that starts first on [date], among those loaded for the displayed month.
+   *
+   * @param date the day the user clicked on.
+   * @return the appointment, or null when none starts on [date] or the month isn't loaded yet.
+   */
+  fun firstAppointmentOn(date: LocalDate): Appointment? =
+      firstAppointmentOfDay(monthAppointments, date, zone)
 
   /**
    * Watches the appointments of the displayed month, and keeps [CalendarUIState.appointmentDays] up
@@ -95,6 +109,7 @@ class CalendarViewModel(
    * displayed one during loading would remove its days without reloading them.
    */
   private fun showMonth(month: YearMonth) {
+    monthAppointments = emptyList()
     _uiState.update { it.copy(month = month, appointmentDays = emptySet(), errorMsgRes = null) }
     if (loadJob?.isCompleted == true) loadAppointments(loadedAsPatient)
   }
@@ -107,6 +122,7 @@ class CalendarViewModel(
    * days and the error, as if the loading had found no appointment.
    */
   private fun showAppointments(appointments: List<Appointment>) {
+    monthAppointments = appointments
     _uiState.update {
       it.copy(
           appointmentDays = appointmentDays(appointments, it.month, zone),
@@ -123,6 +139,7 @@ class CalendarViewModel(
    */
   private fun showLoadError(error: Throwable) {
     Log.e(TAG, "Loading the appointments failed", error)
+    monthAppointments = emptyList()
     _uiState.update {
       it.copy(appointmentDays = emptySet(), errorMsgRes = R.string.calendarErrorLoadAppointments)
     }
