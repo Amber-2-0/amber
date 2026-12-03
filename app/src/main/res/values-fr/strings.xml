@@ -647,6 +647,30 @@
     <string name="savedPlacesEmpty">Aucun lieu enregistré. Ajoutez la maison, le médecin ou la pharmacie pour les retrouver facilement.</string>
     <string name="savedPlacesRetry">Réessayer</string>
     <string name="savedPlacesPlaceIcon">Lieu enregistré</string>
+    <string name="savedPlacesAddButton">Ajouter un lieu</string>
+    <string name="savedPlacesAddTitle">Ajouter un lieu enregistré</string>
+    <string name="savedPlacesNameLabel">Nom</string>
+    <string name="savedPlacesAddressLabel">Recherche d\'adresse</string>
+    <string name="savedPlacesAddressPlaceholder">Rechercher une adresse</string>
+    <string name="savedPlacesAddressHint">Pour trouver un lieu, saisissez un nom de rue et un numéro (par exemple&#160;: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesUseHere">Je suis ici</string>
+    <string name="savedPlacesHereLocating">Localisation en cours…</string>
+    <string name="savedPlacesHereFound">Position actuelle sélectionnée.</string>
+    <string name="savedPlacesHereNoPermission">L\'autorisation de localisation est nécessaire. Touchez «&#160;Je suis ici&#160;» après l\'avoir accordée.</string>
+    <string name="savedPlacesHereLocationOff">La localisation est désactivée dans les réglages du téléphone.</string>
+    <string name="savedPlacesHereNotFound">Impossible de trouver une position précise. Essayez la recherche d\'adresse.</string>
+    <plurals name="savedPlacesSearchTooShort">
+        <item quantity="one">Saisissez au moins %1$d caractère pour lancer la recherche.</item>
+        <item quantity="many">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
+        <item quantity="other">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
+    </plurals>
+    <string name="savedPlacesSearchNoResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
+    <string name="savedPlacesRename">Renommer</string>
+    <string name="savedPlacesRenameTitle">Renommer le lieu enregistré</string>
+    <string name="savedPlacesDelete">Supprimer</string>
+    <string name="savedPlacesDeleteTitle">Supprimer le lieu enregistré&#160;?</string>
+    <string name="savedPlacesDeleteMessage">Voulez-vous vraiment supprimer «&#160;%1$s&#160;»&#160;?</string>
+    <string name="savedPlacesSave">Enregistrer</string>
 
     <!-- Lieux enregistrés (aidant) : erreurs -->
     <string name="savedPlacesErrorNoProfile">Aucun profil trouvé.</string>

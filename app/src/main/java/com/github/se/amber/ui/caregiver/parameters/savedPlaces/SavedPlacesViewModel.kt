@@ -23,9 +23,13 @@ import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.isPreciseWithin
+import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,6 +45,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -97,11 +102,23 @@ sealed interface HereState {
   data object NotFound : HereState
 }
 
+/**
+ * Single place chosen in the add dialog: a search suggestion if one was tapped, otherwise the GPS
+ * point from "I'm here now". Null when neither is set, so Save must stay disabled.
+ */
+internal fun selectedLocationToSave(
+    pickedLocation: GeoLocation? = null,
+    here: HereState = HereState.Idle,
+): GeoLocation? = pickedLocation ?: (here as? HereState.Found)?.location
+
 /** How precise "I'm here now" must be: the patient is walked to this point. */
 internal const val HERE_MAX_ACCURACY_METERS = 50.0
 
 /** How long "I'm here now" waits for a precise position. */
 internal const val HERE_TIMEOUT_MILLIS = 30_000L
+
+/** How long the caregiver must pause typing before an address search is sent. */
+internal val PLACE_SEARCH_DEBOUNCE = 300.milliseconds
 
 /**
  * Lets a caregiver keep the saved places of their active care circle: the live list, adding a place
@@ -124,7 +141,14 @@ class SavedPlacesViewModel(
     activeCircleRepository: ActiveCircleRepository? = null,
     placeSearchRepository: PlaceSearchRepository? = null,
     locationUpdatesRepository: LocationUpdatesRepository? = null,
+    private val placeSearchDebounce: Duration = PLACE_SEARCH_DEBOUNCE,
 ) : ViewModel() {
+
+  /**
+   * No-argument constructor for [androidx.lifecycle.viewmodel.compose.viewModel]. The debounce
+   * parameter is a value class, so Java reflection cannot see a generated empty constructor.
+   */
+  constructor() : this(initialState = null)
 
   // Capture constructor args so lazy defaults can fall back without shadowing.
   private val placesRepositoryOverride = placesRepository
@@ -201,6 +225,9 @@ class SavedPlacesViewModel(
   private var searchJob: Job? = null
   private var hereJob: Job? = null
 
+  /** Latest address field text; a search result is kept only if it still matches this. */
+  private var addressQuery: String = ""
+
   init {
     if (initialState == null) {
       load()
@@ -240,19 +267,25 @@ class SavedPlacesViewModel(
   }
 
   /**
-   * Looks up [query] as an address. A new search replaces the one running. A blank query just
-   * clears the results.
+   * Looks up [query] as an address once typing pauses for [PLACE_SEARCH_DEBOUNCE]. A newer query
+   * cancels the previous wait/search. A short or blank query clears the results at once. A result
+   * (or its error toast) is applied only if [query] is still the text in the field, so a slow older
+   * search cannot replace a newer one.
    */
   fun searchAddress(query: String) {
     searchJob?.cancel()
-    if (query.isBlank()) {
+    addressQuery = query
+    if (!isPlaceQueryLongEnough(query)) {
       form.value = form.value.copy(searchResults = emptyList(), isSearching = false)
       return
     }
     form.value = form.value.copy(isSearching = true)
-    // Cancelled by a new search or by closeForm, which set the flag themselves
+    // Cancelled by a newer search or by closeForm
     searchJob = viewModelScope.launch {
+      delay(placeSearchDebounce)
+      if (!isActive || addressQuery != query) return@launch
       val result = placeSearchRepository.search(query)
+      if (!isActive || addressQuery != query) return@launch
       form.value =
           form.value.copy(searchResults = result.getOrDefault(emptyList()), isSearching = false)
       result.onFailure { e ->
@@ -292,10 +325,20 @@ class SavedPlacesViewModel(
     }
   }
 
+  /**
+   * Drops a finished or in-progress "I'm here now" result. Used when the caregiver types an address
+   * or picks a suggestion, so only one selected location stays active.
+   */
+  fun clearHere() {
+    hereJob?.cancel()
+    setHere(HereState.Idle)
+  }
+
   /** Forgets the address search and "I'm here now", when the add form closes. */
   fun closeForm() {
     searchJob?.cancel()
     hereJob?.cancel()
+    addressQuery = ""
     form.value = Form()
   }
 
