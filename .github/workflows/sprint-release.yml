@@ -31,7 +31,7 @@ concurrency:
 jobs:
   release:
     name: Sprint release
-    # A release is always built from main, even when it is run by hand from another branch
+    # Only runs from main. A run started by hand from another branch is skipped, with no release.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -55,14 +55,30 @@ jobs:
               12-04) sprint=8 ;;
               12-11) sprint=9 ;;
               12-18) sprint=10 ;;
+              *)
+                echo "::error::No sprint number for today. Run the workflow by hand and give the number."
+                exit 1
+                ;;
             esac
           fi
           if ! [[ "$sprint" =~ ^[0-9]+$ ]]; then
-            echo "::error::No sprint number for today. Run the workflow by hand and give the number."
+            echo "::error::The sprint number has to be a number, got \"$sprint\"."
             exit 1
           fi
           echo "sprint=$sprint" >> "$GITHUB_OUTPUT"
           echo "tag=sprint-$sprint" >> "$GITHUB_OUTPUT"
+
+      # A sprint release is never changed afterwards, so its tag, APK and changelog always match.
+      # This also stops the schedule from overwriting Sprint 8 if it fires again next December.
+      - name: Stop if the release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.name.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::$TAG already exists. Delete the release and its tag first to rebuild it."
+            exit 1
+          fi
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7
@@ -106,15 +122,16 @@ jobs:
         run: ./gradlew assembleRelease --build-cache
 
       # GitHub lists the PRs merged since the previous sprint release. That release is given
-      # explicitly: otherwise GitHub could compare with another one, such as latest-debug. The first
-      # sprint release has none, so GitHub picks where its list starts.
+      # explicitly: otherwise GitHub compares with the latest release, which can be latest-debug.
+      # Sprint 8 has no previous sprint release, so it is compared with latest-debug. Its tag is still
+      # on a commit from October, before the first PR of this repository, so the list starts there.
       - name: Write the changelog
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.name.outputs.tag }}
         run: |
           previous=$(gh release list --exclude-pre-releases --exclude-drafts --limit 100 \
-            --json tagName --jq '.[].tagName' | grep '^sprint-' | grep -vx "$TAG" | head -n 1)
+            --json tagName --jq '.[].tagName' | grep '^sprint-' | head -n 1 || true)
           args=(-f tag_name="$TAG" -f target_commitish="$GITHUB_SHA")
           if [ -n "$previous" ]; then
             args+=(-f previous_tag_name="$previous")
