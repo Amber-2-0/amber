@@ -367,8 +367,9 @@ internal fun MapRecenterButton(modifier: Modifier = Modifier, onRecenter: () -> 
 }
 
 /**
- * Position card that reflects the live GPS state, with the button to be guided somewhere. A resolved [address] replaces the generic
- * title when available; the smaller line still describes the GPS state.
+ * Position card that reflects the live GPS state, with the button to be guided somewhere. A
+ * resolved [address] replaces the generic title when available; the smaller line still describes
+ * the GPS state.
  *
  * @param modifier Positions the card at the bottom of the map.
  * @param locationState Current permission, GPS, or position state supplied by the ViewModel.

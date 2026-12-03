@@ -262,7 +262,11 @@ class MapUtilsTest {
       AmberAppTheme {
         Column {
           MapRecenterButton(onRecenter = { recenters++ })
-          MapPositionCard(locationState = location.value, address = address.value, onGoSomewhere = { goSomewheres++ })
+          MapPositionCard(
+              locationState = location.value,
+              address = address.value,
+              onGoSomewhere = { goSomewheres++ },
+          )
         }
       }
     }
