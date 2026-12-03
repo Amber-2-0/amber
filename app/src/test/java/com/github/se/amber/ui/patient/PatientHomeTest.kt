@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient
 
@@ -366,5 +367,20 @@ class PatientHomeScreenTest {
     setScreen()
     composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
     assertEquals(Typography().headlineMedium.fontSize, monthTitleFontSize())
+  }
+
+  @Test
+  fun goSomewhereButton_isDisplayed_andOpensGuidance() {
+    var opened = 0
+    composeTestRule.setContent {
+      PatientHomeScreen(homeViewModel = viewModel, onGoSomewhere = { opened++ })
+    }
+
+    composeTestRule
+        .onNodeWithTag(PatientHomeTestTags.GO_SOMEWHERE)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.guidanceGoSomewhere))
+        .performClick()
+    assertEquals(1, opened)
   }
 }

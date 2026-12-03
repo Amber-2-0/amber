@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.map
 
@@ -34,6 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -41,6 +43,32 @@ class MapUtilsTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private val context: Context = ApplicationProvider.getApplicationContext()
+
+  /** English resources used to detect fallback in tests configured for French. */
+  private val englishContext: Context
+    get() {
+      val configuration =
+          Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+      return context.createConfigurationContext(configuration)
+    }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun recenterMessageShowsTheTranslatedReasonAsAnAndroidToast() {
+    ShadowToast.reset()
+    val reasons =
+        listOf(
+            R.string.patientMapSearching,
+            R.string.patientMapLocationOff,
+            R.string.patientMapLocationUnavailable,
+        )
+    reasons.forEach { reason ->
+      showMapRecenterMessage(context, context.resources, reason)
+      assertEquals(context.getString(reason), ShadowToast.getTextOfLatestToast())
+      assertNotEquals(englishContext.getString(reason), ShadowToast.getTextOfLatestToast())
+    }
+    assertEquals(reasons.size, ShadowToast.shownToastCount())
+  }
 
   @Test
   fun cameraCentersOnLastKnown_ThenFreshFix_ThenStopsFollowing() {
@@ -234,14 +262,20 @@ class MapUtilsTest {
   }
 
   @Test
-  fun positionCard_displaysEachState_andRecenterIsASeparateButtonThatPassesClicks() {
+  fun positionCard_displaysStatesAndAddress_andPassesClicks() {
     val location = mutableStateOf<MediaMapLocationState>(MediaMapLocationState.Searching)
+    val address = mutableStateOf<String?>(null)
     var recenters = 0
+    var goSomewheres = 0
     composeTestRule.setContent {
       AmberAppTheme {
         Column {
           MapRecenterButton(onRecenter = { recenters++ })
-          MapPositionCard(locationState = location.value)
+          MapPositionCard(
+              locationState = location.value,
+              address = address.value,
+              onGoSomewhere = { goSomewheres++ },
+          )
         }
       }
     }
@@ -287,6 +321,34 @@ class MapUtilsTest {
       assertEquals(index + 1, recenters)
       previousMessage = message
     }
+
+    composeTestRule
+        .onNodeWithTag(MapTestTags.GO_SOMEWHERE)
+        .assertTextEquals(context.getString(R.string.guidanceGoSomewhere))
+        .performClick()
+    assertEquals(statesAndMessages.size to 1, recenters to goSomewheres)
+
+    // The address replaces the generic title, but only for a real position
+    val genericTitle =
+        composeTestRule.onNodeWithText(context.getString(R.string.patientMapYourPosition))
+    // Located without an address: the generic title stays.
+    genericTitle.assertIsDisplayed()
+
+    // Located with an address: the address replaces the generic title
+    location.value = MediaMapLocationState.Located(DevicePosition(46.52, 6.63))
+    address.value = "Rue de Bourg 12"
+    composeTestRule.onNodeWithText("Rue de Bourg 12").assertIsDisplayed()
+    genericTitle.assertDoesNotExist()
+
+    // Blank address: back to the generic title
+    address.value = " "
+    genericTitle.assertIsDisplayed()
+
+    // Not located → generic title, even if an address is still there
+    location.value = MediaMapLocationState.LocationOff
+    address.value = "Rue de Bourg 12"
+    genericTitle.assertIsDisplayed()
+    composeTestRule.onNodeWithText("Rue de Bourg 12").assertDoesNotExist()
   }
 
   @Test
@@ -302,9 +364,6 @@ class MapUtilsTest {
       }
     }
 
-    val englishConfiguration =
-        Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
-    val englishContext = context.createConfigurationContext(englishConfiguration)
     val keys =
         listOf(
             R.string.patientMapSearchHint,
@@ -345,5 +404,11 @@ class MapUtilsTest {
     composeTestRule
         .onNodeWithText(context.getString(R.string.patientMapSearching))
         .assertIsDisplayed()
+  }
+
+  @Test
+  fun mediaPopupPreviewRendersItsDefaultDialog() {
+    composeTestRule.setContent { MapMediaPopupPreview() }
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertIsDisplayed()
   }
 }
