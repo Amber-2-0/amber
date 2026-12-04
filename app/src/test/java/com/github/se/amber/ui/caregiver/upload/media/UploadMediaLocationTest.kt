@@ -1,23 +1,30 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
 import android.content.Context
+import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -25,13 +32,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import com.github.se.amber.R
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,9 +65,10 @@ class UploadMediaLocationTest {
 
   @Test
   @Config(qualifiers = "fr")
-  fun hintsAreShownInFrenchWithTheMinimumLength() {
+  fun fieldLabelAndHintsAreShownInFrench() {
     composeTestRule.setContent { DisplayLocation(state = MediaLocationUIState(query = "La")) }
 
+    composeTestRule.onNodeWithText("Saisir une adresse").assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(UploadMediaLocationTestTags.TOO_SHORT)
         .assert(
@@ -84,6 +96,8 @@ class UploadMediaLocationTest {
 
     composeTestRule.onNodeWithText(string(R.string.locationTitle)).assertIsDisplayed()
     composeTestRule.onNode(searchField).assertIsDisplayed()
+    composeTestRule.onNodeWithText("Enter an address").assertIsDisplayed()
+    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST).assertDoesNotExist()
     composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SAVED_PLACE).assertCountEquals(0)
     composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION).assertCountEquals(0)
   }
@@ -224,7 +238,72 @@ class UploadMediaLocationTest {
     composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT).assertDoesNotExist()
   }
 
+  @Test
+  fun placesFoundFloatOverTheFormWithoutPushingItDown() {
+    var state by mutableStateOf(MediaLocationUIState())
+    composeTestRule.setContent {
+      Column {
+        DisplayLocation(state = state)
+        Text(BELOW_TEXT, modifier = Modifier.testTag(BELOW_TAG))
+      }
+    }
+    val belowTop = composeTestRule.onNodeWithTag(BELOW_TAG).getUnclippedBoundsInRoot().top
+
+    composeTestRule.runOnIdle {
+      state = MediaLocationUIState(query = "Lau", suggestions = listOf(lausanne, unnamed))
+    }
+
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST)
+        .assert(hasAnyAncestor(isPopup()))
+    composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION).assertCountEquals(2)
+    assertEquals(belowTop, composeTestRule.onNodeWithTag(BELOW_TAG).getUnclippedBoundsInRoot().top)
+  }
+
+  @Test
+  fun closedListSaysWhyUnderTheFieldAndAnyNewTextOrTapReopensIt() {
+    var query by mutableStateOf("Lau")
+    composeTestRule.setContent {
+      DisplayLocation(
+          state = MediaLocationUIState(query = query, suggestions = listOf(lausanne)),
+          onQueryChange = { query = it },
+      )
+    }
+    val list = UploadMediaLocationTestTags.SUGGESTION_LIST
+    val error = DisplayTextFieldTestTags.ERROR_MESSAGE
+
+    Espresso.pressBack()
+    composeTestRule.onNodeWithTag(list).assertDoesNotExist()
+    // the place isn't picked yet, so the field says why the upload is blocked, under the field
+    composeTestRule
+        .onNodeWithTag(error)
+        .assertIsDisplayed()
+        .assert(hasOnlyText(string(R.string.uploadMediaErrorPickPlace)))
+    assertTrue(
+        composeTestRule.onNodeWithTag(error).getUnclippedBoundsInRoot().top >=
+            composeTestRule.onNode(searchField).getUnclippedBoundsInRoot().bottom
+    )
+
+    // any new text opens it again, even back to the text it was closed for
+    composeTestRule.onNode(searchField).performTextReplacement("La")
+    composeTestRule.onNodeWithTag(list).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(error).assertDoesNotExist()
+    composeTestRule.onNode(searchField).performTextReplacement("Lau")
+    composeTestRule.onNodeWithTag(list).assertIsDisplayed()
+
+    // tapping the field closes it and opens it again, without changing the text
+    composeTestRule.onNode(searchField).performClick()
+    composeTestRule.onNodeWithTag(list).assertDoesNotExist()
+    // a second tap right away would be a double tap, which selects the text instead
+    composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getDoubleTapTimeout().toLong())
+    composeTestRule.onNode(searchField).performClick()
+    composeTestRule.onNodeWithTag(list).assertIsDisplayed()
+    composeTestRule.onNode(searchField).assert(hasEditableText("Lau"))
+  }
+
   private companion object {
     const val HINT_TAG = "UploadMediaLocationTest_hint"
+    const val BELOW_TAG = "UploadMediaLocationTest_below"
+    const val BELOW_TEXT = "Rest of the form"
   }
 }
