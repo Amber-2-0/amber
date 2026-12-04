@@ -190,7 +190,7 @@ class UploadAudioTest {
 
   @Test
   fun addPersonDialog_showsTheNameErrorAndDisablesAddWhenANameIsRefused() {
-    showAddPersonDialog(firstName = "Anne", nickname = "Nana2")
+    showAddPersonDialog(firstName = "Anne", nickname = "Nana1")
     composeTestRule
         .onNodeWithText(composeTestRule.activity.getString(R.string.inputErrorNameFormat))
         .assertIsDisplayed()
