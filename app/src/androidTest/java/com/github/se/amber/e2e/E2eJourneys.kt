@@ -6,11 +6,9 @@ import android.content.Context
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.user.Role
@@ -87,11 +85,8 @@ class E2eJourneys(
     when (role) {
       Role.CAREGIVER -> steps.click(CreateProfileTestTags.CAREGIVER_BUTTON)
       // The patient's button has no test tag: it is found by its text, in the app's language
-      Role.PATIENT -> {
-        val patient = hasText(context.getString(R.string.createProfilePatient)) and isEnabled()
-        steps.waitForNode(patient, "the enabled patient button")
-        rule.onNode(patient).performClick()
-      }
+      Role.PATIENT ->
+          steps.click(hasText(context.getString(R.string.createProfilePatient)), "patient button")
     }
   }
 
