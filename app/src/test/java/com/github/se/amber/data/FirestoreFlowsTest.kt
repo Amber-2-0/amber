@@ -1,7 +1,9 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data
 
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -25,13 +27,14 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
 /**
- * Tests [observeDocuments]. [observeSnapshots] without metadata changes is checked by
- * `MediaRepositoryFirestoreTest`, through the media lists.
+ * Tests [observeDocuments], and [observeSnapshots] of one document. [observeSnapshots] of a query
+ * without metadata changes is checked by `MediaRepositoryFirestoreTest`, through the media lists.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FirestoreFlowsTest {
@@ -83,6 +86,33 @@ class FirestoreFlowsTest {
     val thrown = withTimeout(1_000) { error.await() }
     assertTrue("ended with $thrown", thrown is IllegalStateException)
     assertEquals("mapped PERMISSION_DENIED", thrown?.message)
+    verify(exactly = 1) { registration.remove() }
+  }
+
+  @Test
+  fun observeDocumentReferenceEmitsEachVersionThenEndsWithTheErrorAndStopsListening() = runTest {
+    val reference = mockk<DocumentReference>()
+    val documentListener = slot<EventListener<DocumentSnapshot>>()
+    every { reference.addSnapshotListener(capture(documentListener)) } returns registration
+    val versions = mutableListOf<DocumentSnapshot>()
+    val error =
+        async(UnconfinedTestDispatcher(testScheduler)) {
+          runCatching { reference.observeSnapshots().toList(versions) }.exceptionOrNull()
+        }
+    val first = document("first")
+    val second = document("second")
+    val denied =
+        FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
+
+    documentListener.captured.onEvent(first, null)
+    runCurrent()
+    documentListener.captured.onEvent(second, null)
+    runCurrent()
+    documentListener.captured.onEvent(null, denied)
+
+    // If the flow never ended, this fails at once (virtual time) instead of hanging.
+    assertSame(denied, withTimeout(1_000) { error.await() })
+    assertEquals(listOf(first, second), versions)
     verify(exactly = 1) { registration.remove() }
   }
 
