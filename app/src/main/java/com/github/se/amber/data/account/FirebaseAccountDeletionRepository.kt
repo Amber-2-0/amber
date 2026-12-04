@@ -69,7 +69,8 @@ class FirebaseAccountDeletionRepository(
 
   override suspend fun clearLocalData(): Result<Unit> = resultOf {
     clearing.withLock { localData.clear() }
-  }.mapFailure { AccountDeletionError.LocalDataNotCleared(it) }
+  }
+      .mapFailure { AccountDeletionError.LocalDataNotCleared(it) }
 
   override suspend fun clearGoneAccount(): Result<Unit> {
     // Without the marker, a failed clear would never run again: the user is already signed out, so
