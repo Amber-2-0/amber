@@ -109,6 +109,17 @@ enum class GuidanceDestinationKind {
 }
 
 /**
+ * The kinds of places the patient chooses from, in the order they are listed: their saved places
+ * first, then today's appointment, and their memories last.
+ */
+internal val LISTED_DESTINATION_KINDS =
+    listOf(
+        GuidanceDestinationKind.SAVED_PLACE,
+        GuidanceDestinationKind.APPOINTMENT,
+        GuidanceDestinationKind.MEMORY,
+    )
+
+/**
  * A place the patient can be guided to.
  *
  * @param id the id of what it comes from (appointment, saved place or pin), or its index in the
@@ -197,9 +208,9 @@ sealed interface GuidancePhase {
  * UI state of the guidance screen.
  *
  * @param phase where the patient is in the guidance.
- * @param destinations the places to choose from: today's next appointment with a place, then the
- *   saved places, then the memory places, each by name. A place listed earlier hides a later one at
- *   the same spot.
+ * @param destinations the places to choose from: the saved places, then today's next appointment
+ *   with a place, then the memory places, each by name ([LISTED_DESTINATION_KINDS]). At a spot with
+ *   several, the appointment is kept first, then the saved place, then the memory.
  * @param destinationsErrorRes why some places are missing (the profile, or one of the places, could
  *   not be read), as a string resource, or null.
  * @param searchQuery the address typed in the search field.
@@ -591,7 +602,11 @@ class GuidanceViewModel(
       ) { appointment, places, pins ->
         val saved = places.mapNotNull { it.toDestination() }.sortedBy { it.name }
         val memories = pins.mapNotNull { it.toDestination() }.sortedBy { it.name }
-        (listOfNotNull(appointment?.toDestination()) + saved + memories).withoutSamePlaces()
+        // Which one stays at a shared spot doesn't depend on the order they are listed in: the
+        // appointment says more than the saved place it is at
+        (listOfNotNull(appointment?.toDestination()) + saved + memories)
+            .withoutSamePlaces()
+            .sortedBy { LISTED_DESTINATION_KINDS.indexOf(it.kind) }
       }
 
   /**

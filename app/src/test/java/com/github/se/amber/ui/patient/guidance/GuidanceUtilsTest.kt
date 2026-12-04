@@ -4,6 +4,8 @@ package com.github.se.amber.ui.patient.guidance
 
 import android.content.Context
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.RoundaboutRight
@@ -20,13 +22,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
@@ -37,6 +47,7 @@ import com.github.se.amber.model.directions.TestRoutes.L_ROUTE
 import com.github.se.amber.model.directions.TestRoutes.OFF_FIRST_LEG
 import com.github.se.amber.model.directions.TestRoutes.START
 import com.github.se.amber.ui.theme.AmberAppTheme
+import kotlin.math.ceil
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -92,16 +103,15 @@ class GuidanceUtilsTest {
     composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_FIELD).performImeAction()
     assertEquals(1, searches)
 
-    // One place of each kind, each saying what kind it is under its name
+    // One place of each listed kind, each saying what kind it is under its name
     val kinds =
         mapOf(
             GuidanceDestinationKind.APPOINTMENT to R.string.guidanceKindAppointment,
             GuidanceDestinationKind.SAVED_PLACE to R.string.guidanceKindSavedPlace,
             GuidanceDestinationKind.MEMORY to R.string.guidanceKindMemory,
-            GuidanceDestinationKind.SEARCH to R.string.guidanceKindSearch,
         )
-    // The map is written by hand: a new kind fails here until its label is checked too
-    assertEquals("every kind is listed", GuidanceDestinationKind.entries.toSet(), kinds.keys)
+    // The map is written by hand: a new listed kind fails here until its label is checked too
+    assertEquals("every kind is listed", LISTED_DESTINATION_KINDS.toSet(), kinds.keys)
     val places =
         kinds.keys.map {
           if (it == pharmacy.kind) pharmacy else pharmacy.copy(id = it.name, kind = it)
@@ -265,6 +275,85 @@ class GuidanceUtilsTest {
   }
 
   @Test
+  fun choosing_hasTheSearchOnTop_thenEachKindUnderItsHeading_withTheMemoriesScrollingLast() {
+    val saved = listOf(pharmacy, pharmacy.copy(id = "baker", name = "Baker"))
+    val appointment =
+        pharmacy.copy(id = "doctor", name = "Doctor", kind = GuidanceDestinationKind.APPOINTMENT)
+    val memories =
+        (1..MANY_MEMORIES).map {
+          pharmacy.copy(
+              id = "memory$it",
+              name = "Memory $it",
+              kind = GuidanceDestinationKind.MEMORY,
+          )
+        }
+    var state by mutableStateOf(GuidanceUIState(destinations = saved + memories))
+    composeTestRule.setContent {
+      AmberAppTheme {
+        Column(Modifier.verticalScroll(rememberScrollState())) { GuidanceChoosing(state) }
+      }
+    }
+    fun top(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
+
+    // Without an appointment today, its heading isn't shown: there is nothing under it
+    composeTestRule
+        .onNodeWithTag(GuidanceTestTags.group(GuidanceDestinationKind.APPOINTMENT))
+        .assertDoesNotExist()
+    state = state.copy(destinations = saved + appointment + memories)
+
+    // The search first, then saved places, today's appointment and the memories, each with its
+    // heading
+    val groups = LISTED_DESTINATION_KINDS.map { GuidanceTestTags.group(it) }
+    val tops = listOf(top(GuidanceTestTags.SEARCH_FIELD)) + groups.map { top(it) }
+    assertEquals("search on top, then the groups in order", tops.sorted(), tops)
+    mapOf(
+            GuidanceDestinationKind.SAVED_PLACE to R.string.guidanceGroupSavedPlaces,
+            GuidanceDestinationKind.APPOINTMENT to R.string.guidanceGroupAppointment,
+            GuidanceDestinationKind.MEMORY to R.string.guidanceGroupMemories,
+        )
+        .forEach { (kind, headingRes) ->
+          composeTestRule
+              .onNode(
+                  hasText(string(headingRes)) and
+                      hasAnyAncestor(hasTestTag(GuidanceTestTags.group(kind)))
+              )
+              .assertExists()
+        }
+    // Each place is in the group of its kind
+    (saved + appointment + memories).forEach {
+      composeTestRule
+          .onNode(
+              hasTestTag(GuidanceTestTags.destination(it)) and
+                  hasAnyAncestor(hasTestTag(GuidanceTestTags.group(it.kind)))
+          )
+          .assertExists()
+    }
+
+    // Only the memories scroll in their own box: the last one is out of it until scrolled to
+    val memoryBox =
+        composeTestRule.onNodeWithTag(GuidanceTestTags.groupPlaces(GuidanceDestinationKind.MEMORY))
+    memoryBox.assert(hasScrollAction())
+    composeTestRule
+        .onNodeWithTag(GuidanceTestTags.groupPlaces(GuidanceDestinationKind.SAVED_PLACE))
+        .assert(hasScrollAction().not())
+    // The box ends halfway through the row after the whole ones, so the patient sees there are more
+    fun memoryTop(index: Int) = top(GuidanceTestTags.destination(memories[index]))
+    val rowPitch = memoryTop(1) - memoryTop(0)
+    val box = memoryBox.getUnclippedBoundsInRoot()
+    assertEquals(
+        "the box is MEMORY_ROWS_SHOWN rows tall",
+        (rowPitch * MEMORY_ROWS_SHOWN).value,
+        (box.bottom - box.top).value,
+        DP_TOLERANCE,
+    )
+    val lastMemory = composeTestRule.onNodeWithTag(GuidanceTestTags.destination(memories.last()))
+    // The whole box is on screen first, so it is the box hiding the last memory, not the screen
+    memoryBox.performScrollTo().assertIsDisplayed()
+    lastMemory.assertIsNotDisplayed()
+    lastMemory.performScrollTo().assertIsDisplayed()
+  }
+
+  @Test
   fun eachPart_givenNothing_showsItsEmptyState_withoutCrashing() {
     composeTestRule.setContent {
       AmberAppTheme {
@@ -300,5 +389,9 @@ class GuidanceUtilsTest {
 
   private companion object {
     const val ROUTE_MAP = "test_route_map"
+    /** More memories than fit in their box, so it has to scroll. */
+    val MANY_MEMORIES = ceil(MEMORY_ROWS_SHOWN).toInt() + 2
+    /** Rounding of the layout, in dp: less than a divider. */
+    const val DP_TOLERANCE = 0.5f
   }
 }
