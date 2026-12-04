@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.appointment
 
@@ -113,7 +114,7 @@ class FirebaseAppointmentRepositoryReadTest {
     repository =
         FirebaseAppointmentRepository(
             firestore,
-            auth = mockk(),
+            signedInUser = { null },
             now = { 0L },
             phoneZone = { ZoneId.of("Europe/Zurich") },
         )
@@ -376,6 +377,29 @@ class FirebaseAppointmentRepositoryReadTest {
     every { query.addSnapshotListener(MetadataChanges.INCLUDE, capture(listener)) } returns
         mockk<ListenerRegistration>(relaxed = true)
     return listener
+  }
+
+  @Test
+  fun getAppointment_mapsEveryFirestoreCodeAsBefore() = runTest {
+    val document = documentReference("daily")
+    for (code in FirebaseFirestoreException.Code.entries - FirebaseFirestoreException.Code.OK) {
+      every { document.get() } returns
+          Tasks.forException(FirebaseFirestoreException("failed", code))
+
+      val error = repository.getAppointment(circleId, "daily").exceptionOrNull()
+
+      // No network error: a read offline falls back on the cache before failing
+      val expected =
+          when (code) {
+            FirebaseFirestoreException.Code.NOT_FOUND -> AppointmentError.NotFound::class
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                AppointmentError.PermissionDenied::class
+            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                AppointmentError.NotAuthenticated::class
+            else -> AppointmentError.Unknown::class
+          }
+      assertEquals(code.name, expected, error?.let { it::class })
+    }
   }
 
   /** @return the reference of the appointment [appointmentId], whose reads a test stubs. */

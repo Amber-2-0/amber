@@ -4,6 +4,7 @@
 
 package com.github.se.amber.data.onboarding
 
+import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
@@ -72,7 +73,7 @@ class FirebaseOnboardingRepositoryTest {
     arrayUnion = mockk()
     every { FieldValue.arrayUnion(any()) } returns arrayUnion
 
-    repository = FirebaseOnboardingRepository(auth, firestore) { createdAt }
+    repository = FirebaseOnboardingRepository(firebaseSignedInUser(auth), firestore) { createdAt }
   }
 
   @After
@@ -330,6 +331,27 @@ class FirebaseOnboardingRepositoryTest {
       val updatedField: CapturingSlot<String> = slot(),
       val updatedValue: CapturingSlot<Any> = slot(),
   )
+
+  @Test
+  fun createInitialCareCircle_mapsEveryFirestoreCodeAsBefore() = runBlocking {
+    for (code in FirebaseFirestoreException.Code.entries - FirebaseFirestoreException.Code.OK) {
+      stubFailedTransaction(FirebaseFirestoreException("failed", code))
+
+      val error = repository.createInitialCareCircle("Family").exceptionOrNull()
+
+      val expected =
+          when (code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                OnboardingError.PermissionDenied::class
+            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                OnboardingError.NotAuthenticated::class
+            FirebaseFirestoreException.Code.UNAVAILABLE,
+            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> OnboardingError.Network::class
+            else -> OnboardingError.Unknown::class
+          }
+      assertEquals(code.name, expected, error?.let { it::class })
+    }
+  }
 
   private fun stubSuccessfulTransaction(currentProfile: UserProfile): CircleTransaction {
     val write = CircleTransaction()

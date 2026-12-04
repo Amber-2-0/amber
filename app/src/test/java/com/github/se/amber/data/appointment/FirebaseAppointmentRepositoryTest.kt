@@ -3,6 +3,7 @@
 
 package com.github.se.amber.data.appointment
 
+import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
@@ -99,7 +100,7 @@ class FirebaseAppointmentRepositoryTest {
     repository =
         FirebaseAppointmentRepository(
             firestore,
-            auth,
+            firebaseSignedInUser(auth),
             now = { now },
             phoneZone = { ZoneOffset.UTC },
         )

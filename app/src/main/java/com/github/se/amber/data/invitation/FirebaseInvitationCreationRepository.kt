@@ -1,12 +1,16 @@
 // Written by Neha Chakraborty and Copilot
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.FirebaseFailure
+import com.github.se.amber.data.SignedInUser
+import com.github.se.amber.data.failure
+import com.github.se.amber.data.firebaseSignedInUser
+import com.github.se.amber.data.invitations
 import com.github.se.amber.model.validation.InputValidation.INVITATION_CODE_ALPHABET
 import com.github.se.amber.model.validation.InputValidation.INVITATION_CODE_LENGTH
 import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.firestore
@@ -16,7 +20,7 @@ import kotlinx.coroutines.tasks.await
 
 /** Firebase-backed implementation that creates collision-resistant universal invitation codes. */
 class FirebaseInvitationCreationRepository(
-    private val auth: FirebaseAuth = Firebase.auth,
+    private val signedInUser: SignedInUser = firebaseSignedInUser(),
     private val firestore: FirebaseFirestore = Firebase.firestore,
     private val timeProvider: () -> Long = System::currentTimeMillis,
     private val codeGenerator: () -> String = ::generateSecureCode,
@@ -28,7 +32,7 @@ class FirebaseInvitationCreationRepository(
   }
 
   override suspend fun createInvitation(selectedCircleId: String): InvitationCreationResult {
-    val creatorUid = auth.currentUser?.uid ?: return InvitationCreationResult.NotAuthenticated
+    val creatorUid = signedInUser.uid() ?: return InvitationCreationResult.NotAuthenticated
     val createdAt = timeProvider()
     val expiresAt = calculateExpiry(createdAt) ?: return InvitationCreationResult.InvalidExpiry
 
@@ -44,7 +48,7 @@ class FirebaseInvitationCreationRepository(
           )
 
       try {
-        val invitationReference = firestore.collection(INVITATIONS_COLLECTION).document(code)
+        val invitationReference = firestore.invitations().document(code)
         firestore
             .runTransaction { transaction ->
               if (transaction.get(invitationReference).exists()) {
@@ -79,17 +83,15 @@ class FirebaseInvitationCreationRepository(
       }
 
   private fun FirebaseFirestoreException.toInvitationCreationResult(): InvitationCreationResult =
-      when (code) {
-        FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-            InvitationCreationResult.PermissionDenied
-        FirebaseFirestoreException.Code.UNAUTHENTICATED -> InvitationCreationResult.NotAuthenticated
-        FirebaseFirestoreException.Code.UNAVAILABLE,
-        FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> InvitationCreationResult.NetworkFailure
-        else -> InvitationCreationResult.FirestoreFailure(this)
+      when (failure) {
+        FirebaseFailure.PERMISSION_DENIED -> InvitationCreationResult.PermissionDenied
+        FirebaseFailure.NOT_AUTHENTICATED -> InvitationCreationResult.NotAuthenticated
+        FirebaseFailure.NETWORK -> InvitationCreationResult.NetworkFailure
+        FirebaseFailure.NOT_FOUND,
+        FirebaseFailure.UNKNOWN -> InvitationCreationResult.FirestoreFailure(this)
       }
 
   private companion object {
-    const val INVITATIONS_COLLECTION = "invitations"
     const val DEFAULT_MAXIMUM_CREATE_ATTEMPTS = 5
     const val INVITATION_LIFETIME_MILLIS = 30L * 24 * 60 * 60 * 1_000
   }
