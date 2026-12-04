@@ -155,10 +155,11 @@ class SeeMediasSpecificPersonScreenTest {
           .joinToString("") { it.text }
 
   private fun contentOf(vararg items: MediaItem, circle: CareCircle = this.circle) =
-      SeeGeneralMediasUIState.Content(profile, circle, items.toList())
+      SeeGeneralMediasUIState.Content(profile, circle, isPatient = true, items = items.toList())
 
   private fun setContent(
-      state: SeeGeneralMediasUIState<MediaItem> = SeeGeneralMediasUIState.Empty(profile, circle),
+      state: SeeGeneralMediasUIState<MediaItem> =
+          SeeGeneralMediasUIState.Empty(profile, circle, isPatient = true),
       uiState: MutableStateFlow<SeeGeneralMediasUIState<MediaItem>> = MutableStateFlow(state),
       playbackStates: MutableStateFlow<Map<String, AudioPlaybackState>> =
           MutableStateFlow(emptyMap()),
@@ -270,6 +271,10 @@ class SeeMediasSpecificPersonScreenTest {
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.NO_MEDIAS).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.ERROR).assertDoesNotExist()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertDoesNotExist()
+    // The bottom bar waits for the role of the user
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
+        .assertDoesNotExist()
   }
 
   @Test
@@ -340,7 +345,12 @@ class SeeMediasSpecificPersonScreenTest {
   fun content_shows_a_card_for_each_media_and_hides_the_other_states() {
     setContent(
         state =
-            SeeGeneralMediasUIState.Content(profile, circleWithPerson, listOf<MediaItem>(picture))
+            SeeGeneralMediasUIState.Content(
+                profile,
+                circleWithPerson,
+                isPatient = true,
+                items = listOf<MediaItem>(picture),
+            )
     )
 
     composeTestRule
@@ -372,7 +382,9 @@ class SeeMediasSpecificPersonScreenTest {
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("a1")).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("a2")).assertExists()
 
-    composeTestRule.runOnIdle { uiState.value = SeeGeneralMediasUIState.Empty(profile, circle) }
+    composeTestRule.runOnIdle {
+      uiState.value = SeeGeneralMediasUIState.Empty(profile, circle, isPatient = true)
+    }
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("a2")).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.NO_MEDIAS).assertIsDisplayed()
   }
@@ -493,7 +505,12 @@ class SeeMediasSpecificPersonScreenTest {
     var clickedId: String? = null
     setContent(
         state =
-            SeeGeneralMediasUIState.Content(profile, circleWithPerson, listOf<MediaItem>(picture)),
+            SeeGeneralMediasUIState.Content(
+                profile,
+                circleWithPerson,
+                isPatient = true,
+                items = listOf<MediaItem>(picture),
+            ),
         onPersonClick = { clickedId = it },
     )
 
@@ -528,7 +545,12 @@ class SeeMediasSpecificPersonScreenTest {
     val viewModel = mockk<SeeMediasSpecificPersonViewModel>(relaxed = true)
     every { viewModel.uiState } returns
         MutableStateFlow(
-            SeeGeneralMediasUIState.Content(profile, twoPeople, listOf<MediaItem>(media))
+            SeeGeneralMediasUIState.Content(
+                profile,
+                twoPeople,
+                isPatient = true,
+                items = listOf<MediaItem>(media),
+            )
         )
     every { viewModel.playbackStates } returns playbackStates
     every { viewModel.personName } returns MutableStateFlow<String?>("Eva")
@@ -588,6 +610,7 @@ class SeeMediasSpecificPersonScreenTest {
                 SeeGeneralMediasUIState.Empty(
                     profile,
                     circle,
+                    isPatient = true,
                     errorMsgRes = R.string.seeMediasSpecificPersonErrorLoadMedia,
                 )
         )
@@ -632,7 +655,12 @@ class SeeMediasSpecificPersonScreenTest {
     val viewModel = mockk<SeeMediasSpecificPersonViewModel>(relaxed = true)
     every { viewModel.uiState } returns
         MutableStateFlow(
-            SeeGeneralMediasUIState.Content(profile, circleWithPerson, listOf<MediaItem>(picture))
+            SeeGeneralMediasUIState.Content(
+                profile,
+                circleWithPerson,
+                isPatient = true,
+                items = listOf<MediaItem>(picture),
+            )
         )
     every { viewModel.playbackStates } returns MutableStateFlow(emptyMap())
     every { viewModel.personName } returns MutableStateFlow<String?>("Eva")
@@ -655,7 +683,7 @@ class SeeMediasSpecificPersonScreenTest {
   fun default_view_model_is_the_one_stored_under_the_person_id() {
     val viewModel = mockk<SeeMediasSpecificPersonViewModel>(relaxed = true)
     every { viewModel.uiState } returns
-        MutableStateFlow(SeeGeneralMediasUIState.Empty(profile, circle))
+        MutableStateFlow(SeeGeneralMediasUIState.Empty(profile, circle, isPatient = true))
     every { viewModel.playbackStates } returns MutableStateFlow(emptyMap())
     every { viewModel.personName } returns MutableStateFlow<String?>("Eva")
 

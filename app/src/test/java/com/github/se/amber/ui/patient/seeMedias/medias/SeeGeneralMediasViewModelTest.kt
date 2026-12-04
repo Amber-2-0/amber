@@ -150,6 +150,23 @@ class SeeGeneralMediasViewModelTest {
   }
 
   @Test
+  fun `isPatient follows the role of the profile in Empty and Content`() {
+    for (role in listOf(Role.PATIENT, Role.CAREGIVER)) {
+      coEvery { profileRepository.getCurrentProfile() } returns
+          Result.success(profile.copy(role = role))
+      val expected = role == Role.PATIENT
+
+      coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(emptyList())
+      val empty = createViewModel().uiState.value as SeeGeneralMediasUIState.Empty
+      assertEquals("$role (Empty)", expected, empty.isPatient)
+
+      coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(picture1))
+      val content = createViewModel().uiState.value as SeeGeneralMediasUIState.Content
+      assertEquals("$role (Content)", expected, content.isPatient)
+    }
+  }
+
+  @Test
   fun `media updates are reflected live`() {
     val media = MutableStateFlow<List<MediaItem>>(emptyList())
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns media
