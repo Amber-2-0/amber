@@ -36,6 +36,7 @@ import com.github.se.amber.ui.media.MediaCard
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CancelTopBar
+import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.patient.DisplayPatientButton
@@ -116,6 +117,18 @@ fun <T : MediaItem> SeeGeneralMedias(
         is SeeGeneralMediasUIState.BlockingError -> null
       }
 
+  // The role is only known once the profile is loaded: until then, the patient layout is shown
+  val isPatient =
+      when (val state = uiState) {
+        is SeeGeneralMediasUIState.Content -> state.isPatient
+        is SeeGeneralMediasUIState.Empty -> state.isPatient
+        else -> true
+      }
+
+  // The role is only known in these two states: the title and the bottom bar wait for it
+  val isRoleKnown =
+      uiState is SeeGeneralMediasUIState.Content || uiState is SeeGeneralMediasUIState.Empty
+
   LaunchedEffect(errorMsgRes) {
     if (errorMsgRes != null) {
       Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_LONG).show()
@@ -133,12 +146,14 @@ fun <T : MediaItem> SeeGeneralMedias(
         )
       },
       bottomBar = {
-        BottomNavigationMenu(
-            selectedTab = PatientTab.SeeMedias,
-            onTabSelected = onTabSelected,
-            tabs = PatientTab.patientTabs,
-            modifier = Modifier.testTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU),
-        )
+        if (isRoleKnown) {
+          BottomNavigationMenu(
+              selectedTab = if (isPatient) PatientTab.SeeMedias else CaregiverTab.Setting,
+              onTabSelected = onTabSelected,
+              tabs = if (isPatient) PatientTab.patientTabs else CaregiverTab.caregiverTabs,
+              modifier = Modifier.testTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU),
+          )
+        }
       },
       content = { paddingValues ->
         when (uiState) {

@@ -11,6 +11,7 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
+import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job
@@ -37,12 +38,14 @@ sealed interface SeeGeneralMediasUIState<out T : MediaItem> {
   data class Empty(
       val patientProfile: UserProfile,
       val careCircle: CareCircle,
+      val isPatient: Boolean,
       @param:StringRes val errorMsgRes: Int? = null,
   ) : SeeGeneralMediasUIState<Nothing>
 
   data class Content<out T : MediaItem>(
       val patientProfile: UserProfile,
       val careCircle: CareCircle,
+      val isPatient: Boolean,
       val items: List<T>,
       @param:StringRes val errorMsgRes: Int? = null,
   ) : SeeGeneralMediasUIState<T>
@@ -179,11 +182,16 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
             onItemsChanged(items)
             _uiState.value =
                 if (items.isEmpty()) {
-                  SeeGeneralMediasUIState.Empty(patientProfile = profile, careCircle = circle)
+                  SeeGeneralMediasUIState.Empty(
+                      patientProfile = profile,
+                      careCircle = circle,
+                      isPatient = profile.role == Role.PATIENT,
+                  )
                 } else {
                   SeeGeneralMediasUIState.Content(
                       patientProfile = profile,
                       careCircle = circle,
+                      isPatient = profile.role == Role.PATIENT,
                       items = items,
                   )
                 }

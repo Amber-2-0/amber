@@ -131,6 +131,7 @@ internal fun SeeMediasSpecificPersonPreview() {
             SeeGeneralMediasUIState.Empty(
                 UserProfile(uid = "patient", role = Role.PATIENT, person = Person()),
                 CareCircle(id = "circle1"),
+                isPatient = true,
             ),
         config = specificPersonScreenConfig,
         onRetry = {},
