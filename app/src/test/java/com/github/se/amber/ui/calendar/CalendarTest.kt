@@ -170,6 +170,14 @@ class CalendarTest {
   }
 
   @Test
+  fun bottomCloseButtonOfAPatientHidesThePopup() {
+    launch(isPatient = true)
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.BOTTOM_CLOSE_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
   fun popupOfAPatientHasNoAddButton() {
     launch(isPatient = true)
     composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
