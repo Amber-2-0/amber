@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.location
 
@@ -15,6 +16,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.location.DevicePosition
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
@@ -23,7 +25,6 @@ import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -135,14 +136,11 @@ class FusedLocationUpdatesRepository(
   @SuppressLint("MissingPermission") // only called once the permission was checked
   private suspend fun recentLastKnownPosition(): DevicePosition? {
     val location =
-        try {
-          client.lastLocation.await()
-        } catch (e: CancellationException) {
-          throw e
-        } catch (e: Exception) {
-          Log.w(TAG, "Couldn't read the last known position", e)
-          null
-        } ?: return null
+        resultOf { client.lastLocation.await() }
+            .getOrElse { e ->
+              Log.w(TAG, "Couldn't read the last known position", e)
+              null
+            } ?: return null
     val ageMillis =
         TimeUnit.NANOSECONDS.toMillis(
             SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos

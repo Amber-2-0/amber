@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.location
 
@@ -6,9 +7,9 @@ import android.content.Context
 import android.location.Address
 import android.location.Geocoder
 import android.os.Build
+import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.location.GeoLocation
 import java.io.IOException
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -35,13 +36,7 @@ class GeocoderPlaceSearchRepository(
   override suspend fun search(query: String): Result<List<GeoLocation>> {
     val name = query.trim()
     if (name.isEmpty()) return Result.success(emptyList())
-    return try {
-      Result.success(findAddresses(name, MAX_RESULTS).mapNotNull { it.toGeoLocation() })
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Result.failure(e)
-    }
+    return resultOf { findAddresses(name, MAX_RESULTS).mapNotNull { it.toGeoLocation() } }
   }
 
   companion object {

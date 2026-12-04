@@ -1,9 +1,11 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.session
 
 import com.github.se.amber.data.account.DeviceLocalPhone
+import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.authentication.AuthRepository
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -43,13 +45,10 @@ class DeviceSessionRepository(
 ) : SessionRepository {
 
   override suspend fun signOut(): Result<Unit> {
-    try {
-      phone.clear()
-    } catch (exception: CancellationException) {
-      throw exception
-    } catch (exception: Exception) {
-      return Result.failure(exception)
-    }
+    resultOf { phone.clear() }
+        .onFailure { exception ->
+          return Result.failure(exception)
+        }
     return authRepository.signOut()
   }
 }
