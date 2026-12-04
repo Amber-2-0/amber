@@ -111,7 +111,7 @@ fun MapMediaPopup(
           // Map pins always have both coordinates, so this formatter cannot return null here.
           ?: geoLocationIntoString(GeoLocation(lat = marker.lat, lng = marker.lng))!!
   PopupDialog(
-      isPatient = false,
+      isPatient = true,
       title = address,
       onDismiss = onDismiss,
       dialogTestTag = MapMediaPopupTestTags.DIALOG,
