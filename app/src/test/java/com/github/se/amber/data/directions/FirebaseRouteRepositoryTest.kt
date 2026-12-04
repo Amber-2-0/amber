@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.directions
 
@@ -110,6 +111,26 @@ class FirebaseRouteRepositoryTest {
               Throwable::class.java,
           )
           .newInstance("INTERNAL", Code.INTERNAL, null, IOException("Offline"))
+
+  @Test
+  fun walkingRoute_mapsEveryFunctionsCodeAsBefore() {
+    for (code in Code.entries - Code.OK) {
+      failWith(functionsException(code))
+
+      val error = route().exceptionOrNull()
+
+      // INTERNAL without an IOException cause, and NOT_FOUND or RESOURCE_EXHAUSTED without a known
+      // reason, are Unknown
+      val expected =
+          when (code) {
+            Code.UNAVAILABLE,
+            Code.DEADLINE_EXCEEDED -> RouteError.Network::class
+            Code.UNAUTHENTICATED -> RouteError.NotAuthenticated::class
+            else -> RouteError.Unknown::class
+          }
+      assertEquals(code.name, expected, error?.let { it::class })
+    }
+  }
 
   private fun route(to: RoutePoint = CATHEDRAL) = runBlocking { repository.walkingRoute(FLON, to) }
 

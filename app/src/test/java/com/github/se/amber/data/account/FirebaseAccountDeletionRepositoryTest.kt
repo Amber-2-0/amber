@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.account
 
@@ -94,6 +95,26 @@ class FirebaseAccountDeletionRepositoryTest {
               Throwable::class.java,
           )
           .newInstance("INTERNAL", Code.INTERNAL, null, IOException("Offline"))
+
+  @Test
+  fun deleteAccount_mapsEveryFunctionsCodeAsBefore() = runBlocking {
+    for (code in Code.entries - Code.OK) {
+      `when`(callable.call()).thenReturn(Tasks.forException(functionsException(code)))
+
+      val error = repository.deleteAccount().exceptionOrNull()
+
+      // INTERNAL without an IOException cause and FAILED_PRECONDITION without a known reason are
+      // Unknown
+      val expected =
+          when (code) {
+            Code.UNAVAILABLE,
+            Code.DEADLINE_EXCEEDED -> AccountDeletionError.Network::class
+            Code.UNAUTHENTICATED -> AccountDeletionError.ReauthenticationRequired::class
+            else -> AccountDeletionError.Unknown::class
+          }
+      assertEquals(code.name, expected, error?.let { it::class })
+    }
+  }
 
   @Test
   fun confirmedDeletionClearsTheDeviceAndGivesTheFunctionTimeToFinish() = runBlocking {

@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty and Copilot, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
@@ -8,6 +9,7 @@ import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.HttpsCallableReference
 import com.google.firebase.functions.HttpsCallableResult
+import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -211,6 +213,51 @@ class FirebaseInvitationRedemptionRepositoryTest {
     assertThrows(CancellationException::class.java) {
       runBlocking { repository.redeemInvitation("valid-code") }
     }
+  }
+
+  @Test
+  fun redeemInvitation_mapsEveryFunctionsCodeAsBefore() = runBlocking {
+    for (code in FirebaseFunctionsException.Code.entries - FirebaseFunctionsException.Code.OK) {
+      respondWithFailure(code, "failed")
+
+      val error = repository.redeemInvitation("valid-code").exceptionOrNull()
+
+      // FAILED_PRECONDITION without a known reason is Unknown
+      val expected =
+          when (code) {
+            FirebaseFunctionsException.Code.INVALID_ARGUMENT -> InvitationError.InvalidCode::class
+            FirebaseFunctionsException.Code.NOT_FOUND -> InvitationError.InvitationNotFound::class
+            FirebaseFunctionsException.Code.UNAVAILABLE,
+            FirebaseFunctionsException.Code.DEADLINE_EXCEEDED -> InvitationError.Network::class
+            else -> InvitationError.Unknown::class
+          }
+      assertEquals(code.name, expected, error?.let { it::class })
+    }
+  }
+
+  @Test
+  fun redeemInvitation_keepsARequestThatCouldNotBeSentUnknown() = runBlocking {
+    // Unlike account deletion and route: kept as it was, until it is fixed on its own
+    val offline =
+        FirebaseFunctionsException::class
+            .java
+            .getConstructor(
+                String::class.java,
+                FirebaseFunctionsException.Code::class.java,
+                Any::class.java,
+                Throwable::class.java,
+            )
+            .newInstance(
+                "INTERNAL",
+                FirebaseFunctionsException.Code.INTERNAL,
+                null,
+                IOException("Offline"),
+            )
+    `when`(callable.call(any())).thenReturn(Tasks.forException(offline))
+
+    val error = repository.redeemInvitation("valid-code").exceptionOrNull()
+
+    assertEquals(InvitationError.Unknown::class, error?.let { it::class })
   }
 
   private fun respondWith(data: Any?) {

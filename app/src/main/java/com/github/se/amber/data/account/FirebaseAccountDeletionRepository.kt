@@ -1,13 +1,19 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.account
 
+import com.github.se.amber.data.FirebaseFailure
+import com.github.se.amber.data.failure
+import com.github.se.amber.data.malformedResponse
+import com.github.se.amber.data.mapFailure
+import com.github.se.amber.data.reason
+import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.authentication.AuthRepository
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
@@ -49,29 +55,21 @@ class FirebaseAccountDeletionRepository(
     return if (deletion.isSuccess) clearLocalData() else deletion
   }
 
-  private suspend fun requestDeletion(): Result<Unit> =
-      try {
-        val callable = functions.getHttpsCallable(DELETE_ACCOUNT_FUNCTION)
-        callable.setTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        val response = callable.call().await().data as? Map<*, *>
-        if (response?.get(DELETED_KEY) == true) Result.success(Unit) else malformedResponse()
-      } catch (exception: CancellationException) {
-        throw exception
-      } catch (exception: FirebaseFunctionsException) {
-        Result.failure(exception.toAccountDeletionError())
-      } catch (exception: Exception) {
-        Result.failure(AccountDeletionError.Unknown(exception))
+  private suspend fun requestDeletion(): Result<Unit> = resultOf {
+    val callable = functions.getHttpsCallable(DELETE_ACCOUNT_FUNCTION)
+    callable.setTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+    val response = callable.call().await().data as? Map<*, *>
+    if (response?.get(DELETED_KEY) == true) Result.success(Unit) else malformedResponse()
+  }
+      .mapFailure { exception ->
+        if (exception is FirebaseFunctionsException) exception.toAccountDeletionError()
+        else AccountDeletionError.Unknown(exception)
       }
+      .getOrElse { Result.failure(it) }
 
-  override suspend fun clearLocalData(): Result<Unit> =
-      try {
-        clearing.withLock { localData.clear() }
-        Result.success(Unit)
-      } catch (exception: CancellationException) {
-        throw exception
-      } catch (exception: Exception) {
-        Result.failure(AccountDeletionError.LocalDataNotCleared(exception))
-      }
+  override suspend fun clearLocalData(): Result<Unit> = resultOf {
+    clearing.withLock { localData.clear() }
+  }.mapFailure { AccountDeletionError.LocalDataNotCleared(it) }
 
   override suspend fun clearGoneAccount(): Result<Unit> {
     // Without the marker, a failed clear would never run again: the user is already signed out, so
@@ -87,30 +85,24 @@ class FirebaseAccountDeletionRepository(
   }
 
   private fun malformedResponse(): Result<Unit> =
-      Result.failure(
-          AccountDeletionError.Unknown(
-              IllegalStateException("deleteAccount returned an invalid response"),
-          ),
-      )
+      Result.failure(AccountDeletionError.Unknown(malformedResponse(DELETE_ACCOUNT_FUNCTION)))
 
   private fun FirebaseFunctionsException.toAccountDeletionError(): AccountDeletionError =
-      when (code) {
-        FirebaseFunctionsException.Code.UNAVAILABLE,
-        FirebaseFunctionsException.Code.DEADLINE_EXCEEDED -> AccountDeletionError.Network
-        // The SDK reports a request that couldn't be sent as INTERNAL, with the IOException as
-        // cause
-        FirebaseFunctionsException.Code.INTERNAL ->
-            if (cause is IOException) AccountDeletionError.Network
-            else AccountDeletionError.Unknown(this)
-        FirebaseFunctionsException.Code.UNAUTHENTICATED ->
-            AccountDeletionError.ReauthenticationRequired
-        FirebaseFunctionsException.Code.FAILED_PRECONDITION -> toPreconditionError()
-        else -> AccountDeletionError.Unknown(this)
+      if (code == FirebaseFunctionsException.Code.FAILED_PRECONDITION) {
+        toPreconditionError()
+      } else {
+        when (failure) {
+          FirebaseFailure.NETWORK -> AccountDeletionError.Network
+          FirebaseFailure.NOT_AUTHENTICATED -> AccountDeletionError.ReauthenticationRequired
+          FirebaseFailure.PERMISSION_DENIED,
+          FirebaseFailure.NOT_FOUND,
+          FirebaseFailure.UNKNOWN -> AccountDeletionError.Unknown(this)
+        }
       }
 
   /** Maps the backend's machine-readable `details.reason`; the message is for logs only. */
   private fun FirebaseFunctionsException.toPreconditionError(): AccountDeletionError =
-      if ((details as? Map<*, *>)?.get(REASON_KEY) == RECENT_SIGN_IN_REQUIRED) {
+      if (reason == RECENT_SIGN_IN_REQUIRED) {
         AccountDeletionError.ReauthenticationRequired
       } else {
         AccountDeletionError.Unknown(this)
@@ -119,7 +111,6 @@ class FirebaseAccountDeletionRepository(
   private companion object {
     const val DELETE_ACCOUNT_FUNCTION = "deleteAccount"
     const val DELETED_KEY = "deleted"
-    const val REASON_KEY = "reason"
     const val RECENT_SIGN_IN_REQUIRED = "RECENT_SIGN_IN_REQUIRED"
     // Above the function's own 540 s limit, not the SDK's default of 70 s: a large circle would
     // otherwise look like a failure while the backend is still deleting it
