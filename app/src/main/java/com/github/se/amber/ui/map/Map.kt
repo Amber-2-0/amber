@@ -2,6 +2,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -38,6 +39,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -69,6 +73,11 @@ import kotlinx.coroutines.launch
 /** Stable tag used by UI tests to locate the Google Maps view. */
 object MapScreenTestTags {
   const val GOOGLE_MAP = "map_google_map"
+  /**
+   * The invisible node of each memory pin, named after its place. Google Maps markers aren't
+   * Compose nodes, so this is how a test finds a pin and selects it, wherever the map is.
+   */
+  const val PIN = "map_pin"
 }
 
 private const val INITIAL_LATITUDE = 46.5197
@@ -124,6 +133,11 @@ fun MapScreen(
   var centeredOnFreshPosition by rememberSaveable { mutableStateOf(false) }
   val cameraScope = rememberCoroutineScope()
   val focusManager = LocalFocusManager.current
+  // A pin is selected the same way from the map and from its invisible node
+  val selectPin: (String) -> Unit = { id ->
+    focusManager.clearFocus()
+    viewModel.selectMarker(id)
+  }
   val context = LocalContext.current
   val resources = LocalResources.current
 
@@ -222,11 +236,23 @@ fun MapScreen(
         // Each place group has one pin and one selection, even when its media have nearby points.
         for (marker in content?.markers.orEmpty()) {
           key(marker.id) {
-            mediaPin(LatLng(marker.lat, marker.lng), marker.placeName) {
-              focusManager.clearFocus()
-              viewModel.selectMarker(marker.id)
-            }
+            mediaPin(LatLng(marker.lat, marker.lng), marker.placeName) { selectPin(marker.id) }
           }
+        }
+      }
+      // The same pins as invisible nodes, which select them too: tests can't reach Google's
+      // markers (see MapScreenTestTags.PIN). They take no space and don't change the screen.
+      for (marker in content?.markers.orEmpty()) {
+        key(marker.id) {
+          Box(
+              Modifier.testTag(MapScreenTestTags.PIN).semantics {
+                contentDescription = marker.placeName.orEmpty()
+                onClick {
+                  selectPin(marker.id)
+                  true
+                }
+              }
+          )
         }
       }
       // The ViewModel loads the circle before its pins, so media files have storage details here.
