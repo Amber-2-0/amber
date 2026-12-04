@@ -53,13 +53,13 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * [PersonPhotoRepositoryFirebase] with Firestore mocked, files in a [FakeMediaFileStorage], and a
+ * [FirebasePersonPhotoRepository] with Firestore mocked, files in a [FakeMediaFileStorage], and a
  * real [MediaFileCache] in a temporary folder. Robolectric decodes the JPEGs.
  */
 @OptIn(ExperimentalCoroutinesApi::class) // StandardTestDispatcher
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class PersonPhotoRepositoryFirebaseTest {
+class FirebasePersonPhotoRepositoryTest {
 
   @get:Rule val tmp = TemporaryFolder()
 
@@ -740,7 +740,7 @@ class PersonPhotoRepositoryFirebaseTest {
       directory: File = cacheDir,
       ioDispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
   ) =
-      PersonPhotoRepositoryFirebase(
+      FirebasePersonPhotoRepository(
           fileStorage,
           MediaFileCache(directory, ioDispatcher = ioDispatcher),
           firestore,

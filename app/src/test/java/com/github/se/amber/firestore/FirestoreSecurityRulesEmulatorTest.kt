@@ -524,7 +524,7 @@ class FirestoreSecurityRulesEmulatorTest {
     fs.assertSucceeds(pat, fs.delete("$mediaCol/m1"))
   }
 
-  /** The creations behind MediaRepositoryFirebase: a text has no file, and each has its id. */
+  /** The creations behind FirebaseMediaRepository: a text has no file, and each has its id. */
   @Test
   fun mediaWrites_textMayHaveEmptyPath_idFieldRequired_enforcedByEmulator() {
     val circleId = "c-media"

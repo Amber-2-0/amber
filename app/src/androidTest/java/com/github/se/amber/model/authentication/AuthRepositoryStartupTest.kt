@@ -35,7 +35,7 @@ class AuthRepositoryStartupTest {
       scenario.onActivity { activity ->
         // This creates the real repository and Credential Manager without signing in or out.
         val repository = AuthRepositoryProvider.repository
-        assertTrue(repository is AuthRepositoryFirebase)
+        assertTrue(repository is FirebaseAuthRepository)
         assertSame(activity.applicationContext, firebaseApp.applicationContext)
       }
     }

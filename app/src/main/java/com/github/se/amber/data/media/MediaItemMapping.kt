@@ -121,7 +121,7 @@ internal fun DocumentSnapshot.toMediaItem(): MediaItem? {
   }
 }
 
-private const val TAG = "MediaRepositoryFirebase"
+private const val TAG = "FirebaseMediaRepository"
 
 /** A field of a stored media holds the wrong kind of value. */
 private class BadFieldException(key: String) : Exception("Bad media field: $key")

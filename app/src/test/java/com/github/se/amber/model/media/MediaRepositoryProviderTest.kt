@@ -3,7 +3,7 @@
 package com.github.se.amber.model.media
 
 import android.content.Context
-import com.github.se.amber.data.media.MediaRepositoryFirebase
+import com.github.se.amber.data.media.FirebaseMediaRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
@@ -45,7 +45,7 @@ class MediaRepositoryProviderTest {
   fun repositoryIsASingleFirebaseInstance() {
     val repository = MediaRepositoryProvider.repository
 
-    assertTrue(repository is MediaRepositoryFirebase)
+    assertTrue(repository is FirebaseMediaRepository)
     // its cache must be the only one using its folder
     assertSame(repository, MediaRepositoryProvider.repository)
   }

@@ -56,18 +56,18 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Checks the methods of [MediaRepositoryFirebase] that use Firestore: ids, the lists (with the
- * outbox for [MediaRepositoryFirebase.observeCircleMedia]), [MediaRepositoryFirebase.getMedia],
- * [MediaRepositoryFirebase.updateMedia], [MediaRepositoryFirebase.deleteMedia] (with its file and
- * copy steps) and the send ([MediaRepositoryFirebase.send]). Firestore is mocked (no network),
+ * Checks the methods of [FirebaseMediaRepository] that use Firestore: ids, the lists (with the
+ * outbox for [FirebaseMediaRepository.observeCircleMedia]), [FirebaseMediaRepository.getMedia],
+ * [FirebaseMediaRepository.updateMedia], [FirebaseMediaRepository.deleteMedia] (with its file and
+ * copy steps) and the send ([FirebaseMediaRepository.send]). Firestore is mocked (no network),
  * files go through a [FakeMediaFileStorage], sends are scheduled on a [FakeMediaSendScheduler], and
  * the outbox and the copies on the phone are real, in a temporary folder (Robolectric gives the
  * outbox Android's org.json). Adding, retrying and discarding unsent media,
- * [MediaRepositoryFirebase.getFile] and the clears are checked in [MediaRepositoryFirebaseTest].
+ * [FirebaseMediaRepository.getFile] and the clears are checked in [FirebaseMediaRepositoryTest].
  */
 @OptIn(ExperimentalCoroutinesApi::class) // UnconfinedTestDispatcher, runCurrent, currentTime
 @RunWith(RobolectricTestRunner::class)
-class MediaRepositoryFirestoreTest {
+class FirebaseMediaRepositoryFirestoreTest {
 
   @get:Rule val tmp = TemporaryFolder()
 
@@ -144,7 +144,7 @@ class MediaRepositoryFirestoreTest {
       outbox: MediaOutbox = newOutbox(),
       authRepository: AuthRepository = signedInAs("u1"),
   ) =
-      MediaRepositoryFirebase(
+      FirebaseMediaRepository(
           fileStorage,
           cache,
           outbox,

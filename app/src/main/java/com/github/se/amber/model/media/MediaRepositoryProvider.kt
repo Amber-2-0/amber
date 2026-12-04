@@ -6,9 +6,9 @@ package com.github.se.amber.model.media
 import android.util.Log
 import androidx.work.WorkerFactory
 import com.github.se.amber.data.media.MediaFileCache
-import com.github.se.amber.data.media.MediaFileStorageFirebase
+import com.github.se.amber.data.media.FirebaseMediaFileStorage
 import com.github.se.amber.data.media.MediaOutbox
-import com.github.se.amber.data.media.MediaRepositoryFirebase
+import com.github.se.amber.data.media.FirebaseMediaRepository
 import com.github.se.amber.data.media.MediaSendWorkerFactory
 import com.github.se.amber.data.media.MediaSendWorkerScheduler
 import com.github.se.amber.data.media.MediaSender
@@ -48,14 +48,14 @@ object MediaRepositoryProvider {
    * comes from Firebase, which the app initializes before any activity or background job starts.
    *
    * Once built, it schedules in the background the send of every unsent media left without a job
-   * ([MediaRepositoryFirebase.scheduleWaitingSends]). The first use comes from a screen showing
+   * ([FirebaseMediaRepository.scheduleWaitingSends]). The first use comes from a screen showing
    * media, from the picture loader, or from a send job, so it happens before the user can see such
    * a media waiting.
    */
-  private val firebaseRepository: MediaRepositoryFirebase by lazy {
+  private val firebaseRepository: FirebaseMediaRepository by lazy {
     val context = Firebase.app.applicationContext
-    MediaRepositoryFirebase(
-            fileStorage = MediaFileStorageFirebase(),
+    FirebaseMediaRepository(
+            fileStorage = FirebaseMediaFileStorage(),
             cache = MediaFileCache(File(context.cacheDir, CACHE_DIR)),
             outbox = MediaOutbox(File(context.filesDir, OUTBOX_DIR)),
             firestore = Firebase.firestore,

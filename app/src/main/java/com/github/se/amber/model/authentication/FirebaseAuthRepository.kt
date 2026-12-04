@@ -38,7 +38,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param accountCheckTimeout How long to wait for the server when checking that the signed-in
  *   account still exists, before treating it as offline.
  */
-class AuthRepositoryFirebase(
+class FirebaseAuthRepository(
     private val credentialManager: CredentialManager,
     private val googleSignInHelper: GoogleSignInHelper = GoogleSignInHandler(),
     private val auth: FirebaseAuth = Firebase.auth,

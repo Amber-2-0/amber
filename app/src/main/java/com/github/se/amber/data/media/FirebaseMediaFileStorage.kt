@@ -26,7 +26,7 @@ import kotlinx.coroutines.tasks.await
  * @param storageFor the Firebase Storage instance of a circle's bucket; the app uses
  *   [CircleStorageProvider.forCircle], tests pass a mock.
  */
-class MediaFileStorageFirebase(
+class FirebaseMediaFileStorage(
     private val storageFor: (CareCircle) -> FirebaseStorage = CircleStorageProvider::forCircle,
 ) : MediaFileStorage {
 

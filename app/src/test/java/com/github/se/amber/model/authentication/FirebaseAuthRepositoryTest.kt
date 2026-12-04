@@ -48,11 +48,11 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, manifest = Config.NONE)
-class AuthRepositoryFirebaseTest {
+class FirebaseAuthRepositoryTest {
   private lateinit var auth: FirebaseAuth
   private lateinit var helper: GoogleSignInHelper
   private lateinit var manager: CredentialManager
-  private lateinit var repository: AuthRepositoryFirebase
+  private lateinit var repository: FirebaseAuthRepository
   private lateinit var user: FirebaseUser
   private var currentFirebaseUser: FirebaseUser? = null
   private var cleanupCompleted = false
@@ -85,7 +85,7 @@ class AuthRepositoryFirebaseTest {
             cleanupCompleted = true
           }
         }
-    repository = AuthRepositoryFirebase(manager, helper, auth)
+    repository = FirebaseAuthRepository(manager, helper, auth)
   }
 
   @Test
@@ -286,7 +286,7 @@ class AuthRepositoryFirebaseTest {
     currentFirebaseUser = user
     // a reload that never answers, as on a very slow connection
     `when`(user.reload()).thenReturn(TaskCompletionSource<Void>().task)
-    val impatient = AuthRepositoryFirebase(manager, helper, auth, SHORT_ACCOUNT_CHECK)
+    val impatient = FirebaseAuthRepository(manager, helper, auth, SHORT_ACCOUNT_CHECK)
 
     // fails instead of hanging if the repository waited for the reload
     val refreshed = withTimeout(TEST_DEADLINE) { impatient.refreshCurrentUser() }

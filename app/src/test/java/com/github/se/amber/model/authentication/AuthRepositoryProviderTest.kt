@@ -59,7 +59,7 @@ class AuthRepositoryProviderTest {
         val repository = AuthRepositoryProvider.repository
 
         // Verify construction and caching
-        assertTrue(repository is AuthRepositoryFirebase)
+        assertTrue(repository is FirebaseAuthRepository)
         assertEquals(AuthUser("provider-user"), repository.currentUser)
         assertSame(repository, AuthRepositoryProvider.repository)
 

@@ -51,7 +51,7 @@ import kotlinx.coroutines.tasks.await
  * Firebase's security rules refuse to create a document without it. Once created, only its
  * [EDITABLE_MEDIA_FIELDS] can change. Sending is done by [FirebaseMediaSender].
  */
-class MediaRepositoryFirebase(
+class FirebaseMediaRepository(
     private val fileStorage: MediaFileStorage,
     private val cache: MediaFileCache,
     private val outbox: MediaOutbox,
@@ -307,6 +307,6 @@ class MediaRepositoryFirebase(
   }
 
   private companion object {
-    const val TAG = "MediaRepositoryFirebase"
+    const val TAG = "FirebaseMediaRepository"
   }
 }

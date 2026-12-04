@@ -3,7 +3,7 @@
 package com.github.se.amber.data.media.picture
 
 import com.github.se.amber.data.media.MediaFileCache
-import com.github.se.amber.data.media.MediaFileStorageFirebase
+import com.github.se.amber.data.media.FirebaseMediaFileStorage
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.google.firebase.Firebase
 import com.google.firebase.app
@@ -21,8 +21,8 @@ import java.io.File
 class PersonPhotoRepositoryProvider(
     factory: () -> PersonPhotoRepository = {
       val context = Firebase.app.applicationContext
-      PersonPhotoRepositoryFirebase(
-          fileStorage = MediaFileStorageFirebase(),
+      FirebasePersonPhotoRepository(
+          fileStorage = FirebaseMediaFileStorage(),
           cache = MediaFileCache(File(context.cacheDir, CACHE_DIR)),
           firestore = Firebase.firestore,
           authRepository = AuthRepositoryProvider.repository,

@@ -14,7 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.AmberApp
-import com.github.se.amber.data.media.MediaFileStorageFirebase
+import com.github.se.amber.data.media.FirebaseMediaFileStorage
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.ui.caregiver.CaregiverHomeTestTags
@@ -188,7 +188,7 @@ class UploadPictureEndToEndTest {
     val file = File.createTempFile("e2e-$runId", ".jpg")
     try {
       runBlocking {
-        MediaFileStorageFirebase().download(circle.getOrThrow(), stored.storagePath, file)
+        FirebaseMediaFileStorage().download(circle.getOrThrow(), stored.storagePath, file)
       }
       assertArrayEquals("the gallery picture is in the bucket", picture.bytes, file.readBytes())
     } finally {

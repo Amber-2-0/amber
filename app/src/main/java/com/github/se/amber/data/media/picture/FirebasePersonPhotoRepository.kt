@@ -57,7 +57,7 @@ import kotlinx.coroutines.withContext
  * @param ioDispatcher where the JPEG is prepared and temporary files are created. Tests pass their
  *   own.
  */
-class PersonPhotoRepositoryFirebase(
+class FirebasePersonPhotoRepository(
     private val fileStorage: MediaFileStorage,
     private val cache: MediaFileCache,
     private val firestore: FirebaseFirestore,

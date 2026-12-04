@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 /**
  * Local on-disk cache of media files (the bytes behind [MediaItem.storagePath]), so media that was
  * already loaded can still be browsed offline. One cache holds the media of every care circle:
- * storage paths contain the circle id, so they never collide. Used by [MediaRepositoryFirebase]
+ * storage paths contain the circle id, so they never collide. Used by [FirebaseMediaRepository]
  * only, never by ViewModels.
  *
  * Files are written to a temporary `.part` file and renamed once complete, so a cached file is

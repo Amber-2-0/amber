@@ -246,7 +246,7 @@ class FirebaseAccountDeletionRepositoryTest {
   @Test
   fun anAccountThatMayStillExistKeepsItsDataAndItsMarker() = runBlocking {
     marker.set()
-    // still there, or it couldn't be checked: AuthRepositoryFirebaseTest covers which is which
+    // still there, or it couldn't be checked: FirebaseAuthRepositoryTest covers which is which
     refreshedUser = { AuthUser("uid") }
 
     repository.finishInterruptedDeletion()

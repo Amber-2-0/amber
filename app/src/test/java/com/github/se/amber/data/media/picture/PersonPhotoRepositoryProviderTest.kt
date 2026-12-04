@@ -68,6 +68,6 @@ class PersonPhotoRepositoryProviderTest {
 
     val provider = PersonPhotoRepositoryProvider()
 
-    assertEquals(PersonPhotoRepositoryFirebase::class.java, provider.repository.javaClass)
+    assertEquals(FirebasePersonPhotoRepository::class.java, provider.repository.javaClass)
   }
 }

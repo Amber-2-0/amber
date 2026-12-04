@@ -14,7 +14,7 @@ import com.google.firebase.app
  */
 object AuthRepositoryProvider {
   val repository: AuthRepository by lazy {
-    AuthRepositoryFirebase(
+    FirebaseAuthRepository(
         credentialManager = CredentialManager.create(Firebase.app.applicationContext)
     )
   }

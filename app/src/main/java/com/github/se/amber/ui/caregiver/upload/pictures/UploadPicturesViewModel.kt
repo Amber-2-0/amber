@@ -189,7 +189,7 @@ class UploadPictureViewModel(
       MediaItem.Picture(
           id = id,
           authorId = authorId,
-          // must start with careCircles/<circleId>/ (see MediaRepositoryFirebase.getFile)
+          // must start with careCircles/<circleId>/ (see FirebaseMediaRepository.getFile)
           storagePath = "careCircles/${circle.id}/media/$id.jpg",
           createdAt = System.currentTimeMillis(),
           description = state.common.description,

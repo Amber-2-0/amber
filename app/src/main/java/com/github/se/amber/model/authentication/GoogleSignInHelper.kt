@@ -21,7 +21,7 @@ fun interface GoogleSignInHelper {
  * Default implementation of GoogleSignInHelper. Extracts a Google ID token from credential data and
  * creates a Firebase credential.
  *
- * This conversion does not sign in the user; [AuthRepositoryFirebase] performs authentication.
+ * This conversion does not sign in the user; [FirebaseAuthRepository] performs authentication.
  * Malformed credential data causes conversion to throw.
  */
 class GoogleSignInHandler : GoogleSignInHelper {

@@ -29,15 +29,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Checks the part of [MediaRepositoryFirebase] that stays on the phone: adding media to the outbox,
- * [MediaRepositoryFirebase.getFile], retrying and discarding unsent media, the clears and the
+ * Checks the part of [FirebaseMediaRepository] that stays on the phone: adding media to the outbox,
+ * [FirebaseMediaRepository.getFile], retrying and discarding unsent media, the clears and the
  * scheduling of waiting sends. Files go through a [FakeMediaFileStorage] (no network), sends
  * through a [FakeMediaSendScheduler] (nothing runs), and the outbox and the cache are real, in a
  * temporary folder. Robolectric gives the outbox Android's org.json. The send itself and the
- * methods using Firestore are checked in [MediaRepositoryFirestoreTest].
+ * methods using Firestore are checked in [FirebaseMediaRepositoryFirestoreTest].
  */
 @RunWith(RobolectricTestRunner::class)
-class MediaRepositoryFirebaseTest {
+class FirebaseMediaRepositoryTest {
 
   @get:Rule val tmp = TemporaryFolder()
 
@@ -68,10 +68,10 @@ class MediaRepositoryFirebaseTest {
   private fun TestScope.newRepository(
       outbox: MediaOutbox = newOutbox(),
       authRepository: AuthRepository = signedInAs("u1"),
-  ): MediaRepositoryFirebase {
+  ): FirebaseMediaRepository {
     val cache = MediaFileCache(cacheDir, ioDispatcher = StandardTestDispatcher(testScheduler))
     val firestore = mockk<FirebaseFirestore>()
-    return MediaRepositoryFirebase(
+    return FirebaseMediaRepository(
         fileStorage,
         cache,
         outbox,
@@ -91,7 +91,7 @@ class MediaRepositoryFirebaseTest {
 
   private fun cachedFileNames() = cacheDir.listFiles().orEmpty().map { it.name }.sorted()
 
-  private suspend fun MediaRepositoryFirebase.unsentIds(circleId: String) =
+  private suspend fun FirebaseMediaRepository.unsentIds(circleId: String) =
       observeOutbox(circleId).first().map { it.item.id }
 
   @Test
