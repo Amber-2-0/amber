@@ -4,12 +4,15 @@ package com.github.se.amber.ui.caregiver.upload.audios
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.Lifecycle
 import com.github.se.amber.R
 import com.github.se.amber.model.media.AudioRecordingState
+import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import io.mockk.every
@@ -29,9 +32,9 @@ import org.robolectric.shadows.ShadowToast
 
 /**
  * Tests what [UploadAudioScreen] does around its form: stopping the recording when the app goes to
- * the background, leaving once the upload is over, and the error shown in French. The microphone
- * popups are tested in [UploadAudioMicrophoneDialogsTest]. The ViewModel is mocked, so nothing
- * touches the network.
+ * the background, leaving once the upload is over, the add-person dialog, and the error shown in
+ * French. The microphone popups are tested in [UploadAudioMicrophoneDialogsTest]. The ViewModel is
+ * mocked, so nothing touches the network.
  */
 @RunWith(RobolectricTestRunner::class)
 class UploadAudioTest {
@@ -159,6 +162,39 @@ class UploadAudioTest {
     var uploads = 0
     launchScreen(onUpload = { uploads++ })
     assertEquals(1, uploads)
+  }
+
+  // ---------- add-person dialog ----------
+
+  private fun showAddPersonDialog(firstName: String, nickname: String = "") {
+    every { viewModel.uiState } returns
+        MutableStateFlow(
+            UploadAudioUIState(
+                common =
+                    CommonMediaUIState(
+                        isAddPersonOpen = true,
+                        personFirstName = firstName,
+                        personNickname = nickname,
+                    )
+            )
+        )
+    launchScreen()
+  }
+
+  @Test
+  fun addPersonDialog_enablesAddWhenTheNamesAreValid() {
+    showAddPersonDialog(firstName = "Anne")
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.SAVE).assertIsEnabled()
+  }
+
+  @Test
+  fun addPersonDialog_showsTheNameErrorAndDisablesAddWhenANameIsRefused() {
+    showAddPersonDialog(firstName = "Anne", nickname = "Nana2")
+    composeTestRule
+        .onNodeWithText(composeTestRule.activity.getString(R.string.inputErrorNameFormat))
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
   }
 
   // ---------- French ----------
