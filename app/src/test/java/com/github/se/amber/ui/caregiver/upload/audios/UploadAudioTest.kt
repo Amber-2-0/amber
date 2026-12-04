@@ -3,15 +3,18 @@
 package com.github.se.amber.ui.caregiver.upload.audios
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.Lifecycle
 import com.github.se.amber.R
 import com.github.se.amber.model.media.AudioRecordingState
+import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
@@ -166,34 +169,35 @@ class UploadAudioTest {
 
   // ---------- add-person dialog ----------
 
-  private fun showAddPersonDialog(firstName: String, nickname: String = "") {
-    every { viewModel.uiState } returns
-        MutableStateFlow(
-            UploadAudioUIState(
-                common =
-                    CommonMediaUIState(
-                        isAddPersonOpen = true,
-                        personFirstName = firstName,
-                        personNickname = nickname,
-                    )
-            )
+  /** Shows the add-person dialog with these names on the screen already launched. */
+  private fun showAddPersonDialog(firstName: String, lastName: String = "", nickname: String = "") {
+    state.value =
+        UploadAudioUIState(
+            common =
+                CommonMediaUIState(
+                    isAddPersonOpen = true,
+                    personFirstName = firstName,
+                    personLastName = lastName,
+                    personNickname = nickname,
+                )
         )
-    launchScreen()
+    composeTestRule.waitForIdle()
   }
 
   @Test
-  fun addPersonDialog_enablesAddWhenTheNamesAreValid() {
+  fun addPersonDialog_enablesAddOnlyWhenTheNamesAreValid() {
+    launchScreen()
+
+    // Valid names: Add is enabled
     showAddPersonDialog(firstName = "Anne")
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.SAVE).assertIsEnabled()
-  }
 
-  @Test
-  fun addPersonDialog_showsTheNameErrorAndDisablesAddWhenANameIsRefused() {
-    showAddPersonDialog(firstName = "Anne", nickname = "Nana1")
+    // Refused names: each field shows its error and Add is disabled
+    showAddPersonDialog(firstName = "Anne1", lastName = "Mimi1", nickname = "Nana1")
     composeTestRule
-        .onNodeWithText(composeTestRule.activity.getString(R.string.inputErrorNameFormat))
-        .assertIsDisplayed()
+        .onAllNodesWithTag(DisplayTextFieldTestTags.ERROR_MESSAGE, useUnmergedTree = true)
+        .assertCountEquals(3)
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
   }
 
