@@ -5,6 +5,9 @@
 package com.github.se.amber.ui.caregiver.upload.media
 
 import android.content.Context
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
@@ -13,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -83,6 +87,37 @@ class UploadMediaLocationTest {
 
   private val searchField =
       hasSetTextAction() and hasAnyAncestor(hasTestTag(UploadMediaLocationTestTags.SEARCH_FIELD))
+
+  /** The hint shown when the typed place is too short to search, in the current test language. */
+  private fun tooShortHint(): String =
+      ApplicationProvider.getApplicationContext<Context>()
+          .resources
+          .getQuantityString(
+              R.plurals.locationQueryTooShort,
+              MIN_PLACE_QUERY_LENGTH,
+              MIN_PLACE_QUERY_LENGTH,
+          )
+
+  /**
+   * Taps just outside the floating list, the way a finger elsewhere on the screen would reach its
+   * popup window.
+   */
+  private fun tapOutsideList() {
+    val listRoot =
+        composeTestRule
+            .onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST)
+            .fetchSemanticsNode()
+            .root as ViewRootForTest
+    composeTestRule.runOnIdle {
+      val popupWindow = listRoot.view.parent as View
+      val time = SystemClock.uptimeMillis()
+      for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+        val tap = MotionEvent.obtain(time, time, action, OUTSIDE_THE_LIST, OUTSIDE_THE_LIST, 0)
+        popupWindow.dispatchTouchEvent(tap)
+        tap.recycle()
+      }
+    }
+  }
 
   private fun hasEditableText(text: String) =
       SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(text))
@@ -171,17 +206,7 @@ class UploadMediaLocationTest {
     composeTestRule
         .onNodeWithTag(UploadMediaLocationTestTags.TOO_SHORT)
         .assertIsDisplayed()
-        .assert(
-            hasOnlyText(
-                ApplicationProvider.getApplicationContext<Context>()
-                    .resources
-                    .getQuantityString(
-                        R.plurals.locationQueryTooShort,
-                        MIN_PLACE_QUERY_LENGTH,
-                        MIN_PLACE_QUERY_LENGTH,
-                    )
-            )
-        )
+        .assert(hasOnlyText(tooShortHint()))
     composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT).assertDoesNotExist()
 
     // a search still running only shows searching
@@ -261,7 +286,7 @@ class UploadMediaLocationTest {
   }
 
   @Test
-  fun closedListSaysWhyUnderTheFieldAndAnyNewTextOrTapReopensIt() {
+  fun listClosedByBackOrATapSaysWhyAndReopensOnNewTextOrFieldTap() {
     var query by mutableStateOf("Lau")
     composeTestRule.setContent {
       DisplayLocation(
@@ -299,11 +324,42 @@ class UploadMediaLocationTest {
     composeTestRule.onNode(searchField).performClick()
     composeTestRule.onNodeWithTag(list).assertIsDisplayed()
     composeTestRule.onNode(searchField).assert(hasEditableText("Lau"))
+
+    // tapping anywhere outside the list closes it too
+    tapOutsideList()
+    composeTestRule.onNodeWithTag(list).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(error).assertIsDisplayed()
+  }
+
+  @Test
+  fun closedFieldShowsTheListsOwnMessageExceptWhileSearching() {
+    var state by mutableStateOf(MediaLocationUIState(query = "Grandma's house"))
+    composeTestRule.setContent { DisplayLocation(state = state) }
+    // looked up each time: the message is a new node after it was gone
+    fun error() = composeTestRule.onNodeWithTag(DisplayTextFieldTestTags.ERROR_MESSAGE)
+
+    Espresso.pressBack()
+    error().assert(hasOnlyText(string(R.string.locationNoPlaceFound)))
+
+    composeTestRule.runOnIdle { state = state.copy(searchFailed = true) }
+    error().assert(hasOnlyText(string(R.string.locationSearchFailed)))
+
+    // a search still running isn't something to act on yet
+    composeTestRule.runOnIdle { state = state.copy(isSearching = true) }
+    error().assertDoesNotExist()
+
+    // a new text reopens the list, so it has to be closed again
+    composeTestRule.runOnIdle { state = MediaLocationUIState(query = "La") }
+    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST).assertIsDisplayed()
+    Espresso.pressBack()
+    error().assert(hasOnlyText(tooShortHint()))
   }
 
   private companion object {
     const val HINT_TAG = "UploadMediaLocationTest_hint"
     const val BELOW_TAG = "UploadMediaLocationTest_below"
     const val BELOW_TEXT = "Rest of the form"
+    // Left of and above the list's popup window, so the tap lands outside it.
+    const val OUTSIDE_THE_LIST = -1f
   }
 }

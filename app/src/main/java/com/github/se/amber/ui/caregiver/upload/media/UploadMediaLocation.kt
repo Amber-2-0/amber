@@ -124,10 +124,11 @@ internal fun DisplayLocation(
             placeholder = stringResource(R.string.locationSearchPlaceholder),
             maxChar = MAX_CHAR_PLACE_SEARCH,
             singleLine = true,
-            // With the list closed, this is the only sign of why the upload is blocked.
+            // With the list closed, this is the only sign of why the upload is blocked. A search
+            // still running isn't something to act on yet.
             error =
-                if (isClosed && !state.hasValidPlace) {
-                  stringResource(R.string.uploadMediaErrorPickPlace)
+                if (isClosed && !state.hasValidPlace && !state.isSearching) {
+                  searchStatusText(state.searchStatus)
                 } else {
                   null
                 },
@@ -149,6 +150,53 @@ internal fun DisplayLocation(
 }
 
 /**
+ * What the search has for the typed place, checked in this order: a running search first, then a
+ * text too short to search, a failed search, and no places found.
+ *
+ * @property hintTag The test tag of its status line in the list; null for [RESULTS], which shows
+ *   the places found instead.
+ */
+private enum class SearchStatus(val hintTag: String?) {
+  SEARCHING(UploadMediaLocationTestTags.SEARCHING),
+  TOO_SHORT(UploadMediaLocationTestTags.TOO_SHORT),
+  FAILED(UploadMediaLocationTestTags.SEARCH_FAILED),
+  NO_RESULT(UploadMediaLocationTestTags.NO_RESULT),
+  RESULTS(null),
+}
+
+private val MediaLocationUIState.searchStatus: SearchStatus
+  get() =
+      when {
+        isSearching -> SearchStatus.SEARCHING
+        !isLongEnoughToSearch -> SearchStatus.TOO_SHORT
+        searchFailed -> SearchStatus.FAILED
+        suggestions.isEmpty() -> SearchStatus.NO_RESULT
+        else -> SearchStatus.RESULTS
+      }
+
+/**
+ * The text telling the user what to do for [status], shared by the list and the closed field so
+ * both always say the same thing.
+ *
+ * @param status The search status to describe.
+ * @return The status line, or for [SearchStatus.RESULTS] the request to pick one of the places.
+ */
+@Composable
+private fun searchStatusText(status: SearchStatus): String =
+    when (status) {
+      SearchStatus.SEARCHING -> stringResource(R.string.locationSearching)
+      SearchStatus.TOO_SHORT ->
+          pluralStringResource(
+              R.plurals.locationQueryTooShort,
+              MIN_PLACE_QUERY_LENGTH,
+              MIN_PLACE_QUERY_LENGTH,
+          )
+      SearchStatus.FAILED -> stringResource(R.string.locationSearchFailed)
+      SearchStatus.NO_RESULT -> stringResource(R.string.locationNoPlaceFound)
+      SearchStatus.RESULTS -> stringResource(R.string.uploadMediaErrorPickPlace)
+    }
+
+/**
  * Displays the content of the floating list: the search status, or the places found to pick from.
  *
  * @param state The search and its suggestions.
@@ -161,46 +209,27 @@ private fun DisplaySearchResults(
     onSuggestionClick: (GeoLocation) -> Unit,
     onRetrySearch: () -> Unit,
 ) {
-  when {
-    state.isSearching ->
-        DisplayLocationHint(
-            stringResource(R.string.locationSearching),
-            UploadMediaLocationTestTags.SEARCHING,
-        )
-    !state.isLongEnoughToSearch ->
-        DisplayLocationHint(
-            pluralStringResource(
-                R.plurals.locationQueryTooShort,
-                MIN_PLACE_QUERY_LENGTH,
-                MIN_PLACE_QUERY_LENGTH,
-            ),
-            UploadMediaLocationTestTags.TOO_SHORT,
-        )
-    state.searchFailed ->
-        Column {
-          DisplayLocationHint(
-              stringResource(R.string.locationSearchFailed),
-              UploadMediaLocationTestTags.SEARCH_FAILED,
-          )
-          TextButton(
-              onClick = onRetrySearch,
-              modifier = Modifier.testTag(UploadMediaLocationTestTags.RETRY_SEARCH),
-          ) {
-            Text(stringResource(R.string.locationTryAgain))
-          }
+  val status = state.searchStatus
+  val hintTag = status.hintTag
+  if (hintTag == null) {
+    Column {
+      state.suggestions.forEachIndexed { index, place ->
+        if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
+        DisplayPlaceSuggestion(place = place, onClick = { onSuggestionClick(place) })
+      }
+    }
+  } else {
+    Column {
+      DisplayLocationHint(searchStatusText(status), hintTag)
+      if (status == SearchStatus.FAILED) {
+        TextButton(
+            onClick = onRetrySearch,
+            modifier = Modifier.testTag(UploadMediaLocationTestTags.RETRY_SEARCH),
+        ) {
+          Text(stringResource(R.string.locationTryAgain))
         }
-    state.suggestions.isEmpty() ->
-        DisplayLocationHint(
-            stringResource(R.string.locationNoPlaceFound),
-            UploadMediaLocationTestTags.NO_RESULT,
-        )
-    else ->
-        Column {
-          state.suggestions.forEachIndexed { index, place ->
-            if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
-            DisplayPlaceSuggestion(place = place, onClick = { onSuggestionClick(place) })
-          }
-        }
+      }
+    }
   }
 }
 
