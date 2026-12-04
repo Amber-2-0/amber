@@ -111,29 +111,6 @@ internal fun appointmentDays(
 }
 
 /**
- * The appointment that starts first on [date]. As for [appointmentDays], only the start counts: an
- * appointment that started the day before and ends on [date] is not on [date]. A repeated
- * appointment gives its occurrence of that day, so its start is the one of [date].
- *
- * @param appointments the appointments to look at.
- * @param date the day to look at.
- * @param zone the time zone the days are counted in. Defaults to the phone's.
- * @return the earliest appointment starting on [date], or null when none starts on it.
- */
-internal fun firstAppointmentOfDay(
-    appointments: List<Appointment> = emptyList(),
-    date: LocalDate = LocalDate.now(),
-    zone: ZoneId = ZoneId.systemDefault(),
-): Appointment? {
-  val window = dayWindow(date, 1, zone)
-  return appointments
-      .asSequence()
-      .flatMap { it.occurrencesIn(window) }
-      .filter { it.startAt.toLocalDate(zone) == date }
-      .minByOrNull { it.startAt }
-}
-
-/**
  * The day of an appointment, written in full as the language of [locale] writes it, with a capital
  * first letter ("Monday, November 30, 2026" / "Lundi 30 novembre 2026").
  *
@@ -150,6 +127,19 @@ internal fun appointmentDateText(
         .format(dateTime)
         // e.g. lowercase in French ("lundi"), which looks wrong at the start of a line.
         .replaceFirstChar { it.titlecase(locale) }
+
+/**
+ * The day, month and year of [date], as the language of [locale] writes them, without the day of
+ * the week ("December 4, 2026" / "4 décembre 2026").
+ *
+ * @param date the day to write.
+ * @param locale the app language.
+ * @return the day, month and year.
+ */
+internal fun dayMonthYearText(
+    date: LocalDate = LocalDate.now(),
+    locale: Locale = Locale.getDefault(),
+): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(date)
 
 /**
  * The clock time of [dateTime], as the language of [locale] writes it ("10:00 AM" / "10:00").

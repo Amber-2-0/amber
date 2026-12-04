@@ -56,12 +56,13 @@ object CaregiverHomeTestTags {
  * It will evolve over the coming weeks. This basic structure is here to enable the implementation
  * of navigation. Sign-out is available from the parameters screen.
  *
- * A click on a day of the calendar opens the add appointment screen on that day.
+ * A click on a day of the calendar opens the popup of that day, from which an appointment can be
+ * added on that day.
  *
  * @param viewModel ViewModel providing the patient information displayed on the screen.
  * @param onTabSelected Callback invoked when the user selects a bottom navigation tab.
- * @param onAddAppointmentClick Callback invoked with the day clicked on the calendar, the day of
- *   the appointment to add.
+ * @param onAddAppointmentClick Callback invoked with the day of the popup when its add button is
+ *   clicked, the day of the appointment to add.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -133,7 +134,7 @@ fun CaregiverHomeScreen(
           )
           Calendar(
               modifier = Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS),
-              onDayClick = onAddAppointmentClick,
+              onAddAppointmentClick = onAddAppointmentClick,
               isPatient = false,
           )
         }

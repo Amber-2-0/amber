@@ -80,46 +80,34 @@ private const val MONTH_TITLE_PATTERN = "LLLL yyyy"
  * week under it, then every day of the month, week after week.
  *
  * The month names, the weekday names and the first day of the week follow the app language. A day
- * with an appointment is circled with the tertiary color. A click on a day calls [onDayClick].
- * Without [onDayClick], it opens a popup with the information of the first appointment of that day,
- * if there is one. When the appointments can't be loaded, an error is shown under the days.
+ * with an appointment is circled with the tertiary color. A click on a day opens the popup of that
+ * day ([DayAppointmentsPopup]). When the appointments can't be loaded, an error is shown under the
+ * days.
  *
  * @param modifier modifier applied to the calendar box.
- * @param onDayClick called with the date of the day the user clicks on, instead of the popup. Null
- *   by default: the popup of the day's first appointment is opened.
+ * @param onAddAppointmentClick called with the day of the popup when its add chip is clicked. The
+ *   chip is only shown to a caregiver.
  * @param isPatient Boolean indicating if the user viewing the calendar is a Patient. A patient gets
  *   larger texts (month, year, weekdays, day numbers) and larger icons.
  * @param viewModel the ViewModel owning the displayed month and the days with an appointment. It
  *   starts on the current month.
- * @param appointmentDetailsViewModel the ViewModel of the popup showing the clicked appointment.
  */
 @Composable
 fun Calendar(
     modifier: Modifier = Modifier,
-    onDayClick: ((LocalDate) -> Unit)? = null,
+    onAddAppointmentClick: (LocalDate) -> Unit = {},
     isPatient: Boolean = true,
     viewModel: CalendarViewModel = viewModel(),
-    appointmentDetailsViewModel: AppointmentDetailsViewModel = viewModel(),
 ) {
   // State: the displayed month, owned by the ViewModel.
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  // Whether the popup with the information of the clicked appointment is shown.
-  var showAppointmentDetails by rememberSaveable { mutableStateOf(false) }
+  // The day whose popup is open, or null when none is.
+  var selectedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
   // The app language decides the month and weekday names and the first day of the week.
   val locale = LocalConfiguration.current.locales[0]
 
   // Loaded each time the calendar is shown, for example when coming back from another screen.
   LaunchedEffect(viewModel, isPatient) { viewModel.loadAppointments(isPatient) }
-
-  // What a click on a day does when the caller doesn't handle it: opens the popup of the first
-  // appointment of that day. A day without appointment opens nothing.
-  val showFirstAppointmentOf: (LocalDate) -> Unit = { date ->
-    val appointment = viewModel.firstAppointmentOn(date)
-    if (appointment != null) {
-      appointmentDetailsViewModel.showAppointment(appointment)
-      showAppointmentDetails = true
-    }
-  }
 
   Column(
       modifier =
@@ -143,11 +131,11 @@ fun Calendar(
     )
     // Under the header: the names of the days of the week.
     CalendarWeekdays(locale = locale, isPatient = isPatient)
-    // Then the days of the month; a click goes to [onDayClick], or opens the popup without it.
+    // Then the days of the month; a click opens the popup of that day.
     CalendarDays(
         month = uiState.month,
         locale = locale,
-        onDayClick = onDayClick ?: showFirstAppointmentOf,
+        onDayClick = { date -> selectedDay = date },
         isPatient = isPatient,
         appointmentDays = uiState.appointmentDays,
     )
@@ -164,10 +152,15 @@ fun Calendar(
     }
   }
 
-  if (showAppointmentDetails) {
-    AppointmentDetailsPopup(
-        onDismiss = { showAppointmentDetails = false },
-        viewModel = appointmentDetailsViewModel,
+  selectedDay?.let { day ->
+    DayAppointmentsPopup(
+        date = day,
+        onDismiss = { selectedDay = null },
+        onAddAppointmentClick = {
+          selectedDay = null
+          onAddAppointmentClick(day)
+        },
+        isPatient = isPatient,
     )
   }
 }
