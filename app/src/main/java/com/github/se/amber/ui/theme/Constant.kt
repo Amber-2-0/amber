@@ -1,10 +1,9 @@
 // Written by LaMaier.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Yuhan YANG, with assistance from Cursor
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.theme
 
@@ -68,10 +67,15 @@ val PATIENT_BUTTON_HEIGHT_SMALL = 52.dp
 val PATIENT_BUTTON_HEIGHT_MEDIUM = 96.dp
 val PATIENT_BUTTON_HEIGHT_BIG = 120.dp
 
+val PATIENT_BUTTON_PADDING_BETWEEN = 15.dp
+
 // It may be necessary to add some Small, Medium, Big Width.
 // If it's the case, do a specific Pr for this and remove this comment
 const val PATIENT_BUTTON_WIDTH = 0.7f
 const val PATIENT_BUTTON_WIDTH_BIG = 1f
+
+/** Collapsed line count for a text story body before "Show more" appears. */
+const val TEXT_STORY_COLLAPSED_MAX_LINES = 4
 
 // ------- BOX -------
 val ROUND_CORNER = 12.dp
@@ -92,6 +96,9 @@ val BORDER_THICKNESS_PATIENT = 3.dp
 val SURFACE_SMALL = 24.dp
 val SURFACE_MEDIUM = 48.dp
 val SURFACE_BIG = 84.dp
+
+/** How much of its box an icon in a box fills, whatever the size of the box. */
+val ICON_IN_BOX = SURFACE_MEDIUM / SURFACE_BIG
 
 // ------- TEXT_FIELD -------
 // 56.dp is the minimum height required for the letters to be displayed in full
@@ -133,9 +140,6 @@ const val WEIGHT_FIFTEENTH = 0.15f
 
 const val WEIGHT_TWO = 2f
 
-// ------- GENERAL WIDTH --------
-const val CAREGIVER_TITLE_WIDTH = 1f
-
 // ------- DIALOG - POPUP --------
 const val DIALOG_WIDTH = 0.8f
 
@@ -144,6 +148,9 @@ const val DIALOG_WIDTH = 0.8f
  * taller.
  */
 const val POPUP_DIALOG_MIN_HEIGHT_FRACTION = 0.5f
+
+/** Tallest a popup gets, as a fraction of the screen height. */
+const val POPUP_DIALOG_MAX_HEIGHT_FRACTION = 0.8f
 
 // ------- PICTURE ZOOM -------
 /** Scale of a picture at its normal size, not zoomed. */
@@ -192,3 +199,16 @@ const val CALENDAR_CELL_ASPECT_RATIO = 1f
 
 /** Thickness of the circle drawn around a day of the calendar that has an appointment. */
 val CALENDAR_CIRCLE_THICKNESS = 2.dp
+
+/** Minutes in an hour, to tell a reminder in whole hours from one in minutes. */
+const val MINUTES_PER_HOUR = 60
+
+/** Minutes in a day, to tell a reminder in whole days from one in hours. */
+const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+
+// ------- BOARD OF PEOPLE -------
+/**
+ * Narrowest a person cell of the board of people gets. The grid fits as many columns as it can with
+ * cells at least this wide.
+ */
+val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp

@@ -5,13 +5,18 @@ package com.github.se.amber.ui.map
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
+import com.github.se.amber.data.location.AddressLookupRepository
 import com.github.se.amber.data.location.FakeLocationUpdatesRepository
 import com.github.se.amber.data.location.FakeMediaLocationRepository
 import com.github.se.amber.data.location.LocationUpdate
 import com.github.se.amber.data.location.MediaLocationRepository
 import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.media.audio.AudioPlayer
+import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
@@ -29,11 +34,16 @@ import com.github.se.amber.model.location.TestPositions.INDOOR_GPS_ACCURACY_METE
 import com.github.se.amber.model.location.TestPositions.movedNorth
 import com.github.se.amber.model.location.toMediaMarkers
 import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
+import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.CancellationException
@@ -44,6 +54,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -85,6 +96,11 @@ class MediaMapViewModelTest {
   }
 
   private val profileRepository = mockk<ProfileRepository>()
+  private val circleRepository = mockk<CareCircleRepository>()
+  private val mediaRepository = mockk<MediaRepository>(relaxed = true)
+  private val audioState = MutableStateFlow(AudioState())
+  private val audioPlayer =
+      mockk<AudioPlayer>(relaxed = true) { every { state } returns audioState }
   private val activeCircleRepository = FakeActiveCircleRepository("circle1")
   private val connectivity = FakeConnectivityMonitor(online = true)
   private val locationUpdates = FakeLocationUpdatesRepository(permission = true)
@@ -120,6 +136,10 @@ class MediaMapViewModelTest {
     // Unconfined: the coroutines launched in init run immediately, no need to advance time
     Dispatchers.setMain(UnconfinedTestDispatcher())
     coEvery { profileRepository.getCurrentProfile() } returns Result.success(caregiver)
+    coEvery { circleRepository.getCircle(any()) } answers
+        {
+          Result.success(CareCircle(id = firstArg()))
+        }
   }
 
   @After
@@ -131,6 +151,9 @@ class MediaMapViewModelTest {
   private fun createViewModel(
       repository: MediaLocationRepository = mediaLocationRepository,
       placeSearch: PlaceSearchRepository = emptyPlaceSearch,
+      addressLookup: AddressLookupRepository = AddressLookupRepository { _, _ ->
+        Result.success(null)
+      },
   ) =
       MediaMapViewModel(
           repository,
@@ -139,6 +162,10 @@ class MediaMapViewModelTest {
           connectivity,
           locationUpdates,
           placeSearch,
+          circleRepository,
+          mediaRepository,
+          audioPlayer,
+          addressLookup,
       )
 
   /**
@@ -153,6 +180,84 @@ class MediaMapViewModelTest {
           .also { shownMaps += it }
 
   private fun MediaMapViewModel.content() = uiState.value as MediaMapUIState.Content
+
+  @Test
+  fun positionAddressFollowsCoordinatesAndClearsWhenLocationTurnsOff() {
+    val lookedUp = mutableListOf<Pair<Double, Double>>()
+    val lookup = AddressLookupRepository { lat, lng ->
+      lookedUp += lat to lng
+      Result.success(if (lat == 46.52) "Rue de Bourg 12" else "Rue de Gare 8")
+    }
+    val viewModel = createViewModel(addressLookup = lookup)
+    val addresses = mutableListOf<String?>()
+    shownMaps +=
+        CoroutineScope(Dispatchers.Main).launch {
+          viewModel.positionAddress.collect { addresses += it }
+        }
+
+    val first = DevicePosition(46.52, 6.63)
+    locationUpdates.updates.value = LocationUpdate.Position(first)
+    assertEquals("Rue de Bourg 12", addresses.last())
+    assertEquals(listOf(first.lat to first.lng), lookedUp)
+
+    // A last-known update at the same coordinates keeps the address without another lookup.
+    locationUpdates.updates.value = LocationUpdate.Searching
+    assertEquals("Rue de Bourg 12", addresses.last())
+    assertEquals(1, lookedUp.size)
+
+    // A small GPS update should neither look up the address nor clear the card title.
+    locationUpdates.updates.value = LocationUpdate.Position(DevicePosition(46.5201, 6.63))
+    assertEquals("Rue de Bourg 12", addresses.last())
+    assertEquals(1, lookedUp.size)
+
+    val second = DevicePosition(46.53, 6.64)
+    val addressCountBeforeMove = addresses.size
+    locationUpdates.updates.value = LocationUpdate.Position(second)
+    assertEquals("Rue de Gare 8", addresses.last())
+    assertEquals(listOf("Rue de Gare 8"), addresses.drop(addressCountBeforeMove))
+    assertEquals(listOf(first.lat to first.lng, second.lat to second.lng), lookedUp)
+
+    locationUpdates.updates.value = LocationUpdate.LocationOff
+    assertNull(addresses.last())
+  }
+
+  @Test
+  fun positionAddressFallsBackWhenLookupThrows() {
+    var lookups = 0
+    val lookup = AddressLookupRepository { _, _ ->
+      lookups++
+      throw IllegalStateException("lookup unavailable")
+    }
+    val viewModel = createViewModel(addressLookup = lookup)
+    val addresses = mutableListOf<String?>()
+    shownMaps +=
+        CoroutineScope(Dispatchers.Main).launch {
+          viewModel.positionAddress.collect { addresses += it }
+        }
+
+    locationUpdates.updates.value = LocationUpdate.Position(DevicePosition(46.52, 6.63))
+    assertEquals(1, lookups)
+    assertNull(addresses.last())
+  }
+
+  @Test
+  fun positionAddressFallsBackWhenLookupReturnsFailure() {
+    var lookups = 0
+    val lookup = AddressLookupRepository { _, _ ->
+      lookups++
+      Result.failure(IllegalStateException("address service unavailable"))
+    }
+    val viewModel = createViewModel(addressLookup = lookup)
+    val addresses = mutableListOf<String?>()
+    shownMaps +=
+        CoroutineScope(Dispatchers.Main).launch {
+          viewModel.positionAddress.collect { addresses += it }
+        }
+
+    locationUpdates.updates.value = LocationUpdate.Position(DevicePosition(46.52, 6.63))
+    assertEquals(1, lookups)
+    assertNull(addresses.last())
+  }
 
   // ---------------------------------------------------------------------------------------------
   // Content / Empty
@@ -365,6 +470,46 @@ class MediaMapViewModelTest {
   }
 
   @Test
+  fun circleLoadFailureShowsAnErrorBeforeItsMediaAreOpened() {
+    coEvery { circleRepository.getCircle("circle1") } returns Result.failure(denied)
+
+    val viewModel = createViewModel()
+
+    assertEquals(
+        MediaMapUIState.BlockingError(R.string.mediaMapErrorLoadCircle),
+        viewModel.uiState.value,
+    )
+    assertNull(viewModel.careCircle.value)
+  }
+
+  @Test
+  fun selectedAudioUsesTheMapCircleForPlaybackAndCanRestart() {
+    val circle = CareCircle(id = "circle1", storageBucket = "map-circle-bucket")
+    coEvery { circleRepository.getCircle("circle1") } returns Result.success(circle)
+    val file = File("voice.m4a")
+    coEvery { mediaRepository.getFile(any(), any()) } returns file
+    coEvery { audioPlayer.play(file) } coAnswers
+        {
+          audioState.value = AudioState(file = file, isPlaying = true, durationMs = 1000)
+        }
+    val viewModel = createViewModel()
+    val audio = genevaMedia.single()
+    assertEquals(circle, viewModel.careCircle.value)
+    viewModel.selectMarker(genevaOnly.single().id)
+
+    viewModel.onPlayPause(audio)
+    coVerify(exactly = 1) { mediaRepository.getFile(circle, audio) }
+    assertTrue(
+        viewModel.playbackStates.value[audio.id]
+            is com.github.se.amber.ui.media.audio.AudioPlaybackState.Playing
+    )
+    viewModel.onRestart(audio)
+    verify { audioPlayer.seekTo(0L) }
+    viewModel.dismissMarker()
+    assertNull(viewModel.content().selectedMarker)
+  }
+
+  @Test
   fun pinsFailingBeforeAnyIsShownIsABlockingError() {
     mediaLocationRepository.failures["circle1"] = denied
 
@@ -460,13 +605,16 @@ class MediaMapViewModelTest {
 
     locationUpdates.permission = true
     viewModel.refreshPermission()
-    assertEquals(MapRecenterAction.PositionUnavailable, viewModel.recenter())
+    assertEquals(MapRecenterAction.ShowMessage(R.string.patientMapSearching), viewModel.recenter())
 
     locationUpdates.updates.value = LocationUpdate.Position(atLausannePin)
     assertEquals(MapRecenterAction.MoveTo(atLausannePin), viewModel.recenter())
 
     locationUpdates.updates.value = LocationUpdate.LocationOff
-    assertEquals(MapRecenterAction.PositionUnavailable, viewModel.recenter())
+    assertEquals(
+        MapRecenterAction.ShowMessage(R.string.patientMapLocationOff),
+        viewModel.recenter(),
+    )
   }
 
   @Test
@@ -874,6 +1022,10 @@ class MediaMapViewModelTest {
     viewModel.showMap()
 
     assertEquals(MediaMapLocationState.Unavailable, viewModel.location())
+    assertEquals(
+        MapRecenterAction.ShowMessage(R.string.patientMapLocationUnavailable),
+        viewModel.recenter(),
+    )
     assertEquals(twoPins, viewModel.content().markers)
   }
 

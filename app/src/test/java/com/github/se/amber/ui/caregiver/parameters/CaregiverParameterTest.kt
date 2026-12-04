@@ -1,9 +1,10 @@
 // Written by Yuhan YANG, with assistance from Cursor.
-// Modify by Lou-Anne Maier, with assistance from Claude Code.
+// Modified by Lou-Anne Maier, with assistance from Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters
 
@@ -52,6 +53,7 @@ class CaregiverParameterScreenTest {
       viewModel: CaregiverParameterViewModel = CaregiverParameterViewModel(),
       onTabSelected: (Tab) -> Unit = {},
       onSwitchCareCircleClick: () -> Unit = {},
+      onSavedPlacesClick: () -> Unit = {},
       onCreateInvitationClick: () -> Unit = {},
       onEnterInvitationClick: () -> Unit = {},
       onSignOutClick: () -> Unit = {},
@@ -63,6 +65,7 @@ class CaregiverParameterScreenTest {
             viewModel = viewModel,
             onTabSelected = onTabSelected,
             onSwitchCareCircleClick = onSwitchCareCircleClick,
+            onSavedPlacesClick = onSavedPlacesClick,
             onCreateInvitationClick = onCreateInvitationClick,
             onEnterInvitationClick = onEnterInvitationClick,
             onSignOutClick = onSignOutClick,
@@ -97,6 +100,16 @@ class CaregiverParameterScreenTest {
   }
 
   @Test
+  fun savedPlacesButtonIsDisplayed() {
+    setScreen()
+
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SAVED_PLACES_BUTTON)
+        .performScrollTo()
+        .assertIsDisplayed()
+  }
+
+  @Test
   fun createInvitationButtonIsDisplayed() {
     setScreen()
 
@@ -118,7 +131,10 @@ class CaregiverParameterScreenTest {
   fun signOutButtonIsDisplayed() {
     setScreen()
 
-    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON)
+        .performScrollTo()
+        .assertIsDisplayed()
   }
 
   @Test
@@ -195,7 +211,10 @@ class CaregiverParameterScreenTest {
     var signOutClicks = 0
     setScreen(onSignOutClick = { signOutClicks++ })
 
-    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON)
+        .performScrollTo()
+        .performClick()
 
     assertEquals(1, signOutClicks)
   }
@@ -212,6 +231,19 @@ class CaregiverParameterScreenTest {
         .performClick()
 
     assertEquals(1, deleteAccountClicks)
+  }
+
+  @Test
+  fun savedPlacesButtonCallsCallbackOnClick() {
+    var clicks = 0
+    setScreen(onSavedPlacesClick = { clicks++ })
+
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SAVED_PLACES_BUTTON)
+        .performScrollTo()
+        .performClick()
+
+    assertEquals(1, clicks)
   }
 
   @Test
@@ -262,7 +294,10 @@ class CaregiverParameterScreenTest {
     composeTestRule.setContent { AmberAppTheme { CaregiverParameterScreen(viewModel = viewModel) } }
 
     composeTestRule.onNodeWithTag(CaregiverParametersTestTags.TITLE).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON)
+        .performScrollTo()
+        .performClick()
     composeTestRule.onNodeWithTag(CaregiverParametersTestTags.BOARD_OF_PEOPLE_BUTTON).performClick()
     composeTestRule.waitForIdle()
 
@@ -317,7 +352,10 @@ class CaregiverParameterScreenTest {
   fun signOutButtonShowsItsLabel() {
     setScreen()
 
-    composeTestRule.onNodeWithText(string(R.string.caregiverParameterSignOut)).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(string(R.string.caregiverParameterSignOut))
+        .performScrollTo()
+        .assertIsDisplayed()
   }
 
   // Checks the English wording itself, so it is pinned to English

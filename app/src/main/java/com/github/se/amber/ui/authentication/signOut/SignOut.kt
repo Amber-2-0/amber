@@ -3,6 +3,8 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication.signOut
 
@@ -20,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,19 +38,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.authentication.DisplayAuthenticationButton
 import com.github.se.amber.ui.authentication.authenticationTextStyle
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
-import com.github.se.amber.ui.navigation.TopNavigationAction
-import com.github.se.amber.ui.navigation.TopNavigationMenu
-import com.github.se.amber.ui.patient.DisplayPatientTitle
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
-import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 
 /** Test tags of [SignOutScreen]. */
 object SignOutTestTags {
   const val TITLE = "sign_out_title"
   const val EXPLANATION = "sign_out_explanation"
+  const val MEDIA_WARNING = "sign_out_media_warning"
   const val BUTTON = "sign_out_button"
 }
 
@@ -99,26 +97,11 @@ fun SignOutScreen(
 
   Scaffold(
       topBar = {
-        TopAppBar(
-            title = {
-              Column(modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_SMALL)) {
-                TopNavigationMenu(
-                    action = TopNavigationAction.CANCEL,
-                    onBackClick = onBack,
-                )
-                if (isPatient) {
-                  DisplayPatientTitle(
-                      title = stringResource(R.string.signOutTitle),
-                      testTag = SignOutTestTags.TITLE,
-                  )
-                } else {
-                  DisplayCaregiverTitle(
-                      modifier = Modifier.testTag(SignOutTestTags.TITLE),
-                      title = stringResource(R.string.signOutTitle),
-                  )
-                }
-              }
-            }
+        CancelTopBar(
+            title = stringResource(R.string.signOutTitle),
+            titleTestTag = SignOutTestTags.TITLE,
+            isPatient = isPatient,
+            onBackClick = onBack,
         )
       },
       content = { paddingValues ->
@@ -139,6 +122,15 @@ fun SignOutScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().testTag(SignOutTestTags.EXPLANATION),
             )
+            if (!isPatient) {
+              Text(
+                  text = stringResource(R.string.signOutMediaWarning),
+                  color = MaterialTheme.colorScheme.error,
+                  style = textStyle,
+                  textAlign = TextAlign.Center,
+                  modifier = Modifier.fillMaxWidth().testTag(SignOutTestTags.MEDIA_WARNING),
+              )
+            }
             DisplayAuthenticationButton(
                 isPatient = isPatient,
                 text = stringResource(R.string.signOutButton),

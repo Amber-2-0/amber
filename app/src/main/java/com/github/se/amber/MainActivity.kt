@@ -1,9 +1,10 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber
@@ -43,6 +44,7 @@ import com.github.se.amber.ui.caregiver.CaregiverHomeScreen
 import com.github.se.amber.ui.caregiver.parameters.CaregiverParameterScreen
 import com.github.se.amber.ui.caregiver.parameters.changeCareCircle.ChangeCareCircleScreen
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationScreen
+import com.github.se.amber.ui.caregiver.parameters.savedPlaces.SavedPlacesScreen
 import com.github.se.amber.ui.caregiver.upload.UploadScreen
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
@@ -66,11 +68,14 @@ import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleScreen
 import com.github.se.amber.ui.onboarding.createProfile.CreateProfileScreen
 import com.github.se.amber.ui.onboarding.invitationRedemption.InvitationRedemptionScreen
 import com.github.se.amber.ui.patient.PatientHomeScreen
+import com.github.se.amber.ui.patient.guidance.GuidanceScreen
+import com.github.se.amber.ui.patient.guidance.guidanceTabFor
 import com.github.se.amber.ui.patient.parameters.PatientParameterScreen
 import com.github.se.amber.ui.patient.seeMedias.SeeMediasScreen
 import com.github.se.amber.ui.patient.seeMedias.audios.SeeAudiosScreen
 import com.github.se.amber.ui.patient.seeMedias.medias.specificPerson.SeeMediasSpecificPersonScreen
 import com.github.se.amber.ui.patient.seeMedias.pictures.SeePicturesScreen
+import com.github.se.amber.ui.patient.seeMedias.texts.SeeTextsScreen
 import com.github.se.amber.ui.theme.AmberAppTheme
 
 class MainActivity : ComponentActivity() {
@@ -125,6 +130,8 @@ fun AmberApp(
     composable(route = CommonScreen.BoardOfPeople.route) {
       BoardOfPeopleScreen(
           onBack = { navigationActions.goBack() },
+          onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+          onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
       )
     }
 
@@ -239,6 +246,7 @@ fun AmberApp(
             onSwitchCareCircleClick = {
               navigationActions.navigateTo(CaregiverScreen.ChangeCareCircle)
             },
+            onSavedPlacesClick = { navigationActions.navigateTo(CaregiverScreen.SavedPlaces) },
             onCreateInvitationClick = {
               navigationActions.navigateTo(CaregiverScreen.CreateInvitationCode)
             },
@@ -247,6 +255,11 @@ fun AmberApp(
             },
             onSignOutClick = { navigationActions.navigateTo(CaregiverScreen.SignOut) },
             onDeleteAccountClick = { navigationActions.navigateTo(CaregiverScreen.DeleteAccount) },
+        )
+      }
+      composable(route = CaregiverScreen.SavedPlaces.route) {
+        SavedPlacesScreen(
+            onBackClick = { navigationActions.goBack() },
         )
       }
       composable(route = CaregiverScreen.SignOut.route) {
@@ -285,17 +298,29 @@ fun AmberApp(
         PatientHomeScreen(
             onBoardOfPeopleClick = { navigationActions.navigateTo(CommonScreen.BoardOfPeople) },
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+            onGoSomewhere = { navigationActions.navigateTo(PatientScreen.Guidance) },
         )
       }
       composable(route = PatientScreen.SeeMedias.route) {
         SeeMediasScreen(
             onSeePictureClick = { navigationActions.navigateTo(PatientScreen.SeePictures) },
             onSeeAudioClick = { navigationActions.navigateTo(PatientScreen.SeeAudios) },
+            onSeeTextClick = { navigationActions.navigateTo(PatientScreen.SeeTexts) },
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
         )
       }
       composable(route = PatientScreen.Map.route) {
-        MapScreen(onTabSelected = { tab -> navigationActions.navigateToTab(tab) })
+        MapScreen(
+            onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+            onGoSomewhere = { navigationActions.navigateTo(PatientScreen.Guidance) },
+        )
+      }
+      composable(route = PatientScreen.Guidance.route) {
+        GuidanceScreen(
+            selectedTab = guidanceTabFor(navigationActions.previousRoute()),
+            onBack = { navigationActions.goBack() },
+            onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+        )
       }
       composable(route = PatientScreen.SeePictures.route) {
         SeePicturesScreen(
@@ -306,6 +331,13 @@ fun AmberApp(
       }
       composable(route = PatientScreen.SeeAudios.route) {
         SeeAudiosScreen(
+            onBackClick = { navigationActions.goBack() },
+            onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+            onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
+        )
+      }
+      composable(route = PatientScreen.SeeTexts.route) {
+        SeeTextsScreen(
             onBackClick = { navigationActions.goBack() },
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
             onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },

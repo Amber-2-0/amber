@@ -1,3 +1,5 @@
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -17,6 +19,7 @@ android {
 
   // Sign debug builds with the shared CI keystore (its SHA-1 is registered in Firebase).
   // If the file is absent (e.g. local builds), Gradle falls back to the default debug key.
+  // Release builds use this keystore too, but only when the file is there (see buildTypes).
   signingConfigs {
     getByName("debug") {
       val ciKeystore = file("ci-debug.keystore")
@@ -64,6 +67,12 @@ android {
           getDefaultProguardFile("proguard-android-optimize.txt"),
           "proguard-rules.pro",
       )
+      // With the CI keystore, a release APK can be installed, and Google Sign-In works since that
+      // key's SHA-1 is registered in Firebase. The Play Store would not accept an APK signed with
+      // it, which is fine for the sprint releases. Without the file, release builds stay unsigned.
+      if (file("ci-debug.keystore").exists()) {
+        signingConfig = signingConfigs.getByName("debug")
+      }
     }
 
     debug {

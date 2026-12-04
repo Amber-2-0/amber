@@ -1,5 +1,4 @@
 <resources>
-    <!-- Modified by Alaabrine, with assistance from Cursor -->
 
     <!-- Navigation -->
     <string name="navigationTabHome">Accueil</string>
@@ -28,12 +27,15 @@
     <string name="screenTitleCaregiverCreateInvitationCode">Créer un code d\'invitation</string>
     <string name="screenTitleDeleteAccount">Supprimer son compte</string>
     <string name="screenTitleCaregiverChangeCareCircle">Changer de cercle de soins</string>
+    <string name="screenTitleCaregiverSavedPlaces">Lieux enregistrés</string>
     <string name="screenTitlePatientHome">Accueil</string>
     <string name="screenTitlePatientSeeMedias">Voir les médias</string>
     <string name="screenTitlePatientSeePictures">Voir les photos</string>
     <string name="screenTitlePatientSeeAudios">Voir les audios</string>
+    <string name="screenTitlePatientSeeTexts">Voir les textes</string>
     <string name="screenTitlePatientSeeMediasSpecificPerson">Voir les médias avec une personne</string>
     <string name="screenTitlePatientMap">Carte</string>
+    <string name="screenTitlePatientGuidance">Aller quelque part</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
     <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soins</string>
 
@@ -44,6 +46,7 @@
     <string name="signInGoogleLoading">Connexion…</string>
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
     <string name="signInErrorFailed">La connexion a échoué. Veuillez réessayer.</string>
+    <string name="signInErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="signInTermsFooter">En vous connectant, vous acceptez nos %1$s et notre %2$s.</string>
 
     <!-- Terms -->
@@ -69,6 +72,7 @@
     <!-- SignOut -->
     <string name="signOutTitle">Déconnexion</string>
     <string name="signOutExplanation">Vous serez déconnecté d\'Amber sur cet appareil. Vous pourrez vous reconnecter à tout moment.</string>
+    <string name="signOutMediaWarning">Les médias non envoyés seront perdus.</string>
     <string name="signOutButton">Se déconnecter</string>
     <string name="signOutSuccess">Déconnexion réussie</string>
     <string name="signOutError">Impossible de se déconnecter. Veuillez réessayer.</string>
@@ -123,6 +127,8 @@
     <string name="createProfileSelectRole">Veuillez choisir votre rôle</string>
     <string name="createProfilePatient">Patient</string>
     <string name="createProfileCaregiver">Aidant</string>
+    <string name="createProfileTakePhoto">Prendre une photo</string>
+    <string name="createProfileChoosePhoto">Choisir une photo</string>
     <string name="createProfilePhoto">Photo de profil</string>
     <string name="createProfilePhotoEmpty">Aucune photo de profil</string>
     <string name="createProfileAddPhoto">Ajouter une photo</string>
@@ -137,6 +143,7 @@
     <string name="createProfileErrorUnknown">Impossible de créer votre profil. Veuillez réessayer.</string>
     <string name="createProfileErrorCannotPreparePhoto">Cette photo ne peut pas être utilisée. Choisissez-en une autre.</string>
     <string name="createProfileErrorPhoto">Impossible d\'enregistrer votre photo. Veuillez réessayer.</string>
+    <string name="createProfileErrorCamera">Impossible d\'ouvrir l\'appareil photo.</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">Nouveau cercle de soins</string>
@@ -177,6 +184,7 @@
     <string name="caregiverParameterBoardOfPeople">Toutes les personnes dans mon cercle de soin</string>
     <string name="caregiverParameterCreateCareCircle">Créer un nouveau cercle de soins</string>
     <string name="caregiverParameterSwitchCareCircle">Changer de cercle de soins</string>
+    <string name="caregiverParameterSavedPlaces">Lieux enregistrés</string>
     <string name="caregiverParameterCreateInvitation">Créer une invitation</string>
     <string name="caregiverParameterEnterInvitation">Saisir une invitation</string>
     <string name="caregiverParameterSignOut">Se déconnecter</string>
@@ -209,6 +217,7 @@
     <string name="deleteAccountCleanupError">Votre compte a été supprimé, mais les données de cet appareil n\'ont pas pu être effacées. Appuyez sur «&#160;Terminer la suppression&#160;» pour réessayer.</string>
     <string name="deleteAccountUnknownError">Impossible de supprimer le compte. Veuillez réessayer.</string>
     <string name="deleteAccountNetworkError">Vérifiez votre connexion et réessayez.</string>
+    <string name="deleteAccountErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="deleteAccountWrongAccountError">Utilisez le compte Google avec lequel vous êtes connecté.</string>
     <string name="deleteAccountNoGoogleAccountError">Aucun compte Google trouvé. Ajoutez-en un à votre appareil pour confirmer la suppression du compte.</string>
     <string name="deleteAccountReauthenticationError">Impossible de confirmer votre compte Google. Veuillez réessayer.</string>
@@ -421,6 +430,8 @@
     <string name="seeMediasPicturesIcon">Photo</string>
     <string name="seeMediasAudios">Voir les audios</string>
     <string name="seeMediasAudiosIcon">Audio</string>
+    <string name="seeMediasTexts">Voir les textes</string>
+    <string name="seeMediasTextsIcon">Texte</string>
 
     <!-- SeePictures -->
     <string name="seePicturesTitle">Voir les photos</string>
@@ -442,6 +453,16 @@
     <string name="seeAudiosErrorLoadCircle">Impossible de charger le cercle de soins.</string>
     <string name="seeAudiosErrorLoadMedia">Impossible de charger les médias.</string>
 
+    <!-- SeeTexts -->
+    <string name="seeTextsTitle">Voir les textes</string>
+    <string name="seeTextsEmpty">Il n\'y a pas encore de textes.</string>
+    <string name="seeTextsRetry">Réessayer</string>
+    <string name="seeTextsErrorNoProfile">Aucun profil trouvé.</string>
+    <string name="seeTextsErrorLoadProfile">Impossible de charger le profil.</string>
+    <string name="seeTextsErrorNoCircle">Aucun cercle de soins trouvé pour ce patient.</string>
+    <string name="seeTextsErrorLoadCircle">Impossible de charger le cercle de soins.</string>
+    <string name="seeTextsErrorLoadMedia">Impossible de charger les médias.</string>
+
     <!-- SeeMediasSpecificPerson -->
     <string name="seeMediasSpecificPersonTitle">Voir les médias avec %1$s</string>
     <string name="seeMediasSpecificPersonEmpty">Il n\'y a pas encore de médias avec %1$s.</string>
@@ -452,6 +473,10 @@
     <string name="seeMediasSpecificPersonErrorNoCircle">Vous ne faites pas encore partie d\'un cercle de soins.</string>
     <string name="seeMediasSpecificPersonErrorLoadCircle">Échec du chargement du cercle de soins.</string>
     <string name="seeMediasSpecificPersonErrorLoadMedia">Échec du chargement des médias.</string>
+
+    <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
+    <string name="textStoryShowMore">Voir plus</string>
+    <string name="textStoryShowLess">Voir moins</string>
 
     <!-- MediaCard: the details under a picture or an audio (ui/media/MediaCard.kt) -->
     <string name="mediaCardShowInfos">voir les infos</string>
@@ -489,11 +514,64 @@
     <string name="mediaMapErrorNoProfile">Aucun profil trouvé.</string>
     <string name="mediaMapErrorLoadProfile">Impossible de charger le profil.</string>
     <string name="mediaMapErrorNoCircle">Aucun cercle de soins trouvé.</string>
+    <string name="mediaMapErrorLoadCircle">Impossible de charger le cercle de soins.</string>
     <string name="mediaMapErrorLoadMedia">Impossible de charger les souvenirs de la carte.</string>
 
     <!-- Guidance -->
+    <string name="guidanceProblemNoPermission">Autorisez la localisation pour qu\'Amber vous guide</string>
+    <string name="guidanceProblemLocationOff">Activez la localisation pour qu\'Amber vous guide</string>
+    <string name="guidanceProblemNoPosition">Amber ne trouve pas où vous êtes</string>
+    <string name="guidanceProblemImpreciseLocation">Activez la localisation précise pour qu\'Amber vous guide</string>
+    <string name="guidanceProblemOffline">Pas d\'internet. Connectez-vous pour trouver le chemin</string>
+    <string name="guidanceProblemNoRoute">Il n\'y a pas de chemin à pied vers ce lieu</string>
+    <string name="guidanceProblemDailyLimit">Amber ne peut plus chercher de chemin aujourd\'hui. Réessayez demain</string>
+    <string name="guidanceProblemUnknown">Le chemin n\'a pas pu être trouvé</string>
     <string name="guidanceSearchError">La recherche n\'a pas marché. Réessayez</string>
+    <string name="guidanceGoSomewhere">Aller quelque part</string>
     <string name="guidanceDestinationsError">Certains de vos lieux n\'ont pas pu être chargés</string>
+    <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessous.</string>
+    <string name="guidanceSearchHint">Chercher une adresse</string>
+    <string name="guidanceSearching">Recherche des lieux…</string>
+    <string name="guidanceNoSearchResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
+    <string name="guidanceYourPlaces">Vos lieux</string>
+    <string name="guidanceKindAppointment">Rendez-vous</string>
+    <string name="guidanceKindSavedPlace">Lieu enregistré</string>
+    <string name="guidanceKindMemory">Souvenir</string>
+    <string name="guidanceKindSearch">Adresse</string>
+    <!-- %1$s is the place the patient is going to -->
+    <string name="guidanceLoading">Recherche du chemin vers %1$s…</string>
+    <string name="guidanceConfirmTitle">Aller à %1$s&#160;?</string>
+    <plurals name="guidanceWalkMinutes">
+        <item quantity="one">Environ %d minute à pied</item>
+        <item quantity="many">Environ %d minutes à pied</item>
+        <item quantity="other">Environ %d minutes à pied</item>
+    </plurals>
+    <string name="guidanceGo">Y aller</string>
+    <string name="guidanceCancel">Annuler</string>
+    <!-- %1$d is the distance in meters to the next turn -->
+    <string name="guidanceStepStraight">Continuez tout droit sur %1$d m</string>
+    <string name="guidanceStepSlightLeft">Tournez légèrement à gauche dans %1$d m</string>
+    <string name="guidanceStepLeft">Tournez à gauche dans %1$d m</string>
+    <string name="guidanceStepSharpLeft">Tournez fortement à gauche dans %1$d m</string>
+    <string name="guidanceStepSlightRight">Tournez légèrement à droite dans %1$d m</string>
+    <string name="guidanceStepRight">Tournez à droite dans %1$d m</string>
+    <string name="guidanceStepSharpRight">Tournez fortement à droite dans %1$d m</string>
+    <string name="guidanceStepUTurn">Faites demi-tour dans %1$d m</string>
+    <string name="guidanceStepRoundabout">Prenez le rond-point dans %1$d m</string>
+    <string name="guidanceStepKeepGoing">Continuez sur %1$d m</string>
+    <!-- %1$s is the place, %2$d the distance to it in meters -->
+    <string name="guidanceStepDestination">%1$s est à %2$d m</string>
+    <string name="guidanceOffRoute">Ce n\'est pas le chemin. Revenez sur la ligne de la carte.</string>
+    <string name="guidanceFindingNewRoute">Recherche d\'un nouveau chemin…</string>
+    <string name="guidanceLocationOff">La localisation est désactivée. Activez-la pour continuer.</string>
+    <string name="guidanceStop">Arrêter</string>
+    <string name="guidanceStopTitle">Arrêter le guidage&#160;?</string>
+    <string name="guidanceKeepGoing">Continuer</string>
+    <string name="guidanceArrivedTitle">Vous y êtes&#160;!</string>
+    <string name="guidanceDone">Terminé</string>
+    <string name="guidanceAllowLocation">Autoriser la localisation</string>
+    <string name="guidanceTryAgain">Réessayer</string>
+    <string name="guidanceChooseAnother">Choisir un autre lieu</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
     <string name="appointmentReminderChannel">Rappels de rendez-vous</string>
@@ -537,6 +615,10 @@
     <string name="boardOfPeopleTitle">Toutes les personnes dans le cercle de soins</string>
     <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucun cercle de soins.</string>
     <string name="boardOfPeopleRetry">Réessayer</string>
+    <string name="boardOfPeoplePatientSection">Patient&#160;:</string>
+    <string name="boardOfPeoplePatientSectionForPatient">Moi&#160;:</string>
+    <string name="boardOfPeopleCaregiversSection">Tous les aidants&#160;:</string>
+    <string name="boardOfPeopleOthersSection">Autres personnes&#160;:</string>
     <string name="boardOfPeopleErrorNoProfile">Aucun profil trouvé.</string>
     <string name="boardOfPeopleErrorLoadProfile">Échec du chargement du profil.</string>
     <string name="boardOfPeopleErrorLoadCircle">Échec du chargement du cercle de soins.</string>
@@ -566,6 +648,41 @@
         <item quantity="many">%1$d jours avant</item>
         <item quantity="other">%1$d jours avant</item>
     </plurals>
+    <plurals name="appointmentDetailsReminderMinutes">
+        <item quantity="one">%1$d minute avant</item>
+        <item quantity="many">%1$d minutes avant</item>
+        <item quantity="other">%1$d minutes avant</item>
+    </plurals>
+
+    <!-- Lieux enregistrés (aidant) -->
+    <string name="savedPlacesTitle">Lieux enregistrés</string>
+    <string name="savedPlacesEmpty">Aucun lieu enregistré. Ajoutez la maison, le médecin ou la pharmacie pour les retrouver facilement.</string>
+    <string name="savedPlacesRetry">Réessayer</string>
+    <string name="savedPlacesPlaceIcon">Lieu enregistré</string>
+    <string name="savedPlacesAddButton">Ajouter un lieu</string>
+    <string name="savedPlacesAddTitle">Ajouter un lieu enregistré</string>
+    <string name="savedPlacesNameLabel">Nom</string>
+    <string name="savedPlacesAddressLabel">Recherche d\'adresse</string>
+    <string name="savedPlacesAddressPlaceholder">Rechercher une adresse</string>
+    <string name="savedPlacesAddressHint">Pour trouver un lieu, saisissez un nom de rue et un numéro (par exemple&#160;: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesUseHere">Je suis ici</string>
+    <string name="savedPlacesHereLocating">Localisation en cours…</string>
+    <string name="savedPlacesHereFound">Position actuelle sélectionnée.</string>
+    <string name="savedPlacesHereNoPermission">L\'autorisation de localisation est nécessaire. Touchez «&#160;Je suis ici&#160;» après l\'avoir accordée.</string>
+    <string name="savedPlacesHereLocationOff">La localisation est désactivée dans les réglages du téléphone.</string>
+    <string name="savedPlacesHereNotFound">Impossible de trouver une position précise. Essayez la recherche d\'adresse.</string>
+    <plurals name="savedPlacesSearchTooShort">
+        <item quantity="one">Saisissez au moins %1$d caractère pour lancer la recherche.</item>
+        <item quantity="many">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
+        <item quantity="other">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
+    </plurals>
+    <string name="savedPlacesSearchNoResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
+    <string name="savedPlacesRename">Renommer</string>
+    <string name="savedPlacesRenameTitle">Renommer le lieu enregistré</string>
+    <string name="savedPlacesDelete">Supprimer</string>
+    <string name="savedPlacesDeleteTitle">Supprimer le lieu enregistré&#160;?</string>
+    <string name="savedPlacesDeleteMessage">Voulez-vous vraiment supprimer «&#160;%1$s&#160;»&#160;?</string>
+    <string name="savedPlacesSave">Enregistrer</string>
 
     <!-- Lieux enregistrés (aidant) : erreurs -->
     <string name="savedPlacesErrorNoProfile">Aucun profil trouvé.</string>

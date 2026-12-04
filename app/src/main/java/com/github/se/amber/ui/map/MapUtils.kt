@@ -1,9 +1,10 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.map
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,11 +19,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,16 +33,29 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.MediaMarker
+import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.ui.media.MediaCard
+import com.github.se.amber.ui.media.MediaImage
+import com.github.se.amber.ui.media.aspectRatioOf
+import com.github.se.amber.ui.media.audio.AudioPlaybackState
+import com.github.se.amber.ui.media.audio.DisplayAudioPlayback
+import com.github.se.amber.ui.media.geoLocationIntoString
+import com.github.se.amber.ui.media.pinchToZoom
+import com.github.se.amber.ui.media.rememberPictureZoomState
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientIconButton
 import com.github.se.amber.ui.patient.DisplayPatientTextField
@@ -48,11 +64,123 @@ import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.WEIGHT_ONE
+import com.github.se.amber.ui.utils.PopupDialog
+
+/** Stable tags for the place popup and each media/card pair. */
+object MapMediaPopupTestTags {
+  const val DIALOG = "map_media_popup"
+  const val TITLE = "map_media_popup_title"
+
+  /** Tag of the rendered item with [id]. */
+  fun media(id: String = "") = "map_media_popup_media_$id"
+
+  /** Tag of the information card belonging to the item with [id]. */
+  fun card(id: String = "") = "map_media_popup_card_$id"
+}
+
+/**
+ * Renders every memory of one place and its matching information card. [PopupDialog] provides the
+ * bounded scroll area; picture height follows its aspect ratio inside that area, so tall pictures
+ * can be reached from top to bottom by scrolling.
+ *
+ * @param marker selected place group, including its display name and newest-first media.
+ * @param circle active circle used by the picture loader to find the media files.
+ * @param playbackStates current playback state indexed by audio ID.
+ * @param onPlayPause called with the selected audio when its play, pause, or retry control is used.
+ * @param onRestart called with the selected audio when its restart control is used.
+ * @param onDismiss closes the popup from the close icon or system back action.
+ */
+@Composable
+@NonRestartableComposable
+fun MapMediaPopup(
+    marker: MediaMarker = MediaMarker("", 0.0, 0.0, null, emptyList()),
+    circle: CareCircle = CareCircle(),
+    playbackStates: Map<String, AudioPlaybackState> = emptyMap(),
+    onPlayPause: (MediaItem.Audio) -> Unit = {},
+    onRestart: (MediaItem.Audio) -> Unit = {},
+    onDismiss: () -> Unit = {},
+) {
+  val address =
+      marker.placeName?.takeIf { it.isNotBlank() }
+          // Map pins always have both coordinates, so this formatter cannot return null here.
+          ?: geoLocationIntoString(GeoLocation(lat = marker.lat, lng = marker.lng))!!
+  PopupDialog(
+      title = address,
+      onDismiss = onDismiss,
+      dialogTestTag = MapMediaPopupTestTags.DIALOG,
+      titleTestTag = MapMediaPopupTestTags.TITLE,
+  ) {
+    Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MEDIUM)) {
+      marker.media.forEach { media ->
+        key(media.id) {
+          // The media and its card share a column, preserving the pin's newest-first order
+          Surface(
+              modifier = Modifier.fillMaxWidth(),
+              shape = RoundedCornerShape(ROUND_CORNER),
+              color = MaterialTheme.colorScheme.surface,
+              contentColor = MaterialTheme.colorScheme.onSurface,
+              border = BorderStroke(DIVIDER_THICKNESS, MaterialTheme.colorScheme.outline),
+          ) {
+            Column(
+                modifier = Modifier.padding(PATIENT_PADDING_SMALL),
+                verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+            ) {
+              when (media) {
+                is MediaItem.Picture ->
+                    MediaImage(
+                        circle = circle,
+                        picture = media,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .aspectRatioOf(media)
+                                .pinchToZoom(rememberPictureZoomState())
+                                .testTag(MapMediaPopupTestTags.media(media.id)),
+                        contentScale = ContentScale.Fit,
+                        loading = { CircularProgressIndicator() },
+                    )
+                is MediaItem.Audio ->
+                    DisplayAudioPlayback(
+                        modifier = Modifier.testTag(MapMediaPopupTestTags.media(media.id)),
+                        state =
+                            playbackStates[media.id]
+                                ?: AudioPlaybackState.Idle(durationMs = media.durationMs),
+                        waveform = media.waveform,
+                        onPlayPause = { onPlayPause(media) },
+                        onRestart = { onRestart(media) },
+                        onRetry = { onPlayPause(media) },
+                    )
+
+                // FIXME call the see text helper when the corresponding PR will be merged
+                is MediaItem.Text ->
+                    Column(
+                        modifier =
+                            Modifier.fillMaxWidth().testTag(MapMediaPopupTestTags.media(media.id)),
+                        verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+                    ) {
+                      if (media.title.isNotBlank()) {
+                        Text(text = media.title, style = MaterialTheme.typography.titleMedium)
+                      }
+                      Text(text = media.text, style = MaterialTheme.typography.bodyMedium)
+                    }
+              }
+              MediaCard(
+                  modifier = Modifier.fillMaxWidth(),
+                  media = media,
+                  testTag = MapMediaPopupTestTags.card(media.id),
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+}
 
 /**
  * Decision produced for one location update.
@@ -84,6 +212,7 @@ object MapTestTags {
   const val SUGGESTION = "map_search_suggestion"
   const val POSITION_CARD = "map_position_card"
   const val RECENTER = "map_recenter"
+  const val GO_SOMEWHERE = "map_go_somewhere"
 }
 
 /**
@@ -238,16 +367,21 @@ internal fun MapRecenterButton(modifier: Modifier = Modifier, onRecenter: () -> 
 }
 
 /**
- * Position card that reflects the live GPS state. [locationState] selects the translated status
- * text.
+ * Position card that reflects the live GPS state, with the button to be guided somewhere. A
+ * resolved [address] replaces the generic title when available; the smaller line still describes
+ * the GPS state.
  *
  * @param modifier Positions the card at the bottom of the map.
  * @param locationState Current permission, GPS, or position state supplied by the ViewModel.
+ * @param address Street address resolved for the current position, if available.
+ * @param onGoSomewhere Called when the user taps the Go somewhere button.
  */
 @Composable
 internal fun MapPositionCard(
     modifier: Modifier = Modifier,
     locationState: MediaMapLocationState = MediaMapLocationState.Searching,
+    address: String? = null,
+    onGoSomewhere: () -> Unit = {},
 ) {
   val detail =
       when (locationState) {
@@ -256,7 +390,6 @@ internal fun MapPositionCard(
         MediaMapLocationState.Searching -> R.string.patientMapSearching
         MediaMapLocationState.Unavailable -> R.string.patientMapLocationUnavailable
         is MediaMapLocationState.Located ->
-            // TODO the user location will be displayed later instead of a hard coded string
             if (locationState.position.isLastKnown) R.string.patientMapLastKnown
             else R.string.patientMapLocationFound
       }
@@ -274,6 +407,7 @@ internal fun MapPositionCard(
         horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+      // Give the status text the space left beside the Go somewhere button
       Column(
           modifier = Modifier.weight(WEIGHT_ONE),
           verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
@@ -284,7 +418,13 @@ internal fun MapPositionCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = stringResource(R.string.patientMapYourPosition),
+            text =
+                if (locationState is MediaMapLocationState.Located) {
+                  address?.takeIf { it.isNotBlank() }
+                      ?: stringResource(R.string.patientMapYourPosition)
+                } else {
+                  stringResource(R.string.patientMapYourPosition)
+                },
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
@@ -293,6 +433,15 @@ internal fun MapPositionCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
+      DisplayPatientButton(
+          onClick = onGoSomewhere,
+          text = stringResource(R.string.guidanceGoSomewhere),
+          textStyle = MaterialTheme.typography.labelLarge,
+          buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
+          fillWidth = false,
+          icon = Icons.AutoMirrored.Outlined.DirectionsWalk,
+          testTag = MapTestTags.GO_SOMEWHERE,
+      )
     }
   }
 }
@@ -316,4 +465,11 @@ internal fun MapPositionCardPreview() {
 @Composable
 internal fun MapRecenterButtonPreview() {
   AmberAppTheme { MapRecenterButton() }
+}
+
+/** Preview of the media popup with its default empty place. */
+@Preview(showBackground = true)
+@Composable
+internal fun MapMediaPopupPreview() {
+  AmberAppTheme { MapMediaPopup() }
 }

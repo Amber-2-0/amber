@@ -1,9 +1,10 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient
 
@@ -15,12 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.PersonSearch
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,7 +49,7 @@ import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_BIG
-import com.github.se.amber.ui.theme.PATIENT_PADDING_ENORMOUS
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 
 /** No-op [ProfileRepository] used by Compose previews (and preview-driven tests). */
@@ -67,6 +69,7 @@ object PatientHomeTestTags {
   const val GREETINGS = "patient_home_greetings"
   const val TITLE = "patient_home_title"
   const val BOARD_OF_PEOPLE_BUTTON = "patient_home_board_of_people_button"
+  const val GO_SOMEWHERE = "patient_home_go_somewhere"
 }
 
 /**
@@ -76,6 +79,7 @@ object PatientHomeTestTags {
  *
  * @param homeViewModel ViewModel providing the patient profile displayed on the screen.
  * @param onTabSelected Callback invoked when the user selects a bottom navigation tab.
+ * @param onGoSomewhere Callback invoked when the user wants to be guided somewhere.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,6 +87,7 @@ fun PatientHomeScreen(
     homeViewModel: PatientHomeViewModel = viewModel(),
     onBoardOfPeopleClick: () -> Unit = {},
     onTabSelected: (Tab) -> Unit = {},
+    onGoSomewhere: () -> Unit = {},
 ) {
   val context = LocalContext.current
   val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
@@ -99,7 +104,7 @@ fun PatientHomeScreen(
 
   Scaffold(
       topBar = {
-        TopAppBar(
+        CenterAlignedTopAppBar(
             title = { DisplayPatientTitle(title = stringResource(R.string.patientHomeTitle)) }
         )
       },
@@ -137,8 +142,17 @@ fun PatientHomeScreen(
               onClick = onBoardOfPeopleClick,
               testTag = PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON,
           )
+          DisplayPatientButton(
+              modifier = Modifier.padding(top = PATIENT_PADDING_MEDIUM),
+              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
+              text = stringResource(R.string.guidanceGoSomewhere),
+              icon = Icons.AutoMirrored.Outlined.DirectionsWalk,
+              description = stringResource(R.string.guidanceGoSomewhere),
+              onClick = onGoSomewhere,
+              testTag = PatientHomeTestTags.GO_SOMEWHERE,
+          )
           Calendar(
-              modifier = Modifier.padding(top = PATIENT_PADDING_ENORMOUS),
+              modifier = Modifier.padding(top = PATIENT_PADDING_MEDIUM),
               isPatient = true,
           )
         }

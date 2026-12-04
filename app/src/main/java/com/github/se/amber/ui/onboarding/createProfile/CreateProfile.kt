@@ -6,6 +6,7 @@
 
 package com.github.se.amber.ui.onboarding.createProfile
 
+import android.content.ActivityNotFoundException
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -45,6 +46,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleRepository
 import com.github.se.amber.ui.authentication.signOut.PreviewSignOutAuthRepository
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
+import com.github.se.amber.ui.media.rememberCameraActions
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenu
 import com.github.se.amber.ui.onboarding.AmberHeader
@@ -68,6 +70,8 @@ object CreateProfileTestTags {
   const val SUBMIT_ERROR = "CreateProfile_test_tag_submit_error"
   const val PHOTO_PREVIEW = "CreateProfile_test_tag_photo_preview"
   const val PHOTO_BUSY = "CreateProfile_test_tag_photo_busy"
+  const val TAKE_PHOTO = "CreateProfile_test_tag_take_photo"
+  const val CHOOSE_PHOTO = "CreateProfile_test_tag_choose_photo"
 }
 
 /**
@@ -79,8 +83,9 @@ object CreateProfileTestTags {
  * renders [viewModel] state and forwards user actions. [onProfileCreated] should navigate to the
  * next onboarding step. The top Sign out action ends the session without saving a profile.
  * [onSignedOut] runs after that succeeds. Sign out and the role buttons do nothing while a profile
- * or a photo is saving. A photo is optional: the circle under the title opens the gallery unless a
- * save or sign-out is already running.
+ * is saving or a photo is being chosen. A photo is optional: the circle under the title opens a
+ * menu to take a photo with the camera or choose one in the gallery, unless a save or sign-out is
+ * already running.
  *
  * @param modifier Modifier applied to the root profile layout.
  * @param onProfileCreated called with the saved [Role] after a successful create.
@@ -113,19 +118,23 @@ fun CreateProfileScreen(
   val currentOnSignedOut by rememberUpdatedState(onSignedOut)
   LaunchedEffect(signOutState.signedOut) { if (signOutState.signedOut) currentOnSignedOut() }
 
-  val photo by viewModel.gallery.state.collectAsStateWithLifecycle()
-  LaunchedEffect(photo.errorRes) {
-    photo.errorRes?.let { photoErrorRes ->
-      Toast.makeText(context, resources.getString(photoErrorRes), Toast.LENGTH_SHORT).show()
-      viewModel.gallery.clearError()
+  LaunchedEffect(uiState.photoErrorMsgRes) {
+    uiState.photoErrorMsgRes?.let { photoErrorMsgRes ->
+      Toast.makeText(context, resources.getString(photoErrorMsgRes), Toast.LENGTH_SHORT).show()
+      viewModel.clearPhotoErrorMsg()
     }
   }
   val galleryLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        val blocked =
-            viewModel.uiState.value.isSaving || signOutViewModel.uiState.value.isSigningOut
-        if (uri != null && !blocked) viewModel.gallery.select(uri.toString())
+        viewModel.onGalleryResult(uri?.toString())
       }
+  val camera =
+      rememberCameraActions(
+          onPictureCaptured = viewModel::onPictureCaptured,
+          onCaptureCancelled = viewModel::onCaptureCancelled,
+          onCameraUnavailable = viewModel::onCameraUnavailable,
+      )
+  LaunchedEffect(camera) { viewModel.captureRequests.collect(camera.openCamera) }
 
   Scaffold(
       modifier = modifier.fillMaxSize(),
@@ -137,7 +146,7 @@ fun CreateProfileScreen(
               TopNavigationMenu(
                   action = TopNavigationAction.SIGN_OUT,
                   onBackClick = {
-                    if (!uiState.isSaving && !photo.busy) signOutViewModel.signOut()
+                    if (!uiState.isSaving && !uiState.isPhotoBusy) signOutViewModel.signOut()
                   },
               )
             }
@@ -163,15 +172,24 @@ fun CreateProfileScreen(
           color = MaterialTheme.colorScheme.primary,
       )
 
-      val canChoosePhoto = !uiState.isSaving && !signOutState.isSigningOut
-      ProfilePhotoGalleryPicker(
+      ProfilePhotoPicker(
           name = uiState.name,
-          state = photo,
-          enabled = canChoosePhoto,
+          previewPath = uiState.photoPreviewPath,
+          isBusy = uiState.isPhotoBusy,
+          enabled = !uiState.isSaving && !signOutState.isSigningOut,
+          onTake = viewModel::onTakePhoto,
           onChoose = {
-            galleryLauncher.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
+            if (viewModel.onOpenGallery()) {
+              try {
+                galleryLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+              } catch (_: ActivityNotFoundException) {
+                viewModel.onGalleryUnavailable()
+              } catch (_: SecurityException) {
+                viewModel.onGalleryUnavailable()
+              }
+            }
           },
       )
 
@@ -216,7 +234,7 @@ fun CreateProfileScreen(
           color = MaterialTheme.colorScheme.secondary,
       )
 
-      val canChooseRole = uiState.canSubmit && !signOutState.isSigningOut && !photo.busy
+      val canChooseRole = uiState.canSubmit && !signOutState.isSigningOut && !uiState.isPhotoBusy
       DisplayPatientButton(
           text = stringResource(R.string.createProfilePatient),
           enabled = canChooseRole,
@@ -274,6 +292,7 @@ private fun ProfileNameField(
   )
 }
 
+/** Preview of [CreateProfileScreen] backed by in-memory fakes. */
 @Preview(showBackground = true)
 @Composable
 internal fun CreateProfilePreview() {
@@ -289,7 +308,14 @@ internal fun CreateProfilePreview() {
 
         override suspend fun getProfile(uid: String): Result<UserProfile?> = Result.success(null)
       }
-  val profileViewModel = remember { CreateProfileViewModel(profileRepository) }
+  val profileViewModel = remember {
+    CreateProfileViewModel(
+        profileRepository = profileRepository,
+        photoRepository = PreviewPersonPhotoRepository,
+        pictureReader = PreviewPictureReader,
+        capturedPictureSource = PreviewCapturedPictureSource,
+    )
+  }
   val signOutViewModel = remember {
     SignOutViewModel(
         authRepository = PreviewSignOutAuthRepository,

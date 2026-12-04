@@ -60,13 +60,13 @@ internal object AppointmentDetailsTestTags {
  * date, time, location, note or reminder is said in a muted color, so that it isn't read as real
  * information. The attendees aren't shown yet.
  *
+ * The popup shows what [viewModel] holds, so whoever opens it calls
+ * [AppointmentDetailsViewModel.showAppointment] first, before showing the popup.
+ *
  * @param onDismiss called by the close button, the bottom button and the system dismissal.
  * @param viewModel the ViewModel holding what is shown.
  */
 @Composable
-// The @NonRestartableComposable will be removed once the logic is here.
-// It's impossible to obtains 95% on only UI otherwise.
-@NonRestartableComposable
 fun AppointmentDetailsPopup(
     onDismiss: () -> Unit = {},
     viewModel: AppointmentDetailsViewModel = viewModel(),

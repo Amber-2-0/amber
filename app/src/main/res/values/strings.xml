@@ -1,5 +1,4 @@
 <resources>
-    <!-- Modified by Alaabrine, with assistance from Cursor -->
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
@@ -32,12 +31,15 @@
     <string name="screenTitleCaregiverCreateInvitationCode">Create an invitation code</string>
     <string name="screenTitleDeleteAccount">Delete account</string>
     <string name="screenTitleCaregiverChangeCareCircle">Switch Care Circle</string>
+    <string name="screenTitleCaregiverSavedPlaces">Saved places</string>
     <string name="screenTitlePatientHome">Home</string>
     <string name="screenTitlePatientSeeMedias">See Medias</string>
     <string name="screenTitlePatientSeePictures">See Pictures</string>
     <string name="screenTitlePatientSeeAudios">See Audios</string>
+    <string name="screenTitlePatientSeeTexts">See Texts</string>
     <string name="screenTitlePatientSeeMediasSpecificPerson">See Medias with a person</string>
     <string name="screenTitlePatientMap">Map</string>
+    <string name="screenTitlePatientGuidance">Go somewhere</string>
     <string name="screenTitlePatientParameters">Parameters</string>
     <string name="screenTitleCommonBoardOfPeople">See people in my care circle</string>
 
@@ -48,6 +50,7 @@
     <string name="signInGoogleLoading">Signing in…</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
     <string name="signInErrorFailed">Sign-in failed. Please try again.</string>
+    <string name="signInErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="signInTermsFooter">By signing in, you agree to our %1$s and %2$s.</string>
 
     <!-- Terms -->
@@ -73,6 +76,7 @@
     <!-- SignOut -->
     <string name="signOutTitle">Sign out</string>
     <string name="signOutExplanation">You will be signed out of Amber on this device. You can sign in again at any time.</string>
+    <string name="signOutMediaWarning">Unsent media will be lost.</string>
     <string name="signOutButton">Sign out</string>
     <string name="signOutSuccess">Logout successful</string>
     <string name="signOutError">Could not sign out. Please try again.</string>
@@ -123,6 +127,8 @@
     <string name="createProfileSelectRole">Please select your role</string>
     <string name="createProfilePatient">Patient</string>
     <string name="createProfileCaregiver">Caregiver</string>
+    <string name="createProfileTakePhoto">Take a photo</string>
+    <string name="createProfileChoosePhoto">Choose a photo</string>
     <string name="createProfilePhoto">Profile photo</string>
     <string name="createProfilePhotoEmpty">No profile photo</string>
     <string name="createProfileAddPhoto">Add a photo</string>
@@ -137,6 +143,7 @@
     <string name="createProfileErrorUnknown">Couldn\'t create your profile. Please try again.</string>
     <string name="createProfileErrorCannotPreparePhoto">This photo can\'t be used. Choose a different one.</string>
     <string name="createProfileErrorPhoto">Couldn\'t save your photo. Please try again.</string>
+    <string name="createProfileErrorCamera">Couldn\'t open the camera.</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">New care circle</string>
@@ -177,6 +184,7 @@
     <string name="caregiverParameterBoardOfPeople">All people in my care circle</string>
     <string name="caregiverParameterCreateCareCircle">Create a new care circle</string>
     <string name="caregiverParameterSwitchCareCircle">Switch Care Circle</string>
+    <string name="caregiverParameterSavedPlaces">Saved places</string>
     <string name="caregiverParameterCreateInvitation">Create Invitation</string>
     <string name="caregiverParameterEnterInvitation">Enter Invitation</string>
     <string name="caregiverParameterSignOut">Sign out</string>
@@ -209,6 +217,7 @@
     <string name="deleteAccountCleanupError">Your account was deleted, but this device could not be cleared. Tap Finish deleting to retry.</string>
     <string name="deleteAccountUnknownError">Could not delete the account. Please try again.</string>
     <string name="deleteAccountNetworkError">Check your connection and try again.</string>
+    <string name="deleteAccountErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="deleteAccountWrongAccountError">Use the Google account you\'re signed in with.</string>
     <string name="deleteAccountNoGoogleAccountError">No Google account found. Please add one to your device to confirm account deletion.</string>
     <string name="deleteAccountReauthenticationError">Could not confirm your Google account. Please try again.</string>
@@ -418,6 +427,8 @@
     <string name="seeMediasPicturesIcon">Picture</string>
     <string name="seeMediasAudios">See Audios</string>
     <string name="seeMediasAudiosIcon">Audio</string>
+    <string name="seeMediasTexts">See Texts</string>
+    <string name="seeMediasTextsIcon">Text</string>
 
     <!-- SeePictures -->
     <string name="seePicturesTitle">See Pictures</string>
@@ -439,6 +450,16 @@
     <string name="seeAudiosErrorLoadCircle">Failed to load the care circle.</string>
     <string name="seeAudiosErrorLoadMedia">Failed to load the media.</string>
 
+    <!-- SeeTexts -->
+    <string name="seeTextsTitle">See Texts</string>
+    <string name="seeTextsEmpty">There are no texts yet.</string>
+    <string name="seeTextsRetry">Retry</string>
+    <string name="seeTextsErrorNoProfile">No profile found.</string>
+    <string name="seeTextsErrorLoadProfile">Failed to load the profile.</string>
+    <string name="seeTextsErrorNoCircle">No care circle found for this patient.</string>
+    <string name="seeTextsErrorLoadCircle">Failed to load the care circle.</string>
+    <string name="seeTextsErrorLoadMedia">Failed to load the media.</string>
+
     <!-- SeeMediasSpecificPerson -->
     <string name="seeMediasSpecificPersonTitle">See Medias with %1$s</string>
     <string name="seeMediasSpecificPersonEmpty">There are no medias with %1$s yet.</string>
@@ -449,6 +470,10 @@
     <string name="seeMediasSpecificPersonErrorNoCircle">You\'re not in a care circle yet.</string>
     <string name="seeMediasSpecificPersonErrorLoadCircle">Failed to load the care circle.</string>
     <string name="seeMediasSpecificPersonErrorLoadMedia">Failed to load the media.</string>
+
+    <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
+    <string name="textStoryShowMore">Show more</string>
+    <string name="textStoryShowLess">Show less</string>
 
     <!-- MediaCard: the details under a picture or an audio (ui/media/MediaCard.kt) -->
     <string name="mediaCardShowInfos">show infos</string>
@@ -487,11 +512,63 @@
     <string name="mediaMapErrorNoProfile">No profile found.</string>
     <string name="mediaMapErrorLoadProfile">Failed to load the profile.</string>
     <string name="mediaMapErrorNoCircle">No care circle found.</string>
+    <string name="mediaMapErrorLoadCircle">Failed to load the care circle.</string>
     <string name="mediaMapErrorLoadMedia">Failed to load the memories of the map.</string>
 
     <!-- Guidance -->
+    <string name="guidanceProblemNoPermission">Allow location so Amber can guide you</string>
+    <string name="guidanceProblemLocationOff">Turn on location so Amber can guide you</string>
+    <string name="guidanceProblemNoPosition">Amber can\'t find where you are</string>
+    <string name="guidanceProblemImpreciseLocation">Turn on precise location so Amber can guide you</string>
+    <string name="guidanceProblemOffline">No internet. Connect to find the way</string>
+    <string name="guidanceProblemNoRoute">There is no walking way to this place</string>
+    <string name="guidanceProblemDailyLimit">Amber can\'t find more ways today. Try again tomorrow</string>
+    <string name="guidanceProblemUnknown">The way could not be found</string>
     <string name="guidanceSearchError">The search did not work. Try again</string>
+    <string name="guidanceGoSomewhere">Go somewhere</string>
     <string name="guidanceDestinationsError">Some of your places could not be loaded</string>
+    <string name="guidanceNoDestinations">No places saved yet. Look up an address below.</string>
+    <string name="guidanceSearchHint">Look up an address</string>
+    <string name="guidanceSearching">Looking for places…</string>
+    <string name="guidanceNoSearchResults">No place found. Try another search.</string>
+    <string name="guidanceYourPlaces">Your places</string>
+    <string name="guidanceKindAppointment">Appointment</string>
+    <string name="guidanceKindSavedPlace">Saved place</string>
+    <string name="guidanceKindMemory">Memory</string>
+    <string name="guidanceKindSearch">Address</string>
+    <!-- %1$s is the place the patient is going to -->
+    <string name="guidanceLoading">Finding the way to %1$s…</string>
+    <string name="guidanceConfirmTitle">Go to %1$s?</string>
+    <plurals name="guidanceWalkMinutes">
+        <item quantity="one">About %d minute walking</item>
+        <item quantity="other">About %d minutes walking</item>
+    </plurals>
+    <string name="guidanceGo">Go</string>
+    <string name="guidanceCancel">Cancel</string>
+    <!-- %1$d is the distance in meters to the next turn -->
+    <string name="guidanceStepStraight">Go straight for %1$d m</string>
+    <string name="guidanceStepSlightLeft">Turn slightly left in %1$d m</string>
+    <string name="guidanceStepLeft">Turn left in %1$d m</string>
+    <string name="guidanceStepSharpLeft">Turn sharply left in %1$d m</string>
+    <string name="guidanceStepSlightRight">Turn slightly right in %1$d m</string>
+    <string name="guidanceStepRight">Turn right in %1$d m</string>
+    <string name="guidanceStepSharpRight">Turn sharply right in %1$d m</string>
+    <string name="guidanceStepUTurn">Turn around in %1$d m</string>
+    <string name="guidanceStepRoundabout">Take the roundabout in %1$d m</string>
+    <string name="guidanceStepKeepGoing">Keep going for %1$d m</string>
+    <!-- %1$s is the place, %2$d the distance to it in meters -->
+    <string name="guidanceStepDestination">%1$s is in %2$d m</string>
+    <string name="guidanceOffRoute">This is not the way. Go back to the line on the map.</string>
+    <string name="guidanceFindingNewRoute">Finding a new way…</string>
+    <string name="guidanceLocationOff">Location is off. Turn it on to keep going.</string>
+    <string name="guidanceStop">Stop</string>
+    <string name="guidanceStopTitle">Stop the guidance?</string>
+    <string name="guidanceKeepGoing">Keep going</string>
+    <string name="guidanceArrivedTitle">You\'re there!</string>
+    <string name="guidanceDone">Done</string>
+    <string name="guidanceAllowLocation">Allow location</string>
+    <string name="guidanceTryAgain">Try again</string>
+    <string name="guidanceChooseAnother">Choose another place</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
     <string name="appointmentReminderChannel">Appointment reminders</string>
@@ -539,6 +616,10 @@
     <string name="boardOfPeopleTitle">All people in the care circle</string>
     <string name="boardOfPeopleEmpty">You don\'t belong to any care circle.</string>
     <string name="boardOfPeopleRetry">Retry</string>
+    <string name="boardOfPeoplePatientSection">Patient:</string>
+    <string name="boardOfPeoplePatientSectionForPatient">Me:</string>
+    <string name="boardOfPeopleCaregiversSection">All caregivers:</string>
+    <string name="boardOfPeopleOthersSection">Other people:</string>
     <string name="boardOfPeopleErrorNoProfile">No profile found.</string>
     <string name="boardOfPeopleErrorLoadProfile">Failed to load the profile.</string>
     <string name="boardOfPeopleErrorLoadCircle">Failed to load the care circle.</string>
@@ -566,6 +647,39 @@
         <item quantity="one">%1$d day before</item>
         <item quantity="other">%1$d days before</item>
     </plurals>
+    <plurals name="appointmentDetailsReminderMinutes">
+        <item quantity="one">%1$d minute before</item>
+        <item quantity="other">%1$d minutes before</item>
+    </plurals>
+
+    <!-- Saved places (caregiver) -->
+    <string name="savedPlacesTitle">Saved places</string>
+    <string name="savedPlacesEmpty">No saved places yet. Add home, the doctor or the pharmacy so they are easy to find.</string>
+    <string name="savedPlacesRetry">Retry</string>
+    <string name="savedPlacesPlaceIcon">Saved place</string>
+    <string name="savedPlacesAddButton">Add a place</string>
+    <string name="savedPlacesAddTitle">Add a saved place</string>
+    <string name="savedPlacesNameLabel">Name</string>
+    <string name="savedPlacesAddressLabel">Address search</string>
+    <string name="savedPlacesAddressPlaceholder">Search for an address</string>
+    <string name="savedPlacesAddressHint">To find a place, enter a street name and house number (for example: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesUseHere">I\'m here now</string>
+    <string name="savedPlacesHereLocating">Locating your position…</string>
+    <string name="savedPlacesHereFound">Current position selected.</string>
+    <string name="savedPlacesHereNoPermission">Location permission is needed. Tap I\'m here now again after allowing it.</string>
+    <string name="savedPlacesHereLocationOff">Location is turned off in your phone settings.</string>
+    <string name="savedPlacesHereNotFound">Couldn\'t find a precise position. Try the address search.</string>
+    <plurals name="savedPlacesSearchTooShort">
+        <item quantity="one">Type at least %1$d character to search.</item>
+        <item quantity="other">Type at least %1$d characters to search.</item>
+    </plurals>
+    <string name="savedPlacesSearchNoResults">No places found. Try another search.</string>
+    <string name="savedPlacesRename">Rename</string>
+    <string name="savedPlacesRenameTitle">Rename saved place</string>
+    <string name="savedPlacesDelete">Delete</string>
+    <string name="savedPlacesDeleteTitle">Delete saved place?</string>
+    <string name="savedPlacesDeleteMessage">Are you sure you want to delete “%1$s”?</string>
+    <string name="savedPlacesSave">Save</string>
 
     <!-- Saved places (caregiver): errors -->
     <string name="savedPlacesErrorNoProfile">No profile found.</string>

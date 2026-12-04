@@ -1,12 +1,11 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber
 
@@ -15,6 +14,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -28,8 +28,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.ui.authentication.signOut.SignOutTestTags
 import com.github.se.amber.ui.caregiver.parameters.CaregiverParametersTestTags
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags
-import com.github.se.amber.ui.common.BoardOfPeopleTestTags
 import com.github.se.amber.ui.map.MapScreenTestTags
+import com.github.se.amber.ui.map.MapTestTags
 import com.github.se.amber.ui.navigation.AuthScreen
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags.tabTag
 import com.github.se.amber.ui.navigation.CaregiverScreen
@@ -43,9 +43,11 @@ import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.onboarding.choice.CaregiverChoiceTestTags
 import com.github.se.amber.ui.patient.PatientHomeTestTags
+import com.github.se.amber.ui.patient.guidance.GuidanceTestTags
 import com.github.se.amber.ui.patient.parameters.PatientParameterTestTags
 import com.github.se.amber.ui.patient.seeMedias.SeeMediasTestTags
 import com.github.se.amber.ui.patient.seeMedias.audios.SeeAudiosTestTags
+import com.github.se.amber.ui.patient.seeMedias.texts.SeeTextsTestTags
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -93,6 +95,7 @@ class AmberAppNavigationTest {
     const val CREATE_CARE_CIRCLE_BUTTON = CaregiverParametersTestTags.CREATE_CARE_CIRCLE_BUTTON
     const val CREATE_INVITATION_BUTTON = CaregiverParametersTestTags.CREATE_INVITATION_BUTTON
     const val ENTER_INVITATION_BUTTON = CaregiverParametersTestTags.ENTER_INVITATION_BUTTON
+    const val SAVED_PLACES_BUTTON = CaregiverParametersTestTags.SAVED_PLACES_BUTTON
     const val CAREGIVER_PARAMETERS_BOARD_OF_PEOPLE =
         CaregiverParametersTestTags.BOARD_OF_PEOPLE_BUTTON
     const val CAREGIVER_PARAMETERS_SIGN_OUT = CaregiverParametersTestTags.SIGN_OUT_BUTTON
@@ -113,6 +116,7 @@ class AmberAppNavigationTest {
     const val PATIENT_PARAMETERS_SIGN_OUT = PatientParameterTestTags.SIGN_OUT_BUTTON
     const val PATIENT_PARAMETERS_DELETE_ACCOUNT = PatientParameterTestTags.DELETE_BUTTON
     const val SEE_PICTURES_BACK = TopNavigationMenuTestTags.BACK_BUTTON
+    const val GUIDANCE_CANCEL = TopNavigationMenuTestTags.BACK_BUTTON
   }
 
   @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
@@ -190,6 +194,21 @@ class AmberAppNavigationTest {
     if (hasScrollParent) node.performScrollTo()
     node.performClick()
     composeRule.waitForIdle()
+  }
+
+  /** Allows location, so the map and the guidance show no permission popup. */
+  private fun grantLocation() {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    listOf(
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION,
+        )
+        .forEach {
+          instrumentation.uiAutomation.grantRuntimePermission(
+              instrumentation.targetContext.packageName,
+              it,
+          )
+        }
   }
 
   private fun assertRoute(expected: String) {
@@ -514,6 +533,18 @@ class AmberAppNavigationTest {
   }
 
   @Test
+  fun parameters_savedPlaces_navigatesToSavedPlacesAndBack() {
+    launch(NavGraphs.CAREGIVER)
+    goTo(CaregiverScreen.Parameters.route)
+
+    click(Tags.SAVED_PLACES_BUTTON)
+    assertRoute(CaregiverScreen.SavedPlaces.route)
+
+    click(TopNavigationMenuTestTags.BACK_BUTTON)
+    assertRoute(CaregiverScreen.Parameters.route)
+  }
+
+  @Test
   fun parameters_boardOfPeople_navigatesToBoardOfPeople_thenBackReturnsToParameters() {
     launch(NavGraphs.CAREGIVER)
     goTo(CaregiverScreen.Parameters.route)
@@ -521,10 +552,9 @@ class AmberAppNavigationTest {
     click(Tags.CAREGIVER_PARAMETERS_BOARD_OF_PEOPLE)
 
     assertRoute(CommonScreen.BoardOfPeople.route)
-    composeRule.onNodeWithTag(BoardOfPeopleTestTags.TITLE).assertExists()
+    composeRule.onNodeWithTag(Tags.BOARD_OF_PEOPLE_BACK).assertExists()
 
     click(Tags.BOARD_OF_PEOPLE_BACK)
-
     assertRoute(CaregiverScreen.Parameters.route)
   }
 
@@ -596,7 +626,7 @@ class AmberAppNavigationTest {
     click(Tags.PATIENT_HOME_BOARD_OF_PEOPLE)
 
     assertRoute(CommonScreen.BoardOfPeople.route)
-    composeRule.onNodeWithTag(BoardOfPeopleTestTags.TITLE).assertExists()
+    composeRule.onNodeWithTag(Tags.BOARD_OF_PEOPLE_BACK).assertExists()
 
     click(Tags.BOARD_OF_PEOPLE_BACK)
 
@@ -605,15 +635,7 @@ class AmberAppNavigationTest {
 
   @Test
   fun patientHome_mapTab_opensMapAndHomeTabReturns() {
-    val instrumentation = InstrumentationRegistry.getInstrumentation()
-    instrumentation.uiAutomation.grantRuntimePermission(
-        instrumentation.targetContext.packageName,
-        android.Manifest.permission.ACCESS_FINE_LOCATION,
-    )
-    instrumentation.uiAutomation.grantRuntimePermission(
-        instrumentation.targetContext.packageName,
-        android.Manifest.permission.ACCESS_COARSE_LOCATION,
-    )
+    grantLocation()
     launch(NavGraphs.PATIENT)
 
     click(Tags.PATIENT_TAB_MAP)
@@ -622,6 +644,27 @@ class AmberAppNavigationTest {
 
     click(Tags.PATIENT_TAB_HOME)
     assertRoute(PatientScreen.Home.route)
+  }
+
+  @Test
+  fun patientGoSomewhere_opensGuidanceFromHomeAndMap_withThatTabSelected_andCancelReturns() {
+    grantLocation()
+    launch(NavGraphs.PATIENT)
+
+    click(PatientHomeTestTags.GO_SOMEWHERE)
+    waitForRoute(PatientScreen.Guidance.route)
+    composeRule.onNodeWithTag(GuidanceTestTags.SCREEN).assertExists()
+    composeRule.onNodeWithTag(Tags.PATIENT_TAB_HOME).assertIsSelected()
+    click(Tags.GUIDANCE_CANCEL)
+    waitForRoute(PatientScreen.Home.route)
+
+    click(Tags.PATIENT_TAB_MAP)
+    waitForRoute(PatientScreen.Map.route)
+    click(MapTestTags.GO_SOMEWHERE)
+    waitForRoute(PatientScreen.Guidance.route)
+    composeRule.onNodeWithTag(Tags.PATIENT_TAB_MAP).assertIsSelected()
+    click(Tags.GUIDANCE_CANCEL)
+    waitForRoute(PatientScreen.Map.route)
   }
 
   @Test
@@ -715,6 +758,28 @@ class AmberAppNavigationTest {
     launch(NavGraphs.PATIENT)
     goTo(PatientScreen.SeeMedias.route)
     click(SeeMediasTestTags.AUDIOS_BUTTON)
+
+    click(TopNavigationMenuTestTags.BACK_BUTTON)
+
+    assertRoute(PatientScreen.SeeMedias.route)
+  }
+
+  @Test
+  fun seeMedias_textsButton_navigatesToSeeTexts() {
+    launch(NavGraphs.PATIENT)
+    goTo(PatientScreen.SeeMedias.route)
+
+    click(SeeMediasTestTags.TEXTS_BUTTON)
+
+    composeRule.onNodeWithTag(SeeTextsTestTags.TITLE).assertExists()
+    assertRoute(PatientScreen.SeeTexts.route)
+  }
+
+  @Test
+  fun seeTexts_back_returnsToSeeMedias() {
+    launch(NavGraphs.PATIENT)
+    goTo(PatientScreen.SeeMedias.route)
+    click(SeeMediasTestTags.TEXTS_BUTTON)
 
     click(TopNavigationMenuTestTags.BACK_BUTTON)
 

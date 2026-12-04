@@ -10,8 +10,12 @@ import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
+import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.location.AddressLookupRepository
+import com.github.se.amber.data.location.AddressLookupRepositoryProvider
 import com.github.se.amber.data.location.LocationUpdate
 import com.github.se.amber.data.location.LocationUpdatesRepository
 import com.github.se.amber.data.location.LocationUpdatesRepositoryProvider
@@ -19,17 +23,26 @@ import com.github.se.amber.data.location.MediaLocationRepository
 import com.github.se.amber.data.location.MediaLocationRepositoryProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
+import com.github.se.amber.data.media.audio.AudioPlayer
+import com.github.se.amber.data.media.audio.AudioPlayerProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.NEARBY_EXIT_MARGIN_METERS
 import com.github.se.amber.model.location.NEARBY_MAX_ACCURACY_METERS
+import com.github.se.amber.model.location.distanceMeters
 import com.github.se.amber.model.location.isPreciseWithin
 import com.github.se.amber.model.location.nearby
 import com.github.se.amber.model.location.pointOrNull
+import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.model.media.MediaRepository
+import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.validation.InputValidation
+import com.github.se.amber.ui.media.audio.AudioPlaybackState
+import com.github.se.amber.ui.patient.seeMedias.audios.AudioPlaybackController
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,8 +56,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -142,8 +157,12 @@ sealed interface MapRecenterAction {
    */
   data class MoveTo(val position: DevicePosition) : MapRecenterAction
 
-  /** Keep the camera in place while the device searches or location is unavailable. */
-  data object PositionUnavailable : MapRecenterAction
+  /**
+   * Keep the camera in place and show why recentering cannot proceed.
+   *
+   * @param messageRes Translated message for the current GPS state.
+   */
+  data class ShowMessage(@param:StringRes val messageRes: Int) : MapRecenterAction
 }
 
 /**
@@ -176,6 +195,12 @@ data class MapPlaceSearchState(
  */
 internal const val MAP_LOCATION_STOP_DELAY_MILLIS = 5_000L
 
+/**
+ * How far the patient must move before the address is looked up again: a few GPS meters rarely
+ * change the street.
+ */
+internal const val ADDRESS_LOOKUP_MIN_DISTANCE_METERS = 15.0
+
 internal const val MAP_PLACE_SEARCH_DELAY_MILLIS = 300L
 
 /**
@@ -189,6 +214,10 @@ internal const val MAP_PLACE_SEARCH_DELAY_MILLIS = 300L
  * @param connectivityMonitor tells whether the phone is offline, so the screen can say so.
  * @param locationUpdatesRepository gives the user's live position, and whether they allowed it.
  * @param placeSearchRepository looks up place suggestions for the search field.
+ * @param addressLookupRepository resolves the user's coordinates to a short address.
+ * @param circleRepository loads the circle needed to render its media files.
+ * @param mediaRepository downloads audio files for playback.
+ * @param audioPlayer plays audio selected in the popup.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MediaMapViewModel(
@@ -202,6 +231,12 @@ class MediaMapViewModel(
         LocationUpdatesRepositoryProvider.default.repository,
     private val placeSearchRepository: PlaceSearchRepository =
         PlaceSearchRepositoryProvider.default.repository,
+    private val circleRepository: CareCircleRepository =
+        CareCircleRepositoryProvider.default.repository,
+    mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
+    audioPlayer: AudioPlayer = AudioPlayerProvider.player,
+    private val addressLookupRepository: AddressLookupRepository =
+        AddressLookupRepositoryProvider.default.repository,
 ) : ViewModel() {
 
   /** The pins, or why there are none yet; the open pin and the offline flag are kept apart. */
@@ -214,11 +249,22 @@ class MediaMapViewModel(
   }
 
   private val loaded = MutableStateFlow<Loaded>(Loaded.Loading)
+  private val _careCircle = MutableStateFlow<CareCircle?>(null)
+
+  /** Circle containing the selected pin's media; null while it is loading. */
+  val careCircle: StateFlow<CareCircle?> = _careCircle.asStateFlow()
+  private val playback =
+      AudioPlaybackController(audioPlayer, mediaRepository, viewModelScope) { _careCircle.value }
+
+  /** Playback state of each audio in the open place popup. */
+  val playbackStates: StateFlow<Map<String, AudioPlaybackState>> = playback.playbackStates
+
   // The media of the open pin, not its id: the id changes when the pin's oldest media is removed
   // or an older one is added, and the pin must stay open then
   private val selectedMediaIds = MutableStateFlow<Set<String>>(emptySet())
   private val errorMsgRes = MutableStateFlow<Int?>(null)
   private val _placeSearchState = MutableStateFlow(MapPlaceSearchState())
+
   /** Search state exposed read-only so the screen sends edits through ViewModel actions. */
   val placeSearchState: StateFlow<MapPlaceSearchState> = _placeSearchState.asStateFlow()
   // Cancel the previous delayed lookup when the query changes or a place is selected.
@@ -289,6 +335,44 @@ class MediaMapViewModel(
               initialLocationState,
           )
 
+  /**
+   * Street address for the position shown on the map. The repository handles reverse geocoding;
+   * this flow looks up a new address after a move of at least [ADDRESS_LOOKUP_MIN_DISTANCE_METERS]
+   * and keeps the previous address during the lookup.
+   */
+  val positionAddress: StateFlow<String?> =
+      locationState
+          // Ignore accuracy and last-known changes, plus GPS movement too small to change streets.
+          .map { (it as? MediaMapLocationState.Located)?.position?.let { p -> p.lat to p.lng } }
+          .distinctUntilChanged { old, new ->
+            old != null &&
+                new != null &&
+                distanceMeters(old.first, old.second, new.first, new.second) <
+                    ADDRESS_LOOKUP_MIN_DISTANCE_METERS
+          }
+          .flatMapLatest { coordinates ->
+            // No location means the old address must disappear. A new point cancels the prior call.
+            if (coordinates == null) flowOf<String?>(null)
+            else
+                flow<String?> {
+                      emit(
+                          addressLookupRepository
+                              .addressOf(coordinates.first, coordinates.second)
+                              .getOrNull()
+                      )
+                    }
+                    .catch { e ->
+                      // A failed lookup leaves the card's translated title in place.
+                      Log.e(TAG, "Error looking up the position address", e)
+                      emit(null)
+                    }
+          }
+          .stateIn(
+              viewModelScope,
+              SharingStarted.WhileSubscribed(MAP_LOCATION_STOP_DELAY_MILLIS),
+              null,
+          )
+
   private var loadJob: Job? = null
 
   init {
@@ -311,7 +395,22 @@ class MediaMapViewModel(
   /** Closes the media of the selected pin. */
   fun dismissMarker() {
     selectedMediaIds.value = emptySet()
+    playback.onItemsChanged(emptyList())
   }
+
+  /**
+   * Starts, pauses, or retries playback of [audio] shown in the open place popup.
+   *
+   * @param audio the audio whose playback control was pressed.
+   */
+  fun onPlayPause(audio: MediaItem.Audio) = playback.onPlayPause(audio)
+
+  /**
+   * Restarts [audio] when it is the currently loaded audio in the popup.
+   *
+   * @param audio the audio whose restart control was pressed.
+   */
+  fun onRestart(audio: MediaItem.Audio) = playback.onRestart(audio)
 
   /**
    * Reads again whether the user allows the location. The screen calls it once the permission
@@ -331,7 +430,12 @@ class MediaMapViewModel(
       when (val location = locationState.value) {
         MediaMapLocationState.NoPermission -> MapRecenterAction.RequestPermission
         is MediaMapLocationState.Located -> MapRecenterAction.MoveTo(location.position)
-        else -> MapRecenterAction.PositionUnavailable
+        MediaMapLocationState.Searching ->
+            MapRecenterAction.ShowMessage(R.string.patientMapSearching)
+        MediaMapLocationState.LocationOff ->
+            MapRecenterAction.ShowMessage(R.string.patientMapLocationOff)
+        MediaMapLocationState.Unavailable ->
+            MapRecenterAction.ShowMessage(R.string.patientMapLocationUnavailable)
       }
 
   /**
@@ -418,6 +522,8 @@ class MediaMapViewModel(
     loadJob?.cancel()
     loaded.value = Loaded.Loading
     selectedMediaIds.value = emptySet()
+    _careCircle.value = null
+    playback.onItemsChanged(emptyList())
     errorMsgRes.value = null
 
     loadJob = viewModelScope.launch {
@@ -436,11 +542,26 @@ class MediaMapViewModel(
           .activeCircleId(profile.uid, profile.circleIds)
           .distinctUntilChanged()
           .flatMapLatest { circleId ->
+            _careCircle.value = null
+            playback.onItemsChanged(emptyList())
             if (circleId == null) flowOf(Loaded.Failed(R.string.mediaMapErrorNoCircle))
-            else markersOf(circleId)
+            else
+                flow<Loaded> {
+                  // Photos and audio files need the circle's storage details. Load it before
+                  // exposing
+                  // this circle's pins, so an opened popup can render its media immediately.
+                  val circle = circleRepository.getCircle(circleId).getOrNull()
+                  if (circle == null) {
+                    emit(Loaded.Failed(R.string.mediaMapErrorLoadCircle))
+                  } else {
+                    _careCircle.value = circle
+                    emitAll(markersOf(circleId))
+                  }
+                }
           }
           .collect { next ->
             val open = (next as? Loaded.Markers)?.markers?.openPin(selectedMediaIds.value)
+            playback.onItemsChanged(open?.media.orEmpty().filterIsInstance<MediaItem.Audio>())
             loaded.value = next
             // Keep the open pin's current media, so it stays open while they change one at a time.
             // Forget it once it is gone (another circle, or all its media removed), so it doesn't
@@ -530,5 +651,10 @@ class MediaMapViewModel(
 
   private companion object {
     const val TAG = "MediaMapViewModel"
+  }
+
+  override fun onCleared() {
+    playback.release()
+    super.onCleared()
   }
 }

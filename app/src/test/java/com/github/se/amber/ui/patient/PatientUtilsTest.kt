@@ -1,8 +1,8 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.patient
 
@@ -14,7 +14,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -30,6 +33,7 @@ import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -41,6 +45,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.width
@@ -49,6 +54,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.R
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_PADDING_BETWEEN
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -68,29 +74,26 @@ class PatientUtilsTest {
   // ---------- DisplayPatientTitle ----------
 
   @Test
-  fun title_isDisplayedWithGivenText() {
-    composeTestRule.setContent { AmberAppTheme { DisplayPatientTitle(title = "My Stories") } }
+  fun title_isDisplayed() {
+    composeTestRule.setContent {
+      AmberAppTheme { DisplayPatientTitle(title = "My Stories", testTag = "custom_title") }
+    }
 
-    composeTestRule
-        .onNodeWithTag(PatientUtilsTestTags.TITLE)
-        .assertIsDisplayed()
-        .assertTextEquals("My Stories")
+    composeTestRule.onNodeWithTag("custom_title").assertIsDisplayed().assertTextEquals("My Stories")
+    composeTestRule.onNodeWithText("My Stories").assertIsDisplayed()
   }
 
   @Test
-  fun title_isFoundByText() {
-    composeTestRule.setContent { AmberAppTheme { DisplayPatientTitle(title = "Pictures") } }
-
-    composeTestRule.onNodeWithText("Pictures").assertIsDisplayed()
-  }
-
-  @Test
-  fun title_fillsParentWidth() {
+  fun title_wrapsItsContent() {
     composeTestRule.setContent {
       AmberAppTheme { Box(Modifier.width(300.dp)) { DisplayPatientTitle(title = "Width") } }
     }
 
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.TITLE).assertWidthIsEqualTo(300.dp)
+    // CenterAlignedTopAppBar needs wrap-content titles; callers pass fillMaxWidth when needed.
+    assertTrue(
+        composeTestRule.onNodeWithTag(PatientUtilsTestTags.TITLE).getUnclippedBoundsInRoot().width <
+            300.dp
+    )
   }
 
   @Test
@@ -106,19 +109,11 @@ class PatientUtilsTest {
   }
 
   @Test
-  fun title_usesCustomTestTag() {
-    composeTestRule.setContent {
-      AmberAppTheme { DisplayPatientTitle(title = "Custom", testTag = "custom_title") }
-    }
-
-    composeTestRule.onNodeWithTag("custom_title").assertIsDisplayed().assertTextEquals("Custom")
-  }
-
-  @Test
-  fun title_withAllDefaults_isDisplayed() {
+  fun title_withAllDefaults_exists() {
+    // Empty wrap-content titles can have zero size, so they may not assert as "displayed".
     composeTestRule.setContent { AmberAppTheme { DisplayPatientTitle() } }
 
-    composeTestRule.onNodeWithTag(PatientUtilsTestTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.TITLE).assertExists()
   }
 
   @Test
@@ -441,6 +436,99 @@ class PatientUtilsTest {
         .assertIsDisplayed()
         .assertTextEquals("Add")
         .assertHeightIsEqualTo(80.dp)
+  }
+
+  // ---------- Padding between the text and the border (textCloseToButton) ----------
+
+  @Test
+  fun buttons_withTextCloseToButton_areNarrowerThanWithTheDefaultPadding() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        Column {
+          DisplayPatientButton(text = "Hello", fillWidth = false, testTag = "default_padding")
+          DisplayPatientButton(
+              text = "Hello",
+              fillWidth = false,
+              textCloseToButton = true,
+              testTag = "small_padding",
+          )
+          DisplayPatientButton(
+              text = "Hello",
+              icon = Icons.Default.Add,
+              fillWidth = false,
+              testTag = "default_padding_icon",
+          )
+          DisplayPatientButton(
+              text = "Hello",
+              icon = Icons.Default.Add,
+              fillWidth = false,
+              textCloseToButton = true,
+              testTag = "small_padding_icon",
+          )
+        }
+      }
+    }
+
+    fun width(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().width
+
+    // The padding is applied on both sides of the content, so the difference is counted twice
+    val defaultPadding = ButtonDefaults.ContentPadding.calculateLeftPadding(LayoutDirection.Ltr)
+    val expectedDifference = (defaultPadding - PATIENT_BUTTON_PADDING_BETWEEN) * 2
+
+    assertEquals(
+        expectedDifference.value,
+        (width("default_padding") - width("small_padding")).value,
+        0.5f,
+    )
+    assertEquals(
+        expectedDifference.value,
+        (width("default_padding_icon") - width("small_padding_icon")).value,
+        0.5f,
+    )
+  }
+
+  @Test
+  fun button_textCloseToButtonIsFalseByDefault() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        Column {
+          DisplayPatientButton(text = "Hello", fillWidth = false, testTag = "implicit")
+          DisplayPatientButton(
+              text = "Hello",
+              fillWidth = false,
+              textCloseToButton = false,
+              testTag = "explicit",
+          )
+        }
+      }
+    }
+
+    assertEquals(
+        composeTestRule.onNodeWithTag("implicit").getUnclippedBoundsInRoot().width,
+        composeTestRule.onNodeWithTag("explicit").getUnclippedBoundsInRoot().width,
+    )
+  }
+
+  @Test
+  fun button_withTextCloseToButton_stillShowsItsTextAndIsClickable() {
+    var clicks = 0
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayPatientButton(
+            text = "Hello",
+            textCloseToButton = true,
+            testTag = "small_padding",
+            onClick = { clicks++ },
+        )
+      }
+    }
+
+    composeTestRule
+        .onNodeWithTag("small_padding")
+        .assertIsDisplayed()
+        .assertTextEquals("Hello")
+        .performClick()
+    assertEquals(1, clicks)
   }
 
   // ---------- Enabled ----------
@@ -834,5 +922,95 @@ class PatientUtilsTest {
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertExists()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON_WITH_ICON).assertExists()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON).assertExists()
+  }
+
+  // ---------- DisplayPatientDialog ----------
+
+  @Test
+  fun dialog_showsItsTexts_andEachButtonCallsItsOwnCallback_andLeavesOutAMissingMessage() {
+    var confirms = 0
+    var dismisses = 0
+    var isQuestionOnly by mutableStateOf(false)
+    composeTestRule.setContent {
+      AmberAppTheme {
+        if (isQuestionOnly) {
+          // As the guidance asks "Stop the guidance?": no message nor detail given
+          DisplayPatientDialog(
+              title = DIALOG_TITLE,
+              confirmText = DIALOG_CONFIRM_TEXT,
+              dismissText = DIALOG_DISMISS_TEXT,
+              onConfirm = { confirms++ },
+              onDismiss = { dismisses++ },
+          )
+        } else {
+          DisplayPatientDialog(
+              title = DIALOG_TITLE,
+              message = DIALOG_MESSAGE,
+              detail = DIALOG_DETAIL,
+              confirmText = DIALOG_CONFIRM_TEXT,
+              dismissText = DIALOG_DISMISS_TEXT,
+              onConfirm = { confirms++ },
+              onDismiss = { dismisses++ },
+          )
+        }
+      }
+    }
+
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithText(DIALOG_TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithText(DIALOG_MESSAGE).assertIsDisplayed()
+    composeTestRule.onNodeWithText(DIALOG_DETAIL).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.DIALOG_CONFIRM)
+        .assertTextEquals(DIALOG_CONFIRM_TEXT)
+        .performClick()
+    assertEquals(1 to 0, confirms to dismisses)
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS)
+        .assertTextEquals(DIALOG_DISMISS_TEXT)
+        .performClick()
+    assertEquals(1 to 1, confirms to dismisses)
+
+    // Like "Stop the guidance?": only the title and the buttons
+    isQuestionOnly = true
+    composeTestRule.onNodeWithText(DIALOG_MESSAGE).assertDoesNotExist()
+    composeTestRule.onNodeWithText(DIALOG_DETAIL).assertDoesNotExist()
+    // No empty line left in their place
+    composeTestRule.onAllNodes(hasText("")).assertCountEquals(0)
+    composeTestRule.onNodeWithText(DIALOG_TITLE).assertIsDisplayed()
+  }
+
+  // Only for the 95% coverage gate: every parameter must have a default (UI conventions), and only
+  // a call that leaves them out reaches the branches Compose generates for those defaults
+  @Test
+  fun dialog_givenNothing_stillShowsItsTwoButtons() {
+    composeTestRule.setContent { AmberAppTheme { DisplayPatientDialog() } }
+
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG_CONFIRM).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS).performClick()
+  }
+
+  @Test
+  fun dialogPreview_asksTheStopQuestion_withItsTwoButtons() {
+    composeTestRule.setContent { DisplayPatientDialogPreview() }
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.guidanceStopTitle))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.DIALOG_CONFIRM)
+        .assertTextEquals(context.getString(R.string.guidanceStop))
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS)
+        .assertTextEquals(context.getString(R.string.guidanceKeepGoing))
+  }
+
+  private companion object {
+    // What the dialog test shows: a question, a message, a detail line and its two buttons
+    const val DIALOG_TITLE = "Stop?"
+    const val DIALOG_MESSAGE = "Really"
+    const val DIALOG_DETAIL = "Details"
+    const val DIALOG_CONFIRM_TEXT = "Stop"
+    const val DIALOG_DISMISS_TEXT = "Keep going"
   }
 }
