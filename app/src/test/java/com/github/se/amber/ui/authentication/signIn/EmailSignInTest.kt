@@ -22,13 +22,13 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.credentials.CredentialManager
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.consent.FakeTermsConsentRepository
 import com.github.se.amber.data.consent.TermsConsentRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
-import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.ui.onboarding.AmberHeaderTestTags
 import io.mockk.every
 import io.mockk.mockk

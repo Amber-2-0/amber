@@ -11,14 +11,14 @@ import androidx.compose.ui.test.performClick
 import androidx.credentials.Credential
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.data.session.SessionRepository
 import com.github.se.amber.data.session.SessionRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
-import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile

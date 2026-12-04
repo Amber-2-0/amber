@@ -1,6 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.model.authentication
+package com.github.se.amber.data.authentication
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.e2e.FirebaseEmulator

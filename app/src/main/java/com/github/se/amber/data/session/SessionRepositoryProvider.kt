@@ -6,13 +6,13 @@ package com.github.se.amber.data.session
 import coil3.SingletonImageLoader
 import com.github.se.amber.data.account.DeviceLocalPhone
 import com.github.se.amber.data.appointment.reminder.LocalReminders
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.image.MediaImageMemory
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
-import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.google.firebase.Firebase
 import com.google.firebase.app
 

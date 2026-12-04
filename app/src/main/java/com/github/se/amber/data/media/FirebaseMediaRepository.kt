@@ -6,15 +6,14 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circleMedia
 import com.github.se.amber.data.observeSnapshots
 import com.github.se.amber.data.runEveryStep
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.hasStorageBucket
 import com.github.se.amber.model.media.CircleMedia
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MediaStatus
 import com.github.se.amber.model.media.OutboxEntry
 import com.github.se.amber.model.media.SendState
@@ -154,7 +153,7 @@ class FirebaseMediaRepository(
    * the app killed between saving a media and scheduling its send, a job ended while its entry
    * could not be updated, or WorkManager's own data lost. [SendState.FAILED] media are left alone:
    * they are sent again only through [retrySend]. Called by
-   * [com.github.se.amber.model.media.MediaRepositoryProvider] once, when it builds the repository.
+   * [com.github.se.amber.data.media.MediaRepositoryProvider] once, when it builds the repository.
    *
    * @throws IOException if the outbox can't be read.
    */

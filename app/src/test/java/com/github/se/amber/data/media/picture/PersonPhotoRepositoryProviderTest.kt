@@ -3,7 +3,7 @@
 package com.github.se.amber.data.media.picture
 
 import android.content.Context
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
 import io.mockk.every

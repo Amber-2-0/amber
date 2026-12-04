@@ -23,6 +23,8 @@ import com.github.se.amber.data.location.MediaLocationRepository
 import com.github.se.amber.data.location.MediaLocationRepositoryProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
+import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioPlayerProvider
 import com.github.se.amber.data.profile.ProfileRepository
@@ -38,8 +40,6 @@ import com.github.se.amber.model.location.isPreciseWithin
 import com.github.se.amber.model.location.nearby
 import com.github.se.amber.model.location.pointOrNull
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
 import com.github.se.amber.ui.patient.seeMedias.audios.AudioPlaybackController

@@ -5,6 +5,7 @@ package com.github.se.amber.data.media.picture
 
 import android.util.Log
 import com.github.se.amber.data.FirebaseFailure
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.careCircle
 import com.github.se.amber.data.deleteIfPresent
 import com.github.se.amber.data.deleteOrWarn
@@ -19,7 +20,6 @@ import com.github.se.amber.data.media.requirePhotoUploadable
 import com.github.se.amber.data.newId
 import com.github.se.amber.data.resultOf
 import com.github.se.amber.data.runEveryStep
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.hasStorageBucket
 import com.google.firebase.firestore.DocumentSnapshot

@@ -7,9 +7,9 @@
 package com.github.se.amber.ui.authentication.signOut
 
 import androidx.credentials.Credential
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.circle.ActiveCircleRepository
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthUser
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 

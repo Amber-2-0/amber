@@ -4,12 +4,12 @@
 package com.github.se.amber.data.account
 
 import com.github.se.amber.data.FirebaseFailure
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.failure
 import com.github.se.amber.data.malformedResponse
 import com.github.se.amber.data.mapFailure
 import com.github.se.amber.data.reason
 import com.github.se.amber.data.resultOf
-import com.github.se.amber.model.authentication.AuthRepository
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import java.io.IOException

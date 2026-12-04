@@ -2,9 +2,9 @@
 
 package com.github.se.amber.data.media.picture
 
-import com.github.se.amber.data.media.MediaFileCache
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.media.FirebaseMediaFileStorage
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.media.MediaFileCache
 import com.google.firebase.Firebase
 import com.google.firebase.app
 import com.google.firebase.firestore.firestore

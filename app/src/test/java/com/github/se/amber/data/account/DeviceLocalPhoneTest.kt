@@ -9,9 +9,9 @@ import coil3.ImageLoader
 import coil3.memory.MemoryCache
 import com.github.se.amber.data.directions.LAST_ROUTE_FILE_NAME
 import com.github.se.amber.data.directions.LAST_ROUTE_TEMPORARY_SUFFIX
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.image.MediaImageMemory
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
-import com.github.se.amber.model.media.MediaRepository
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk

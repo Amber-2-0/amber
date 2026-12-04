@@ -1,18 +1,11 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.model.media
+package com.github.se.amber.data.media
 
 import android.util.Log
 import androidx.work.WorkerFactory
-import com.github.se.amber.data.media.MediaFileCache
-import com.github.se.amber.data.media.FirebaseMediaFileStorage
-import com.github.se.amber.data.media.MediaOutbox
-import com.github.se.amber.data.media.FirebaseMediaRepository
-import com.github.se.amber.data.media.MediaSendWorkerFactory
-import com.github.se.amber.data.media.MediaSendWorkerScheduler
-import com.github.se.amber.data.media.MediaSender
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.google.firebase.Firebase
 import com.google.firebase.app
 import com.google.firebase.firestore.firestore

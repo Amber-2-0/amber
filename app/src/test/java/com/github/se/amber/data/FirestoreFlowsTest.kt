@@ -34,7 +34,8 @@ import org.junit.Test
 
 /**
  * Tests [observeDocuments], and [observeSnapshots] of one document. [observeSnapshots] of a query
- * without metadata changes is checked by `FirebaseMediaRepositoryFirestoreTest`, through the media lists.
+ * without metadata changes is checked by `FirebaseMediaRepositoryFirestoreTest`, through the media
+ * lists.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FirestoreFlowsTest {

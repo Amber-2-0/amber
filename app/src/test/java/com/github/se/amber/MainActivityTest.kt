@@ -6,7 +6,7 @@ import android.app.AlarmManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.data.appointment.reminder.AppointmentReminderReceiver
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import io.mockk.every

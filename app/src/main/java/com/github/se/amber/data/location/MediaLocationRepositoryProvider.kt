@@ -2,7 +2,7 @@
 
 package com.github.se.amber.data.location
 
-import com.github.se.amber.model.media.MediaRepositoryProvider
+import com.github.se.amber.data.media.MediaRepositoryProvider
 
 /**
  * Holds a single [MediaLocationRepository], built lazily by `factory` on first access.

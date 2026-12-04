@@ -4,7 +4,7 @@ package com.github.se.amber.data.work
 
 import androidx.work.DelegatingWorkerFactory
 import androidx.work.WorkerFactory
-import com.github.se.amber.model.media.MediaRepositoryProvider
+import com.github.se.amber.data.media.MediaRepositoryProvider
 
 /**
  * Creates every background job of the app. The app gives it to WorkManager at startup.

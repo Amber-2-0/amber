@@ -1,6 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 
-package com.github.se.amber.model.authentication
+package com.github.se.amber.data.authentication
 
 import android.os.Bundle
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential

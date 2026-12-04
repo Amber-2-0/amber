@@ -1,6 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 
-package com.github.se.amber.model.authentication
+package com.github.se.amber.data.authentication
 
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4

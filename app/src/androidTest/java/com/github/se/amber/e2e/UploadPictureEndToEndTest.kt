@@ -15,8 +15,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.AmberApp
 import com.github.se.amber.data.media.FirebaseMediaFileStorage
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.ui.caregiver.CaregiverHomeTestTags
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags

@@ -5,8 +5,8 @@
 package com.github.se.amber.data.session
 
 import com.github.se.amber.data.account.DeviceLocalPhone
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.resultOf
-import com.github.se.amber.model.authentication.AuthRepository
 import kotlin.coroutines.cancellation.CancellationException
 
 /**

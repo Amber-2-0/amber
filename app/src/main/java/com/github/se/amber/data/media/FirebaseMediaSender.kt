@@ -6,9 +6,9 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circleMedia
 import com.github.se.amber.data.resultOf
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.SendState

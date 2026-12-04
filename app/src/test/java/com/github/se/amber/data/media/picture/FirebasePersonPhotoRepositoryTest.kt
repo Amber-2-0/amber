@@ -7,12 +7,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.media.FakeMediaFileStorage
 import com.github.se.amber.data.media.MediaFileCache
 import com.github.se.amber.data.media.PHOTO_CONTENT_TYPE
 import com.github.se.amber.data.media.requirePhotoUploadable
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.CollectionReference

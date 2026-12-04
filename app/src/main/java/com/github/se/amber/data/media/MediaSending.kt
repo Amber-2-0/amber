@@ -4,7 +4,6 @@
 package com.github.se.amber.data.media
 
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.SendState
 
 /** How a [MediaSender.send] attempt ended. */

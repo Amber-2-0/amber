@@ -6,10 +6,10 @@ package com.github.se.amber.data.account
 
 import coil3.ImageLoader
 import coil3.memory.MemoryCache
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.image.MediaImageMemory
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.media.MediaRepository
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FirebaseFirestore
 import io.mockk.coEvery

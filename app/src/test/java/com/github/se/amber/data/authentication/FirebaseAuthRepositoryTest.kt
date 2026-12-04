@@ -2,7 +2,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Composer via Cursor.
 
-package com.github.se.amber.model.authentication
+package com.github.se.amber.data.authentication
 
 import android.app.Application
 import android.os.Bundle

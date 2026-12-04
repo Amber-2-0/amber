@@ -2,7 +2,7 @@
 // Modified by Alaabrine, with assistance from Composer via Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.model.authentication
+package com.github.se.amber.data.authentication
 
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.Credential

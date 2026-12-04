@@ -2,11 +2,11 @@
 
 package com.github.se.amber.data.appointment.reminder
 
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.PlannedReminder
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.calendar.occurrenceKey
 import com.github.se.amber.model.calendar.startDateTime
 import com.github.se.amber.model.calendar.toLocalDate

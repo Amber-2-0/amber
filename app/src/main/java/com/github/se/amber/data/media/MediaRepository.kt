@@ -1,8 +1,12 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.model.media
+package com.github.se.amber.data.media
 
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.media.CircleMedia
+import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.model.media.MediaStatus
+import com.github.se.amber.model.media.OutboxEntry
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 

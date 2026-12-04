@@ -4,8 +4,8 @@ package com.github.se.amber.data.appointment.reminder
 
 import android.content.Context
 import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.google.firebase.Firebase
 import com.google.firebase.app
 

@@ -3,9 +3,9 @@
 package com.github.se.amber.data.appointment.reminder
 
 import android.content.Context
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.PlannedReminder
-import com.github.se.amber.model.authentication.AuthRepository
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import io.mockk.every

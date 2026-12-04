@@ -1,10 +1,10 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.model.media
+package com.github.se.amber.data.media
 
 import android.content.Context
-import com.github.se.amber.data.media.FirebaseMediaRepository
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.media.MediaItem
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import java.io.File
