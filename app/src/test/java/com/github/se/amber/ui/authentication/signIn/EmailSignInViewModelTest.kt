@@ -109,12 +109,12 @@ class EmailSignInViewModelTest {
     val user = AuthUser("provider-user")
     every { repository.currentUser } returns user
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns repository
+    every { AuthRepositoryProvider.default.repository } returns repository
     mockkObject(TermsConsentRepositoryProvider.Companion)
     every { TermsConsentRepositoryProvider.default } returns
         TermsConsentRepositoryProvider { terms }
     mockkObject(ConnectivityMonitorProvider)
-    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
+    every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
     try {
       assertEquals(user, EmailSignInViewModel().uiState.value.user)
     } finally {

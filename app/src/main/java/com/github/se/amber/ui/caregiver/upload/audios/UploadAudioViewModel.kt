@@ -111,15 +111,15 @@ data class UploadAudioUIState(
  * @param player The app's audio player, used to listen to the recording before uploading it.
  */
 class UploadAudioViewModel(
-    mediaRepo: MediaRepository = MediaRepositoryProvider.repository,
-    authRepo: AuthRepository = AuthRepositoryProvider.repository,
+    mediaRepo: MediaRepository = MediaRepositoryProvider.default.repository,
+    authRepo: AuthRepository = AuthRepositoryProvider.default.repository,
     profileRepo: ProfileRepository = ProfileRepositoryProvider.default.repository,
     circleRepo: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     activeCircleRepo: ActiveCircleRepository = ActiveCircleRepositoryProvider.default.repository,
     placeRepo: PlaceSearchRepository = PlaceSearchRepositoryProvider.default.repository,
     cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    private val recorder: AudioRecorder = AudioRecorderProvider.recorder,
-    private val player: AudioPlayer = AudioPlayerProvider.player,
+    private val recorder: AudioRecorder = AudioRecorderProvider.default.recorder,
+    private val player: AudioPlayer = AudioPlayerProvider.default.player,
 ) :
     MediaViewModel<UploadAudioUIState>(
         initialState =

@@ -64,7 +64,7 @@ class PersonPhotoRepositoryProviderTest {
     every { FirebaseApp.getInstance() } returns app
     every { FirebaseFirestore.getInstance() } returns mockk()
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns mockk()
+    every { AuthRepositoryProvider.default.repository } returns mockk()
 
     val provider = PersonPhotoRepositoryProvider()
 

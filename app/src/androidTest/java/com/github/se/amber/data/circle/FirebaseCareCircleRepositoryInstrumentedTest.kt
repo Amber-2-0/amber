@@ -4,6 +4,7 @@
 package com.github.se.amber.data.circle
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.onboarding.FirebaseOnboardingRepository
 import com.github.se.amber.data.profile.FirebaseProfileRepository
 import com.github.se.amber.e2e.FirebaseEmulator
@@ -43,7 +44,8 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
     assertTrue(before.people.isEmpty())
     assertTrue(person.id.isBlank())
 
-    val saved = FirebaseCareCircleRepository().addPerson(circle.id, person).getOrThrow()
+    val saved =
+        FirebaseCareCircleRepository(Firebase.firestore).addPerson(circle.id, person).getOrThrow()
     val after =
         checkNotNull(circleDocument.get(Source.SERVER).await().toObject(CareCircle::class.java))
 
@@ -59,7 +61,7 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
   @Test
   fun addPerson_preservesPeopleAlreadyInCircle() = runBlocking {
     val circle = createCaregiverCircle("Ada")
-    val repository = FirebaseCareCircleRepository()
+    val repository = FirebaseCareCircleRepository(Firebase.firestore)
 
     val first = repository.addPerson(circle.id, Person(firstName = "Anne")).getOrThrow()
     val second = repository.addPerson(circle.id, Person(firstName = "Bob")).getOrThrow()
@@ -84,7 +86,9 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
     val outsiderId = checkNotNull(Firebase.auth.currentUser).uid
     assertTrue(outsiderId !in circle.memberIds)
 
-    val result = FirebaseCareCircleRepository().addPerson(circle.id, Person(firstName = "Anne"))
+    val result =
+        FirebaseCareCircleRepository(Firebase.firestore)
+            .addPerson(circle.id, Person(firstName = "Anne"))
 
     assertEquals(CareCircleError.PermissionDenied, result.exceptionOrNull())
   }
@@ -94,9 +98,11 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
     Firebase.auth
         .createUserWithEmailAndPassword("person-$uniqueId@amber.test", "Password123!")
         .await()
-    FirebaseProfileRepository()
+    FirebaseProfileRepository(firebaseSignedInUser(Firebase.auth), Firebase.firestore)
         .createProfile(Person(firstName = firstName), Role.CAREGIVER)
         .getOrThrow()
-    return FirebaseOnboardingRepository().createInitialCareCircle("Family $uniqueId").getOrThrow()
+    return FirebaseOnboardingRepository(firebaseSignedInUser(Firebase.auth), Firebase.firestore)
+        .createInitialCareCircle("Family $uniqueId")
+        .getOrThrow()
   }
 }

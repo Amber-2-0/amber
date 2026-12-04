@@ -17,10 +17,10 @@ import com.github.se.amber.data.media.MediaRepositoryProvider
  * with what it needs.
  *
  * @param factories the factories of each feature. By default, the media one,
- *   [MediaRepositoryProvider.workerFactory]. Tests can pass their own.
+ *   [MediaRepositoryProvider.default.workerFactory]. Tests can pass their own.
  */
 class AmberWorkerFactory(
-    factories: List<WorkerFactory> = listOf(MediaRepositoryProvider.workerFactory)
+    factories: List<WorkerFactory> = listOf(MediaRepositoryProvider.default.workerFactory)
 ) : DelegatingWorkerFactory() {
   init {
     factories.forEach(::addFactory)

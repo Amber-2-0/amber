@@ -78,7 +78,7 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
         ProfileRepositoryProvider.default.repository,
         ActiveCircleRepositoryProvider.default.repository,
         CareCircleRepositoryProvider.default.repository,
-        AuthRepositoryProvider.repository,
+        AuthRepositoryProvider.default.repository,
     )
   }
 
@@ -86,7 +86,7 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
       ImageLoader.Builder(context)
           .components {
             add(MediaPictureKeyer())
-            add(MediaPictureFetcher.Factory { MediaRepositoryProvider.repository })
+            add(MediaPictureFetcher.Factory { MediaRepositoryProvider.default.repository })
             add(
                 PersonPhotoRefFetcher.Factory(
                     { photoCircle },

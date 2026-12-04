@@ -30,7 +30,7 @@ class AppointmentReminderProvider(
      * the app-wide one that other tests check.
      */
     internal fun firebasePoster(
-        authRepository: AuthRepository = AuthRepositoryProvider.repository
+        authRepository: AuthRepository = AuthRepositoryProvider.default.repository
     ): AppointmentReminderPoster =
         AppointmentReminderPoster(
             careCircleRepository = CareCircleRepositoryProvider.default.repository,

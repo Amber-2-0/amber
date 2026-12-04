@@ -10,7 +10,6 @@ import com.github.se.amber.data.SignedInUser
 import com.github.se.amber.data.Synced
 import com.github.se.amber.data.circleAppointments
 import com.github.se.amber.data.failure
-import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.isValidDocumentId
 import com.github.se.amber.data.mapFailure
 import com.github.se.amber.data.newId
@@ -27,7 +26,6 @@ import com.github.se.amber.model.calendar.DayWindow
 import com.github.se.amber.model.calendar.dayWindow
 import com.github.se.amber.model.circle.CareCircle
 import com.google.android.gms.tasks.Task
-import com.google.firebase.Firebase
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -72,8 +70,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   tests change it.
  */
 class FirebaseAppointmentRepository(
-    private val firestore: FirebaseFirestore = Firebase.firestore,
-    private val signedInUser: SignedInUser = firebaseSignedInUser(),
+    private val firestore: FirebaseFirestore,
+    private val signedInUser: SignedInUser,
     private val now: () -> Long = System::currentTimeMillis,
     private val phoneZone: () -> ZoneId = ZoneId::systemDefault,
 ) : AppointmentRepository {

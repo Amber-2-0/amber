@@ -31,7 +31,7 @@ class FirebaseAccountDeletionRepository(
     private val localData: LocalAccountData,
     private val marker: DeletionMarker,
     private val authRepository: AuthRepository,
-    private val functions: FirebaseFunctions = FirebaseFunctions.getInstance(),
+    private val functions: FirebaseFunctions,
 ) : AccountDeletionRepository {
   // The launch check and the role loading screen can both find the account gone at once: two
   // clears would stop Firestore under each other, and a failed one ends the app without reopening.

@@ -226,15 +226,15 @@ class MediaMapViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
     private val activeCircleRepository: ActiveCircleRepository =
         ActiveCircleRepositoryProvider.default.repository,
-    connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
+    connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.default.monitor,
     private val locationUpdatesRepository: LocationUpdatesRepository =
         LocationUpdatesRepositoryProvider.default.repository,
     private val placeSearchRepository: PlaceSearchRepository =
         PlaceSearchRepositoryProvider.default.repository,
     private val circleRepository: CareCircleRepository =
         CareCircleRepositoryProvider.default.repository,
-    mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
-    audioPlayer: AudioPlayer = AudioPlayerProvider.player,
+    mediaRepository: MediaRepository = MediaRepositoryProvider.default.repository,
+    audioPlayer: AudioPlayer = AudioPlayerProvider.default.player,
     private val addressLookupRepository: AddressLookupRepository =
         AddressLookupRepositoryProvider.default.repository,
 ) : ViewModel() {

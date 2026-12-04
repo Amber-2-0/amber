@@ -103,8 +103,8 @@ data class UploadPictureUIState(
  *   then.
  */
 class UploadPictureViewModel(
-    mediaRepo: MediaRepository = MediaRepositoryProvider.repository,
-    authRepo: AuthRepository = AuthRepositoryProvider.repository,
+    mediaRepo: MediaRepository = MediaRepositoryProvider.default.repository,
+    authRepo: AuthRepository = AuthRepositoryProvider.default.repository,
     profileRepo: ProfileRepository = ProfileRepositoryProvider.default.repository,
     circleRepo: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     activeCircleRepo: ActiveCircleRepository = ActiveCircleRepositoryProvider.default.repository,

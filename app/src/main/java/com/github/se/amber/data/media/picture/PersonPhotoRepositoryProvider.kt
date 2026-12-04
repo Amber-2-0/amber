@@ -25,7 +25,7 @@ class PersonPhotoRepositoryProvider(
           fileStorage = FirebaseMediaFileStorage(),
           cache = MediaFileCache(File(context.cacheDir, CACHE_DIR)),
           firestore = Firebase.firestore,
-          authRepository = AuthRepositoryProvider.repository,
+          authRepository = AuthRepositoryProvider.default.repository,
           pendingPhoto = File(context.filesDir, PENDING_PHOTO_FILE),
       )
     },

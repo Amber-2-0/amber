@@ -28,7 +28,7 @@ private val textsErrors =
  * [SeeGeneralMediasViewModel].
  */
 class SeeTextsViewModel(
-    mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
+    mediaRepository: MediaRepository = MediaRepositoryProvider.default.repository,
     circleRepository: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
 ) :

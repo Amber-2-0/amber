@@ -2,6 +2,11 @@
 
 package com.github.se.amber.data.profile
 
+import com.github.se.amber.data.firebaseSignedInUser
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.firestore
+
 /**
  * Holds a single [ProfileRepository], built lazily by `factory` on first access.
  *
@@ -11,7 +16,12 @@ package com.github.se.amber.data.profile
  * tries again.
  */
 class ProfileRepositoryProvider(
-    factory: () -> ProfileRepository = { FirebaseProfileRepository() },
+    factory: () -> ProfileRepository = {
+      FirebaseProfileRepository(
+          signedInUser = firebaseSignedInUser(Firebase.auth),
+          firestore = Firebase.firestore,
+      )
+    },
 ) {
   val repository: ProfileRepository by lazy(factory)
 

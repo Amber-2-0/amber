@@ -298,8 +298,8 @@ private sealed interface UploadCheck {
  */
 abstract class MediaViewModel<S : MediaUIState<S>>(
     initialState: S,
-    protected val mediaRepo: MediaRepository = MediaRepositoryProvider.repository,
-    protected val authRepo: AuthRepository = AuthRepositoryProvider.repository,
+    protected val mediaRepo: MediaRepository = MediaRepositoryProvider.default.repository,
+    protected val authRepo: AuthRepository = AuthRepositoryProvider.default.repository,
     protected val profileRepo: ProfileRepository = ProfileRepositoryProvider.default.repository,
     protected val circleRepo: CareCircleRepository =
         CareCircleRepositoryProvider.default.repository,

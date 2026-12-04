@@ -29,7 +29,7 @@ private val picturesErrors =
  * Loads the patient's approved pictures. All the loading logic is in [SeeGeneralMediasViewModel].
  */
 class SeePicturesViewModel(
-    mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
+    mediaRepository: MediaRepository = MediaRepositoryProvider.default.repository,
     circleRepository: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
 ) :

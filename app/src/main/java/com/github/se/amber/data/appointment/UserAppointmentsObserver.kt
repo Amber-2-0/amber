@@ -48,7 +48,7 @@ open class UserAppointmentsObserver(
     private val appointmentRepo: () -> AppointmentRepository = {
       AppointmentRepositoryProvider.default.repository
     },
-    private val authRepo: () -> AuthRepository = { AuthRepositoryProvider.repository },
+    private val authRepo: () -> AuthRepository = { AuthRepositoryProvider.default.repository },
     private val profileRepo: () -> ProfileRepository = {
       ProfileRepositoryProvider.default.repository
     },

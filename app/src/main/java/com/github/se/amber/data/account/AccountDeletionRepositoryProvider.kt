@@ -16,6 +16,7 @@ import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.google.firebase.Firebase
 import com.google.firebase.app
 import com.google.firebase.firestore.firestore
+import com.google.firebase.functions.FirebaseFunctions
 
 /**
  * Holds a single [AccountDeletionRepository], built lazily by `factory` on first access.
@@ -39,8 +40,8 @@ class AccountDeletionRepositoryProvider(
      * and [photoRepository], so they don't build the app-wide ones that other tests check.
      */
     internal fun firebaseRepository(
-        mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
-        authRepository: AuthRepository = AuthRepositoryProvider.repository,
+        mediaRepository: MediaRepository = MediaRepositoryProvider.default.repository,
+        authRepository: AuthRepository = AuthRepositoryProvider.default.repository,
         photoRepository: PersonPhotoRepository = PersonPhotoRepositoryProvider.default.repository,
     ): AccountDeletionRepository {
       val context = Firebase.app.applicationContext
@@ -65,6 +66,7 @@ class AccountDeletionRepositoryProvider(
           ),
           marker,
           authRepository,
+          FirebaseFunctions.getInstance(),
       )
     }
   }

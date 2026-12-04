@@ -69,7 +69,7 @@ class CaregiverHomeScreenTest {
     // The calendar of the screen reads the signed-in user: without this, it would use Firebase.
     // A signed-out user makes it stop there, before it uses any other repository.
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns
+    every { AuthRepositoryProvider.default.repository } returns
         mockk<AuthRepository> { every { currentUser } returns null }
   }
 

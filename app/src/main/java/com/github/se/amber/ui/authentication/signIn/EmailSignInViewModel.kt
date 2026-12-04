@@ -66,10 +66,11 @@ data class EmailSignInUIState(
  * @param connectivityMonitor Tells whether the phone is online, so sign-in can say when it isn't.
  */
 class EmailSignInViewModel(
-    private val repository: AuthRepository = AuthRepositoryProvider.repository,
+    private val repository: AuthRepository = AuthRepositoryProvider.default.repository,
     private val termsRepository: TermsConsentRepository =
         TermsConsentRepositoryProvider.default.repository,
-    private val connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
+    private val connectivityMonitor: ConnectivityMonitor =
+        ConnectivityMonitorProvider.default.monitor,
 ) : ViewModel() {
 
   private val _uiState =

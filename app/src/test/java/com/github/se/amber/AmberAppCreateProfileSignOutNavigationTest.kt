@@ -54,12 +54,12 @@ class AmberAppCreateProfileSignOutNavigationTest {
   @Before
   fun stubDefaultProviders() {
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns SignedInAuthRepository
+    every { AuthRepositoryProvider.default.repository } returns SignedInAuthRepository
 
     mockkObject(SessionRepositoryProvider.Companion)
     every { SessionRepositoryProvider.default } returns
         SessionRepositoryProvider {
-          SessionRepository { AuthRepositoryProvider.repository.signOut() }
+          SessionRepository { AuthRepositoryProvider.default.repository.signOut() }
         }
 
     mockkObject(ProfileRepositoryProvider.Companion)

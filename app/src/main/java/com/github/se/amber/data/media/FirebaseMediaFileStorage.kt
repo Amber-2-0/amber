@@ -24,10 +24,11 @@ import kotlinx.coroutines.tasks.await
  * deleted.
  *
  * @param storageFor the Firebase Storage instance of a circle's bucket; the app uses
- *   [CircleStorageProvider.forCircle], tests pass a mock.
+ *   [CircleStorageProvider.default.forCircle], tests pass a mock.
  */
 class FirebaseMediaFileStorage(
-    private val storageFor: (CareCircle) -> FirebaseStorage = CircleStorageProvider::forCircle,
+    private val storageFor: (CareCircle) -> FirebaseStorage =
+        CircleStorageProvider.default::forCircle,
 ) : MediaFileStorage {
 
   override suspend fun download(circle: CareCircle, storagePath: String, destination: File) {

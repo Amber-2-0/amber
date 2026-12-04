@@ -1,6 +1,11 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.firebaseSignedInUser
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.firestore
+
 /**
  * Holds a single [InvitationCreationRepository], built lazily by `factory` on first access.
  *
@@ -10,7 +15,12 @@ package com.github.se.amber.data.invitation
  * tries again.
  */
 class InvitationCreationRepositoryProvider(
-    factory: () -> InvitationCreationRepository = { FirebaseInvitationCreationRepository() },
+    factory: () -> InvitationCreationRepository = {
+      FirebaseInvitationCreationRepository(
+          signedInUser = firebaseSignedInUser(Firebase.auth),
+          firestore = Firebase.firestore,
+      )
+    },
 ) {
   val repository: InvitationCreationRepository by lazy(factory)
 

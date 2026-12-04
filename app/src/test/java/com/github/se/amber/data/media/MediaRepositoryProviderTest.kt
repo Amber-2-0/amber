@@ -7,7 +7,12 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
 import java.io.File
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -24,6 +29,8 @@ import org.robolectric.RuntimeEnvironment
  */
 @RunWith(RobolectricTestRunner::class)
 class MediaRepositoryProviderTest {
+
+  private val provider = MediaRepositoryProvider()
 
   private val context: Context = RuntimeEnvironment.getApplication()
 
@@ -43,11 +50,11 @@ class MediaRepositoryProviderTest {
 
   @Test
   fun repositoryIsASingleFirebaseInstance() {
-    val repository = MediaRepositoryProvider.repository
+    val repository = provider.repository
 
     assertTrue(repository is FirebaseMediaRepository)
     // its cache must be the only one using its folder
-    assertSame(repository, MediaRepositoryProvider.repository)
+    assertSame(repository, provider.repository)
   }
 
   @Test
@@ -63,9 +70,34 @@ class MediaRepositoryProviderTest {
     val item = MediaItem.Picture(id = "m1", storagePath = "careCircles/cached/media/m1.jpg")
 
     // a cache hit: no download
-    val file = MediaRepositoryProvider.repository.getFile(circle, item)
+    val file = provider.repository.getFile(circle, item)
 
     assertEquals("cached before", file.readText())
-    MediaRepositoryProvider.repository.clearLocalMedia("cached")
+    provider.repository.clearLocalMedia("cached")
+  }
+
+  @Test
+  fun theRepositoryFromTheFactory_schedulesTheWaitingSendsInTheScopeGiven() = runTest {
+    val built = mockk<FirebaseMediaRepository>(relaxed = true)
+    val scope = TestScope(testScheduler)
+    val provider = MediaRepositoryProvider(scope = scope, factory = { built })
+
+    assertSame(built, provider.repository)
+    assertSame(built, provider.repository)
+    scope.advanceUntilIdle()
+
+    coVerify(exactly = 1) { built.scheduleWaitingSends() }
+  }
+
+  @Test
+  fun aFailedScheduleOfTheWaitingSends_isLoggedNotThrown() = runTest {
+    val built = mockk<FirebaseMediaRepository>()
+    coEvery { built.scheduleWaitingSends() } throws IllegalStateException("outbox unreadable")
+    val scope = TestScope(testScheduler)
+
+    MediaRepositoryProvider(scope = scope, factory = { built }).repository
+    scope.advanceUntilIdle()
+
+    coVerify(exactly = 1) { built.scheduleWaitingSends() }
   }
 }

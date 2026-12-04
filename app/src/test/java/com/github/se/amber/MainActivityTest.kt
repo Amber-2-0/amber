@@ -38,7 +38,7 @@ class MainActivityTest {
   @Before
   fun setUp() {
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns mockk(relaxed = true)
+    every { AuthRepositoryProvider.default.repository } returns mockk(relaxed = true)
     if (FirebaseApp.getApps(context).isEmpty()) {
       FirebaseApp.initializeApp(
           context,

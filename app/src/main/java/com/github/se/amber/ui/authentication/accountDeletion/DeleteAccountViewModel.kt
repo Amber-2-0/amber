@@ -76,11 +76,12 @@ data class DeleteAccountUIState(
 class DeleteAccountViewModel(
     private val deletionRepository: AccountDeletionRepository =
         AccountDeletionRepositoryProvider.default.repository,
-    private val authRepository: AuthRepository = AuthRepositoryProvider.repository,
+    private val authRepository: AuthRepository = AuthRepositoryProvider.default.repository,
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
     private val circleRepository: CareCircleRepository =
         CareCircleRepositoryProvider.default.repository,
-    private val connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
+    private val connectivityMonitor: ConnectivityMonitor =
+        ConnectivityMonitorProvider.default.monitor,
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(DeleteAccountUIState())
   val uiState: StateFlow<DeleteAccountUIState> = _uiState.asStateFlow()

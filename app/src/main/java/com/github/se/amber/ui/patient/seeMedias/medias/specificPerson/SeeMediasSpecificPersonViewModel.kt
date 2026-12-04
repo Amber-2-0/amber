@@ -46,10 +46,10 @@ private val specificPersonErrors =
  */
 class SeeMediasSpecificPersonViewModel(
     private val personId: String = "",
-    mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
+    mediaRepository: MediaRepository = MediaRepositoryProvider.default.repository,
     circleRepository: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
-    audioPlayer: AudioPlayer = AudioPlayerProvider.player,
+    audioPlayer: AudioPlayer = AudioPlayerProvider.default.player,
 ) :
     SeeGeneralMediasViewModel<MediaItem>(
         mediaRepository = mediaRepository,

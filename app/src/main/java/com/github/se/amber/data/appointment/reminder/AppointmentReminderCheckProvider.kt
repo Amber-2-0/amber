@@ -32,7 +32,7 @@ class AppointmentReminderCheckProvider(
         AppointmentReminderCheck(
             appointmentRepository = AppointmentRepositoryProvider.default.repository,
             profileRepository = ProfileRepositoryProvider.default.repository,
-            authRepository = AuthRepositoryProvider.repository,
+            authRepository = AuthRepositoryProvider.default.repository,
             poster = AppointmentReminderProvider.default.poster,
             store = DataStoreReminderCheckStore(context.reminderCheckDataStore),
             timer = AlarmManagerReminderTimer(context),

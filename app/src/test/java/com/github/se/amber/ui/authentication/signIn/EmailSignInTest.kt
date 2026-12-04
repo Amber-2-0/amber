@@ -228,12 +228,12 @@ class EmailSignInScreenTest {
   fun screenWithDefaultArgumentsUsesProviderRepository() {
     every { repository.currentUser } returns AuthUser("existing-user")
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns repository
+    every { AuthRepositoryProvider.default.repository } returns repository
     mockkObject(TermsConsentRepositoryProvider.Companion)
     every { TermsConsentRepositoryProvider.default } returns
         TermsConsentRepositoryProvider { terms }
     mockkObject(ConnectivityMonitorProvider)
-    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
+    every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
     try {
       composeTestRule.setContent { EmailSignInScreen(onGoogleSignIn = { googleSignInCount++ }) }
       composeTestRule.waitForIdle()

@@ -75,7 +75,7 @@ data class RoleLoadingUIState(
  */
 class RoleLoadingViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
-    private val authRepository: AuthRepository = AuthRepositoryProvider.repository,
+    private val authRepository: AuthRepository = AuthRepositoryProvider.default.repository,
     private val deletionRepositoryProvider: AccountDeletionRepositoryProvider =
         AccountDeletionRepositoryProvider.default,
     private val sessionRepositoryProvider: SessionRepositoryProvider =

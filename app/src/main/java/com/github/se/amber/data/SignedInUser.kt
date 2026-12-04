@@ -2,7 +2,6 @@
 
 package com.github.se.amber.data
 
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 
@@ -16,6 +15,4 @@ fun interface SignedInUser {
 }
 
 /** The user signed in to [auth], read again on each call. */
-fun firebaseSignedInUser(auth: FirebaseAuth = Firebase.auth) = SignedInUser {
-  auth.currentUser?.uid
-}
+fun firebaseSignedInUser(auth: FirebaseAuth) = SignedInUser { auth.currentUser?.uid }

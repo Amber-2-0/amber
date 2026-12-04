@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
     setContent {
       // Media images that failed while offline load again by themselves once back online.
       CompositionLocalProvider(
-          LocalMediaRetrySignal provides ConnectivityMonitorProvider.monitor.backOnline
+          LocalMediaRetrySignal provides ConnectivityMonitorProvider.default.monitor.backOnline
       ) {
         AmberAppTheme {
           // A surface container using the 'background' color from the theme
@@ -117,7 +117,7 @@ fun AmberApp(
     credentialManager: CredentialManager = CredentialManager.create(LocalContext.current),
     navController: NavHostController = rememberNavController(),
     startDestination: String =
-        startDestinationForAuthState(AuthRepositoryProvider.repository.currentUser),
+        startDestinationForAuthState(AuthRepositoryProvider.default.repository.currentUser),
 ) {
 
   val navigationActions = remember(navController) { NavigationActions(navController) }

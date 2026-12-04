@@ -12,11 +12,18 @@ import com.google.firebase.app
  * ViewModels should receive the player as a constructor parameter (their factory reads it here), so
  * tests can pass a fake instead, and ViewModels never import Firebase.
  */
-object AudioPlayerProvider {
+class AudioPlayerProvider(
+    factory: () -> AudioPlayer = { AndroidAudioPlayer(Firebase.app.applicationContext) },
+) {
 
   /**
    * The app's player, built on first use. The app's context comes from Firebase, which the app
    * initializes before any activity starts; if building fails, the next use tries again.
    */
-  val player: AudioPlayer by lazy { AndroidAudioPlayer(Firebase.app.applicationContext) }
+  val player: AudioPlayer by lazy(factory)
+
+  companion object {
+    /** The app-wide instance. Don't use it in tests. */
+    val default = AudioPlayerProvider()
+  }
 }

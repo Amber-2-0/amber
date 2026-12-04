@@ -11,7 +11,6 @@ import androidx.credentials.CustomCredential
 import com.github.se.amber.data.mapFailure
 import com.github.se.amber.data.resultOf
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.firebase.Firebase
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.FirebaseAuth
@@ -41,7 +40,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class FirebaseAuthRepository(
     private val credentialManager: CredentialManager,
     private val googleSignInHelper: GoogleSignInHelper = GoogleSignInHandler(),
-    private val auth: FirebaseAuth = Firebase.auth,
+    private val auth: FirebaseAuth,
     private val accountCheckTimeout: Duration = ACCOUNT_CHECK_TIMEOUT,
 ) : AuthRepository {
 

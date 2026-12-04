@@ -20,15 +20,28 @@ import kotlinx.coroutines.launch
  * building blocks (the file storage, the file cache, the outbox, Firestore and the send scheduler)
  * stay inside: only the repository and the [workerFactory] are exposed.
  *
- * Being an `object`, it exists once, so every caller shares the same repository; this matters for
- * its cache and its outbox, each of which must be the only one using its folder. ViewModels should
- * receive the repository as a constructor parameter (their factory reads it here), so tests can
- * pass a fake instead.
+ * There must be one provider for the app ([default]), so every caller shares the same repository;
+ * this matters for its cache and its outbox, each of which must be the only one using its folder.
+ * ViewModels should receive the repository as a constructor parameter (their factory reads it
+ * here), so tests can pass a fake instead.
+ *
+ * @param scope Runs the media layer's own background work, for as long as the process lives.
+ * @param factory Builds the repository, which is also the [MediaSender] the send jobs use.
  */
-object MediaRepositoryProvider {
-
-  /** Runs the media layer's own background work, for as long as the process lives. */
-  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+class MediaRepositoryProvider(
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    factory: () -> FirebaseMediaRepository = {
+      val context = Firebase.app.applicationContext
+      FirebaseMediaRepository(
+          fileStorage = FirebaseMediaFileStorage(),
+          cache = MediaFileCache(File(context.cacheDir, CACHE_DIR)),
+          outbox = MediaOutbox(File(context.filesDir, OUTBOX_DIR)),
+          firestore = Firebase.firestore,
+          scheduler = MediaSendWorkerScheduler(context),
+          authRepository = AuthRepositoryProvider.default.repository,
+      )
+    },
+) {
 
   /**
    * The Firebase-backed repository, caching files in a `media` folder of the app's cache directory
@@ -46,26 +59,16 @@ object MediaRepositoryProvider {
    * a media waiting.
    */
   private val firebaseRepository: FirebaseMediaRepository by lazy {
-    val context = Firebase.app.applicationContext
-    FirebaseMediaRepository(
-            fileStorage = FirebaseMediaFileStorage(),
-            cache = MediaFileCache(File(context.cacheDir, CACHE_DIR)),
-            outbox = MediaOutbox(File(context.filesDir, OUTBOX_DIR)),
-            firestore = Firebase.firestore,
-            scheduler = MediaSendWorkerScheduler(context),
-            authRepository = AuthRepositoryProvider.repository,
-        )
-        .also { repository ->
-          scope.launch {
-            try {
-              repository.scheduleWaitingSends()
-            } catch (e: Exception) {
-              // those media wait for the next start; an error left uncaught here would crash the
-              // app
-              Log.w(TAG, "Couldn't schedule the sends of the unsent media", e)
-            }
-          }
+    factory().also { repository ->
+      scope.launch {
+        try {
+          repository.scheduleWaitingSends()
+        } catch (e: Exception) {
+          // those media wait for the next start; an error left uncaught here would crash the app
+          Log.w(TAG, "Couldn't schedule the sends of the unsent media", e)
         }
+      }
+    }
   }
 
   /** The app's repository, built on first use. */
@@ -78,7 +81,12 @@ object MediaRepositoryProvider {
    */
   val workerFactory: WorkerFactory = MediaSendWorkerFactory { firebaseRepository }
 
-  private const val TAG = "MediaRepositoryProvider"
-  private const val CACHE_DIR = "media"
-  private const val OUTBOX_DIR = "media-outbox"
+  companion object {
+    /** The app-wide instance. Don't use it in tests. */
+    val default = MediaRepositoryProvider()
+
+    private const val TAG = "MediaRepositoryProvider"
+    private const val CACHE_DIR = "media"
+    private const val OUTBOX_DIR = "media-outbox"
+  }
 }

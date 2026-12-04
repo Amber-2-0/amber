@@ -343,7 +343,7 @@ class UserAppointmentsObserverTest {
         ProfileRepositoryProvider.Companion,
         ActiveCircleRepositoryProvider.Companion,
     )
-    every { AuthRepositoryProvider.repository } returns authRepo
+    every { AuthRepositoryProvider.default.repository } returns authRepo
     every { AppointmentRepositoryProvider.default } returns
         AppointmentRepositoryProvider { appointments }
     every { ProfileRepositoryProvider.default } returns ProfileRepositoryProvider { profileRepo }

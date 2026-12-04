@@ -5,6 +5,8 @@ package com.github.se.amber.data.media.audio
 import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
+import io.mockk.mockk
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -20,6 +22,8 @@ import org.robolectric.RuntimeEnvironment
  */
 @RunWith(RobolectricTestRunner::class)
 class AudioRecorderProviderTest {
+
+  private val provider = AudioRecorderProvider()
 
   private val context: Context = RuntimeEnvironment.getApplication()
 
@@ -39,10 +43,21 @@ class AudioRecorderProviderTest {
 
   @Test
   fun recorderIsASingleAndroidInstance() {
-    val recorder = AudioRecorderProvider.recorder
+    val recorder = provider.recorder
 
     assertTrue(recorder is AndroidAudioRecorder)
     // the app has one microphone, so every screen must share one recorder
-    assertSame(recorder, AudioRecorderProvider.recorder)
+    assertSame(recorder, provider.recorder)
+  }
+
+  @Test
+  fun recorderIsBuiltOnceByTheFactoryGiven() {
+    val fake = mockk<AudioRecorder>()
+    var builds = 0
+    val provider = AudioRecorderProvider(factory = { fake.also { builds++ } })
+
+    assertSame(fake, provider.recorder)
+    assertSame(fake, provider.recorder)
+    assertEquals(1, builds)
   }
 }

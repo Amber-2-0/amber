@@ -65,12 +65,12 @@ class AmberAppNeedsCareCircleNavigationTest {
   @Before
   fun stubDefaultProviders() {
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns UnusedAuthRepository
+    every { AuthRepositoryProvider.default.repository } returns UnusedAuthRepository
 
     mockkObject(SessionRepositoryProvider.Companion)
     every { SessionRepositoryProvider.default } returns
         SessionRepositoryProvider {
-          SessionRepository { AuthRepositoryProvider.repository.signOut() }
+          SessionRepository { AuthRepositoryProvider.default.repository.signOut() }
         }
 
     mockkObject(ProfileRepositoryProvider.Companion)

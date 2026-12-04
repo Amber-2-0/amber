@@ -2,6 +2,9 @@
 
 package com.github.se.amber.data.circle
 
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
+
 /**
  * Holds a single [SavedPlacesRepository], built lazily by `factory` on first access, like
  * [CareCircleRepositoryProvider].
@@ -11,7 +14,7 @@ package com.github.se.amber.data.circle
  * [default] only.
  */
 class SavedPlacesRepositoryProvider(
-    factory: () -> SavedPlacesRepository = { FirebaseCareCircleRepository() },
+    factory: () -> SavedPlacesRepository = { FirebaseCareCircleRepository(Firebase.firestore) },
 ) {
   val repository: SavedPlacesRepository by lazy(factory)
 

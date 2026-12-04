@@ -88,7 +88,7 @@ class AppointmentReminderCheckProviderTest {
     // the app-wide providers are replaced, so nothing here builds them or opens Firebase
     val signedOut: AuthRepository = mockk { every { currentUser } returns null }
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns signedOut
+    every { AuthRepositoryProvider.default.repository } returns signedOut
     mockkObject(AppointmentRepositoryProvider.Companion)
     every { AppointmentRepositoryProvider.default } returns
         AppointmentRepositoryProvider { FakeAppointmentRepository() }

@@ -2,6 +2,9 @@
 
 package com.github.se.amber.data.circle
 
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
+
 /**
  * Holds a single [CareCircleRepository], built lazily by `factory` on first access.
  *
@@ -11,7 +14,7 @@ package com.github.se.amber.data.circle
  * tries again.
  */
 class CareCircleRepositoryProvider(
-    factory: () -> CareCircleRepository = { FirebaseCareCircleRepository() },
+    factory: () -> CareCircleRepository = { FirebaseCareCircleRepository(Firebase.firestore) },
 ) {
   val repository: CareCircleRepository by lazy(factory)
 

@@ -46,7 +46,7 @@ data class SignOutUIState(
  * @param activeCircleRepository Repository whose stored circle is cleared once the session ends.
  */
 class SignOutViewModel(
-    private val authRepository: AuthRepository = AuthRepositoryProvider.repository,
+    private val authRepository: AuthRepository = AuthRepositoryProvider.default.repository,
     private val sessionRepositoryProvider: SessionRepositoryProvider =
         SessionRepositoryProvider.default,
     private val activeCircleRepository: ActiveCircleRepository =

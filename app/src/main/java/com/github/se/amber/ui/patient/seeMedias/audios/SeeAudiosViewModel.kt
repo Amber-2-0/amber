@@ -41,10 +41,10 @@ private val audiosErrors =
  * @param audioPlayer plays audio and reports playback progress.
  */
 class SeeAudiosViewModel(
-    mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
+    mediaRepository: MediaRepository = MediaRepositoryProvider.default.repository,
     circleRepository: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
-    audioPlayer: AudioPlayer = AudioPlayerProvider.player,
+    audioPlayer: AudioPlayer = AudioPlayerProvider.default.player,
 ) :
     SeeGeneralMediasViewModel<MediaItem.Audio>(
         mediaRepository = mediaRepository,

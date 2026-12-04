@@ -8,14 +8,12 @@ import com.github.se.amber.data.FirebaseFailure
 import com.github.se.amber.data.SignedInUser
 import com.github.se.amber.data.careCircles
 import com.github.se.amber.data.failure
-import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.mapFailure
 import com.github.se.amber.data.resultOf
 import com.github.se.amber.data.user
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
-import com.google.firebase.Firebase
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -24,8 +22,8 @@ import kotlinx.coroutines.tasks.await
 
 /** Firebase-backed implementation of [OnboardingRepository]. */
 class FirebaseOnboardingRepository(
-    private val signedInUser: SignedInUser = firebaseSignedInUser(),
-    private val firestore: FirebaseFirestore = Firebase.firestore,
+    private val signedInUser: SignedInUser,
+    private val firestore: FirebaseFirestore,
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
 ) : OnboardingRepository {
 

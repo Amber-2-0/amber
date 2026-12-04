@@ -39,8 +39,8 @@ class SessionRepositoryProvider(
      * ones that other tests check.
      */
     internal fun deviceRepository(
-        mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
-        authRepository: AuthRepository = AuthRepositoryProvider.repository,
+        mediaRepository: MediaRepository = MediaRepositoryProvider.default.repository,
+        authRepository: AuthRepository = AuthRepositoryProvider.default.repository,
         photoRepository: PersonPhotoRepository = PersonPhotoRepositoryProvider.default.repository,
     ): SessionRepository {
       val context = Firebase.app.applicationContext

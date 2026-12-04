@@ -288,7 +288,7 @@ class SeeTextsScreenTest {
         ProfileRepositoryProvider.default,
     )
     try {
-      every { MediaRepositoryProvider.repository } returns mediaRepository
+      every { MediaRepositoryProvider.default.repository } returns mediaRepository
       every { CareCircleRepositoryProvider.default.repository } returns circleRepository
       every { ProfileRepositoryProvider.default.repository } returns profileRepository
 

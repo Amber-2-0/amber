@@ -6,6 +6,7 @@ import android.app.Application
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -23,6 +24,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, manifest = Config.NONE)
 class AuthRepositoryProviderTest {
+
+  private val provider = AuthRepositoryProvider()
 
   /**
    * This test verifies that:
@@ -50,22 +53,32 @@ class AuthRepositoryProviderTest {
         apps.`when`<FirebaseApp> { FirebaseApp.getInstance() }.thenThrow(missingApp)
         authentication.`when`<FirebaseAuth> { FirebaseAuth.getInstance() }.thenReturn(auth)
 
-        val thrown =
-            assertThrows(IllegalStateException::class.java) { AuthRepositoryProvider.repository }
+        val thrown = assertThrows(IllegalStateException::class.java) { provider.repository }
         assertSame(missingApp, thrown)
 
         // Simulates Firebase becoming available
         apps.`when`<FirebaseApp> { FirebaseApp.getInstance() }.thenReturn(firebaseApp)
-        val repository = AuthRepositoryProvider.repository
+        val repository = provider.repository
 
         // Verify construction and caching
         assertTrue(repository is FirebaseAuthRepository)
         assertEquals(AuthUser("provider-user"), repository.currentUser)
-        assertSame(repository, AuthRepositoryProvider.repository)
+        assertSame(repository, provider.repository)
 
         `when`(auth.currentUser).thenReturn(null)
         assertNull(repository.currentUser)
       }
     }
+  }
+
+  @Test
+  fun repositoryIsBuiltOnceByTheFactoryGiven() {
+    val fake = mockk<AuthRepository>()
+    var builds = 0
+    val provider = AuthRepositoryProvider(factory = { fake.also { builds++ } })
+
+    assertSame(fake, provider.repository)
+    assertSame(fake, provider.repository)
+    assertEquals(1, builds)
   }
 }

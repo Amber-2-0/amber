@@ -19,7 +19,6 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.user.Person
 import com.google.android.gms.tasks.Task
-import com.google.firebase.Firebase
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
@@ -36,7 +35,7 @@ import kotlinx.coroutines.tasks.await
 
 /** Firebase-backed implementation of [CareCircleRepository] and [SavedPlacesRepository]. */
 class FirebaseCareCircleRepository(
-    private val firestore: FirebaseFirestore = Firebase.firestore,
+    private val firestore: FirebaseFirestore,
 ) : CareCircleRepository, SavedPlacesRepository {
 
   private val placeWrites = OfflineWrites<PlaceWriteFailure>()

@@ -173,7 +173,7 @@ class UploadPictureEndToEndTest {
     val media = runBlocking {
       withTimeout(SEND_TIMEOUT_MILLIS.milliseconds) {
         // the approved media are those in Firestore: the send is over once one shows
-        MediaRepositoryProvider.repository.observeApprovedMedia(caregiver.circleId).first {
+        MediaRepositoryProvider.default.repository.observeApprovedMedia(caregiver.circleId).first {
           it.isNotEmpty()
         }
       }
