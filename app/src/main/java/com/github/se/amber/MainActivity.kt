@@ -209,7 +209,7 @@ fun AmberApp(
       composable(route = CaregiverScreen.Home.route) {
         CaregiverHomeScreen(
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
-            onAddAppointmentClick = { date -> navigationActions.navigateToAddAppointment(date) },
+            onAddAppointmentClick = navigationActions::navigateToAddAppointment,
         )
       }
       composable(
@@ -218,8 +218,8 @@ fun AmberApp(
       ) { backStackEntry ->
         AddAppointmentScreen(
             date = navigationActions.dateFrom(backStackEntry.arguments),
-            goBack = { navigationActions.goBack() },
-            onAddEvent = { navigationActions.goBack() },
+            goBack = navigationActions::goBack,
+            onAddEvent = navigationActions::goBack,
         )
       }
       composable(route = CaregiverScreen.Upload.route) {

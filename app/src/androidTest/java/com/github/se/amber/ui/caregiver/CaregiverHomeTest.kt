@@ -99,6 +99,14 @@ class CaregiverHomeScreenTest {
   }
 
   @Test
+  fun addButtonOfADayPopup_withTheDefaultCallback_closesThePopup() {
+    setScreen()
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(1)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
   fun title_isDisplayed() {
     setScreen()
     composeTestRule.onNodeWithTag(CaregiverHomeTestTags.TITLE).assertIsDisplayed()

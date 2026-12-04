@@ -120,6 +120,14 @@ class DayAppointmentsTest {
   }
 
   @Test
+  fun addButtonWithTheDefaultCallbackKeepsThePopupShown() {
+    composeTestRule.setContent { AmberAppTheme { DayAppointmentsPopup(isPatient = false) } }
+    // The default onAddAppointmentClick does nothing, so the popup stays.
+    composeTestRule.onNodeWithTag(ADD_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
+  }
+
+  @Test
   fun previewDisplaysThePopup() {
     composeTestRule.setContent { DayAppointmentsPopupPreview() }
     composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()

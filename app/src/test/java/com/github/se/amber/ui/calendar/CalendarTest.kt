@@ -302,6 +302,16 @@ class CalendarTest {
     assertNotEquals(before, monthTitle())
   }
 
+  @Test
+  fun addButtonWithTheDefaultCallbackClosesThePopup() {
+    storeFakeViewModelInTheActivity()
+    composeTestRule.setContent { AmberAppTheme { Calendar(isPatient = false) } }
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(1)).performClick()
+    // The default onAddAppointmentClick does nothing, but the popup is still closed.
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
+  }
+
   // ---------- the parts of the calendar, with their default parameters ----------
 
   @Test
