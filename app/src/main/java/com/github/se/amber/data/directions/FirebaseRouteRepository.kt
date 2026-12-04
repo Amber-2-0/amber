@@ -1,8 +1,10 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.directions
 
 import android.util.Log
+import com.github.se.amber.data.FirebaseFailure
 import com.github.se.amber.data.directions.RouteJsonKeys.DISTANCE
 import com.github.se.amber.data.directions.RouteJsonKeys.DURATION
 import com.github.se.amber.data.directions.RouteJsonKeys.END
@@ -12,6 +14,10 @@ import com.github.se.amber.data.directions.RouteJsonKeys.MANEUVER
 import com.github.se.amber.data.directions.RouteJsonKeys.POINTS
 import com.github.se.amber.data.directions.RouteJsonKeys.START
 import com.github.se.amber.data.directions.RouteJsonKeys.STEPS
+import com.github.se.amber.data.failure
+import com.github.se.amber.data.mapFailure
+import com.github.se.amber.data.reason
+import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
@@ -19,9 +25,7 @@ import com.github.se.amber.model.directions.RouteStep
 import com.github.se.amber.model.directions.isSamePlaceAs
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
-import java.io.IOException
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -39,14 +43,11 @@ class FirebaseRouteRepository(
   override suspend fun walkingRoute(from: RoutePoint, to: RoutePoint): Result<Route> {
     val fetched = fetch(from, to)
     fetched.onSuccess { route ->
-      try {
-        store.save(route)
-      } catch (exception: CancellationException) {
-        throw exception
-      } catch (exception: Exception) {
-        // The route still works now, just not offline later
-        Log.w(TAG, "Could not keep the route on the phone", exception)
-      }
+      resultOf { store.save(route) }
+          .onFailure { exception ->
+            // The route still works now, just not offline later
+            Log.w(TAG, "Could not keep the route on the phone", exception)
+          }
     }
     if (fetched.exceptionOrNull() !in KEPT_ROUTE_ERRORS) return fetched
     val kept = store.load()?.takeIf { it.destination.isSamePlaceAs(to) }
@@ -54,21 +55,18 @@ class FirebaseRouteRepository(
   }
 
   /** Asks the cloud function for the route. Never reads nor writes the route kept on the phone. */
-  private suspend fun fetch(from: RoutePoint, to: RoutePoint): Result<Route> =
-      try {
-        val callable = functions.getHttpsCallable(FUNCTION)
-        callable.setTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        val data = mapOf(ORIGIN to from.toMap(), DESTINATION to to.toMap())
-        val response = callable.call(data).await().data as? Map<*, *>
-        response?.toRoute(to)?.let { Result.success(it) }
-            ?: Result.failure(RouteError.InvalidAnswer)
-      } catch (exception: CancellationException) {
-        throw exception
-      } catch (exception: FirebaseFunctionsException) {
-        Result.failure(exception.toRouteError())
-      } catch (exception: Exception) {
-        Result.failure(RouteError.Unknown(exception))
+  private suspend fun fetch(from: RoutePoint, to: RoutePoint): Result<Route> = resultOf {
+    val callable = functions.getHttpsCallable(FUNCTION)
+    callable.setTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+    val data = mapOf(ORIGIN to from.toMap(), DESTINATION to to.toMap())
+    val response = callable.call(data).await().data as? Map<*, *>
+    response?.toRoute(to)?.let { Result.success(it) } ?: Result.failure(RouteError.InvalidAnswer)
+  }
+      .mapFailure { exception ->
+        if (exception is FirebaseFunctionsException) exception.toRouteError()
+        else RouteError.Unknown(exception)
       }
+      .getOrElse { Result.failure(it) }
 
   /** The route of the function's answer, or null if a field is missing or of the wrong type. */
   private fun Map<*, *>.toRoute(destination: RoutePoint): Route? {
@@ -108,29 +106,25 @@ class FirebaseRouteRepository(
    */
   private fun FirebaseFunctionsException.toRouteError(): RouteError =
       when (code) {
-        FirebaseFunctionsException.Code.UNAVAILABLE,
-        FirebaseFunctionsException.Code.DEADLINE_EXCEEDED -> RouteError.Network
-        // The SDK reports a request that couldn't be sent as INTERNAL, with the IOException as
-        // cause
-        FirebaseFunctionsException.Code.INTERNAL ->
-            if (cause is IOException) RouteError.Network else RouteError.Unknown(this)
-        FirebaseFunctionsException.Code.UNAUTHENTICATED -> RouteError.NotAuthenticated
         FirebaseFunctionsException.Code.NOT_FOUND ->
-            if (reason() == NO_ROUTE) RouteError.NoRoute else RouteError.Unknown(this)
+            if (reason == NO_ROUTE) RouteError.NoRoute else RouteError.Unknown(this)
         FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED ->
-            if (reason() == DAILY_LIMIT) RouteError.DailyLimit else RouteError.Unknown(this)
-        else -> RouteError.Unknown(this)
+            if (reason == DAILY_LIMIT) RouteError.DailyLimit else RouteError.Unknown(this)
+        else ->
+            when (failure) {
+              FirebaseFailure.NETWORK -> RouteError.Network
+              FirebaseFailure.NOT_AUTHENTICATED -> RouteError.NotAuthenticated
+              FirebaseFailure.PERMISSION_DENIED,
+              FirebaseFailure.NOT_FOUND,
+              FirebaseFailure.UNKNOWN -> RouteError.Unknown(this)
+            }
       }
-
-  /** The reason the function gave in its error's details, such as [NO_ROUTE]. */
-  private fun FirebaseFunctionsException.reason() = (details as? Map<*, *>)?.get(REASON)
 
   private companion object {
     const val TAG = "FirebaseRouteRepository"
     const val FUNCTION = "getWalkingRoute"
     const val ORIGIN = "origin"
     const val DESTINATION = "destination"
-    const val REASON = "reason"
     const val NO_ROUTE = "NO_ROUTE"
     const val DAILY_LIMIT = "DAILY_LIMIT"
 

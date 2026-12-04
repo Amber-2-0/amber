@@ -1,14 +1,16 @@
 // Written by Neha Chakraborty and Copilot
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.SignedInUser
+import com.github.se.amber.data.firebaseSignedInUser
+import com.github.se.amber.data.invitations
+import com.github.se.amber.data.resultOf
 import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -17,36 +19,29 @@ import kotlinx.coroutines.tasks.await
  * A malformed invitation makes the complete lookup fail rather than silently omitting it.
  */
 class FirebaseInvitationLookupRepository(
-    private val auth: FirebaseAuth = Firebase.auth,
+    private val signedInUser: SignedInUser = firebaseSignedInUser(),
     private val firestore: FirebaseFirestore = Firebase.firestore,
     private val timeProvider: () -> Long = System::currentTimeMillis,
 ) : InvitationLookupRepository {
 
   override suspend fun getInvitations(selectedCircleId: String): Result<List<InvitationSummary>> {
     val creatorUid =
-        auth.currentUser?.uid
+        signedInUser.uid()
             ?: return Result.failure(IllegalStateException("No Firebase user is signed in"))
 
-    return try {
+    return resultOf {
       val invitationSnapshots =
           firestore
-              .collection(INVITATIONS_COLLECTION)
+              .invitations()
               .whereEqualTo(CREATED_BY_FIELD, creatorUid)
               .whereEqualTo(CIRCLE_ID_FIELD, selectedCircleId)
               .get()
               .await()
               .documents
       val currentTimeMillis = timeProvider()
-      val invitations =
-          invitationSnapshots
-              .map { document -> document.toInvitationSummary(currentTimeMillis) }
-              .sortedByDescending(InvitationSummary::createdAt)
-
-      Result.success(invitations)
-    } catch (exception: CancellationException) {
-      throw exception
-    } catch (exception: Exception) {
-      Result.failure(exception)
+      invitationSnapshots
+          .map { document -> document.toInvitationSummary(currentTimeMillis) }
+          .sortedByDescending(InvitationSummary::createdAt)
     }
   }
 
@@ -72,7 +67,6 @@ class FirebaseInvitationLookupRepository(
       throw IllegalStateException("Invitation $id has an invalid format")
 
   private companion object {
-    const val INVITATIONS_COLLECTION = "invitations"
     const val CREATED_BY_FIELD = "createdBy"
     const val CIRCLE_ID_FIELD = "circleId"
     const val CREATED_AT_FIELD = "createdAt"

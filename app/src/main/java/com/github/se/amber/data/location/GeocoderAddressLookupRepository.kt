@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.location
 
@@ -6,8 +7,8 @@ import android.content.Context
 import android.location.Address
 import android.location.Geocoder
 import android.os.Build
+import com.github.se.amber.data.resultOf
 import java.io.IOException
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,14 +33,8 @@ class GeocoderAddressLookupRepository(
   ) : this(geocoderLookup(Geocoder(context), ioDispatcher))
 
   override suspend fun addressOf(lat: Double, lng: Double): Result<String?> =
-      try {
-        Result.success(findAddresses(lat, lng, MAX_RESULTS).firstOrNull()?.toShortAddress())
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        // the geocoder also throws IllegalArgumentException for coordinates out of range
-        Result.failure(e)
-      }
+      // the geocoder also throws IllegalArgumentException for coordinates out of range
+      resultOf { findAddresses(lat, lng, MAX_RESULTS).firstOrNull()?.toShortAddress() }
 
   companion object {
     /** Only the closest address is shown, so one is enough. */

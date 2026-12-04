@@ -1,10 +1,11 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
 import android.util.Log
+import com.github.se.amber.data.resultOf
 import java.io.File
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -51,26 +52,24 @@ class PendingProfilePhoto(
    * deletes [file] when it is not already the preview. A failed [Result] contains the repository
    * failure, or the exception that escaped [PersonPhotoRepository.savePendingPhoto].
    */
-  suspend fun saveGalleryFile(file: File): Result<Unit> =
-      try {
-        photos
-            .savePendingPhoto(file)
-            .fold(
-                onSuccess = {
-                  showPreview(file)
-                  val previousCapture = savedCaptureUri
-                  savedCaptureUri = null
-                  if (previousCapture != null) discard(previousCapture)
-                  Result.success(Unit)
-                },
-                onFailure = { error ->
-                  deleteIfNotPreview(file)
-                  Result.failure(error)
-                },
-            )
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
+  suspend fun saveGalleryFile(file: File): Result<Unit> = resultOf {
+    photos
+        .savePendingPhoto(file)
+        .fold(
+            onSuccess = {
+              showPreview(file)
+              val previousCapture = savedCaptureUri
+              savedCaptureUri = null
+              if (previousCapture != null) discard(previousCapture)
+              Result.success(Unit)
+            },
+            onFailure = { error ->
+              deleteIfNotPreview(file)
+              Result.failure(error)
+            },
+        )
+  }
+      .getOrElse { e ->
         deleteIfNotPreview(file)
         Result.failure(e)
       }
@@ -82,24 +81,22 @@ class PendingProfilePhoto(
    * [uri] is discarded and the current preview stays. A failed [Result] contains the repository
    * failure, or the exception that escaped [PersonPhotoRepository.savePendingPhoto].
    */
-  suspend fun saveCapture(uri: String, file: File): Result<Unit> =
-      try {
-        photos
-            .savePendingPhoto(file)
-            .fold(
-                onSuccess = {
-                  showPreview(file)
-                  rememberSavedCapture(uri)
-                  Result.success(Unit)
-                },
-                onFailure = { error ->
-                  discard(uri)
-                  Result.failure(error)
-                },
-            )
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
+  suspend fun saveCapture(uri: String, file: File): Result<Unit> = resultOf {
+    photos
+        .savePendingPhoto(file)
+        .fold(
+            onSuccess = {
+              showPreview(file)
+              rememberSavedCapture(uri)
+              Result.success(Unit)
+            },
+            onFailure = { error ->
+              discard(uri)
+              Result.failure(error)
+            },
+        )
+  }
+      .getOrElse { e ->
         discard(uri)
         Result.failure(e)
       }
@@ -122,13 +119,8 @@ class PendingProfilePhoto(
    * the outcome of the save or cancel.
    */
   suspend fun discard(uri: String) {
-    try {
-      camera.discard(uri)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Log.e(TAG, "Couldn't discard the capture", e)
-    }
+    resultOf { camera.discard(uri) }
+        .onFailure { e -> Log.e(TAG, "Couldn't discard the capture", e) }
   }
 
   /** Makes [file] the preview and deletes the previous preview file when it is another one. */

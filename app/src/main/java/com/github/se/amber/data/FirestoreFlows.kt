@@ -1,7 +1,9 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data
 
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.MetadataChanges
@@ -58,6 +60,26 @@ fun Query.observeSnapshots(
     val registration =
         if (metadataChanges == MetadataChanges.EXCLUDE) addSnapshotListener(listener)
         else addSnapshotListener(metadataChanges, listener)
+    awaitClose { registration.remove() }
+  }
+  return snapshots.conflate()
+}
+
+/**
+ * Watches this document. Emits it at once, then again on each change, until the collector stops,
+ * and ends with Firebase's error, like the query's [observeSnapshots]. A collector slower than the
+ * changes only gets the latest version.
+ *
+ * @return the document's versions, which ends with Firebase's error.
+ */
+fun DocumentReference.observeSnapshots(): Flow<DocumentSnapshot> {
+  val snapshots = callbackFlow {
+    val registration = addSnapshotListener { snapshot, error ->
+      when {
+        error != null -> close(error)
+        snapshot != null -> trySend(snapshot)
+      }
+    }
     awaitClose { registration.remove() }
   }
   return snapshots.conflate()

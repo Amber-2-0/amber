@@ -1,20 +1,18 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.util.Log
 import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
 import com.github.se.amber.data.media.MAX_PHOTO_BYTES
+import com.github.se.amber.data.writeAtomically
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption.ATOMIC_MOVE
-import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
 /**
  * Writes a new JPEG of [source] to [destination].
@@ -174,15 +172,9 @@ private fun encodeWithinLimit(bitmap: Bitmap): ByteArray {
  * @throws IOException if the temp file or the rename fails.
  */
 private fun writeNewFile(destination: File, bytes: ByteArray) {
-  val parent = destination.absoluteFile.parentFile
-  parent?.mkdirs()
-  val temporary = File.createTempFile("photo", ".part", parent)
-  try {
+  destination.absoluteFile.parentFile?.mkdirs()
+  destination.writeAtomically("photo", ".part", TAG) { temporary ->
     temporary.outputStream().use { it.write(bytes) }
-    Files.move(temporary.toPath(), destination.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
-  } finally {
-    // already gone once renamed
-    if (!temporary.delete() && temporary.exists()) Log.w(TAG, "Couldn't delete ${temporary.name}")
   }
 }
 

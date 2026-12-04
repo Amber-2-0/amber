@@ -1,7 +1,9 @@
 // Written by Neha Chakraborty and Copilot
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.model.validation.InputValidation
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
@@ -248,6 +250,31 @@ class FirebaseInvitationCreationRepositoryTest {
     verify(exactly = 0) { firestore.collection(any()) }
   }
 
+  @Test
+  fun createInvitation_mapsEveryFirestoreCodeAsBefore() = runBlocking {
+    for (code in FirebaseFirestoreException.Code.entries - FirebaseFirestoreException.Code.OK) {
+      stubFailedTransaction(FirebaseFirestoreException("failed", code))
+
+      val result = repository().createInvitation(circleId)
+
+      // ALREADY_EXISTS: the code is taken, so new codes are tried until the attempts run out
+      val expected =
+          when (code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                InvitationCreationResult.PermissionDenied::class
+            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                InvitationCreationResult.NotAuthenticated::class
+            FirebaseFirestoreException.Code.UNAVAILABLE,
+            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
+                InvitationCreationResult.NetworkFailure::class
+            FirebaseFirestoreException.Code.ALREADY_EXISTS ->
+                InvitationCreationResult.CollisionRetryLimitExceeded::class
+            else -> InvitationCreationResult.FirestoreFailure::class
+          }
+      assertEquals(code.name, expected, result::class)
+    }
+  }
+
   private fun stubSuccessfulTransaction(
       reference: DocumentReference,
       invitationPayload: io.mockk.CapturingSlot<Map<String, Any?>>,
@@ -275,7 +302,7 @@ class FirebaseInvitationCreationRepositoryTest {
       maximumCreateAttempts: Int = 5,
   ) =
       FirebaseInvitationCreationRepository(
-          auth = auth,
+          signedInUser = firebaseSignedInUser(auth),
           firestore = firestore,
           timeProvider = timeProvider,
           codeGenerator = codeGenerator,
