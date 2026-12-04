@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
 
 package com.github.se.amber.ui.authentication.signIn
 
@@ -21,13 +22,14 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.credentials.CredentialManager
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.consent.FakeTermsConsentRepository
 import com.github.se.amber.data.consent.TermsConsentRepositoryProvider
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.ui.onboarding.AmberHeaderTestTags
-import com.github.se.amber.ui.utils.UiText
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -63,6 +65,7 @@ class EmailSignInScreenTest {
   private val repository = mockk<AuthRepository>()
   private val credentialManager = mockk<CredentialManager>()
   private val terms = FakeTermsConsentRepository()
+  private val connectivity = FakeConnectivityMonitor()
   private lateinit var viewModel: EmailSignInViewModel
   private var googleSignInCount = 0
 
@@ -75,7 +78,7 @@ class EmailSignInScreenTest {
   @Before
   fun setUp() {
     every { repository.currentUser } returns null
-    viewModel = EmailSignInViewModel(repository, terms)
+    viewModel = EmailSignInViewModel(repository, terms, connectivity)
     googleSignInCount = 0
   }
 
@@ -169,7 +172,7 @@ class EmailSignInScreenTest {
   @Test
   fun existingUserInvokesGoogleNavigationCallback() {
     every { repository.currentUser } returns AuthUser("existing-user")
-    setScreen(EmailSignInViewModel(repository, terms))
+    setScreen(EmailSignInViewModel(repository, terms, connectivity))
     composeTestRule.waitForIdle()
 
     assertEquals(1, googleSignInCount)
@@ -187,8 +190,7 @@ class EmailSignInScreenTest {
 
   @Test
   fun displayedErrorIsClearedInViewModel() {
-    val model =
-        mockViewModel(EmailSignInUIState(error = UiText.Resource(R.string.signInErrorFailed)))
+    val model = mockViewModel(EmailSignInUIState(errorMessageRes = R.string.signInErrorFailed))
     setScreen(model)
     composeTestRule.waitForIdle()
 
@@ -198,8 +200,9 @@ class EmailSignInScreenTest {
   @Test
   @Config(qualifiers = "fr")
   fun noGoogleAccountErrorToastIsShownInFrench() {
-    val error = UiText.Resource(R.string.signInErrorNoGoogleAccount)
-    setScreen(mockViewModel(EmailSignInUIState(error = error)))
+    setScreen(
+        mockViewModel(EmailSignInUIState(errorMessageRes = R.string.signInErrorNoGoogleAccount))
+    )
     composeTestRule.waitForIdle()
 
     // Don't assert on the exact text, so rewording it doesn't break the test. The test checks that
@@ -229,6 +232,8 @@ class EmailSignInScreenTest {
     mockkObject(TermsConsentRepositoryProvider.Companion)
     every { TermsConsentRepositoryProvider.default } returns
         TermsConsentRepositoryProvider { terms }
+    mockkObject(ConnectivityMonitorProvider)
+    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
     try {
       composeTestRule.setContent { EmailSignInScreen(onGoogleSignIn = { googleSignInCount++ }) }
       composeTestRule.waitForIdle()
@@ -236,7 +241,11 @@ class EmailSignInScreenTest {
       verify { repository.currentUser }
       assertEquals(1, googleSignInCount)
     } finally {
-      unmockkObject(AuthRepositoryProvider, TermsConsentRepositoryProvider.Companion)
+      unmockkObject(
+          AuthRepositoryProvider,
+          TermsConsentRepositoryProvider.Companion,
+          ConnectivityMonitorProvider,
+      )
     }
   }
 

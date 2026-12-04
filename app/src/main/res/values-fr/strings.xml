@@ -1,5 +1,4 @@
 <resources>
-    <!-- Modified by Alaabrine, with assistance from Cursor -->
 
     <!-- Navigation -->
     <string name="navigationTabHome">Accueil</string>
@@ -48,6 +47,7 @@
     <string name="signInGoogleLoading">Connexion…</string>
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
     <string name="signInErrorFailed">La connexion a échoué. Veuillez réessayer.</string>
+    <string name="signInErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="signInTermsFooter">En vous connectant, vous acceptez nos %1$s et notre %2$s.</string>
 
     <!-- Terms -->
@@ -128,6 +128,8 @@
     <string name="createProfileSelectRole">Veuillez choisir votre rôle</string>
     <string name="createProfilePatient">Patient</string>
     <string name="createProfileCaregiver">Aidant</string>
+    <string name="createProfileTakePhoto">Prendre une photo</string>
+    <string name="createProfileChoosePhoto">Choisir une photo</string>
     <string name="createProfilePhoto">Photo de profil</string>
     <string name="createProfilePhotoEmpty">Aucune photo de profil</string>
     <string name="createProfileAddPhoto">Ajouter une photo</string>
@@ -142,6 +144,7 @@
     <string name="createProfileErrorUnknown">Impossible de créer votre profil. Veuillez réessayer.</string>
     <string name="createProfileErrorCannotPreparePhoto">Cette photo ne peut pas être utilisée. Choisissez-en une autre.</string>
     <string name="createProfileErrorPhoto">Impossible d\'enregistrer votre photo. Veuillez réessayer.</string>
+    <string name="createProfileErrorCamera">Impossible d\'ouvrir l\'appareil photo.</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">Nouveau cercle de soins</string>
@@ -215,6 +218,7 @@
     <string name="deleteAccountCleanupError">Votre compte a été supprimé, mais les données de cet appareil n\'ont pas pu être effacées. Appuyez sur «&#160;Terminer la suppression&#160;» pour réessayer.</string>
     <string name="deleteAccountUnknownError">Impossible de supprimer le compte. Veuillez réessayer.</string>
     <string name="deleteAccountNetworkError">Vérifiez votre connexion et réessayez.</string>
+    <string name="deleteAccountErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="deleteAccountWrongAccountError">Utilisez le compte Google avec lequel vous êtes connecté.</string>
     <string name="deleteAccountNoGoogleAccountError">Aucun compte Google trouvé. Ajoutez-en un à votre appareil pour confirmer la suppression du compte.</string>
     <string name="deleteAccountReauthenticationError">Impossible de confirmer votre compte Google. Veuillez réessayer.</string>
@@ -471,6 +475,10 @@
     <string name="seeMediasSpecificPersonErrorLoadCircle">Échec du chargement du cercle de soins.</string>
     <string name="seeMediasSpecificPersonErrorLoadMedia">Échec du chargement des médias.</string>
 
+    <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
+    <string name="textStoryShowMore">Voir plus</string>
+    <string name="textStoryShowLess">Voir moins</string>
+
     <!-- MediaCard: the details under a picture or an audio (ui/media/MediaCard.kt) -->
     <string name="mediaCardShowInfos">voir les infos</string>
     <string name="mediaCardHideInfos">masquer les infos</string>
@@ -608,6 +616,10 @@
     <string name="boardOfPeopleTitle">Toutes les personnes dans le cercle de soins</string>
     <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucun cercle de soins.</string>
     <string name="boardOfPeopleRetry">Réessayer</string>
+    <string name="boardOfPeoplePatientSection">Patient&#160;:</string>
+    <string name="boardOfPeoplePatientSectionForPatient">Moi&#160;:</string>
+    <string name="boardOfPeopleCaregiversSection">Tous les aidants&#160;:</string>
+    <string name="boardOfPeopleOthersSection">Autres personnes&#160;:</string>
     <string name="boardOfPeopleErrorNoProfile">Aucun profil trouvé.</string>
     <string name="boardOfPeopleErrorLoadProfile">Échec du chargement du profil.</string>
     <string name="boardOfPeopleErrorLoadCircle">Échec du chargement du cercle de soins.</string>
@@ -648,6 +660,30 @@
     <string name="savedPlacesEmpty">Aucun lieu enregistré. Ajoutez la maison, le médecin ou la pharmacie pour les retrouver facilement.</string>
     <string name="savedPlacesRetry">Réessayer</string>
     <string name="savedPlacesPlaceIcon">Lieu enregistré</string>
+    <string name="savedPlacesAddButton">Ajouter un lieu</string>
+    <string name="savedPlacesAddTitle">Ajouter un lieu enregistré</string>
+    <string name="savedPlacesNameLabel">Nom</string>
+    <string name="savedPlacesAddressLabel">Recherche d\'adresse</string>
+    <string name="savedPlacesAddressPlaceholder">Rechercher une adresse</string>
+    <string name="savedPlacesAddressHint">Pour trouver un lieu, saisissez un nom de rue et un numéro (par exemple&#160;: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesUseHere">Je suis ici</string>
+    <string name="savedPlacesHereLocating">Localisation en cours…</string>
+    <string name="savedPlacesHereFound">Position actuelle sélectionnée.</string>
+    <string name="savedPlacesHereNoPermission">L\'autorisation de localisation est nécessaire. Touchez «&#160;Je suis ici&#160;» après l\'avoir accordée.</string>
+    <string name="savedPlacesHereLocationOff">La localisation est désactivée dans les réglages du téléphone.</string>
+    <string name="savedPlacesHereNotFound">Impossible de trouver une position précise. Essayez la recherche d\'adresse.</string>
+    <plurals name="savedPlacesSearchTooShort">
+        <item quantity="one">Saisissez au moins %1$d caractère pour lancer la recherche.</item>
+        <item quantity="many">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
+        <item quantity="other">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
+    </plurals>
+    <string name="savedPlacesSearchNoResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
+    <string name="savedPlacesRename">Renommer</string>
+    <string name="savedPlacesRenameTitle">Renommer le lieu enregistré</string>
+    <string name="savedPlacesDelete">Supprimer</string>
+    <string name="savedPlacesDeleteTitle">Supprimer le lieu enregistré&#160;?</string>
+    <string name="savedPlacesDeleteMessage">Voulez-vous vraiment supprimer «&#160;%1$s&#160;»&#160;?</string>
+    <string name="savedPlacesSave">Enregistrer</string>
 
     <!-- Lieux enregistrés (aidant) : erreurs -->
     <string name="savedPlacesErrorNoProfile">Aucun profil trouvé.</string>

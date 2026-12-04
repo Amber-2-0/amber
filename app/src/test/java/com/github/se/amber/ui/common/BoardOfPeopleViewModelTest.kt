@@ -135,6 +135,14 @@ class BoardOfPeopleViewModelTest {
       val expectedOthers: List<Person>,
   )
 
+  /** A circle seen by a user, and whether the current user is expected to be the patient. */
+  private class IsPatientCase(
+      val name: String,
+      val user: UserProfile,
+      val circle: CareCircle,
+      val expectedIsPatient: Boolean,
+  )
+
   // ---------------------------------------------------------------------------------------------
   // Loading
   // ---------------------------------------------------------------------------------------------
@@ -248,6 +256,31 @@ class BoardOfPeopleViewModelTest {
   }
 
   @Test
+  fun load_isPatient_followsTheRoleOfTheCurrentUser() = runTest {
+    val cases =
+        listOf(
+            IsPatientCase("the user is the patient", patientProfile, circle, true),
+            IsPatientCase("the user is a caregiver", aliceProfile, circle, false),
+            // The role of the profile decides, not the patientId of the circle
+            IsPatientCase(
+                "the user is a patient and the circle has no patient yet",
+                patientProfile,
+                circle.copy(patientId = ""),
+                true,
+            ),
+        )
+
+    for (case in cases) {
+      stubHappyPath(user = case.user, circle = case.circle)
+
+      val viewModel = createViewModel()
+      advanceUntilIdle()
+
+      assertEquals(case.name, case.expectedIsPatient, viewModel.content().isPatient)
+    }
+  }
+
+  @Test
   fun load_profileFailure_neverAsksTheActiveCircle() = runTest {
     stubHappyPath()
     coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("boom"))
@@ -321,14 +354,26 @@ class BoardOfPeopleViewModelTest {
   }
 
   @Test
-  fun load_noActiveCircle_isEmpty() = runTest {
-    stubCurrentUser(aliceProfile)
-    stubActiveCircle(aliceProfile, flowOf(null))
+  fun load_noActiveCircle_isEmptyWithTheRoleOfTheCurrentUser() = runTest {
+    val cases =
+        listOf(
+            Triple("the user is a caregiver", aliceProfile, false),
+            Triple("the user is the patient", patientProfile, true),
+        )
 
-    val viewModel = createViewModel()
-    advanceUntilIdle()
+    for ((name, user, expectedIsPatient) in cases) {
+      stubCurrentUser(user)
+      stubActiveCircle(user, flowOf(null))
 
-    assertEquals(BoardOfPeopleUIState.Empty, viewModel.uiState.value)
+      val viewModel = createViewModel()
+      advanceUntilIdle()
+
+      assertEquals(
+          name,
+          BoardOfPeopleUIState.Empty(isPatient = expectedIsPatient),
+          viewModel.uiState.value,
+      )
+    }
     coVerify(exactly = 0) { circleRepository.getCircle(any()) }
   }
 
@@ -378,10 +423,11 @@ class BoardOfPeopleViewModelTest {
     assertEquals(listOf(alice), state.caregivers)
     assertTrue(state.others.isEmpty())
 
-    // Having no active circle anymore shows the empty state.
+    // Having no active circle anymore shows the empty state, with the role of the user (a
+    // caregiver here).
     activeCircleId.value = null
     advanceUntilIdle()
-    assertEquals(BoardOfPeopleUIState.Empty, viewModel.uiState.value)
+    assertEquals(BoardOfPeopleUIState.Empty(isPatient = false), viewModel.uiState.value)
   }
 
   @Test
@@ -424,6 +470,7 @@ class BoardOfPeopleViewModelTest {
     assertNull(defaults.patient)
     assertTrue(defaults.caregivers.isEmpty())
     assertTrue(defaults.others.isEmpty())
+    assertTrue(defaults.isPatient)
 
     val state =
         BoardOfPeopleUIState.Content(
@@ -431,11 +478,13 @@ class BoardOfPeopleViewModelTest {
             patient = patient,
             caregivers = listOf(alice),
             others = listOf(bob),
+            isPatient = true,
         )
     assertEquals(CIRCLE_NAME, state.component1())
     assertEquals(patient, state.component2())
     assertEquals(listOf(alice), state.component3())
     assertEquals(listOf(bob), state.component4())
+    assertTrue(state.component5())
 
     assertEquals(state, state.copy())
     assertEquals(
@@ -445,6 +494,7 @@ class BoardOfPeopleViewModelTest {
             patient = null,
             caregivers = emptyList(),
             others = emptyList(),
+            isPatient = true,
         ),
     )
   }
@@ -475,11 +525,33 @@ class BoardOfPeopleViewModelTest {
             state.copy(caregivers = emptyList()),
             state.copy(others = listOf(alice)),
             state.copy(others = emptyList()),
+            state.copy(isPatient = false),
         )
     differentStates.forEach { assertNotEquals(state, it) }
 
     val text = state.toString()
     listOf(CIRCLE_NAME, "Arthur", "Alice", "Bob").forEach { assertTrue(text.contains(it)) }
+  }
+
+  @Test
+  fun empty_defaultsCopyEqualsAndToString() {
+    val defaults = BoardOfPeopleUIState.Empty()
+    val caregiverState = BoardOfPeopleUIState.Empty(isPatient = false)
+
+    assertTrue(defaults.isPatient)
+    assertTrue(defaults.component1())
+    assertFalse(caregiverState.isPatient)
+
+    assertTrue(defaults == defaults)
+    assertEquals(defaults, BoardOfPeopleUIState.Empty(isPatient = true))
+    assertEquals(defaults.hashCode(), BoardOfPeopleUIState.Empty(isPatient = true).hashCode())
+    assertEquals(defaults, defaults.copy())
+    assertEquals(caregiverState, defaults.copy(isPatient = false))
+    assertNotEquals(defaults, caregiverState)
+    assertFalse(defaults.equals(null))
+    assertFalse(defaults.equals("Empty"))
+    assertEquals("Empty(isPatient=true)", defaults.toString())
+    assertEquals("Empty(isPatient=false)", caregiverState.toString())
   }
 
   @Test
@@ -495,31 +567,27 @@ class BoardOfPeopleViewModelTest {
     assertEquals(state, state.copy())
     assertEquals(2, state.copy(errorMsgRes = 2).errorMsgRes)
     assertNotEquals(state, state.copy(errorMsgRes = 2))
-    assertNotEquals(state, BoardOfPeopleUIState.Empty)
+    assertNotEquals(state, BoardOfPeopleUIState.Empty())
     assertFalse(state.equals(null))
     assertFalse(state.equals("42"))
     assertTrue(state.toString().contains("42"))
   }
 
   @Test
-  fun loadingAndEmpty_areDistinctSingletons() {
+  fun loading_isASingletonDistinctFromTheOtherStates() {
     assertSame(BoardOfPeopleUIState.Loading, BoardOfPeopleUIState.Loading)
-    assertSame(BoardOfPeopleUIState.Empty, BoardOfPeopleUIState.Empty)
     assertEquals(BoardOfPeopleUIState.Loading.hashCode(), BoardOfPeopleUIState.Loading.hashCode())
-    assertEquals(BoardOfPeopleUIState.Empty.hashCode(), BoardOfPeopleUIState.Empty.hashCode())
     assertEquals("Loading", BoardOfPeopleUIState.Loading.toString())
-    assertEquals("Empty", BoardOfPeopleUIState.Empty.toString())
     assertFalse(BoardOfPeopleUIState.Loading.equals(null))
-    assertFalse(BoardOfPeopleUIState.Empty.equals(null))
 
     val others =
         listOf(
-            BoardOfPeopleUIState.Empty,
+            BoardOfPeopleUIState.Empty(),
             BoardOfPeopleUIState.Content(),
             BoardOfPeopleUIState.BlockingError(1),
         )
     others.forEach { assertNotEquals(BoardOfPeopleUIState.Loading, it) }
-    assertNotEquals(BoardOfPeopleUIState.Empty, BoardOfPeopleUIState.Content())
+    assertNotEquals(BoardOfPeopleUIState.Empty(), BoardOfPeopleUIState.Content())
   }
 
   private companion object {

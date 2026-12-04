@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.PADDING_MINI
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -90,11 +89,13 @@ class MediaUtilsTest {
   }
 
   @Test
-  fun button_withCustomModifier_appliesItsWidth() {
-    setContent(Person(id = "1", firstName = "Alice"), modifier = Modifier.width(150.dp))
+  fun person_withCustomModifier_appliesItToTheWholeCell() {
+    setContent(
+        Person(id = "1", firstName = "Alice"),
+        modifier = Modifier.width(150.dp).testTag("cell"),
+    )
 
-    // the custom width is applied outside the button's own padding
-    composeTestRule.onNodeWithTag(testTag).assertWidthIsEqualTo(150.dp - PADDING_MINI * 2)
+    composeTestRule.onNodeWithTag("cell").assertWidthIsEqualTo(150.dp)
   }
 
   @Test

@@ -3,9 +3,9 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber
 
@@ -131,6 +131,8 @@ fun AmberApp(
     composable(route = CommonScreen.BoardOfPeople.route) {
       BoardOfPeopleScreen(
           onBack = { navigationActions.goBack() },
+          onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+          onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
       )
     }
 

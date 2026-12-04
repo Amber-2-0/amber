@@ -1,8 +1,8 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.patient
 
@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -71,6 +72,7 @@ import com.github.se.amber.ui.theme.MAX_LINE_DEFAULT
 import com.github.se.amber.ui.theme.MIN_LINE_DEFAULT
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_PADDING_BETWEEN
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
@@ -138,6 +140,8 @@ fun DisplayPatientTitle(
  *   centered. If false, the button only wraps its content.
  * @param text label displayed on the button.
  * @param textStyle typography style of the button label
+ * @param textCloseToButton boolean that is false if we want to keep the default padding of a button
+ *   in Material3, and is true if we want a smaller padding
  * @param icon icon displayed after the label. No icon is displayed when null.
  * @param description content description for the icon. Only used when [icon] is not null.
  * @param enabled say if the button is clickable or not
@@ -156,6 +160,7 @@ fun DisplayPatientButton(
     fillWidth: Boolean = true,
     text: String = "",
     textStyle: TextStyle = MaterialTheme.typography.headlineMedium,
+    textCloseToButton: Boolean = false,
     icon: ImageVector? = null,
     description: String? = null,
     enabled: Boolean = true,
@@ -176,6 +181,12 @@ fun DisplayPatientButton(
   Button(
       onClick = onClick,
       modifier = modifier.then(sizeModifier).height(buttonHeight).testTag(resolvedTestTag),
+      contentPadding =
+          if (textCloseToButton) {
+            PaddingValues(horizontal = PATIENT_BUTTON_PADDING_BETWEEN)
+          } else {
+            ButtonDefaults.ContentPadding
+          },
       enabled = enabled,
       shape = RoundedCornerShape(ROUND_CORNER),
       border =

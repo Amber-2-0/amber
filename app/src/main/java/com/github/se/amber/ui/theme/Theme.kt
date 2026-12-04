@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.theme
 
@@ -45,6 +46,12 @@ private val DarkColorScheme =
         /** Unselected Chips */
         tertiaryContainer = lightGray,
 
+        /**
+         * Muted gray panel behind a text story card. No other role pairs lightGray (light) with
+         * darkGray (dark); tertiaryContainer stays lightGray in both themes for chips.
+         */
+        surfaceVariant = darkGray,
+
         /** Gray text, comments */
         outline = Color.White,
         surface = darkCyan,
@@ -79,6 +86,12 @@ private val LightColorScheme =
 
         /** Unselected Chips */
         tertiaryContainer = lightGray,
+
+        /**
+         * Muted gray panel behind a text story card. No other role pairs lightGray (light) with
+         * darkGray (dark); tertiaryContainer stays lightGray in both themes for chips.
+         */
+        surfaceVariant = lightGray,
 
         /** Gray text, comments */
         outline = darkGray,

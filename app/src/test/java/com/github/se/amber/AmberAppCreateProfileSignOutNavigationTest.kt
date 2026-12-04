@@ -70,6 +70,9 @@ class AmberAppCreateProfileSignOutNavigationTest {
     mockkObject(ActiveCircleRepositoryProvider.Companion)
     every { ActiveCircleRepositoryProvider.default } returns
         ActiveCircleRepositoryProvider { PreviewActiveCircleRepository }
+
+    // Create Profile's ViewModel builds its photo defaults from these, which open Firebase.
+    stubDefaultPhotoProviders()
   }
 
   @After

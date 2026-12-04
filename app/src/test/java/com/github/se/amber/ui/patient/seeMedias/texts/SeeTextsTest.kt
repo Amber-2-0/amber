@@ -3,15 +3,10 @@
 package com.github.se.amber.ui.patient.seeMedias.texts
 
 import android.content.Context
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
@@ -38,6 +33,7 @@ import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.media.MediaCardTestTags
 import com.github.se.amber.ui.media.MediaCardViewModel
+import com.github.se.amber.ui.media.TextStoryTestTags
 import com.github.se.amber.ui.media.UnconfinedMainDispatcherRule
 import com.github.se.amber.ui.media.clickRelatedPerson
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
@@ -66,7 +62,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Compose tests for the basic [SeeTextsScreen] (navigation + full body, no Show more). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -154,11 +149,11 @@ class SeeTextsScreenTest {
   }
 
   @Test
-  fun emptyState_showsThereAreNoStoriesYet() {
+  fun emptyState_showsThereAreNoTextsYet() {
     setContent()
+    composeTestRule.onNodeWithTag(SeeTextsTestTags.NO_TEXTS).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(SeeTextsTestTags.NO_TEXTS)
-        .assertIsDisplayed()
         .assertTextEquals(string(R.string.seeTextsEmpty))
   }
 
@@ -194,10 +189,8 @@ class SeeTextsScreenTest {
         )
     val viewModel = setContent()
     assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Content)
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("1")).assertTextEquals("Market day")
-    composeTestRule
-        .onNodeWithTag(SeeTextsTestTags.storyBody("1"))
-        .assertTextEquals("We bought fruit.")
+    composeTestRule.onNodeWithTag(TextStoryTestTags.title("1")).assertTextEquals("Market day")
+    composeTestRule.onNodeWithTag(TextStoryTestTags.body("1")).assertTextEquals("We bought fruit.")
     composeTestRule.onNodeWithTag(SeeTextsTestTags.textCard("1")).assertExists()
     composeTestRule.onNodeWithTag(MediaCardTestTags.date("1")).assertExists()
     composeTestRule.onNodeWithTag(MediaCardTestTags.location("1")).assertExists()
@@ -252,81 +245,8 @@ class SeeTextsScreenTest {
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flowOf(listOf(MediaItem.Text(id = "bare", text = "Just the body.")))
     setContent()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("bare")).assertDoesNotExist()
-    composeTestRule
-        .onNodeWithTag(SeeTextsTestTags.storyBody("bare"))
-        .assertTextEquals("Just the body.")
-  }
-
-  @Test
-  fun displayTextStory_withTitle_showsExactTitleAndBody() {
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        DisplayTextStory(
-            text =
-                MediaItem.Text(
-                    id = "titled",
-                    title = "Sunday walk",
-                    text = "We went to the park.",
-                ),
-        )
-      }
-    }
-
-    composeTestRule
-        .onNodeWithTag(SeeTextsTestTags.storyTitle("titled"))
-        .assertIsDisplayed()
-        .assertTextEquals("Sunday walk")
-    composeTestRule
-        .onNodeWithTag(SeeTextsTestTags.storyBody("titled"))
-        .assertIsDisplayed()
-        .assertTextEquals("We went to the park.")
-  }
-
-  @Test
-  fun displayTextStory_blankAndWhitespaceTitles_hideTitleKeepBody() {
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        DisplayTextStory(text = MediaItem.Text(id = "empty", title = "", text = "Just the body."))
-        DisplayTextStory(
-            text =
-                MediaItem.Text(
-                    id = "spaces",
-                    title = "   ",
-                    text = "Whitespace title should hide.",
-                ),
-        )
-      }
-    }
-
-    composeTestRule.onAllNodesWithTag(SeeTextsTestTags.storyTitle("empty")).assertCountEquals(0)
-    composeTestRule.onAllNodesWithTag(SeeTextsTestTags.storyTitle("spaces")).assertCountEquals(0)
-    composeTestRule
-        .onNodeWithTag(SeeTextsTestTags.storyBody("empty"))
-        .assertIsDisplayed()
-        .assertTextEquals("Just the body.")
-    composeTestRule
-        .onNodeWithTag(SeeTextsTestTags.storyBody("spaces"))
-        .assertIsDisplayed()
-        .assertTextEquals("Whitespace title should hide.")
-  }
-
-  @Test
-  fun displayTextStory_modifier_isAppliedToTheRoot() {
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        DisplayTextStory(
-            text = MediaItem.Text(id = "mod", title = "Tagged", text = "Root modifier."),
-            modifier = Modifier.fillMaxWidth().testTag("see_texts_story_root"),
-        )
-      }
-    }
-
-    composeTestRule.onNodeWithTag("see_texts_story_root").assertIsDisplayed()
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyTitle("mod")).assertTextEquals("Tagged")
-    composeTestRule
-        .onNodeWithTag(SeeTextsTestTags.storyBody("mod"))
-        .assertTextEquals("Root modifier.")
+    composeTestRule.onNodeWithTag(TextStoryTestTags.title("bare")).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.body("bare")).assertTextEquals("Just the body.")
   }
 
   @Test
@@ -356,7 +276,7 @@ class SeeTextsScreenTest {
         .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Home))
         .performClick()
     composeTestRule.clickRelatedPerson("1")
-    composeTestRule.onNodeWithTag(SeeTextsTestTags.storyBody("1")).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.body("1")).assertIsDisplayed()
   }
 
   @Test

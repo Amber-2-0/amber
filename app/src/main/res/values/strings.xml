@@ -1,5 +1,4 @@
 <resources>
-    <!-- Modified by Alaabrine, with assistance from Cursor -->
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
@@ -52,6 +51,7 @@
     <string name="signInGoogleLoading">Signing in…</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
     <string name="signInErrorFailed">Sign-in failed. Please try again.</string>
+    <string name="signInErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="signInTermsFooter">By signing in, you agree to our %1$s and %2$s.</string>
 
     <!-- Terms -->
@@ -128,6 +128,8 @@
     <string name="createProfileSelectRole">Please select your role</string>
     <string name="createProfilePatient">Patient</string>
     <string name="createProfileCaregiver">Caregiver</string>
+    <string name="createProfileTakePhoto">Take a photo</string>
+    <string name="createProfileChoosePhoto">Choose a photo</string>
     <string name="createProfilePhoto">Profile photo</string>
     <string name="createProfilePhotoEmpty">No profile photo</string>
     <string name="createProfileAddPhoto">Add a photo</string>
@@ -142,6 +144,7 @@
     <string name="createProfileErrorUnknown">Couldn\'t create your profile. Please try again.</string>
     <string name="createProfileErrorCannotPreparePhoto">This photo can\'t be used. Choose a different one.</string>
     <string name="createProfileErrorPhoto">Couldn\'t save your photo. Please try again.</string>
+    <string name="createProfileErrorCamera">Couldn\'t open the camera.</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">New care circle</string>
@@ -215,6 +218,7 @@
     <string name="deleteAccountCleanupError">Your account was deleted, but this device could not be cleared. Tap Finish deleting to retry.</string>
     <string name="deleteAccountUnknownError">Could not delete the account. Please try again.</string>
     <string name="deleteAccountNetworkError">Check your connection and try again.</string>
+    <string name="deleteAccountErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="deleteAccountWrongAccountError">Use the Google account you\'re signed in with.</string>
     <string name="deleteAccountNoGoogleAccountError">No Google account found. Please add one to your device to confirm account deletion.</string>
     <string name="deleteAccountReauthenticationError">Could not confirm your Google account. Please try again.</string>
@@ -468,6 +472,10 @@
     <string name="seeMediasSpecificPersonErrorLoadCircle">Failed to load the care circle.</string>
     <string name="seeMediasSpecificPersonErrorLoadMedia">Failed to load the media.</string>
 
+    <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
+    <string name="textStoryShowMore">Show more</string>
+    <string name="textStoryShowLess">Show less</string>
+
     <!-- MediaCard: the details under a picture or an audio (ui/media/MediaCard.kt) -->
     <string name="mediaCardShowInfos">show infos</string>
     <string name="mediaCardHideInfos">hide infos</string>
@@ -609,6 +617,10 @@
     <string name="boardOfPeopleTitle">All people in the care circle</string>
     <string name="boardOfPeopleEmpty">You don\'t belong to any care circle.</string>
     <string name="boardOfPeopleRetry">Retry</string>
+    <string name="boardOfPeoplePatientSection">Patient:</string>
+    <string name="boardOfPeoplePatientSectionForPatient">Me:</string>
+    <string name="boardOfPeopleCaregiversSection">All caregivers:</string>
+    <string name="boardOfPeopleOthersSection">Other people:</string>
     <string name="boardOfPeopleErrorNoProfile">No profile found.</string>
     <string name="boardOfPeopleErrorLoadProfile">Failed to load the profile.</string>
     <string name="boardOfPeopleErrorLoadCircle">Failed to load the care circle.</string>
@@ -646,6 +658,29 @@
     <string name="savedPlacesEmpty">No saved places yet. Add home, the doctor or the pharmacy so they are easy to find.</string>
     <string name="savedPlacesRetry">Retry</string>
     <string name="savedPlacesPlaceIcon">Saved place</string>
+    <string name="savedPlacesAddButton">Add a place</string>
+    <string name="savedPlacesAddTitle">Add a saved place</string>
+    <string name="savedPlacesNameLabel">Name</string>
+    <string name="savedPlacesAddressLabel">Address search</string>
+    <string name="savedPlacesAddressPlaceholder">Search for an address</string>
+    <string name="savedPlacesAddressHint">To find a place, enter a street name and house number (for example: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesUseHere">I\'m here now</string>
+    <string name="savedPlacesHereLocating">Locating your position…</string>
+    <string name="savedPlacesHereFound">Current position selected.</string>
+    <string name="savedPlacesHereNoPermission">Location permission is needed. Tap I\'m here now again after allowing it.</string>
+    <string name="savedPlacesHereLocationOff">Location is turned off in your phone settings.</string>
+    <string name="savedPlacesHereNotFound">Couldn\'t find a precise position. Try the address search.</string>
+    <plurals name="savedPlacesSearchTooShort">
+        <item quantity="one">Type at least %1$d character to search.</item>
+        <item quantity="other">Type at least %1$d characters to search.</item>
+    </plurals>
+    <string name="savedPlacesSearchNoResults">No places found. Try another search.</string>
+    <string name="savedPlacesRename">Rename</string>
+    <string name="savedPlacesRenameTitle">Rename saved place</string>
+    <string name="savedPlacesDelete">Delete</string>
+    <string name="savedPlacesDeleteTitle">Delete saved place?</string>
+    <string name="savedPlacesDeleteMessage">Are you sure you want to delete “%1$s”?</string>
+    <string name="savedPlacesSave">Save</string>
 
     <!-- Saved places (caregiver): errors -->
     <string name="savedPlacesErrorNoProfile">No profile found.</string>
