@@ -3,6 +3,8 @@
 package com.github.se.amber.data.appointment
 
 import com.github.se.amber.data.Synced
+import com.github.se.amber.data.WriteFailure
+import com.github.se.amber.data.WriteKind
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.circle.CareCircle
@@ -182,9 +184,9 @@ interface AppointmentRepository {
    * Pass an occurrence from `occurrencesIn`, so its start is a real one. An appointment that
    * doesn't repeat can't be cancelled this way. Delete it instead.
    *
-   * A refusal is reported in [writeFailures] as an [AppointmentWrite.UPDATE]. Fails right away for
-   * the same reasons as [deleteAppointment], and with [AppointmentError.InvalidAppointment] when
-   * the series already holds `MAX_CANCELLED_STARTS` cancelled starts.
+   * A refusal is reported in [writeFailures] as a [WriteKind.UPDATE]. Fails right away for the same
+   * reasons as [deleteAppointment], and with [AppointmentError.InvalidAppointment] when the series
+   * already holds `MAX_CANCELLED_STARTS` cancelled starts.
    *
    * @param circleId the id of the care circle the appointment belongs to.
    * @param occurrence the occurrence to cancel.
@@ -220,7 +222,7 @@ interface AppointmentRepository {
    * phone is still correct. It only reports while the app runs. A write made offline and refused
    * after a restart reports nothing.
    */
-  val writeFailures: Flow<AppointmentWriteFailure>
+  val writeFailures: Flow<WriteFailure<AppointmentError>>
 
   /**
    * Tells whether this phone still has changes the server hasn't received. Call it before signing
@@ -260,35 +262,6 @@ interface AppointmentRepository {
  */
 data class OccurrencesRead(val occurrences: List<Appointment>, val isFromCache: Boolean)
 
-/** The kinds of writes [AppointmentRepository] makes. */
-enum class AppointmentWrite {
-  /** Made by [AppointmentRepository.addAppointment]. */
-  ADD,
-
-  /**
-   * Made by [AppointmentRepository.updateAppointment] and [AppointmentRepository.cancelOccurrence].
-   */
-  UPDATE,
-
-  /** Made by [AppointmentRepository.deleteAppointment]. */
-  DELETE,
-}
-
-/**
- * A write the server refused after the call had returned. Reported in
- * [AppointmentRepository.writeFailures].
- *
- * @property appointmentId the id of the appointment the write was for.
- * @property write the kind of write that was refused.
- * @property error why the server refused it. Usually [AppointmentError.PermissionDenied] or
- *   [AppointmentError.NotFound].
- */
-data class AppointmentWriteFailure(
-    val appointmentId: String,
-    val write: AppointmentWrite,
-    val error: AppointmentError,
-)
-
 /**
  * Typed failures returned by [AppointmentRepository].
  *
@@ -300,8 +273,7 @@ data class AppointmentWriteFailure(
  * is therefore a new instance. Check its type with `is`.
  *
  * Two errors are equal when they have the same subtype and equal fields, so tests and
- * [AppointmentWriteFailure] can compare them. For [Unknown], the field is the original exception
- * itself.
+ * [WriteFailure] can compare them. For [Unknown], the field is the original exception itself.
  */
 sealed class AppointmentError(message: String, cause: Throwable? = null) :
     Exception(message, cause) {

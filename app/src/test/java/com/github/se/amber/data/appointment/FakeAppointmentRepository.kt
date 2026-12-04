@@ -3,6 +3,8 @@
 package com.github.se.amber.data.appointment
 
 import com.github.se.amber.data.Synced
+import com.github.se.amber.data.WriteFailure
+import com.github.se.amber.data.WriteKind
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
@@ -59,21 +61,21 @@ class FakeAppointmentRepository(private val phoneZone: ZoneId = ZoneOffset.UTC) 
   // By circle id, then by appointment id, in the order they were first added.
   private val circles = MutableStateFlow<Map<String, Map<String, Appointment>>>(emptyMap())
   private val failures =
-      MutableSharedFlow<AppointmentWriteFailure>(
+      MutableSharedFlow<WriteFailure<AppointmentError>>(
           extraBufferCapacity = FAILURE_BUFFER,
           onBufferOverflow = BufferOverflow.DROP_OLDEST,
       )
   private var lastId = 0
 
   /** The failures sent with [emitWriteFailure], and the writes the real server would refuse. */
-  override val writeFailures: Flow<AppointmentWriteFailure> = failures.asSharedFlow()
+  override val writeFailures: Flow<WriteFailure<AppointmentError>> = failures.asSharedFlow()
 
   /** The appointments saved in [circleId], in the order they were first added. */
   fun appointmentsOf(circleId: String): List<Appointment> =
       circles.value[circleId]?.values?.toList().orEmpty()
 
   /** Sends [failure] to the collectors of [writeFailures]. */
-  suspend fun emitWriteFailure(failure: AppointmentWriteFailure) = failures.emit(failure)
+  suspend fun emitWriteFailure(failure: WriteFailure<AppointmentError>) = failures.emit(failure)
 
   /** @return [phoneZone], which the days of a window are counted in. */
   override fun zone(): ZoneId = phoneZone
@@ -241,7 +243,7 @@ class FakeAppointmentRepository(private val phoneZone: ZoneId = ZoneOffset.UTC) 
 
   /** Reports an update of [appointmentId] that the real server would refuse with [error]. */
   private fun refuseUpdate(appointmentId: String, error: AppointmentError) {
-    failures.tryEmit(AppointmentWriteFailure(appointmentId, AppointmentWrite.UPDATE, error))
+    failures.tryEmit(WriteFailure(appointmentId, WriteKind.UPDATE, error))
   }
 
   /** Adds or replaces [appointment] in [circleId], keeping its place if it was already there. */

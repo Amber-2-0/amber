@@ -2,6 +2,7 @@
 
 package com.github.se.amber.data.circle
 
+import com.github.se.amber.data.WriteFailure
 import com.github.se.amber.model.location.Place
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -29,10 +30,10 @@ class FakePlacesRepository(
       )
   val feedFailure = MutableStateFlow<Throwable?>(null)
   var failWith: CareCircleError? = null
-  val refusals = MutableSharedFlow<PlaceWriteFailure>()
+  val refusals = MutableSharedFlow<WriteFailure<CareCircleError>>()
   private var lastId = 0
 
-  override val writeFailures: Flow<PlaceWriteFailure> = refusals
+  override val writeFailures: Flow<WriteFailure<CareCircleError>> = refusals
 
   /** Places currently stored for [circleId] (defaults to the circle seeded in the constructor). */
   fun saved(circleId: String = initialCircleId): List<Place> = places.value[circleId].orEmpty()

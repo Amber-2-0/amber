@@ -2,6 +2,8 @@
 
 package com.github.se.amber.data.appointment
 
+import com.github.se.amber.data.WriteFailure
+import com.github.se.amber.data.WriteKind
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -36,8 +38,8 @@ class AppointmentErrorTest {
     assertEquals(AppointmentError.NotFound(), AppointmentError.NotFound())
     assertEquals(AppointmentError.NotFound().hashCode(), AppointmentError.NotFound().hashCode())
     assertEquals(
-        AppointmentWriteFailure("a1", AppointmentWrite.UPDATE, AppointmentError.NotFound()),
-        AppointmentWriteFailure("a1", AppointmentWrite.UPDATE, AppointmentError.NotFound()),
+        WriteFailure("a1", WriteKind.UPDATE, AppointmentError.NotFound()),
+        WriteFailure("a1", WriteKind.UPDATE, AppointmentError.NotFound()),
     )
 
     // Different subtypes: different, both ways.
