@@ -4,6 +4,8 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
+import com.github.se.amber.data.deleteAll
+import com.github.se.amber.data.writeAtomically
 import com.github.se.amber.model.media.OutboxEntry
 import com.github.se.amber.model.media.SendState
 import java.io.File
@@ -109,22 +111,8 @@ internal class OutboxStore(private val dir: File) {
 
   /** Writes [json] to the `.json` of [mediaId], replacing the previous one at once. */
   fun writeJson(circleId: String, mediaId: String, json: String) {
-    val folder = File(dir, circleId).apply { mkdirs() }
-    moveIntoPlace(folder, jsonFile(circleId, mediaId)) { it.writeText(json) }
-  }
-
-  /**
-   * Fills a new `.tmp` file of [folder] with [fill], then renames it to [target], replacing it.
-   * Both are in [folder], so the rename is atomic: [target] is either the old file or the new one.
-   */
-  private fun moveIntoPlace(folder: File, target: File, fill: (File) -> Unit) {
-    val temp = File.createTempFile("entry", TMP, folder)
-    try {
-      fill(temp)
-      Files.move(temp.toPath(), target.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
-    } finally {
-      temp.delete() // NOSONAR: no-op once renamed; a leftover is removed at the next start
-    }
+    File(dir, circleId).mkdirs()
+    jsonFile(circleId, mediaId).writeAtomically("entry", TMP, TAG) { it.writeText(json) }
   }
 
   /**
@@ -171,7 +159,7 @@ internal class OutboxStore(private val dir: File) {
    * @throws IOException if some are still there.
    */
   fun delete(circleId: String, mediaId: String) =
-      deleteFiles(listOf(jsonFile(circleId, mediaId), binFile(circleId, mediaId)))
+      deleteAll(listOf(jsonFile(circleId, mediaId), binFile(circleId, mediaId)), KIND)
 
   /**
    * Deletes the folder of [circleId] and everything in it, trying every file.
@@ -186,22 +174,9 @@ internal class OutboxStore(private val dir: File) {
   private fun deleteFolders(folders: List<File>) {
     val files = folders.flatMap { it.listFiles().orEmpty().asList() }
     try {
-      deleteFiles(files)
+      deleteAll(files, KIND)
     } finally {
       folders.forEach { it.delete() } // NOSONAR: an empty folder left behind is harmless
-    }
-  }
-
-  /**
-   * Deletes each of [files], trying them all even if some fail.
-   *
-   * @throws IOException if some still exist afterwards.
-   */
-  private fun deleteFiles(files: List<File>) {
-    // File.delete() also returns false when the file was already gone, which is fine
-    val left = files.filter { !it.delete() && it.exists() }
-    if (left.isNotEmpty()) {
-      throw IOException("Could not delete ${left.size} outbox file(s), e.g. ${left.first()}")
     }
   }
 
@@ -219,6 +194,7 @@ internal class OutboxStore(private val dir: File) {
 
   private companion object {
     const val TAG = "MediaOutbox"
+    const val KIND = "outbox"
     const val JSON = ".json"
     const val BIN = ".bin"
     const val TMP = ".tmp"

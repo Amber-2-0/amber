@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
@@ -336,6 +337,29 @@ class PersonPhotoRepositoryFirebaseTest {
 
     assertSucceeded(repo.setPhoto(circle, PERSON, picture()))
     assertTrue(events.none { it.startsWith("delete") })
+  }
+
+  @Test
+  fun setPhoto_mapsEveryFirestoreCodeAsBefore() = runTest {
+    val repo = repository()
+    for (code in FirebaseFirestoreException.Code.entries - FirebaseFirestoreException.Code.OK) {
+      every { firestore.runTransaction<Any?>(any()) } throws
+          FirebaseFirestoreException("failed", code)
+
+      val error = repo.setPhoto(circle, PERSON, picture()).exceptionOrNull()
+
+      val expected =
+          when (code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                PersonPhotoError.PermissionDenied::class
+            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                PersonPhotoError.NotAuthenticated::class
+            FirebaseFirestoreException.Code.UNAVAILABLE,
+            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> PersonPhotoError.Network::class
+            else -> PersonPhotoError.Unknown::class
+          }
+      assertEquals(code.name, expected, error?.let { it::class })
+    }
   }
 
   @Test

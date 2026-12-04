@@ -6,6 +6,7 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
+import com.github.se.amber.data.circleMedia
 import com.github.se.amber.data.observeSnapshots
 import com.github.se.amber.data.runEveryStep
 import com.github.se.amber.model.authentication.AuthRepository
@@ -284,7 +285,7 @@ class MediaRepositoryFirebase(
   }
 
   private fun mediaCollection(circleId: String): CollectionReference =
-      firestore.circleMediaCollection(circleId)
+      firestore.circleMedia(circleId)
 
   private fun mediaDocument(circleId: String, mediaId: String): DocumentReference =
       mediaCollection(circleId).document(mediaId)
@@ -309,10 +310,3 @@ class MediaRepositoryFirebase(
     const val TAG = "MediaRepositoryFirebase"
   }
 }
-
-/** The media of the care circle [circleId], at `careCircles/{circleId}/media`. */
-internal fun FirebaseFirestore.circleMediaCollection(circleId: String): CollectionReference =
-    collection(CARE_CIRCLES_COLLECTION).document(circleId).collection(MEDIA_COLLECTION)
-
-private const val CARE_CIRCLES_COLLECTION = "careCircles"
-private const val MEDIA_COLLECTION = "media"
