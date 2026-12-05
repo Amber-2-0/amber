@@ -4,6 +4,7 @@
 package com.github.se.amber.ui.patient.seeMedias.pictures
 
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
@@ -15,7 +16,9 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasUIState
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -38,6 +41,7 @@ class SeePicturesViewModelTest {
   private val mediaRepository = mockk<MediaRepository>()
   private val circleRepository = mockk<CareCircleRepository>()
   private val profileRepository = mockk<ProfileRepository>()
+  private val activeCircleRepository = mockk<ActiveCircleRepository>()
 
   private val profile =
       UserProfile(
@@ -58,6 +62,7 @@ class SeePicturesViewModelTest {
     // Unconfined: the coroutines launched in init run immediately, no need to advance time
     Dispatchers.setMain(UnconfinedTestDispatcher())
     coEvery { profileRepository.getCurrentProfile() } returns Result.success(profile)
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf("circle1")
     coEvery { circleRepository.getCircle("circle1") } returns Result.success(circle)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(emptyList())
   }
@@ -68,7 +73,12 @@ class SeePicturesViewModelTest {
   }
 
   private fun createViewModel() =
-      SeePicturesViewModel(mediaRepository, circleRepository, profileRepository)
+      SeePicturesViewModel(
+          mediaRepository,
+          circleRepository,
+          profileRepository,
+          activeCircleRepository,
+      )
 
   // ---------------------------------------------------------------------------------------------
   // Content / Empty
@@ -81,7 +91,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-    assertEquals(profile, state.patientProfile)
+    assertEquals(profile, state.userProfile)
     assertNull(state.errorMsgRes)
   }
 
@@ -111,7 +121,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Empty
-    assertEquals(profile, state.patientProfile)
+    assertEquals(profile, state.userProfile)
     assertEquals(circle, state.careCircle)
     assertNull(state.errorMsgRes)
   }
@@ -158,6 +168,52 @@ class SeePicturesViewModelTest {
   }
 
   // ---------------------------------------------------------------------------------------------
+  // Active care circle
+  // ---------------------------------------------------------------------------------------------
+
+  @Test
+  fun `uses the active circle of the user, not the first circle of the profile`() {
+    val circle2 = CareCircle(id = "circle2")
+    coEvery { profileRepository.getCurrentProfile() } returns
+        Result.success(profile.copy(circleIds = listOf("circle1", "circle2")))
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf("circle2")
+    coEvery { circleRepository.getCircle("circle2") } returns Result.success(circle2)
+    coEvery { mediaRepository.observeApprovedMedia("circle2") } returns flowOf(listOf(picture2))
+
+    val viewModel = createViewModel()
+
+    val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
+    assertEquals(circle2, state.careCircle)
+    assertEquals(listOf(picture2), state.items)
+    verify(exactly = 1) {
+      activeCircleRepository.activeCircleId("patient", listOf("circle1", "circle2"))
+    }
+    coVerify(exactly = 0) { circleRepository.getCircle("circle1") }
+    coVerify(exactly = 0) { mediaRepository.observeApprovedMedia("circle1") }
+  }
+
+  @Test
+  fun `switching the active circle loads the medias of the new circle`() {
+    val activeCircleId = MutableStateFlow<String?>("circle1")
+    val circle2 = CareCircle(id = "circle2")
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns activeCircleId
+    coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(picture1))
+    coEvery { circleRepository.getCircle("circle2") } returns Result.success(circle2)
+    coEvery { mediaRepository.observeApprovedMedia("circle2") } returns flowOf(listOf(picture2))
+    val viewModel = createViewModel()
+    assertEquals(
+        listOf(picture1),
+        (viewModel.uiState.value as SeeGeneralMediasUIState.Content).items,
+    )
+
+    activeCircleId.value = "circle2"
+
+    val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
+    assertEquals(circle2, state.careCircle)
+    assertEquals(listOf(picture2), state.items)
+  }
+
+  // ---------------------------------------------------------------------------------------------
   // Blocking errors
   // ---------------------------------------------------------------------------------------------
 
@@ -182,9 +238,10 @@ class SeePicturesViewModelTest {
   }
 
   @Test
-  fun `blocking error when the profile has no circle`() {
+  fun `blocking error when the user has no active circle`() {
     coEvery { profileRepository.getCurrentProfile() } returns
         Result.success(profile.copy(circleIds = emptyList()))
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(null)
 
     val viewModel = createViewModel()
 
@@ -195,14 +252,14 @@ class SeePicturesViewModelTest {
   }
 
   @Test
-  fun `blocking error when the profile only has blank circle ids`() {
-    coEvery { profileRepository.getCurrentProfile() } returns
-        Result.success(profile.copy(circleIds = listOf("", "  ")))
+  fun `blocking error when the active circle id is blank`() {
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf("  ")
 
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
     assertEquals(R.string.seePicturesErrorNoCircle, state.errorMsgRes)
+    coVerify(exactly = 0) { circleRepository.getCircle(any()) }
   }
 
   @Test
@@ -226,17 +283,6 @@ class SeePicturesViewModelTest {
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
     assertEquals(R.string.seePicturesErrorLoadMedia, state.errorMsgRes)
-  }
-
-  @Test
-  fun `uses the first non-blank circle id`() {
-    coEvery { profileRepository.getCurrentProfile() } returns
-        Result.success(profile.copy(circleIds = listOf("", "circle1")))
-
-    val viewModel = createViewModel()
-
-    assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Empty)
-    coVerify { circleRepository.getCircle("circle1") }
   }
 
   // ---------------------------------------------------------------------------------------------

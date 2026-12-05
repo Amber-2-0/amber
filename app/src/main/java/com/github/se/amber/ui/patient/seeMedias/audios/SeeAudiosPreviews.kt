@@ -178,7 +178,8 @@ private class SeeAudiosPreviewOwner(state: PreviewAudioState) :
 
         override fun stop(file: File) = Unit
       }
-  private val audiosViewModel = SeeAudiosViewModel(media, circles, profiles, previewPlayer)
+  private val audiosViewModel =
+      SeeAudiosViewModel(media, circles, profiles, activeCircles, previewPlayer)
 
   override val defaultViewModelProviderFactory =
       object : ViewModelProvider.Factory {

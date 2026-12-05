@@ -3,6 +3,7 @@
 package com.github.se.amber.ui.patient.seeMedias.texts
 
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
@@ -13,7 +14,10 @@ import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasUIState
 import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -36,6 +40,7 @@ class SeeTextsViewModelTest {
   private val mediaRepository = mockk<MediaRepository>()
   private val circleRepository = mockk<CareCircleRepository>()
   private val profileRepository = mockk<ProfileRepository>()
+  private val activeCircleRepository = mockk<ActiveCircleRepository>()
 
   private val profile =
       UserProfile(
@@ -55,6 +60,7 @@ class SeeTextsViewModelTest {
   fun setUp() {
     Dispatchers.setMain(UnconfinedTestDispatcher())
     coEvery { profileRepository.getCurrentProfile() } returns Result.success(profile)
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf("circle1")
     coEvery { circleRepository.getCircle("circle1") } returns Result.success(circle)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(emptyList())
   }
@@ -65,7 +71,12 @@ class SeeTextsViewModelTest {
   }
 
   private fun createViewModel() =
-      SeeTextsViewModel(mediaRepository, circleRepository, profileRepository)
+      SeeTextsViewModel(
+          mediaRepository,
+          circleRepository,
+          profileRepository,
+          activeCircleRepository,
+      )
 
   @Test
   fun keepsOnlyTextsInRepositoryOrder_andCoversLoadingEmptyContentStates() {
@@ -74,7 +85,7 @@ class SeeTextsViewModelTest {
 
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(emptyList())
     val empty = createViewModel().uiState.value as SeeGeneralMediasUIState.Empty
-    assertEquals(profile, empty.patientProfile)
+    assertEquals(profile, empty.userProfile)
     assertEquals(circle, empty.careCircle)
     assertNull(empty.errorMsgRes)
 
@@ -82,7 +93,7 @@ class SeeTextsViewModelTest {
         flowOf(listOf(picture, text1, audio, text2))
     val content = createViewModel().uiState.value as SeeGeneralMediasUIState.Content
     assertEquals(listOf(text1, text2), content.items)
-    assertEquals(profile, content.patientProfile)
+    assertEquals(profile, content.userProfile)
     assertEquals(circle, content.careCircle)
 
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
@@ -111,6 +122,39 @@ class SeeTextsViewModelTest {
   }
 
   @Test
+  fun usesTheActiveCircleOfTheUser_andFollowsItsChanges() {
+    val circle2 = CareCircle(id = "circle2")
+    val activeCircleId = MutableStateFlow<String?>("circle2")
+    coEvery { profileRepository.getCurrentProfile() } returns
+        Result.success(
+            profile.copy(role = Role.CAREGIVER, circleIds = listOf("circle1", "circle2"))
+        )
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns activeCircleId
+    coEvery { circleRepository.getCircle("circle2") } returns Result.success(circle2)
+    coEvery { mediaRepository.observeApprovedMedia("circle2") } returns
+        flowOf(listOf(text2, picture))
+    coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(text1))
+
+    val viewModel = createViewModel()
+
+    // The active circle is used, not the first circle of the profile
+    val first = viewModel.uiState.value as SeeGeneralMediasUIState.Content
+    assertEquals(circle2, first.careCircle)
+    assertEquals(listOf(text2), first.items)
+    verify(exactly = 1) {
+      activeCircleRepository.activeCircleId("patient", listOf("circle1", "circle2"))
+    }
+    coVerify(exactly = 0) { circleRepository.getCircle("circle1") }
+
+    // Switching the active circle loads the texts of the new one
+    activeCircleId.value = "circle1"
+
+    val second = viewModel.uiState.value as SeeGeneralMediasUIState.Content
+    assertEquals(circle, second.careCircle)
+    assertEquals(listOf(text1), second.items)
+  }
+
+  @Test
   fun blockingErrorsUseTextSpecificResources() {
     coEvery { profileRepository.getCurrentProfile() } returns Result.success(null)
     assertEquals(
@@ -124,14 +168,17 @@ class SeeTextsViewModelTest {
         (createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
     )
 
+    // No active circle: the user is in no circle (or none is active)
     coEvery { profileRepository.getCurrentProfile() } returns
         Result.success(profile.copy(circleIds = emptyList()))
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(null)
     assertEquals(
         R.string.seeTextsErrorNoCircle,
         (createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
     )
 
     coEvery { profileRepository.getCurrentProfile() } returns Result.success(profile)
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf("circle1")
     coEvery { circleRepository.getCircle("circle1") } returns
         Result.failure(Exception("circle error"))
     assertEquals(
