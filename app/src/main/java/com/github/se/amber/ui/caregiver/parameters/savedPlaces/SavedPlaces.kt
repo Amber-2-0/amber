@@ -1,4 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -9,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,12 +54,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverIconButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
-import com.github.se.amber.ui.caregiver.upload.media.DisplayPlaceSuggestion
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
@@ -92,6 +94,7 @@ object SavedPlacesTestTags {
   const val ADD_USE_HERE = "saved_places_add_use_here"
   const val ADD_HERE_STATUS = "saved_places_add_here_status"
   const val ADD_SUGGESTION = "saved_places_add_suggestion"
+  const val SUGGESTION_ADDRESS = "saved_places_suggestion_address"
   const val ADD_SAVE = "saved_places_add_save"
   const val ADD_CLOSE = "saved_places_add_close"
   const val RENAME_DIALOG = "saved_places_rename_dialog"
@@ -292,9 +295,10 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
           viewModel.clearHere()
           viewModel.searchAddress(query)
         },
-        onSuggestionClick = { location ->
-          pickedLocation = location
-          addQuery = location.placeName.orEmpty()
+        onSuggestionClick = { place ->
+          // The saved place has its own name: its location keeps the address, shown under it
+          pickedLocation = place.withAddressAsName()
+          addQuery = place.location.placeName.orEmpty()
           viewModel.clearHere()
           // Drop the list once a suggestion is chosen.
           viewModel.searchAddress("")
@@ -447,14 +451,14 @@ private fun SavedPlaceRow(
 private fun AddSavedPlaceDialog(
     name: String = "",
     query: String = "",
-    suggestions: List<GeoLocation> = emptyList(),
+    suggestions: List<FoundPlace> = emptyList(),
     isSearching: Boolean = false,
     hereState: HereState = HereState.Idle,
     suggestionSelected: Boolean = false,
     canSave: Boolean = false,
     onNameChange: (String) -> Unit = {},
     onQueryChange: (String) -> Unit = {},
-    onSuggestionClick: (GeoLocation) -> Unit = {},
+    onSuggestionClick: (FoundPlace) -> Unit = {},
     onLocateHereClick: () -> Unit = {},
     onDismiss: () -> Unit = {},
     onSave: () -> Unit = {},
@@ -540,14 +544,49 @@ private fun AddSavedPlaceDialog(
               Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) {
                 suggestions.forEachIndexed { index, place ->
                   Box(modifier = Modifier.testTag(SavedPlacesTestTags.suggestion(index))) {
-                    DisplayPlaceSuggestion(
-                        place = place,
-                        onClick = { onSuggestionClick(place) },
-                    )
+                    PlaceFoundRow(place = place, onClick = { onSuggestionClick(place) })
                   }
                 }
               }
         }
+      }
+    }
+  }
+}
+
+/**
+ * One place found by the search, to tap to pick it: its name, and its address under it to tell
+ * apart places of the same name (several "Migros").
+ *
+ * @param place The place found.
+ * @param onClick Called when the user taps it.
+ */
+@Composable
+private fun PlaceFoundRow(place: FoundPlace, onClick: () -> Unit) {
+  Row(
+      modifier =
+          Modifier.fillMaxWidth().clickable(onClick = onClick).padding(CAREGIVER_PADDING_SMALL),
+      horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+      verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Icon(
+        imageVector = Icons.Outlined.Place,
+        contentDescription = null, // the place's name next to it says it all
+        tint = MaterialTheme.colorScheme.onSurface,
+    )
+    Column {
+      Text(
+          text = place.location.placeName.orEmpty(),
+          color = MaterialTheme.colorScheme.onSurface,
+          style = MaterialTheme.typography.bodyMedium,
+      )
+      place.address?.let {
+        Text(
+            text = it,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.testTag(SavedPlacesTestTags.SUGGESTION_ADDRESS),
+        )
       }
     }
   }
