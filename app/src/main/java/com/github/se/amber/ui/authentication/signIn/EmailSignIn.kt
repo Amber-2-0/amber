@@ -81,12 +81,14 @@ fun EmailSignInScreen(
     }
   }
 
-  // Display a Toast when the error of the uiState is not null
+  // Display an error popup when the error of the uiState is not null.
+  // No role is known before sign-in, so the popup keeps the default (patient) style: larger text,
+  // readable by everyone.
   uiState.errorMessageRes?.let { errorMsgRes ->
     PopupDialogForErrors(
         errorMsgRes = errorMsgRes,
         onDismiss = emailSignInViewModel::clearError,
-        isPatient = false,
+        isPatient = true,
     )
   }
 

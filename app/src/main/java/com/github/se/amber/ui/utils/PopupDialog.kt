@@ -188,7 +188,8 @@ object PopupDialogForErrorsTestTags {
  *
  * @param errorMsgRes resource of the error message to display.
  * @param onDismiss called when the popup is dismissed.
- * @param isPatient true if the user is a patient (patient styles), caregiver otherwise.
+ * @param isPatient true if the user is a patient (patient styles), caregiver otherwise. Defaults to
+ *   the patient style, which is also used when the role is not known yet (before sign-in).
  */
 @Composable
 fun PopupDialogForErrors(

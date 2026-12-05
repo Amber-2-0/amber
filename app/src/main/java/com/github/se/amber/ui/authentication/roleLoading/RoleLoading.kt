@@ -85,11 +85,13 @@ fun RoleLoadingScreen(
   }
 
   // Show error message
+  // The role is not known yet (it is what this screen is loading), so the popup keeps the default
+  // (patient) style: larger text, readable by everyone.
   state.errorMsgRes?.let { errorMsgRes ->
     PopupDialogForErrors(
         errorMsgRes = errorMsgRes,
         onDismiss = viewModel::clearErrorMsg,
-        isPatient = false,
+        isPatient = true,
     )
   }
 
