@@ -629,7 +629,6 @@
     <!-- DayAppointments -->
     <string name="dayAppointmentsTitle">Event on</string>
     <string name="dayAppointmentsAdd">Add an event</string>
-    <string name="dayAppointmentsClose">Close</string>
 
     <!-- AppointmentDetails -->
     <string name="appointmentDetailsDone">OK</string>

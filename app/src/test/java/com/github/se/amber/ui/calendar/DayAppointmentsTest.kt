@@ -15,7 +15,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import com.github.se.amber.R
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.ADD_BUTTON
-import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.BOTTOM_CLOSE_BUTTON
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.CLOSE_BUTTON
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.DATE
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.DIALOG
@@ -32,8 +31,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Tests [DayAppointmentsPopup]: what it shows to a caregiver (the add button, no bottom close
- * button) and to a patient (the bottom close button, no add button), and what its buttons call.
+ * Tests [DayAppointmentsPopup]: what it shows to a caregiver (with the add button) and to a patient
+ * (without it), and what its buttons call.
  */
 @RunWith(RobolectricTestRunner::class)
 class DayAppointmentsTest {
@@ -105,7 +104,6 @@ class DayAppointmentsTest {
     launch(isPatient = false)
     assertTheCommonPartsAreShown()
     composeTestRule.onNodeWithTag(ADD_BUTTON).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(BOTTOM_CLOSE_BUTTON).assertDoesNotExist()
     assertEquals(expectedDateFontSize, dateFontSize())
     composeTestRule
         .onNodeWithTag(CLOSE_BUTTON, useUnmergedTree = true)
@@ -117,7 +115,6 @@ class DayAppointmentsTest {
   fun displaysThePopupOfAPatient() {
     launch(isPatient = true)
     assertTheCommonPartsAreShown()
-    composeTestRule.onNodeWithTag(BOTTOM_CLOSE_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(ADD_BUTTON).assertDoesNotExist()
     assertEquals(expectedDateFontSize, dateFontSize())
     composeTestRule
@@ -137,14 +134,6 @@ class DayAppointmentsTest {
   }
 
   @Test
-  fun bottomCloseButtonOfAPatientCallsOnDismiss() {
-    var dismissed = false
-    launch(isPatient = true, onDismiss = { dismissed = true })
-    composeTestRule.onNodeWithTag(BOTTOM_CLOSE_BUTTON).performClick()
-    assertTrue(dismissed)
-  }
-
-  @Test
   fun closeButtonCallsOnDismiss() {
     var dismissed = false
     launch(onDismiss = { dismissed = true })
@@ -156,11 +145,9 @@ class DayAppointmentsTest {
 
   @Test
   fun displaysThePopupWithTheDefaultParametersAndKeepsItOnClose() {
-    // No ViewModel given: the popup gets it from the activity. Patient by default: no add button,
-    // but the bottom close button.
+    // No ViewModel given: the popup gets it from the activity. Patient by default: no add button.
     composeTestRule.setContent { AmberAppTheme { DayAppointmentsPopup() } }
     composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(BOTTOM_CLOSE_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(ADD_BUTTON).assertDoesNotExist()
     // The default onDismiss does nothing, so the popup stays.
     composeTestRule.onNodeWithTag(CLOSE_BUTTON).performClick()

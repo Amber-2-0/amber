@@ -31,21 +31,20 @@ internal object DayAppointmentsTestTags {
   const val DATE = "day_appointments_date"
   const val CLOSE_BUTTON = "day_appointments_close_button"
   const val ADD_BUTTON = "day_appointments_add_button"
-  const val BOTTOM_CLOSE_BUTTON = "day_appointments_bottom_close_button"
 }
 
 /**
  * A popup for one day of the calendar: "Event on" as its title, the day, month and year on the next
  * line. A caregiver gets a button to add an appointment on that day, as wide as the popup. A
- * patient can't add an appointment, and gets a close button at the bottom instead.
+ * patient can't add an appointment, so the patient's popup has no button.
  *
  * Its content is empty for now: it will show all the appointments of [date].
  *
  * @param date the day clicked on the calendar.
- * @param onDismiss called by the close buttons and the system dismissal.
+ * @param onDismiss called by the close icon and the system dismissal.
  * @param onAddAppointmentClick called by the add button, to add an appointment on [date].
  * @param isPatient Boolean indicating if the user viewing the popup is a Patient. A patient can't
- *   add an appointment, so the add button is replaced by a close button at the bottom.
+ *   add an appointment, so the add button is hidden.
  * @param viewModel the ViewModel of the popup.
  */
 @Composable
@@ -65,13 +64,10 @@ fun DayAppointmentsPopup(
       isPatient = isPatient,
       title = stringResource(R.string.dayAppointmentsTitle),
       onDismiss = onDismiss,
-      // The bottom button closes the popup, for a patient only: a blank text hides it.
-      actionText = if (isPatient) stringResource(R.string.dayAppointmentsClose) else "",
-      onAction = onDismiss,
+      // No bottom button: the popup is closed with the close icon of PopupDialog.
       dialogTestTag = DayAppointmentsTestTags.DIALOG,
       titleTestTag = DayAppointmentsTestTags.TITLE,
       dismissTestTag = DayAppointmentsTestTags.CLOSE_BUTTON,
-      actionTestTag = DayAppointmentsTestTags.BOTTOM_CLOSE_BUTTON,
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM)) {
       Text(

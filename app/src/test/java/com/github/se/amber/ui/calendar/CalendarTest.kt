@@ -171,14 +171,6 @@ class CalendarTest {
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
   }
 
-  @Test
-  fun bottomCloseButtonOfAPatientHidesThePopup() {
-    launch(isPatient = true)
-    composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
-    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.BOTTOM_CLOSE_BUTTON).performClick()
-    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
-  }
-
   // What the add button does is checked in one test, to launch the calendar only once.
   @Test
   fun addButtonOfACaregiverGivesTheDayOfThePopupAndClosesIt() {
