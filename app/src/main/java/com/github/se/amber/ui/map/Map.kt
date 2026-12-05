@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -241,12 +242,14 @@ fun MapScreen(
         }
       }
       // The same pins as invisible nodes, which select them too: tests can't reach Google's
-      // markers (see MapScreenTestTags.PIN). They take no space and don't change the screen.
+      // markers (see MapScreenTestTags.PIN). They take no space, don't change the screen, and are
+      // hidden from screen readers, which would otherwise read each pin out a second time.
       for (marker in content?.markers.orEmpty()) {
         key(marker.id) {
           Box(
               Modifier.testTag(MapScreenTestTags.PIN).semantics {
                 contentDescription = marker.placeName.orEmpty()
+                hideFromAccessibility()
                 onClick {
                   selectPin(marker.id)
                   true

@@ -16,9 +16,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -32,6 +37,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -215,6 +221,12 @@ class MapScreenTest {
     composeTestRule.waitUntil(TIME_OUT) {
       composeTestRule.onAllNodes(pin).fetchSemanticsNodes().size == 1
     }
+    // it takes no space, and screen readers skip it: the real marker is the pin people use
+    composeTestRule
+        .onNode(pin)
+        .assertWidthIsEqualTo(0.dp)
+        .assertHeightIsEqualTo(0.dp)
+        .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
     composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertDoesNotExist()
     composeTestRule.onNode(pin).performSemanticsAction(SemanticsActions.OnClick)
 
