@@ -21,6 +21,7 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.LAUSANNE_ADDRESS
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.TestPlaces.GENEVA
 import com.github.se.amber.model.location.TestPlaces.LAUSANNE
@@ -31,6 +32,7 @@ import com.github.se.amber.model.location.centerOrNull
 import com.github.se.amber.model.location.found
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.model.validation.InputValidation
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -90,6 +92,9 @@ class SavedPlacesViewModelTest {
   }
 
   private val dispatcher = UnconfinedTestDispatcher()
+
+  /** A zero-width space: invisible, so a user can only paste it, and the rules remove it. */
+  private val invisible = "\u200B"
   private val circles = FakePlacesRepository()
   private val profiles = mockk<ProfileRepository>()
   private val activeCircle = FakeActiveCircleRepository("circle1")
@@ -343,6 +348,29 @@ class SavedPlacesViewModelTest {
 
         viewModel.deletePlace(bakery.id)
         assertEquals(listOf("Café", "My home"), viewModel.content.places.map { it.name })
+      }
+
+  @Test
+  fun addressSearch_cleansWhatIsTyped_andSearchesTheCleanedText() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+
+        // An invisible character a user can only paste goes, and the cleaned text is searched
+        viewModel.setAddressQuery("Rue$invisible du Midi")
+        assertEquals("Rue du Midi", viewModel.content.addQuery)
+        assertTrue(search.answers.containsKey("Rue du Midi"))
+        // Typing stops at the rule's limit
+        viewModel.setAddressQuery("R".repeat(InputValidation.PLACE_QUERY_MAX_LENGTH + 1))
+        assertEquals(InputValidation.PLACE_QUERY_MAX_LENGTH, viewModel.content.addQuery.length)
+
+        // Picking a place found shows its name and drops the list; closing the form forgets it
+        viewModel.setAddressQuery("Lausanne")
+        search.answers.getValue("Lausanne").complete(Result.success(listOf(LAUSANNE).found()))
+        viewModel.pickSuggestion(FoundPlace(LAUSANNE, LAUSANNE_ADDRESS))
+        assertEquals(LAUSANNE.placeName, viewModel.content.addQuery)
+        assertTrue(viewModel.content.searchResults.isEmpty())
+        viewModel.closeForm()
+        assertEquals("", viewModel.content.addQuery)
       }
 
   @Test

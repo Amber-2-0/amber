@@ -62,10 +62,15 @@ import io.mockk.unmockkObject
 import io.mockk.verify
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -217,7 +222,22 @@ class SavedPlacesScreenTest {
                 searchResults = searchResults.found(),
             )
         )
-    every { viewModel.uiState } returns state
+    // The address typed so far, kept in the state shown as the real ViewModel does, whatever state
+    // the test shows next
+    val typed = MutableStateFlow(SavedPlacesUIState.Content(places = emptyList()))
+    every { viewModel.setAddressQuery(any()) } answers
+        {
+          typed.update { it.copy(addQuery = firstArg()) }
+        }
+    every { viewModel.pickSuggestion(any()) } answers
+        {
+          typed.update { it.copy(addQuery = firstArg<FoundPlace>().location.placeName.orEmpty()) }
+        }
+    every { viewModel.uiState } returns
+        combine(state, typed) { shown, text ->
+              (shown as? SavedPlacesUIState.Content)?.copy(addQuery = text.addQuery) ?: shown
+            }
+            .stateIn(CoroutineScope(Dispatchers.Unconfined), SharingStarted.Eagerly, state.value)
     setScreen(state.value, viewModel = viewModel)
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
     return state

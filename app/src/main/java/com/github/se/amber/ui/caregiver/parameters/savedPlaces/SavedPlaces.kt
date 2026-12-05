@@ -133,7 +133,6 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
   val resources = LocalResources.current
   var showAddDialog by rememberSaveable { mutableStateOf(false) }
   var addName by rememberSaveable { mutableStateOf("") }
-  var addQuery by rememberSaveable { mutableStateOf("") }
   var pickedLocation by remember { mutableStateOf<GeoLocation?>(null) }
   var renamingPlace by remember { mutableStateOf<Place?>(null) }
   var renameName by rememberSaveable { mutableStateOf("") }
@@ -155,7 +154,6 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
   fun closeAddDialog() {
     showAddDialog = false
     addName = ""
-    addQuery = ""
     pickedLocation = null
     viewModel.closeForm()
   }
@@ -275,7 +273,7 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
   if (showAddDialog && content != null) {
     AddSavedPlaceDialog(
         name = addName,
-        query = addQuery,
+        query = content.addQuery,
         suggestions = content.searchResults,
         isSearching = content.isSearching,
         hereState = content.here,
@@ -288,24 +286,19 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
                 selectedLocationToSave(pickedLocation, content.here) != null,
         onNameChange = { addName = it },
         onQueryChange = { query ->
-          addQuery = query
           pickedLocation = null
           // Typing means the GPS pick is no longer the place to save.
           viewModel.clearHere()
-          viewModel.searchAddress(query)
+          viewModel.setAddressQuery(query)
         },
         onSuggestionClick = { place ->
           // The saved place has its own name: its location keeps the address, shown under it
           pickedLocation = place.withAddressAsName()
-          addQuery = place.location.placeName.orEmpty()
-          viewModel.clearHere()
-          // Drop the list once a suggestion is chosen.
-          viewModel.searchAddress("")
+          viewModel.pickSuggestion(place)
         },
         onLocateHereClick = {
           pickedLocation = null
-          addQuery = ""
-          viewModel.searchAddress("")
+          viewModel.setAddressQuery("")
           if (content.here == HereState.NoPermission) {
             permissionLauncher.launch(
                 arrayOf(
