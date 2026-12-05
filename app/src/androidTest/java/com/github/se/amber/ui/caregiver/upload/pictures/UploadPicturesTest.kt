@@ -1,7 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.pictures
 
@@ -13,9 +13,11 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -41,6 +43,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel as defaultViewModel
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
@@ -54,6 +58,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
 import java.time.Month
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
@@ -363,6 +368,9 @@ class UploadPicturesTest {
 
   // ---------- location ----------
 
+  private val searchField =
+      hasSetTextAction() and hasAnyAncestor(hasTestTag(UploadMediaLocationTestTags.SEARCH_FIELD))
+
   private val lausanne = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne, Switzerland")
 
   private fun setLocation(location: MediaLocationUIState) {
@@ -398,16 +406,20 @@ class UploadPicturesTest {
     chips[1].assertIsNotSelected()
   }
 
+  /** Taps the middle of [node] like a finger would, so a popup over the screen sees the tap. */
+  private fun tapOnScreen(node: SemanticsNodeInteraction) {
+    val semantics = node.fetchSemanticsNode()
+    val middle =
+        semantics.positionOnScreen + Offset(semantics.size.width / 2f, semantics.size.height / 2f)
+    UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        .click(middle.x.roundToInt(), middle.y.roundToInt())
+    composeTestRule.waitForIdle()
+  }
+
   @Test
-  fun searchingAPlaceShowsItsProgressAndSuggestionsToPick() {
+  fun searchingAPlaceShowsItsProgressAndSuggestionsToPickOrClose() {
     launchScreen()
-    composeTestRule
-        .onNode(
-            hasSetTextAction() and
-                hasAnyAncestor(hasTestTag(UploadMediaLocationTestTags.SEARCH_FIELD))
-        )
-        .performScrollTo()
-        .performTextInput("Lausanne")
+    composeTestRule.onNode(searchField).performScrollTo().performTextInput("Lausanne")
     verify { viewModel.setPlaceQuery("Lausanne") }
 
     setLocation(MediaLocationUIState(query = "Lau", isSearching = true))
@@ -424,9 +436,15 @@ class UploadPicturesTest {
     composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SEARCHING).assertDoesNotExist()
 
     setLocation(MediaLocationUIState(query = "Lau", suggestions = listOf(lausanne)))
+    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION).assertIsDisplayed()
+
+    // tapping outside the list closes it, and typing more opens it again
+    tapOnScreen(composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.TITLE))
+    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST).assertDoesNotExist()
+    setLocation(MediaLocationUIState(query = "Laus", suggestions = listOf(lausanne)))
     composeTestRule
         .onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION)
-        .performScrollTo()
+        .assertIsDisplayed()
         .performClick()
     verify { viewModel.selectPlace(lausanne) }
 
