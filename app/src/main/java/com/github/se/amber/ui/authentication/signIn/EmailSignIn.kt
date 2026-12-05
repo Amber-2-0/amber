@@ -88,7 +88,6 @@ fun EmailSignInScreen(
     PopupDialogForErrors(
         errorMsgRes = errorMsgRes,
         onDismiss = emailSignInViewModel::clearError,
-        isPatient = true,
     )
   }
 

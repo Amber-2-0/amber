@@ -91,7 +91,6 @@ fun RoleLoadingScreen(
     PopupDialogForErrors(
         errorMsgRes = errorMsgRes,
         onDismiss = viewModel::clearErrorMsg,
-        isPatient = true,
     )
   }
 
