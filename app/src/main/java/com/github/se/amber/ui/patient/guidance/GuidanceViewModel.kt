@@ -50,8 +50,10 @@ import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -105,7 +107,8 @@ private val SEARCH_DEBOUNCE = 300.milliseconds
 
 /**
  * How long a search waits for the patient's position, to look around where they are. Past it, the
- * search looks around their saved places instead, rather than keep the patient waiting.
+ * search looks around their saved places instead, rather than keep the patient waiting. It waits
+ * once per search field: the next searches reuse what came, or that nothing came.
  */
 internal val SEARCH_POSITION_WAIT = 1.seconds
 
@@ -237,8 +240,9 @@ data class GuidanceUIState(
  * each new position moves the guidance on: the next step, a new route when they keep walking the
  * wrong way, and arrival. The GPS only runs while finding the first position and while guiding, and
  * stops on arrival, on a problem, and when the patient stops. Locking the phone doesn't stop it, so
- * the guidance is still there when the patient unlocks it. A search also reads one position, for at
- * most [SEARCH_POSITION_WAIT], to look around where the patient is.
+ * the guidance is still there when the patient unlocks it. The first search also reads one
+ * position, for at most [SEARCH_POSITION_WAIT], to look around where the patient is; the next ones
+ * reuse it until the field is cleared or a destination is chosen.
  *
  * @param routeRepository finds the walking routes.
  * @param locationUpdatesRepository gives the patient's position, and whether they allowed it.
@@ -284,6 +288,9 @@ class GuidanceViewModel(
   private var newRoutes = 0
   // Waits for the patient to stop typing, then searches
   private var searchJob: Job? = null
+  // The patient's position for the searches, read once until the field is cleared or a destination
+  // is chosen, so each search doesn't wait for the GPS again. Null until a search reads it
+  private var searchPosition: Deferred<GeoLocation?>? = null
 
   init {
     loadDestinations()
@@ -301,6 +308,8 @@ class GuidanceViewModel(
     searchJob?.cancel()
     val cleaned = InputValidation.PLACE_QUERY.clean(query)
     val willSearch = isPlaceQueryLongEnough(cleaned)
+    // A cleared field is a new search, maybe from somewhere else
+    if (cleaned.isBlank()) searchPosition = null
     _uiState.update {
       it.copy(
           searchQuery = cleaned,
@@ -357,9 +366,10 @@ class GuidanceViewModel(
 
   /**
    * Where the patient is, to search around: the first position the phone gives within
-   * [SEARCH_POSITION_WAIT], however imprecise, as the search only looks around it first. Null
-   * without the permission, with the location off, or when no position comes in time. The GPS stops
-   * as soon as a position comes.
+   * [SEARCH_POSITION_WAIT], however imprecise, as the search only looks around it first. Read once
+   * for the searches of one field ([searchPosition]), so the next ones don't wait again. Null
+   * without the permission or with the location off, checked at each search, or when no position
+   * came in time.
    */
   private suspend fun patientPositionOrNull(): GeoLocation? {
     if (
@@ -367,23 +377,33 @@ class GuidanceViewModel(
     ) {
       return null
     }
-    return try {
-      withTimeoutOrNull(SEARCH_POSITION_WAIT) {
-            locationUpdatesRepository
-                .observeLocation()
-                .filterIsInstance<LocationUpdate.Position>()
-                .first()
-                .position
-          }
-          ?.let { GeoLocation(lat = it.lat, lng = it.lng) }
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      // The search still works without it, around the saved places
-      Log.w(TAG, "No position to search around", e)
-      null
-    }
+    // In the ViewModel's scope: a newer search cancelling this one still gets the same reading
+    val reading =
+        searchPosition ?: viewModelScope.async { readPosition() }.also { searchPosition = it }
+    return reading.await()
   }
+
+  /**
+   * The first position the phone gives within [SEARCH_POSITION_WAIT], or null. The GPS stops as
+   * soon as a position comes.
+   */
+  private suspend fun readPosition(): GeoLocation? =
+      try {
+        withTimeoutOrNull(SEARCH_POSITION_WAIT) {
+              locationUpdatesRepository
+                  .observeLocation()
+                  .filterIsInstance<LocationUpdate.Position>()
+                  .first()
+                  .position
+            }
+            ?.let { GeoLocation(lat = it.lat, lng = it.lng) }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        // The search still works without it, around the saved places
+        Log.w(TAG, "No position to search around", e)
+        null
+      }
 
   /**
    * The middle of the circle's saved places, to search around when the patient's position isn't
@@ -404,6 +424,8 @@ class GuidanceViewModel(
    */
   fun chooseDestination(destination: GuidanceDestination) {
     stopJobs()
+    // The patient walks away from here: a later search reads their position again
+    searchPosition = null
     val problem =
         when {
           !locationUpdatesRepository.hasPermission() -> GuidanceProblem.NO_PERMISSION

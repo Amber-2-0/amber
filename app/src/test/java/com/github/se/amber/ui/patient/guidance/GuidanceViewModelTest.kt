@@ -727,6 +727,45 @@ class GuidanceViewModelTest {
   }
 
   @Test
+  fun theSearchesOfOneField_readThePositionOnce_untilTheFieldIsClearedOrADestinationIsChosen() {
+    val searchedAround = mutableListOf<GeoLocation?>()
+    placeSearch = placeSearchNear { _, near ->
+      searchedAround += near
+      Result.success(emptyList())
+    }
+    val viewModel = createViewModel()
+    val startsBefore = location.starts
+
+    // No position comes in time: the next searches don't wait for one again
+    viewModel.type("Lausanne")
+    val afterFirstSearch = dispatcher.scheduler.currentTime
+    viewModel.type("Lausanne Gare")
+    viewModel.retryPlaceSearch()
+    dispatcher.scheduler.advanceUntilIdle()
+    assertEquals(startsBefore + 1, location.starts)
+    assertTrue(
+        "a later search waited for the GPS again",
+        dispatcher.scheduler.currentTime - afterFirstSearch <
+            SEARCH_POSITION_WAIT.inWholeMilliseconds,
+    )
+
+    // A cleared field is a new search: it reads the position that came since
+    moveTo(START)
+    viewModel.type("")
+    viewModel.type("Renens")
+    // Choosing where to go: the patient walks away, so the next search reads it again
+    viewModel.chooseDestination(endPlace)
+    viewModel.stop()
+    moveTo(AT_END)
+    viewModel.type("Renens Gare")
+
+    val start = GeoLocation(lat = START.lat, lng = START.lng)
+    val end = GeoLocation(lat = AT_END.lat, lng = AT_END.lng)
+    assertEquals(listOf(null, null, null, start, end), searchedAround)
+    assertFalse("the GPS stops once a search has its position", location.isRunning)
+  }
+
+  @Test
   fun typing_searchesOnceThePatientStops_keepsPlacesWithAPointAndAnAddress_andShowsFailures() {
     var searches = 0
     placeSearch = placeSearchNear { _, _ ->
@@ -769,11 +808,14 @@ class GuidanceViewModelTest {
     viewModel.type("Renens")
     assertEquals(R.string.guidanceSearchError, viewModel.uiState.value.searchErrorRes)
     assertFalse(viewModel.uiState.value.isSearching)
+    // Failing again says so again
+    viewModel.retryPlaceSearch()
+    dispatcher.scheduler.advanceUntilIdle()
+    assertEquals(R.string.guidanceSearchError, viewModel.uiState.value.searchErrorRes)
+    assertFalse(viewModel.uiState.value.isSearching)
 
     searchFinds("Renens")
     viewModel.retryPlaceSearch()
-    // Without a position yet, the search first waits SEARCH_POSITION_WAIT for one
-    dispatcher.scheduler.advanceUntilIdle()
     assertNull(viewModel.uiState.value.searchErrorRes)
     assertEquals(listOf("Renens"), viewModel.uiState.value.searchResults.map { it.name })
   }
