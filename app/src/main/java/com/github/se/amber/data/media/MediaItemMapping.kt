@@ -115,7 +115,7 @@ internal fun MediaItem.toDocument(): Map<String, Any?> = toMap() + (MEDIA_ID_FIE
  * can't read it (e.g. a kind of media added by a newer version), which is logged.
  */
 internal fun DocumentSnapshot.toMediaItem(): MediaItem? {
-  val data = data ?: return null
+  val data: Map<String, Any> = data ?: return null
   return mediaItemFromMap(id, data).also {
     if (it == null) Log.w(TAG, "Couldn't read media ${reference.path}: unknown type or bad field")
   }
