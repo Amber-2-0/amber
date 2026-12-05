@@ -1039,7 +1039,7 @@ class UploadAudioViewModelTest {
   private fun uploadInProgress(): UploadAudioViewModel {
     coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
         {
-          CompletableDeferred<Unit>().await()
+          CompletableDeferred<Result<Unit>>().await()
         }
     return recordedViewModel().also { it.uploadMedia() }
   }
@@ -1114,6 +1114,7 @@ class UploadAudioViewModelTest {
     coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
         {
           withContext(NonCancellable) { gate.await() }
+          Result.success(Unit)
         }
     return recordedViewModel().also { it.uploadMedia() }
   }
@@ -1136,7 +1137,7 @@ class UploadAudioViewModelTest {
 
   @Test
   fun aFailingDiscardStillDeletesTheRecordedFile() {
-    coEvery { mediaRepo.discardUnsent(any(), any()) } throws IOException("disk")
+    coEvery { mediaRepo.discardUnsent(any(), any()) } returns Result.failure(IOException("disk"))
     val vm = uploadInProgress()
     val file = vm.uiState.value.audioFile!!
     vm.cancel()
@@ -1147,14 +1148,14 @@ class UploadAudioViewModelTest {
   fun aFailingDiscardIsLogged() {
     mockkStatic(Log::class)
     every { Log.e(any<String>(), any<String>(), any<Throwable>()) } returns 0
-    coEvery { mediaRepo.discardUnsent(any(), any()) } throws IOException("disk")
+    coEvery { mediaRepo.discardUnsent(any(), any()) } returns Result.failure(IOException("disk"))
     uploadInProgress().cancel()
     verify(exactly = 1) { Log.e(any<String>(), any<String>(), any<Throwable>()) }
   }
 
   @Test
   fun aFailingDiscardDoesNotCrashTheCancel() {
-    coEvery { mediaRepo.discardUnsent(any(), any()) } throws IOException("disk")
+    coEvery { mediaRepo.discardUnsent(any(), any()) } returns Result.failure(IOException("disk"))
     val vm = uploadInProgress()
     vm.cancel()
     assertFalse(vm.uiState.value.common.isUploading)

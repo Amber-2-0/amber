@@ -70,7 +70,7 @@ class MediaRepositoryProviderTest {
     val item = MediaItem.Picture(id = "m1", storagePath = "careCircles/cached/media/m1.jpg")
 
     // a cache hit: no download
-    val file = provider.repository.getFile(circle, item)
+    val file = provider.repository.getFile(circle, item).getOrThrow()
 
     assertEquals("cached before", file.readText())
     provider.repository.clearLocalMedia("cached")

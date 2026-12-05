@@ -52,7 +52,7 @@ class DeviceLocalPhone(
    */
   suspend fun clear() {
     runEveryStep(
-        { mediaRepository.clearLocalMedia() },
+        { mediaRepository.clearLocalMedia().getOrThrow() },
         { photoRepository.clearLocalPhotos() },
         { imageMemory.clearAll() },
         { deleteTemporaryFiles() },

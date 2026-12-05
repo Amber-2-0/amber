@@ -789,7 +789,7 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadReportsErrorMessage() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
     vm.uploadMedia()
     assertEquals(
@@ -800,7 +800,7 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadWithoutMessageReportsUnknownError() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException()
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException())
     val vm = readyViewModel()
     vm.uploadMedia()
     assertEquals(
@@ -811,7 +811,7 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadClearsUploadingFlag() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
     vm.uploadMedia()
     assertFalse(vm.uiState.value.common.isUploading)
@@ -819,7 +819,7 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadDoesNotEmitUploadedEvent() = runTest {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
 
     vm.uploadMedia()
@@ -1317,7 +1317,10 @@ class MediaViewModelTest {
   @Test
   fun uploadInProgressDisablesFormAndIgnoresSecondSubmission() {
     val uploadReply = CompletableDeferred<Unit>()
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers { uploadReply.await() }
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
+        {
+          Result.success(uploadReply.await())
+        }
     val vm = readyViewModel()
 
     vm.uploadMedia()

@@ -311,7 +311,7 @@ class FirebaseMediaRepositoryFirestoreTest {
   fun getMediaReadsTheStoredMedia() = runTest {
     stubStoredDocument(documentOf(picture))
 
-    assertEquals(picture, newRepository().getMedia("c1", "m1"))
+    assertEquals(picture, newRepository().getMedia("c1", "m1").getOrThrow())
   }
 
   @Test
@@ -319,10 +319,10 @@ class FirebaseMediaRepositoryFirestoreTest {
     val repository = newRepository()
 
     stubStoredDocument(documentOf("m1", null))
-    assertNull(repository.getMedia("c1", "m1"))
+    assertNull(repository.getMedia("c1", "m1").getOrThrow())
 
     stubStoredDocument(unreadableDocument("m1"))
-    assertNull(repository.getMedia("c1", "m1"))
+    assertNull(repository.getMedia("c1", "m1").getOrThrow())
   }
 
   @Test
@@ -373,11 +373,12 @@ class FirebaseMediaRepositoryFirestoreTest {
   fun updateMediaOfAMissingDocumentFailsWithoutWriting() = runTest {
     stubStoredDocument(documentOf("m1", null))
 
-    val error = runCatching { newRepository().updateMedia("c1", picture) }.exceptionOrNull()
+    val error = newRepository().updateMedia("c1", picture).exceptionOrNull()
 
+    assertTrue("failed with $error", error is MediaError.NotFound)
     assertEquals(
         FirebaseFirestoreException.Code.NOT_FOUND,
-        (error as? FirebaseFirestoreException)?.code,
+        (error?.cause as? FirebaseFirestoreException)?.code,
     )
     verify(exactly = 0) { transaction.update(any(), any<Map<String, Any>>()) }
   }
@@ -401,9 +402,9 @@ class FirebaseMediaRepositoryFirestoreTest {
     cache.putCopy(picture.storagePath)
     fileStorage.deleteError = IOException("offline")
 
-    val error = runCatching { newRepository(cache).deleteMedia(circle, picture) }.exceptionOrNull()
+    val error = newRepository(cache).deleteMedia(circle, picture).exceptionOrNull()
 
-    assertTrue("failed with $error", error is IOException)
+    assertTrue("failed with $error", error?.cause is IOException)
     // the document is gone, the file and the copy are left for a second call
     assertEquals(listOf("delete document"), events)
     assertEquals(listOf("careCircles_c1_media_m1.jpg"), copiesOnPhone())
@@ -419,12 +420,13 @@ class FirebaseMediaRepositoryFirestoreTest {
     val cache = newCache()
     cache.putCopy(picture.storagePath)
 
-    val error = runCatching { newRepository(cache).deleteMedia(circle, picture) }.exceptionOrNull()
+    val error = newRepository(cache).deleteMedia(circle, picture).exceptionOrNull()
 
     // e.g. not its author: the file and the copy must stay, or the document would point at nothing
+    assertTrue("failed with $error", error is MediaError.PermissionDenied)
     assertEquals(
         FirebaseFirestoreException.Code.PERMISSION_DENIED,
-        (error as? FirebaseFirestoreException)?.code,
+        (error?.cause as? FirebaseFirestoreException)?.code,
     )
     assertEquals(emptyList<String>(), events)
     assertEquals(listOf("careCircles_c1_media_m1.jpg"), copiesOnPhone())
@@ -467,8 +469,8 @@ class FirebaseMediaRepositoryFirestoreTest {
         )
 
     for ((case, call) in refused) {
-      val error = runCatching { call() }.exceptionOrNull()
-      assertTrue("$case: failed with $error", error is IllegalArgumentException)
+      val error = call().exceptionOrNull()
+      assertTrue("$case: failed with $error", error is MediaError.InvalidMedia)
     }
     verify(exactly = 0) { firestore.runTransaction<Any?>(any()) }
     assertEquals(emptyList<String>(), events)
@@ -494,7 +496,7 @@ class FirebaseMediaRepositoryFirestoreTest {
     assertEquals(picture.toMap() + ("id" to "m1"), created.captured)
     assertNull(outbox.get("c1", "m1"))
     // the file moved into the cache: it opens without a download
-    assertEquals("photo bytes", repository.getFile(circle, picture).readText())
+    assertEquals("photo bytes", repository.getFile(circle, picture).getOrThrow().readText())
   }
 
   @Test

@@ -537,12 +537,8 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     cleanupScope.launch {
       job?.cancelAndJoin()
       savedMedia?.let { (circleId, mediaId) ->
-        try {
-          mediaRepo.discardUnsent(circleId, mediaId)
-        } catch (e: CancellationException) {
-          throw e
-        } catch (e: Exception) {
-          Log.e(TAG, "Could not take the canceled media out of the outbox", e)
+        mediaRepo.discardUnsent(circleId, mediaId).onFailure {
+          Log.e(TAG, "Could not take the canceled media out of the outbox", it)
         }
       }
       savedMedia = null
@@ -626,7 +622,8 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
         val id = mediaRepo.newMediaId(circle.id)
         savedMedia = circle.id to id
         val item = createItem(id, saved, ready.authorId, circle, ready.date, shownIds)
-        mediaRepo.addMedia(circle, item, fileOf(state))
+        // a failure is handled below, with the others
+        mediaRepo.addMedia(circle, item, fileOf(state)).getOrThrow()
         // addMedia can't always be stopped halfway: if the user canceled meanwhile, the media is in
         // the outbox all the same. Stopping here keeps savedMedia, so cancel takes it out.
         ensureActive()

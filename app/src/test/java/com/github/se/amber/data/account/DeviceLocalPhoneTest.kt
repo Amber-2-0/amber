@@ -51,7 +51,11 @@ class DeviceLocalPhoneTest {
 
   @Before
   fun setUp() {
-    coEvery { mediaRepository.clearLocalMedia() } answers { calls += "clearMedia" }
+    coEvery { mediaRepository.clearLocalMedia() } answers
+        {
+          calls += "clearMedia"
+          Result.success(Unit)
+        }
     coEvery { photoRepository.clearLocalPhotos() } answers { calls += "clearPhotos" }
     every { memoryCache.clear() } answers { calls += "clearMemory" }
     val imageLoader =
@@ -119,7 +123,7 @@ class DeviceLocalPhoneTest {
     val mediaFailure = IOException("Media left")
     val photoFailure = IOException("Photos left")
     val memoryFailure = IllegalStateException("Memory left")
-    coEvery { mediaRepository.clearLocalMedia() } throws mediaFailure
+    coEvery { mediaRepository.clearLocalMedia() } returns Result.failure(mediaFailure)
     coEvery { photoRepository.clearLocalPhotos() } answers
         {
           calls += "clearPhotos"
@@ -176,7 +180,7 @@ class DeviceLocalPhoneTest {
 
   @Test
   fun aCancellationAfterAnEarlierFailureIsRethrown() {
-    coEvery { mediaRepository.clearLocalMedia() } throws IOException("Media left")
+    coEvery { mediaRepository.clearLocalMedia() } returns Result.failure(IOException("Media left"))
     every { memoryCache.clear() } throws CancellationException("stopped")
 
     val error = runCatching { runBlocking { phone.clear() } }.exceptionOrNull()

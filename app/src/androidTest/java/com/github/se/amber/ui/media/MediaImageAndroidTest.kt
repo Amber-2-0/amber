@@ -42,6 +42,7 @@ import coil3.request.Options
 import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.image.MediaPictureFetcher
 import com.github.se.amber.data.media.image.MediaPictureKeyer
+import com.github.se.amber.data.media.mediaResultOf
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.CircleMedia
 import com.github.se.amber.model.media.MediaItem
@@ -269,9 +270,9 @@ class MediaImageInstrumentedTest {
     // Called from Coil's threads, read by the test thread.
     val calls = AtomicInteger()
 
-    override suspend fun getFile(circle: CareCircle, item: MediaItem): File {
+    override suspend fun getFile(circle: CareCircle, item: MediaItem): Result<File> {
       calls.incrementAndGet()
-      return file()
+      return mediaResultOf { file() }
     }
 
     override fun newMediaId(circleId: String): String = unused()
@@ -283,7 +284,7 @@ class MediaImageInstrumentedTest {
 
     override fun observeCircleMedia(circleId: String): Flow<List<CircleMedia>> = unused()
 
-    override suspend fun getMedia(circleId: String, mediaId: String): MediaItem? = unused()
+    override suspend fun getMedia(circleId: String, mediaId: String): Result<MediaItem?> = unused()
 
     override suspend fun addMedia(circle: CareCircle, item: MediaItem, file: File?) = unused()
 

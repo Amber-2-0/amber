@@ -294,7 +294,10 @@ class UploadPictureViewModelTest {
   @Test
   fun canUploadIsFalseDuringAnUploadInProgress_andTrueWhenComplete() {
     val uploadReply = CompletableDeferred<Unit>()
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers { uploadReply.await() }
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
+        {
+          Result.success(uploadReply.await())
+        }
 
     val vm = readyViewModel()
     vm.uploadMedia()
@@ -503,7 +506,10 @@ class UploadPictureViewModelTest {
   @Test
   fun anUploadedCaptureIsNotDeletedAndUploadingBlocksChangingThePicture() {
     val mayFinish = CompletableDeferred<Unit>()
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers { mayFinish.await() }
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
+        {
+          Result.success(mayFinish.await())
+        }
     coEvery { capturedPictureSource.read(any()) } returns PickedImage(pictureFile, 1, 1)
     val store = ViewModelStore()
     val factory = viewModelFactory { initializer { readyViewModel() } }

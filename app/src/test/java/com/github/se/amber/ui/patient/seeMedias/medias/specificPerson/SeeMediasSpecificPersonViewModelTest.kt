@@ -282,7 +282,7 @@ class SeeMediasSpecificPersonViewModelTest {
   }
 
   private fun viewModelWithAnAudio(): SeeMediasSpecificPersonViewModel {
-    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns audioFile
+    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns Result.success(audioFile)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flowOf(listOf(audioWithPerson))
     return createViewModel()
@@ -321,7 +321,8 @@ class SeeMediasSpecificPersonViewModelTest {
 
   @Test
   fun `a download failure shows an error on the audio card`() {
-    coEvery { mediaRepository.getFile(circle, audioWithPerson) } throws IOException("offline")
+    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns
+        Result.failure(IOException("offline"))
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flowOf(listOf(audioWithPerson))
     val viewModel = createViewModel()
@@ -370,7 +371,7 @@ class SeeMediasSpecificPersonViewModelTest {
   fun `the player is stopped when the playing audio leaves the list`() {
     playerStartsPlayingTheFile()
     val media = MutableStateFlow<List<MediaItem>>(listOf(audioWithPerson, withPerson))
-    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns audioFile
+    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns Result.success(audioFile)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns media
     val viewModel = createViewModel()
     viewModel.onPlayPause(audioWithPerson)
@@ -385,7 +386,7 @@ class SeeMediasSpecificPersonViewModelTest {
   fun `the player keeps playing when only pictures are added to the list`() {
     playerStartsPlayingTheFile()
     val media = MutableStateFlow<List<MediaItem>>(listOf(audioWithPerson))
-    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns audioFile
+    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns Result.success(audioFile)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns media
     val viewModel = createViewModel()
     viewModel.onPlayPause(audioWithPerson)

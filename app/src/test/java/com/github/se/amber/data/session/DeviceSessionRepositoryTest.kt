@@ -41,7 +41,11 @@ class DeviceSessionRepositoryTest {
 
   @Before
   fun setUp() {
-    coEvery { mediaRepository.clearLocalMedia() } answers { calls += "clearMedia" }
+    coEvery { mediaRepository.clearLocalMedia() } answers
+        {
+          calls += "clearMedia"
+          Result.success(Unit)
+        }
     every { memoryCache.clear() } answers { calls += "clearMemory" }
     coEvery { authRepository.signOut() } answers
         {
@@ -83,7 +87,7 @@ class DeviceSessionRepositoryTest {
   @Test
   fun aFailedClearReturnsThatFailureAndDoesNotSignOut() = runBlocking {
     val mediaFailure = IOException("Media left")
-    coEvery { mediaRepository.clearLocalMedia() } throws mediaFailure
+    coEvery { mediaRepository.clearLocalMedia() } returns Result.failure(mediaFailure)
 
     val result = session.signOut()
 

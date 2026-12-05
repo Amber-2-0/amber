@@ -3,6 +3,7 @@
 package com.github.se.amber.data.media.image
 
 import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.mediaResultOf
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.CircleMedia
 import com.github.se.amber.model.media.MediaItem
@@ -22,9 +23,10 @@ class FakePictureRepository(
   // Written on Coil's threads, read by the test thread.
   val requests: MutableList<String> = CopyOnWriteArrayList()
 
-  override suspend fun getFile(circle: CareCircle, item: MediaItem): File {
+  // fails like the real repository: with what onGetFile throws, as a MediaError
+  override suspend fun getFile(circle: CareCircle, item: MediaItem): Result<File> {
     requests += item.id
-    return onGetFile(item)
+    return mediaResultOf { onGetFile(item) }
   }
 
   override fun newMediaId(circleId: String): String = unused()
@@ -36,7 +38,7 @@ class FakePictureRepository(
 
   override fun observeCircleMedia(circleId: String): Flow<List<CircleMedia>> = unused()
 
-  override suspend fun getMedia(circleId: String, mediaId: String): MediaItem? = unused()
+  override suspend fun getMedia(circleId: String, mediaId: String): Result<MediaItem?> = unused()
 
   override suspend fun addMedia(circle: CareCircle, item: MediaItem, file: File?) = unused()
 

@@ -62,7 +62,7 @@ private class PreviewMediaRepository(private val media: Flow<List<MediaItem>>) :
 
   override fun observeCircleMedia(circleId: String): Flow<List<CircleMedia>> = unused()
 
-  override suspend fun getMedia(circleId: String, mediaId: String): MediaItem? = unused()
+  override suspend fun getMedia(circleId: String, mediaId: String): Result<MediaItem?> = unused()
 
   override suspend fun addMedia(circle: CareCircle, item: MediaItem, file: File?) = unused()
 
@@ -76,7 +76,7 @@ private class PreviewMediaRepository(private val media: Flow<List<MediaItem>>) :
 
   override suspend fun deleteMedia(circle: CareCircle, item: MediaItem) = unused()
 
-  override suspend fun getFile(circle: CareCircle, item: MediaItem): File = unused()
+  override suspend fun getFile(circle: CareCircle, item: MediaItem): Result<File> = unused()
 
   override suspend fun clearLocalMedia(circleId: String) = unused()
 

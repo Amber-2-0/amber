@@ -114,7 +114,7 @@ class AudioPlaybackController(
     setPlaybackState(audio.id, AudioPlaybackState.Loading(durationMs = audio.durationMs))
     playbackJob = scope.launch {
       try {
-        val file = mediaRepository.getFile(circle, audio)
+        val file = mediaRepository.getFile(circle, audio).getOrThrow()
         activeAudioId
             ?.takeIf { it != audio.id }
             ?.let { id ->

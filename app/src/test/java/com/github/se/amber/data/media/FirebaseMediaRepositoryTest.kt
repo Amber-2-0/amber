@@ -98,7 +98,7 @@ class FirebaseMediaRepositoryTest {
   fun getFileDownloadsFromTheGivenCircle() = runTest {
     val repository = newRepository()
 
-    val file = repository.getFile(c1, picture("c1", "m1"))
+    val file = repository.getFile(c1, picture("c1", "m1")).getOrThrow()
 
     assertEquals("content of careCircles/c1/media/m1.jpg", file.readText())
     assertEquals(listOf("download c1:careCircles/c1/media/m1.jpg"), fileStorage.calls)
@@ -110,8 +110,8 @@ class FirebaseMediaRepositoryTest {
 
     // c10's id starts like c1's: still another circle
     for (other in listOf("c2", "c10")) {
-      val error = runCatching { repository.getFile(c1, picture(other, "m1")) }.exceptionOrNull()
-      assertTrue("$other's media was accepted", error is IllegalArgumentException)
+      val error = repository.getFile(c1, picture(other, "m1")).exceptionOrNull()
+      assertTrue("$other's media was accepted", error is MediaError.InvalidMedia)
     }
     assertEquals(emptyList<String>(), fileStorage.calls)
   }
@@ -121,12 +121,15 @@ class FirebaseMediaRepositoryTest {
     val repository = newRepository()
     repository.addMedia(c1, picture("c1", "m1"), source("unsent bytes"))
 
-    assertEquals("unsent bytes", repository.getFile(c1, picture("c1", "m1")).readText())
+    assertEquals(
+        "unsent bytes",
+        repository.getFile(c1, picture("c1", "m1")).getOrThrow().readText(),
+    )
     assertEquals(emptyList<String>(), fileStorage.calls) // nothing downloaded
 
-    val error = runCatching { repository.getFile(c1, text) }.exceptionOrNull()
-    assertTrue("failed with $error", error is IllegalArgumentException)
-    assertTrue("failed with $error", error?.message.orEmpty().contains("is a text"))
+    val error = repository.getFile(c1, text).exceptionOrNull()
+    assertTrue("failed with $error", error is MediaError.InvalidMedia)
+    assertTrue("failed with $error", error?.cause?.message.orEmpty().contains("is a text"))
   }
 
   @Test
@@ -158,7 +161,7 @@ class FirebaseMediaRepositoryTest {
   fun addMediaRefusesWhatFirebaseWouldRefuseBeforeSavingAnything() = runTest {
     val repository = newRepository()
     val item = picture("c1", "m1")
-    val refused: Map<String, suspend () -> Unit> =
+    val refused: Map<String, suspend () -> Result<Unit>> =
         mapOf(
             "no author" to { repository.addMedia(c1, item.copy(authorId = ""), source()) },
             "text with a file" to { repository.addMedia(c1, text, source()) },
@@ -182,8 +185,8 @@ class FirebaseMediaRepositoryTest {
         )
 
     for ((case, call) in refused) {
-      val error = runCatching { call() }.exceptionOrNull()
-      assertTrue("$case: failed with $error", error is IllegalArgumentException)
+      val error = call().exceptionOrNull()
+      assertTrue("$case: failed with $error", error is MediaError.InvalidMedia)
     }
     // refused at once, rather than failing in the background later
     assertEquals(emptyList<String>(), repository.unsentIds("c1"))
@@ -282,8 +285,8 @@ class FirebaseMediaRepositoryTest {
 
     // the outbox accepts '_' and the cache '.': neither may clear anything for such an id
     for (badId in listOf("", "c_1", ".", "..", "c1/..")) {
-      val error = runCatching { repository.clearLocalMedia(badId) }.exceptionOrNull()
-      assertTrue("'$badId': failed with $error", error is IllegalArgumentException)
+      val error = repository.clearLocalMedia(badId).exceptionOrNull()
+      assertTrue("'$badId': failed with $error", error is MediaError.InvalidMedia)
     }
     assertEquals(listOf("careCircles_c1_media_m1.jpg"), cachedFileNames())
     assertEquals(listOf("m2"), repository.unsentIds("c1"))

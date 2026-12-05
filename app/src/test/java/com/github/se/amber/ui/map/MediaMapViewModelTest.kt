@@ -487,7 +487,7 @@ class MediaMapViewModelTest {
     val circle = CareCircle(id = "circle1", storageBucket = "map-circle-bucket")
     coEvery { circleRepository.getCircle("circle1") } returns Result.success(circle)
     val file = File("voice.m4a")
-    coEvery { mediaRepository.getFile(any(), any()) } returns file
+    coEvery { mediaRepository.getFile(any(), any()) } returns Result.success(file)
     coEvery { audioPlayer.play(file) } coAnswers
         {
           audioState.value = AudioState(file = file, isPlaying = true, durationMs = 1000)

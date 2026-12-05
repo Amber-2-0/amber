@@ -75,7 +75,7 @@ class UploadTextViewModelTest {
     every { activeCircleRepo.activeCircleId(any(), any()) } returns flowOf("circle1")
     coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
     coEvery { mediaRepo.newMediaId(any()) } returns "media1"
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Unit
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.success(Unit)
     coEvery { placeRepo.search(any()) } returns Result.success(emptyList())
   }
 

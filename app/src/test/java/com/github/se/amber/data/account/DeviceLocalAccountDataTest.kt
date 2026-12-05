@@ -65,7 +65,11 @@ class DeviceLocalAccountDataTest {
 
   @Before
   fun setUp() {
-    coEvery { mediaRepository.clearLocalMedia() } answers { calls += "clearMedia" }
+    coEvery { mediaRepository.clearLocalMedia() } answers
+        {
+          calls += "clearMedia"
+          Result.success(Unit)
+        }
     every { memoryCache.clear() } answers { calls += "clearMemory" }
     // deleting files calls no mock: sign-out is what must come after it
     coEvery { authRepository.signOut() } answers
@@ -155,7 +159,7 @@ class DeviceLocalAccountDataTest {
   fun aFailedStepStillRunsTheOthersAndEveryFailureIsReported() {
     val mediaFailure = IOException("Media left")
     val signOutFailure = IllegalStateException("Still signed in")
-    coEvery { mediaRepository.clearLocalMedia() } throws mediaFailure
+    coEvery { mediaRepository.clearLocalMedia() } returns Result.failure(mediaFailure)
     coEvery { authRepository.signOut() } returns Result.failure(signOutFailure)
 
     val error = assertThrows(IOException::class.java) { runBlocking { localData.clear() } }
@@ -225,6 +229,7 @@ class DeviceLocalAccountDataTest {
           clearing.complete(Unit)
           mayFinish.await()
           calls += "clearMedia"
+          Result.success(Unit)
         }
     val job = launch(Dispatchers.Default) { localData.clear() }
 
