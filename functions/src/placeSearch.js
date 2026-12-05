@@ -39,6 +39,12 @@ const MAX_RESULTS = 5;
 const NEAR_RADIUS_METERS = 10_000;
 
 /**
+ * Where the search looks without `near`: Switzerland, where Amber's families live. Without it,
+ * Google ranks the places around the server asking, in the United States, so "Migros" finds none.
+ */
+const DEFAULT_REGION = "CH";
+
+/**
  * The languages the app is in. Any other would be counted, then refused by Google as unavailable,
  * so it is refused here as invalid instead.
  */
@@ -104,6 +110,8 @@ async function fetchPlaces({ query, near, language }) {
     body.locationBias = {
       circle: { center: { latitude: near.lat, longitude: near.lng }, radius: NEAR_RADIUS_METERS },
     };
+  } else {
+    body.regionCode = DEFAULT_REGION;
   }
   let response;
   try {
@@ -164,4 +172,11 @@ const searchPlaces = onCall(options, async (request) => {
   return { places: places.map(toPlace).filter(Boolean) };
 });
 
-module.exports = { DAILY_SEARCH_LIMIT, MAX_QUERY_LENGTH, MAX_RESULTS, searchCallsPath, searchPlaces };
+module.exports = {
+  DAILY_SEARCH_LIMIT,
+  DEFAULT_REGION,
+  MAX_QUERY_LENGTH,
+  MAX_RESULTS,
+  searchCallsPath,
+  searchPlaces,
+};

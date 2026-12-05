@@ -58,7 +58,7 @@ function sentBody(fetch, index = 0) {
 test("rejects signed-out and malformed requests without calling the Places API", async (t) => {
   resetState();
   const fetch = placesApiAnswers(t, {places: PLACES.map(apiPlace)});
-  const {searchPlaces, MAX_QUERY_LENGTH, MAX_RESULTS} = placeSearch();
+  const {searchPlaces, MAX_QUERY_LENGTH, MAX_RESULTS, DEFAULT_REGION} = placeSearch();
   const invalid = `A query of 1 to ${MAX_QUERY_LENGTH} characters is required`;
   await t.test("requires sign-in", async () => {
     await expectHttpsError(
@@ -105,7 +105,7 @@ test("rejects signed-out and malformed requests without calling the Places API",
 
   await t.test("takes a point or language that is null as left out, as a Kotlin map sends it", async () => {
     await searchPlaces({auth: SIGNED_IN, data: {query: "Migros", near: null, language: null}});
-    assert.deepEqual(sentBody(fetch, 2), {textQuery: "Migros", pageSize: MAX_RESULTS});
+    assert.deepEqual(sentBody(fetch, 2), {textQuery: "Migros", pageSize: MAX_RESULTS, regionCode: DEFAULT_REGION});
   });
 });
 
@@ -114,7 +114,7 @@ test("searches near the user with the server's key and returns the places as the
   const fetch = placesApiAnswers(t, {places: PLACES.map(apiPlace)});
   // a spy: the real timeout still runs
   const timeout = t.mock.method(AbortSignal, "timeout");
-  const {searchPlaces, MAX_RESULTS} = placeSearch();
+  const {searchPlaces, MAX_RESULTS, DEFAULT_REGION} = placeSearch();
 
   const answer = await searchPlaces({auth: SIGNED_IN, data: {...REQUEST, query: "  Migros "}});
 
@@ -135,9 +135,10 @@ test("searches near the user with the server's key and returns the places as the
   // the name, the address or null without one, and the point
   assert.deepEqual(answer, {places: PLACES});
 
-  await t.test("without a point nor a language, sends neither", async () => {
+  await t.test("without a point, looks in Switzerland, not around the server; without a language, sends none", async () => {
     await searchPlaces({auth: SIGNED_IN, data: {query: "EPFL"}});
-    assert.deepEqual(sentBody(fetch, 1), {textQuery: "EPFL", pageSize: MAX_RESULTS});
+    assert.deepEqual(sentBody(fetch, 1), {textQuery: "EPFL", pageSize: MAX_RESULTS, regionCode: DEFAULT_REGION});
+    assert.equal(DEFAULT_REGION, "CH");
   });
 });
 
