@@ -662,8 +662,8 @@
     <string name="savedPlacesAddButton">Ajouter un lieu</string>
     <string name="savedPlacesAddTitle">Ajouter un lieu enregistré</string>
     <string name="savedPlacesNameLabel">Nom</string>
-    <string name="savedPlacesAddressLabel">Recherche d\'adresse</string>
-    <string name="savedPlacesAddressPlaceholder">Rechercher une adresse</string>
+    <string name="savedPlacesAddressLabel">Lieu ou adresse</string>
+    <string name="savedPlacesAddressPlaceholder">ex. Migros Renens, Rue du Midi 12</string>
     <string name="savedPlacesUseHere">Je suis ici</string>
     <string name="savedPlacesHereLocating">Localisation en cours…</string>
     <string name="savedPlacesHereFound">Position actuelle sélectionnée.</string>
