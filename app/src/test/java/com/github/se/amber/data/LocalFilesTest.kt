@@ -8,6 +8,9 @@ import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -89,6 +92,34 @@ class LocalFilesTest {
         }
 
     assertEquals(TOO_BIG, error.message)
+  }
+
+  @Test
+  fun copyToFileStopsOnceTheCallerIsCancelled() = runBlocking {
+    val file = folder.newFile()
+    lateinit var copy: Job
+    // Cancels the copy while handing out its first bytes, then has nothing more
+    val stream =
+        object : InputStream() {
+          var handedOut = false
+
+          override fun read(): Int = throw UnsupportedOperationException()
+
+          override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
+            if (handedOut) return -1
+            handedOut = true
+            copy.cancel()
+            CONTENT.copyInto(bytes, offset)
+            return CONTENT.size
+          }
+        }
+    val resolver = mockk<ContentResolver> { every { openInputStream(uri) } returns stream }
+
+    copy = launch { resolver.copyToFile(uri, file, cannotOpen = CANNOT_OPEN) }
+    copy.join()
+
+    // The bytes read after the cancellation are never written
+    assertEquals(0L, file.length())
   }
 
   @Test
