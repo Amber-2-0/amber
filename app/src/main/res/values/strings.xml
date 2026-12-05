@@ -662,7 +662,6 @@
     <string name="savedPlacesNameLabel">Name</string>
     <string name="savedPlacesAddressLabel">Address search</string>
     <string name="savedPlacesAddressPlaceholder">Search for an address</string>
-    <string name="savedPlacesAddressHint">To find a place, enter a street name and house number (for example: Rue du Midi 12, Lausanne).</string>
     <string name="savedPlacesUseHere">I\'m here now</string>
     <string name="savedPlacesHereLocating">Locating your position…</string>
     <string name="savedPlacesHereFound">Current position selected.</string>

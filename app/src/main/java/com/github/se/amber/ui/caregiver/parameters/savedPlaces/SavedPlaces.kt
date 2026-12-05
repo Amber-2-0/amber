@@ -90,7 +90,6 @@ object SavedPlacesTestTags {
   const val ADD_DIALOG = "saved_places_add_dialog"
   const val ADD_NAME = "saved_places_add_name"
   const val ADD_ADDRESS = "saved_places_add_address"
-  const val ADD_ADDRESS_HINT = "saved_places_add_address_hint"
   const val ADD_USE_HERE = "saved_places_add_use_here"
   const val ADD_HERE_STATUS = "saved_places_add_here_status"
   const val ADD_SUGGESTION = "saved_places_add_suggestion"
@@ -493,12 +492,6 @@ private fun AddSavedPlaceDialog(
             singleLine = true,
         )
       }
-      Text(
-          text = stringResource(R.string.savedPlacesAddressHint),
-          modifier = Modifier.testTag(SavedPlacesTestTags.ADD_ADDRESS_HINT),
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          style = MaterialTheme.typography.bodySmall,
-      )
       DisplayCaregiverButton(
           modifier = Modifier.align(Alignment.CenterHorizontally),
           text = stringResource(R.string.savedPlacesUseHere),
