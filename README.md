@@ -110,7 +110,7 @@ Amber is available in English and French, and follows the language of the phone.
 ### As a family member
 
 - **Add memories** from the **Upload** tab: **Upload Picture** takes a photo with the phone's camera app or chooses one from the gallery, **Upload Audio** records a voice memo, and **Upload Text** adds a written story with a title. Each memory has a description and, optionally, a date, a place, and the people involved, including people who have no Amber account. Uploads can be queued offline and are sent when the phone reconnects.
-- **Follow appointments** on the calendar of the **Home** screen, which highlights the days with an appointment. Creating appointments from the app is under development.
+- **Follow appointments** on the calendar of the **Home** screen, which highlights the days with an appointment. 
 - **Save places** that matter, such as home, the doctor or the pharmacy, from **Setting > Saved places**, either by searching an address or by using the current position. Saved places can be renamed or deleted.
 - **See the people** of the circle from **Setting > All people in my care circle**.
 - **Manage care circles** from **Setting**: create a new circle, join another one with an invitation code, or switch the active circle with **Switch Care Circle**.
@@ -217,7 +217,7 @@ External contributions require our prior permission: please [contact us](#team) 
 
 ## Team
 
-Amber is a **student project**. Its code, name and logo may not be used, copied or adapted without our permission. 
+Amber is a **student project**. Its code, name and manually designed logo may not be used, copied or adapted without our permission. 
 For any request, including the sources behind our research or feedback on the app, please contact us at **amber.committees@gmail.com**.
 
 | Member          | Role                                             |
