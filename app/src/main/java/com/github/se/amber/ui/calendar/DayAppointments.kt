@@ -5,23 +5,22 @@ package com.github.se.amber.ui.calendar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
-import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.utils.PopupDialog
 import java.time.LocalDate
@@ -50,10 +49,6 @@ internal object DayAppointmentsTestTags {
  * @param viewModel the ViewModel of the popup.
  */
 @Composable
-// The @NonRestartableComposable will be removed once the viewModel
-// or the rest of the UI is implemented.
-// Otherwise, a coverage of 95% is not reachable.
-@NonRestartableComposable
 fun DayAppointmentsPopup(
     viewModel: DayAppointmentsViewModel = viewModel(),
     date: LocalDate = LocalDate.now(),
@@ -61,6 +56,8 @@ fun DayAppointmentsPopup(
     onAddAppointmentClick: () -> Unit = {},
     isPatient: Boolean = true,
 ) {
+  // Not read yet: the list of the appointments of the day will show uiState.appointments.
+  @Suppress("UNUSED_VARIABLE") val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   // The app language decides how the day is written.
   val locale = LocalConfiguration.current.locales[0]
 
@@ -75,18 +72,14 @@ fun DayAppointmentsPopup(
       dismissTestTag = DayAppointmentsTestTags.CLOSE_BUTTON,
       actionTestTag = DayAppointmentsTestTags.BOTTOM_CLOSE_BUTTON,
   ) {
-    // Moved up so that the date reads as the second line of the title: the title and the body of
-    // PopupDialog are otherwise far apart. Only the drawing moves, the layout stays the same.
-    Column(
-        modifier = Modifier.offset(y = -(CAREGIVER_PADDING_BIG)),
-        verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM)) {
       Text(
           text = dayMonthYearText(date, locale),
           modifier = Modifier.fillMaxWidth().testTag(DayAppointmentsTestTags.DATE),
           textAlign = TextAlign.Center,
           color = MaterialTheme.colorScheme.primary,
-          style = MaterialTheme.typography.titleLarge,
+          // Larger for a patient, like the month title of the calendar.
+          style = calendarTitleTextStyle(isPatient),
       )
       // The appointments of the day will be shown here.
 

@@ -3,12 +3,13 @@
 package com.github.se.amber.ui.calendar
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.TextUnit
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.ADD_BUTTON
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.BOTTOM_CLOSE_BUTTON
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.CLOSE_BUTTON
@@ -17,6 +18,7 @@ import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.DIALOG
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.TITLE
 import com.github.se.amber.ui.theme.AmberAppTheme
 import java.time.LocalDate
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -77,24 +79,43 @@ class DayAppointmentsTest {
     composeTestRule.onNodeWithTag(ADD_BUTTON).assertDoesNotExist()
   }
 
-  /**
-   * Where the text of the node tagged [tag] is drawn, without the padding around it: the inner
-   * coordinates of its layout, as opposed to the bounds of its test tag, which include the padding.
-   */
-  private fun textBoundsOf(tag: String): Rect =
-      composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().layoutInfo.coordinates.boundsInRoot()
+  // ---------- size of the date ----------
 
-  // The date is moved up into the padding under the title. If PopupDialog or the title helper
-  // changed their spacing, it could end up on the title: this test then fails.
+  // The font size the date should have, read inside the composition from calendarTitleTextStyle.
+  private var expectedDateFontSize: TextUnit = TextUnit.Unspecified
+
+  private fun launchAndReadTheExpectedDateSize(isPatient: Boolean) {
+    val viewModel = DayAppointmentsViewModel()
+    composeTestRule.setContent {
+      AmberAppTheme {
+        expectedDateFontSize = calendarTitleTextStyle(isPatient).fontSize
+        DayAppointmentsPopup(viewModel = viewModel, date = day, isPatient = isPatient)
+      }
+    }
+  }
+
+  /** The font size the date is drawn with. */
+  private fun dateFontSize(): TextUnit {
+    val results = mutableListOf<TextLayoutResult>()
+    composeTestRule
+        .onNodeWithTag(DATE)
+        .fetchSemanticsNode()
+        .config[SemanticsActions.GetTextLayoutResult]
+        .action
+        ?.invoke(results)
+    return results.first().layoutInput.style.fontSize
+  }
+
   @Test
-  fun dateIsDrawnUnderTheTitleText() {
-    launch()
-    val titleBottom = textBoundsOf(TITLE).bottom
-    val dateTop = textBoundsOf(DATE).top
-    assertTrue(
-        "The date (top at $dateTop px) overlaps the title (bottom at $titleBottom px)",
-        dateTop >= titleBottom,
-    )
+  fun dateOfAPatientUsesThePatientTitleSize() {
+    launchAndReadTheExpectedDateSize(isPatient = true)
+    assertEquals(expectedDateFontSize, dateFontSize())
+  }
+
+  @Test
+  fun dateOfACaregiverUsesTheCaregiverTitleSize() {
+    launchAndReadTheExpectedDateSize(isPatient = false)
+    assertEquals(expectedDateFontSize, dateFontSize())
   }
 
   @Test
