@@ -21,8 +21,8 @@ import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
-import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.utils.PopupDialog
 import java.time.LocalDate
 
@@ -78,7 +78,7 @@ fun DayAppointmentsPopup(
     // Moved up so that the date reads as the second line of the title: the title and the body of
     // PopupDialog are otherwise far apart. Only the drawing moves, the layout stays the same.
     Column(
-        modifier = Modifier.offset(y = -(CAREGIVER_PADDING_MEDIUM + CAREGIVER_PADDING_SMALL)),
+        modifier = Modifier.offset(y = -(CAREGIVER_PADDING_BIG)),
         verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
     ) {
       Text(
@@ -90,7 +90,6 @@ fun DayAppointmentsPopup(
       )
       // The appointments of the day will be shown here.
 
-      // In the body, not as the bottom button of PopupDialog, so that it can fill the width.
       if (!isPatient) {
         DisplayCaregiverButton(
             text = stringResource(R.string.dayAppointmentsAdd),

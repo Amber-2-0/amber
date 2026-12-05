@@ -3,6 +3,8 @@
 package com.github.se.amber.ui.calendar
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -73,6 +75,26 @@ class DayAppointmentsTest {
     composeTestRule.onNodeWithTag(CLOSE_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(BOTTOM_CLOSE_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(ADD_BUTTON).assertDoesNotExist()
+  }
+
+  /**
+   * Where the text of the node tagged [tag] is drawn, without the padding around it: the inner
+   * coordinates of its layout, as opposed to the bounds of its test tag, which include the padding.
+   */
+  private fun textBoundsOf(tag: String): Rect =
+      composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().layoutInfo.coordinates.boundsInRoot()
+
+  // The date is moved up into the padding under the title. If PopupDialog or the title helper
+  // changed their spacing, it could end up on the title: this test then fails.
+  @Test
+  fun dateIsDrawnUnderTheTitleText() {
+    launch()
+    val titleBottom = textBoundsOf(TITLE).bottom
+    val dateTop = textBoundsOf(DATE).top
+    assertTrue(
+        "The date (top at $dateTop px) overlaps the title (bottom at $titleBottom px)",
+        dateTop >= titleBottom,
+    )
   }
 
   @Test
