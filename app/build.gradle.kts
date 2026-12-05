@@ -1,4 +1,5 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget

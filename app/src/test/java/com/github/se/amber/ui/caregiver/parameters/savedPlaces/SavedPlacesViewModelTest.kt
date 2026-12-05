@@ -426,14 +426,17 @@ class SavedPlacesViewModelTest {
       }
 
   @Test
-  fun addressSearch_failureClearsResultsAndSaysSo() =
+  fun addressSearch_failureClearsResultsAndSaysSo_eachTime() =
       runTest(dispatcher) {
         val viewModel = createViewModel()
-        viewModel.searchAddress("Geneva")
-        search.answers.getValue("Geneva").complete(Result.failure(IllegalStateException()))
-        assertFalse(viewModel.content.isSearching)
-        assertEquals(emptyList<FoundPlace>(), viewModel.content.searchResults)
-        assertEquals(R.string.savedPlacesErrorSearch, viewModel.content.errorMsgRes)
+        for (query in listOf("Geneva", "Geneva Cornavin")) {
+          viewModel.searchAddress(query)
+          search.answers.getValue(query).complete(Result.failure(IllegalStateException()))
+          assertFalse(viewModel.content.isSearching)
+          assertEquals(emptyList<FoundPlace>(), viewModel.content.searchResults)
+          assertEquals(R.string.savedPlacesErrorSearch, viewModel.content.errorMsgRes)
+          viewModel.clearErrorMsg()
+        }
       }
 
   @Test

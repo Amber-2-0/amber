@@ -44,7 +44,9 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.LAUSANNE_ADDRESS
 import com.github.se.amber.model.location.Place
+import com.github.se.amber.model.location.TestPlaces
 import com.github.se.amber.model.location.TestPositions.GPS_ACCURACY_METERS
 import com.github.se.amber.model.location.TestPositions.LAUSANNE_FLON
 import com.github.se.amber.model.location.found
@@ -458,8 +460,8 @@ class SavedPlacesScreenTest {
 
   @Test
   fun add_chosenSuggestionShowsItsName_andSavesItsAddressUnderTheFamilysName() {
-    val migros = GeoLocation(lat = 46.5377, lng = 6.5773, placeName = "MIGROS")
-    val address = "Av. d'Epenex 4c, 1020 Renens"
+    val migros = TestPlaces.LAUSANNE.copy(placeName = "MIGROS")
+    val address = LAUSANNE_ADDRESS
     val repo = FakePlacesRepository(listOf(samplePlaces.first()))
     val viewModel =
         createViewModel(places = repo, searchResults = listOf(FoundPlace(migros, address)))

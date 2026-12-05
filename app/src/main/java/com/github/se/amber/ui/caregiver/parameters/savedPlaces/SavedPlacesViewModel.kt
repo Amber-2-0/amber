@@ -286,7 +286,7 @@ class SavedPlacesViewModel(
 
   /**
    * Shows [place], picked from the places found, by its name in the address field, and drops the
-   * list. Typing means "I'm here now" is no longer the place to save.
+   * list. Picking a place means "I'm here now" is no longer the place to save.
    */
   fun pickSuggestion(place: FoundPlace) {
     clearHere()
