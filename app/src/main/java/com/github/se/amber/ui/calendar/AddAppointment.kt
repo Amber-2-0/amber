@@ -3,7 +3,6 @@
 
 package com.github.se.amber.ui.calendar
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,6 +43,7 @@ import com.github.se.amber.ui.theme.MAX_CHAR_NAME
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.TEXT_FIELD_DEFAULT
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import java.time.LocalDate
 
 /** Test tags used by the Add appointment screen. */
@@ -77,11 +77,12 @@ fun AddAppointmentScreen(
   val context = LocalContext.current
   val resources = LocalResources.current
 
-  LaunchedEffect(errorMsgRes) {
-    if (errorMsgRes != null) {
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  uiState.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
   }
 
   val currentOnAddEvent by rememberUpdatedState(onAddEvent)
