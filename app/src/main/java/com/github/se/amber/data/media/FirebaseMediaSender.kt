@@ -87,7 +87,7 @@ internal class FirebaseMediaSender(
    * [MediaItem.authorId] ([isWaitingUnderAnotherAccount]). Otherwise nothing is uploaded or
    * counted, the entry stays [SendState.WAITING], and the result is [SendResult.DONE]: the job
    * stops instead of retrying for hours. It never becomes [SendState.FAILED] for this reason.
-   * [scheduleWaitingSends] schedules it again at the next start of the app.
+   * [MediaRepositoryFirebase.scheduleWaitingSends] schedules it again at the next start of the app.
    */
   override suspend fun send(circleId: String, mediaId: String): SendResult =
       try {
@@ -266,7 +266,8 @@ internal class FirebaseMediaSender(
    * failed, or an [Error]), puts its entry back to [SendState.WAITING] if still
    * [SendState.SENDING], nothing counted. If that fails too, it is logged, and the send still ends
    * with [cause]: the entry stays [SendState.SENDING], its job retrying without counting ([send]),
-   * until the next start of the app resets it and [scheduleWaitingSends] schedules it.
+   * until the next start of the app resets it and [MediaRepositoryFirebase.scheduleWaitingSends]
+   * schedules it.
    */
   private suspend fun resetSendingQuietly(circleId: String, mediaId: String, cause: Throwable) {
     try {
