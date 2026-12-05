@@ -46,7 +46,6 @@ internal class UploadCircle(
 ) {
   private val _circle = MutableStateFlow<CareCircle?>(null)
   val circle: StateFlow<CareCircle?> = _circle.asStateFlow()
-  /** uid -> Person of each circle member whose profile was read; null while the profiles load */
   private val _members = MutableStateFlow<Map<String, Person>?>(null)
   /** people saved by the add-person dialog before the circle arrived, keyed by id */
   private val pendingPeople = mutableMapOf<String, Person>()

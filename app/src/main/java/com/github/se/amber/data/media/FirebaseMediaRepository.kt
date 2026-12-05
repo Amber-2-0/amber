@@ -248,11 +248,9 @@ internal constructor(
         firestore
             .runTransaction { transaction ->
               // missing: an earlier call deleted it, and the file is deleted below. Not yet true
-              // for a
-              // media still in the outbox (see MediaRepository.deleteMedia): its file may already
-              // be
-              // uploaded while its document isn't written yet, so this would delete a send under
-              // way
+              // for a media still in the outbox (see MediaRepository.deleteMedia): its file may
+              // already be uploaded while its document isn't written yet, so this would delete a
+              // send under way
               if (transaction.get(document).exists()) transaction.delete(document)
             }
             .await()
