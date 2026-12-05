@@ -3,13 +3,14 @@
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.functionsException
+import com.github.se.amber.data.offlineFunctionsException
 import com.github.se.amber.model.user.Role
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.HttpsCallableReference
 import com.google.firebase.functions.HttpsCallableResult
-import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -197,7 +198,7 @@ class FirebaseInvitationRedemptionRepositoryTest {
 
   @Test
   fun redeemInvitationMapsUnrecognizedCallableFailureToUnknown() = runBlocking {
-    val failure = functionsException(FirebaseFunctionsException.Code.INTERNAL, "Internal")
+    val failure = functionsException(FirebaseFunctionsException.Code.INTERNAL, message = "Internal")
     `when`(callable.call(any())).thenReturn(Tasks.forException(failure))
 
     val error = repository.redeemInvitation("valid-code").exceptionOrNull()
@@ -239,22 +240,7 @@ class FirebaseInvitationRedemptionRepositoryTest {
   fun redeemInvitation_aRequestThatCouldNotBeSent_isANetworkError() = runBlocking {
     // The SDK reports it as INTERNAL with the IOException as cause, like for account deletion and
     // route
-    val offline =
-        FirebaseFunctionsException::class
-            .java
-            .getConstructor(
-                String::class.java,
-                FirebaseFunctionsException.Code::class.java,
-                Any::class.java,
-                Throwable::class.java,
-            )
-            .newInstance(
-                "INTERNAL",
-                FirebaseFunctionsException.Code.INTERNAL,
-                null,
-                IOException("Offline"),
-            )
-    `when`(callable.call(any())).thenReturn(Tasks.forException(offline))
+    `when`(callable.call(any())).thenReturn(Tasks.forException(offlineFunctionsException()))
 
     val error = repository.redeemInvitation("valid-code").exceptionOrNull()
 
@@ -274,22 +260,8 @@ class FirebaseInvitationRedemptionRepositoryTest {
       details: Any? = null,
   ) {
     `when`(callable.call(any()))
-        .thenReturn(Tasks.forException(functionsException(code, message, details)))
+        .thenReturn(Tasks.forException(functionsException(code, details, message)))
   }
-
-  private fun functionsException(
-      code: FirebaseFunctionsException.Code,
-      message: String,
-      details: Any? = null,
-  ): FirebaseFunctionsException =
-      FirebaseFunctionsException::class
-          .java
-          .getConstructor(
-              String::class.java,
-              FirebaseFunctionsException.Code::class.java,
-              Any::class.java,
-          )
-          .newInstance(message, code, details)
 
   private suspend fun assertPreconditionMaps(reason: String, expected: InvitationError) {
     respondWithFailure(
@@ -305,8 +277,8 @@ class FirebaseInvitationRedemptionRepositoryTest {
     val failure =
         functionsException(
             FirebaseFunctionsException.Code.FAILED_PRECONDITION,
-            "Invitation has expired",
             details,
+            message = "Invitation has expired",
         )
     `when`(callable.call(any())).thenReturn(Tasks.forException(failure))
 

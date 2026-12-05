@@ -3,6 +3,7 @@
 
 package com.github.se.amber.data.media
 
+import com.github.se.amber.data.FirestorePaths
 import com.github.se.amber.data.deleteAll
 import com.github.se.amber.model.media.MediaItem
 import java.io.File
@@ -393,6 +394,6 @@ class MediaFileCache(
     const val PART_SUFFIX = ".part"
 
     /** Start of the cache file name of every circle's media: `careCircles/{circleId}/...`. */
-    const val CIRCLE_PREFIX = "careCircles_"
+    const val CIRCLE_PREFIX = "${FirestorePaths.CARE_CIRCLES}_"
   }
 }
