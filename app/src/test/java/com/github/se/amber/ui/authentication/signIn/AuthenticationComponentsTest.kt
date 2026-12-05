@@ -1,7 +1,7 @@
 // Written by nehachak1, with assistance fromClaude Code
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.ui.authentication
+package com.github.se.amber.ui.authentication.signIn
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
@@ -24,14 +24,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.style.TextAlign
 import com.github.se.amber.R
-import com.github.se.amber.ui.authentication.signIn.AuthenticationButton
-import com.github.se.amber.ui.authentication.signIn.AuthenticationComponentTestTags
-import com.github.se.amber.ui.authentication.signIn.AuthenticationComponentsPreview
-import com.github.se.amber.ui.authentication.signIn.AuthenticationHighlights
-import com.github.se.amber.ui.authentication.signIn.AuthenticationLayout
-import com.github.se.amber.ui.authentication.signIn.AuthenticationText
-import com.github.se.amber.ui.authentication.signIn.ConsentDialog
-import com.github.se.amber.ui.authentication.signIn.TermsFooter
 import com.github.se.amber.ui.onboarding.AmberHeaderTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
