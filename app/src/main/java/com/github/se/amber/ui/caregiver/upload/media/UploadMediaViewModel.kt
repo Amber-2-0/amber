@@ -10,7 +10,6 @@ import android.util.Log
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.se.amber.R
 import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepository
@@ -27,15 +26,12 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.displayNameOf
 import com.github.se.amber.model.circle.taggableIds
 import com.github.se.amber.model.location.GeoLocation
-import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
-import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import com.github.se.amber.ui.utils.UiText
-import com.github.se.amber.ui.utils.errorText
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
@@ -45,12 +41,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -58,7 +51,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
@@ -70,212 +62,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-/** One-shot events sent by a [MediaViewModel] to its screen. */
-sealed interface MediaEvent {
-  /** The media was saved: the screen can navigate away. */
-  data object Uploaded : MediaEvent
-}
-
-/**
- * Error messages shared by every upload ViewModel (text, picture, audio). A message that only makes
- * sense for one kind of media (e.g. "select a picture") belongs to that ViewModel, not here.
- *
- * @property messageRes the message shown to the user, as a string resource.
- */
-enum class MediaViewModelErrorMessage(@param:StringRes val messageRes: Int) {
-  UNVERIFIED(R.string.uploadMediaErrorUnverified),
-  COULD_NOT_LOAD_PROFILE_ID(R.string.uploadMediaErrorLoadProfile),
-  COULD_NOT_LOAD_CARE_CIRCLE(R.string.uploadMediaErrorLoadCircle),
-  STILL_LOADING(R.string.uploadMediaErrorStillLoading),
-  NOT_SET_CARE_CIRCLE(R.string.uploadMediaErrorNoCircle),
-  UNKNOW_ERROR(R.string.uploadMediaErrorUploadFailed),
-  DESCRIPTION_EMPTY(R.string.uploadMediaErrorDescriptionEmpty),
-  SELECT_DATE(R.string.uploadMediaErrorSelectDate),
-  PICK_A_PLACE(R.string.uploadMediaErrorPickPlace),
-  FIRST_NAME_REQUIRED(R.string.uploadMediaErrorFirstNameRequired),
-  INVALID_PERSON_NAME(R.string.uploadMediaErrorInvalidPersonName),
-  COULD_NOT_ADD_PERSON(R.string.uploadMediaErrorAddPerson),
-  PERSON_WITHOUT_ID(R.string.uploadMediaErrorPersonWithoutId),
-  CANNOT_TAG_PERSON(R.string.uploadMediaErrorCannotTagPerson),
-}
-
-/**
- * Why [MediaViewModel.onPersonAdded] refused a person.
- *
- * @property error the message to show, e.g. in the add-person dialog.
- */
-class PersonNotTaggedException(val error: MediaViewModelErrorMessage) : Exception(error.name)
-
-/**
- * Label of the [number]-th member (from 1) whose profile could not be read, so that several of them
- * can be told apart: "Unknown member 3" in English, "Membre inconnu 3" in French.
- */
-fun unknownMemberLabel(number: Int): UiText =
-    UiText.Resource(R.string.unknownMember, listOf(number))
-
-/**
- * Represents where the media was made: the place the user searches for, and the place picked.
- *
- * @param query What the user typed to search for where the media was made.
- * @param suggestions Real places matching [query], to pick from.
- * @param isSearching Whether a search for [query] is waiting or running, so the screen can tell
- *   "searching" from "no places found".
- * @param searchFailed Whether the last search for [query] failed, so the screen can tell "the
- *   search failed" from "no places found" and offer to retry.
- * @param pickedPlace The real place picked from [suggestions] or the circle's saved places; null if
- *   none was picked.
- * @param selectedPlaceId The id of the saved place picked as [pickedPlace]; null if it wasn't one
- *   of the circle's saved places.
- */
-data class MediaLocationUIState(
-    val query: String = "",
-    val suggestions: List<GeoLocation> = emptyList(),
-    val isSearching: Boolean = false,
-    val searchFailed: Boolean = false,
-    val pickedPlace: GeoLocation? = null,
-    val selectedPlaceId: String? = null,
-) {
-  /** A typed place must be picked from the suggestions: only real places are saved. */
-  val hasValidPlace: Boolean
-    get() = query.isBlank() || pickedPlace != null
-
-  /** Whether [query] is long enough to be searched; shorter ones match too many places. */
-  val isLongEnoughToSearch: Boolean
-    get() = isPlaceQueryLongEnough(query)
-}
-
-/**
- * What every upload screen state (text, picture, audio) holds. A screen state keeps it in one
- * property, `common`, next to its own fields (e.g. the picture file).
- *
- * @param description The description entered for the media.
- * @param date The date associated with the media, if one was selected.
- * @param location Where the media was made: the place search and the picked place.
- * @param shownIds The IDs of the people tagged in the media.
- * @param isUploading Whether an upload is currently in progress.
- * @param errorMsgRes The error to display, as a string resource, if any.
- * @param isAddPersonOpen Whether the add-person dialog is open.
- * @param isAddingPerson Whether the person typed in the add-person dialog is being saved.
- * @param personFirstName The first name typed in the add-person dialog.
- * @param personLastName The last name typed in the add-person dialog.
- * @param personNickname The nickname typed in the add-person dialog.
- * @param isAddPersonSubmitted Whether the user tapped Add in the add-person dialog, after which an
- *   unfinished name like "Anne-" shows its error too.
- */
-data class CommonMediaUIState(
-    val description: String = "",
-    val date: MemoryDate? = null,
-    val location: MediaLocationUIState = MediaLocationUIState(),
-    val shownIds: Set<String> = emptySet(),
-    val isUploading: Boolean = false,
-    @param:StringRes val errorMsgRes: Int? = null,
-    val isAddPersonOpen: Boolean = false,
-    val isAddingPerson: Boolean = false,
-    val personFirstName: String = "",
-    val personLastName: String = "",
-    val personNickname: String = "",
-    val isAddPersonSubmitted: Boolean = false,
-) {
-  /**
-   * Whether the common fields allow an upload: a description, a date, a valid place, and no upload
-   * already in progress. A screen state adds the check of its own content.
-   */
-  val canUpload: Boolean
-    get() =
-        InputValidation.DESCRIPTION.isValid(description) &&
-            date != null &&
-            location.hasValidPlace &&
-            !isUploading
-
-  /** Why the first name typed in the add-person dialog is refused; null while it is blank. */
-  val personFirstNameError: UiText?
-    get() =
-        InputValidation.NAME.errorText(
-            personFirstName,
-            submitted = isAddPersonSubmitted,
-            blankRes = null,
-            formatRes = R.string.inputErrorNameFormat,
-        )
-
-  /** Why the surname typed in the add-person dialog is refused, or null. */
-  val personLastNameError: UiText?
-    get() =
-        InputValidation.OPTIONAL_NAME.errorText(
-            personLastName,
-            submitted = isAddPersonSubmitted,
-            formatRes = R.string.inputErrorNameFormat,
-        )
-
-  /** Why the nickname typed in the add-person dialog is refused, or null. */
-  val personNicknameError: UiText?
-    get() =
-        InputValidation.OPTIONAL_NAME.errorText(
-            personNickname,
-            submitted = isAddPersonSubmitted,
-            formatRes = R.string.inputErrorNameFormat,
-        )
-
-  /**
-   * Whether the add-person dialog's Add button is enabled: a first name is typed, no field shows an
-   * error, and no person is being saved. An unfinished name keeps it enabled until it is tapped, so
-   * that its error shows then instead of while the user is still typing.
-   */
-  val canAddPerson: Boolean
-    get() =
-        !isAddingPerson &&
-            personFirstName.isNotBlank() &&
-            personFirstNameError == null &&
-            personLastNameError == null &&
-            personNicknameError == null
-
-  /** Whether the names typed in the add-person dialog can be saved as they are. */
-  val arePersonNamesValid: Boolean
-    get() =
-        InputValidation.NAME.isValid(personFirstName) &&
-            InputValidation.OPTIONAL_NAME.isValid(personLastName) &&
-            InputValidation.OPTIONAL_NAME.isValid(personNickname)
-}
-
-/**
- * The state of an upload screen (text, picture, audio): the fields they share, in [common], and the
- * ones of the kind of media, in the implementing data class.
- *
- * A [MediaViewModel] knows its state only through this interface, so it can't call the `copy` of
- * the data class. The data class forwards [withCommon] to it:
- * ```
- * override fun withCommon(common: CommonMediaUIState) = copy(common = common)
- * ```
- *
- * @param S The implementing state type, returned by [withCommon].
- */
-interface MediaUIState<S : MediaUIState<S>> {
-  /** The fields shared by every upload screen. */
-  val common: CommonMediaUIState
-
-  /** Whether everything needed to upload is there: the media's content and the common fields. */
-  val canUpload: Boolean
-
-  /**
-   * Copies this state with [common] replaced, keeping the fields specific to the media.
-   *
-   * @param common The new common fields.
-   */
-  fun withCommon(common: CommonMediaUIState): S
-}
-
-/** The checks [MediaViewModel.uploadMedia] runs before uploading. */
-private sealed interface UploadCheck {
-  /** Everything needed to upload is there. */
-  data class Ready(
-      val authorId: String,
-      val circle: CareCircle,
-      val date: MemoryDate,
-  ) : UploadCheck
-
-  /** The upload can't start: [errorMsgRes] says why. */
-  data class Blocked(@param:StringRes val errorMsgRes: Int) : UploadCheck
-}
 
 /**
  * Manages the state and user actions common to every upload screen (text, picture, audio): loading
@@ -312,14 +98,11 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   /** Writable state, for the subclass to update its own fields. */
   protected val _uiState = MutableStateFlow(initialState)
   val uiState: StateFlow<S> = _uiState.asStateFlow()
-  private val _careCircle = MutableStateFlow<CareCircle?>(null)
-  val careCircle: StateFlow<CareCircle?> = _careCircle.asStateFlow()
-  /** uid -> Person of each circle member whose profile was read; null while the profiles load */
-  private val _members = MutableStateFlow<Map<String, Person>?>(null)
-  /** people saved by the add-person dialog before the circle arrived, keyed by id */
-  private val pendingPeople = mutableMapOf<String, Person>()
-  /** true once loading the circle has failed for good: nothing will apply pendingPeople */
-  private var circleLoadFailed = false
+  private val uploadCircle =
+      UploadCircle(authRepo, profileRepo, activeCircleRepo, circleRepo, viewModelScope) {
+        setErrorMsg(it)
+      }
+  val careCircle: StateFlow<CareCircle?> = uploadCircle.circle
   /**
    * “Upload finished, navigate away” is an event: it should happen once and then be gone. A Channel
    * is built for that.
@@ -344,7 +127,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * [unknownMemberLabel], which is app text.
    */
   val involvedOptions: StateFlow<Map<String, UiText>> =
-      combine(careCircle, _members) { circle, members ->
+      combine(careCircle, uploadCircle.members) { circle, members ->
             if (circle == null || members == null) emptyMap()
             else {
               val viewerUid = authRepo.currentUser?.uid
@@ -367,7 +150,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
           .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
   init {
-    loadCircle()
+    uploadCircle.load()
     searchPlacesAsTyped()
   }
 
@@ -421,90 +204,6 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   protected open fun onUploaded() {
     // Nothing to do by default: only a screen that keeps files of its own (the picture's camera
     // captures) needs to know the upload took its file
-  }
-
-  /** This circle's saved places that are real points on the map. */
-  private fun CareCircle.pickablePlaces(): Map<String, Place> = places.filterValues {
-    it.location.lat != null && it.location.lng != null
-  }
-
-  /** Loads the care circle associated with the authenticated user. */
-  private fun loadCircle() {
-    val uid = authRepo.currentUser?.uid
-    if (uid == null) {
-      failCircleLoad(MediaViewModelErrorMessage.UNVERIFIED.messageRes)
-      return
-    }
-    viewModelScope.launch {
-      // null when the user has no profile yet
-      val profile: UserProfile? =
-          profileRepo.getProfile(uid).getOrElse {
-            Log.e(TAG, "Failed to load the profile", it)
-            failCircleLoad(MediaViewModelErrorMessage.COULD_NOT_LOAD_PROFILE_ID.messageRes)
-            return@launch
-          }
-      if (profile == null) {
-        failCircleLoad(MediaViewModelErrorMessage.NOT_SET_CARE_CIRCLE.messageRes)
-        return@launch
-      }
-
-      // Observe the circle and potential circle changes
-      activeCircleRepo.activeCircleId(uid, profile.circleIds).collectLatest { circleId ->
-        _careCircle.value =
-            null // Prevents an upload to the previous circle while the new one loads
-        _members.value = null // Stop members choices appearing during that load
-        if (circleId == null) {
-          failCircleLoad(MediaViewModelErrorMessage.NOT_SET_CARE_CIRCLE.messageRes)
-          return@collectLatest
-        }
-        // A later valid selection can recover from an earlier circle-load failure.
-        circleLoadFailed = false
-        circleRepo
-            .getCircle(circleId)
-            .onSuccess { loaded ->
-              // keep the people added while the circle was loading
-              val circle =
-                  if (pendingPeople.isEmpty()) loaded
-                  else loaded.copy(people = loaded.people + pendingPeople)
-              pendingPeople.clear()
-              _careCircle.value = circle
-              loadMembers(circle)
-            }
-            .onFailure {
-              Log.e(TAG, "Failed to load the care circle", it)
-              failCircleLoad(MediaViewModelErrorMessage.COULD_NOT_LOAD_CARE_CIRCLE.messageRes)
-            }
-      }
-    }
-  }
-
-  /**
-   * Records that the circle will not load, so people added later are refused, and shows
-   * [errorMsgRes].
-   */
-  private fun failCircleLoad(@StringRes errorMsgRes: Int) {
-    circleLoadFailed = true
-    pendingPeople.clear()
-    setErrorMsg(errorMsgRes)
-  }
-
-  /**
-   * Reads every member's profile so their name can be shown instead of their uid. A member whose
-   * profile can't be read is left out and labelled with [unknownMemberLabel], unless the viewer
-   * gave them a nickname.
-   *
-   * @param circle The loaded care circle.
-   */
-  private suspend fun loadMembers(circle: CareCircle) {
-    _members.value = coroutineScope {
-      circle.memberIds
-          .map { uid ->
-            async { profileRepo.getProfile(uid).getOrNull()?.let { uid to it.person } }
-          }
-          .awaitAll()
-          .filterNotNull()
-          .toMap()
-    }
   }
 
   /** The upload in progress, kept so [cancel] can stop it. */
@@ -583,23 +282,10 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * @param state The screen state to upload.
    * @return [UploadCheck.Ready] with what the upload needs, or the first missing thing.
    */
-  private fun checkUpload(state: S): UploadCheck {
-    val authorId = authRepo.currentUser?.uid
-    val circle = _careCircle.value
-    val date = state.common.date
-    val contentError = if (authorId != null && circle != null) checkContent(state) else null
-    return when {
-      authorId == null -> UploadCheck.Blocked(MediaViewModelErrorMessage.UNVERIFIED.messageRes)
-      circle == null -> UploadCheck.Blocked(MediaViewModelErrorMessage.STILL_LOADING.messageRes)
-      contentError != null -> UploadCheck.Blocked(contentError)
-      requiresCommonDescription && !InputValidation.DESCRIPTION.isValid(state.common.description) ->
-          UploadCheck.Blocked(MediaViewModelErrorMessage.DESCRIPTION_EMPTY.messageRes)
-      date == null -> UploadCheck.Blocked(MediaViewModelErrorMessage.SELECT_DATE.messageRes)
-      !state.common.location.hasValidPlace ->
-          UploadCheck.Blocked(MediaViewModelErrorMessage.PICK_A_PLACE.messageRes)
-      else -> UploadCheck.Ready(authorId, circle, date)
-    }
-  }
+  private fun checkUpload(state: S): UploadCheck =
+      uploadCheckOf(state, authRepo.currentUser?.uid, careCircle.value, requiresCommonDescription) {
+        checkContent(it)
+      }
 
   /**
    * Uploads the media once [checkUpload] found everything needed.
@@ -792,7 +478,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
       setPlaceQuery("")
       return
     }
-    val place = _careCircle.value?.pickablePlaces()?.get(placeId) ?: return
+    val place = careCircle.value?.pickablePlaces()?.get(placeId) ?: return
     selectPlace(place.location.copy(placeName = place.name))
     updateCommon { it.copy(location = it.location.copy(selectedPlaceId = placeId)) }
   }
@@ -812,14 +498,9 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     if (person.id.isBlank()) {
       return Result.failure(PersonNotTaggedException(MediaViewModelErrorMessage.PERSON_WITHOUT_ID))
     }
-    if (circleLoadFailed) {
+    if (!uploadCircle.tag(person)) {
       return Result.failure(PersonNotTaggedException(MediaViewModelErrorMessage.CANNOT_TAG_PERSON))
     }
-    if (_careCircle.value == null) pendingPeople[person.id] = person
-    else
-        _careCircle.update { circle ->
-          circle?.copy(people = circle.people + (person.id to person))
-        }
     updateCommon { it.copy(shownIds = it.shownIds + person.id) }
     return Result.success(Unit)
   }
@@ -870,8 +551,8 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
 
   /** Saves a person in the care circle and makes them available for media tagging. */
   fun addPerson() {
-    val circle =
-        _careCircle.value
+    val loaded =
+        careCircle.value
             ?: run {
               setErrorMsg(MediaViewModelErrorMessage.STILL_LOADING.messageRes)
               return
@@ -892,7 +573,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
       try {
         circleRepo
             .addPerson(
-                circle.id,
+                loaded.id,
                 Person(
                     firstName = state.personFirstName.trim(),
                     lastName = state.personLastName.trim(),
@@ -900,7 +581,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
                 ),
             )
             .onSuccess { person ->
-              _careCircle.update { it?.copy(people = it.people + (person.id to person)) }
+              uploadCircle.addSaved(person)
               updateCommon {
                 it.copy(
                     isAddPersonOpen = false,
