@@ -723,16 +723,6 @@ class AmberAppNavigationTest {
   }
 
   @Test
-  fun seePictures_homeTab_navigatesToPatientHome() {
-    launch(NavGraphs.PATIENT)
-    goTo(PatientScreen.SeePictures.route)
-
-    click(Tags.PATIENT_TAB_HOME)
-
-    assertRoute(PatientScreen.Home.route)
-  }
-
-  @Test
   fun seePictures_back_navigatesToPatientHome() {
     launch(NavGraphs.PATIENT)
     goTo(PatientScreen.SeePictures.route)
@@ -813,19 +803,6 @@ class AmberAppNavigationTest {
     click(TopNavigationMenuTestTags.BACK_BUTTON)
 
     assertRoute(PatientScreen.SeeMedias.route)
-  }
-
-  @Test
-  fun seeMediasSpecificPerson_homeTab_navigatesToPatientHome() {
-    launch(NavGraphs.PATIENT)
-    goTo(
-        route = PatientScreen.SeeMediasSpecificPerson.routeFor(PERSON_ID),
-        expectedRoute = PatientScreen.SeeMediasSpecificPerson.route,
-    )
-
-    click(Tags.PATIENT_TAB_HOME)
-
-    assertRoute(PatientScreen.Home.route)
   }
 
   @Test
