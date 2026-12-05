@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.appointment.reminder
 
@@ -7,6 +8,7 @@ import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.OccurrencesRead
 import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.appointment.PlannedReminder
 import com.github.se.amber.model.appointment.isLinkedTo
 import com.github.se.amber.model.appointment.planReminders
@@ -14,7 +16,6 @@ import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.calendar.occurrenceKey
 import com.github.se.amber.model.calendar.toLocalDate
 import java.time.LocalDate
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.async
@@ -195,13 +196,8 @@ class AppointmentReminderCheck(
 
   /** Shows [reminder]. A failure is only logged, so the other reminders still come. */
   private suspend fun post(circleId: String, reminder: PlannedReminder) {
-    try {
-      poster.post(circleId, reminder)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Log.w(TAG, "Couldn't show the reminder of ${reminder.occurrence.id}", e)
-    }
+    resultOf { poster.post(circleId, reminder) }
+        .onFailure { e -> Log.w(TAG, "Couldn't show the reminder of ${reminder.occurrence.id}", e) }
   }
 
   internal companion object {

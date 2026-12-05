@@ -1,6 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Composer via Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.model.authentication
 
@@ -8,6 +8,8 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.Credential
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
+import com.github.se.amber.data.mapFailure
+import com.github.se.amber.data.resultOf
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseNetworkException
@@ -49,36 +51,32 @@ class AuthRepositoryFirebase(
     get() = auth.currentUser?.let { AuthUser(it.uid) }
 
   override suspend fun signInWithGoogle(credential: Credential): Result<AuthUser> {
-    return try {
+    return resultOf {
       val firebaseCredential = firebaseCredentialOf(credential)
 
       // Authenticate with Firebase
       val user = checkNotNull(auth.signInWithCredential(firebaseCredential).await().user)
-      Result.success(AuthUser(user.uid)) // return AuthUser
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Result.failure(if (e is FirebaseNetworkException) ReauthenticationError.Network else e)
+      AuthUser(user.uid)
     }
+        .mapFailure { e -> if (e is FirebaseNetworkException) ReauthenticationError.Network else e }
   }
 
   override suspend fun reauthenticateWithGoogle(credential: Credential): Result<Unit> {
-    return try {
+    return resultOf {
       val firebaseCredential = firebaseCredentialOf(credential)
       val user = checkNotNull(auth.currentUser) { "Nobody is signed in" }
       user.reauthenticate(firebaseCredential).await()
-      Result.success(Unit)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      val error = e.toReauthenticationError()
-      // The session of a deleted account outlives it on the device, and Firebase then reports any
-      // Google account as another one
-      val isAccountGone =
-          error == ReauthenticationError.WrongAccount &&
-              auth.currentUser?.let { isGone(it) } == true
-      Result.failure(if (isAccountGone) ReauthenticationError.AccountNotFound else error)
+      Unit
     }
+        .mapFailure { e ->
+          val error = e.toReauthenticationError()
+          // The session of a deleted account outlives it on the device, and Firebase then reports
+          // any Google account as another one
+          val isAccountGone =
+              error == ReauthenticationError.WrongAccount &&
+                  auth.currentUser?.let { isGone(it) } == true
+          if (isAccountGone) ReauthenticationError.AccountNotFound else error
+        }
   }
 
   override suspend fun refreshCurrentUser(): AuthUser? {
@@ -126,14 +124,9 @@ class AuthRepositoryFirebase(
   }
 
   override suspend fun signOut(): Result<Unit> {
-    return try {
+    return resultOf {
       auth.signOut()
       credentialManager.clearCredentialState(ClearCredentialStateRequest())
-      Result.success(Unit)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Result.failure(e)
     }
   }
 

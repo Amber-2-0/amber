@@ -1,7 +1,9 @@
 // Written by Neha Chakraborty and Copilot
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.firebaseSignedInUser
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -228,7 +230,7 @@ class FirebaseInvitationLookupRepositoryTest {
 
   private fun repository() =
       FirebaseInvitationLookupRepository(
-          auth = auth,
+          signedInUser = firebaseSignedInUser(auth),
           firestore = firestore,
           timeProvider = { now },
       )

@@ -1,8 +1,10 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media
 
+import com.github.se.amber.data.FirestorePaths
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.isMediaOf
@@ -126,7 +128,7 @@ internal fun personPhotoPath(circleId: String, personId: String, photoId: String
     "Person id $personId must be non-blank and contain no '/' or '_'"
   }
   require(isStorageId(photoId)) { "Photo id $photoId must be non-blank and contain no '/' or '_'" }
-  return "careCircles/$circleId/people/$personId/$photoId.jpg"
+  return "${FirestorePaths.CARE_CIRCLES}/$circleId/people/$personId/$photoId.jpg"
 }
 
 /**
@@ -142,7 +144,7 @@ internal fun requirePersonPhotoOf(circleId: String, storagePath: String) {
   val photoId = fileName.removeSuffix(".jpg")
   require(
       parts.size == 5 &&
-          parts[0] == "careCircles" &&
+          parts[0] == FirestorePaths.CARE_CIRCLES &&
           parts[1] == circleId &&
           parts[2] == "people" &&
           isStorageId(parts[3]) &&

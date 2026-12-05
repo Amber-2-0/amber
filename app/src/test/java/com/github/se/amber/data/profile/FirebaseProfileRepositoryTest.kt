@@ -1,10 +1,11 @@
 // Written by Neha Chakraborty and Copilot
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.profile
 
+import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -57,7 +58,7 @@ class FirebaseProfileRepositoryTest {
     every { firestore.collection("users") } returns collection
     every { collection.document(uid) } returns document
 
-    repository = FirebaseProfileRepository(auth, firestore)
+    repository = FirebaseProfileRepository(firebaseSignedInUser(auth), firestore)
   }
 
   @Test
@@ -546,6 +547,69 @@ class FirebaseProfileRepositoryTest {
       fail("Expected cancellation to be rethrown")
     } catch (thrown: CancellationException) {
       assertSame(cancellation, thrown)
+    }
+  }
+
+  @Test
+  fun getProfile_mapsEveryFirestoreCodeAsBefore() = runTest {
+    for (code in FirebaseFirestoreException.Code.entries - FirebaseFirestoreException.Code.OK) {
+      val error = getProfileFailingWith(firestoreFailure(code)).exceptionOrNull()
+
+      // NOT_FOUND isn't a ProfileReadError: a missing profile is read as null, not as a failure
+      val expected =
+          when (code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                ProfileReadError.PermissionDenied::class
+            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                ProfileReadError.NotAuthenticated::class
+            FirebaseFirestoreException.Code.UNAVAILABLE,
+            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> ProfileReadError.Network::class
+            else -> ProfileReadError.Unknown::class
+          }
+      assertEquals(code.name, expected, error?.let { it::class })
+    }
+  }
+
+  @Test
+  fun updateOnboardingProfile_mapsEveryFirestoreCodeAsBefore() = runTest {
+    for (code in FirebaseFirestoreException.Code.entries - FirebaseFirestoreException.Code.OK) {
+      val error = updateFailingWith(firestoreFailure(code)).exceptionOrNull()
+
+      // ABORTED: a transaction that lost to another write, which may succeed when tried again
+      val expected =
+          when (code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                ProfileUpdateError.PermissionDenied::class
+            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                ProfileUpdateError.NotAuthenticated::class
+            FirebaseFirestoreException.Code.UNAVAILABLE,
+            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
+            FirebaseFirestoreException.Code.ABORTED -> ProfileUpdateError.Network::class
+            else -> ProfileUpdateError.Unknown::class
+          }
+      assertEquals(code.name, expected, error?.let { it::class })
+    }
+  }
+
+  @Test
+  fun createProfile_mapsEveryFirestoreCodeAsBefore() = runTest {
+    for (code in FirebaseFirestoreException.Code.entries - FirebaseFirestoreException.Code.OK) {
+      val error = createProfileFailingWith(firestoreFailure(code)).exceptionOrNull()
+
+      val expected =
+          when (code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                ProfileCreationError.PermissionDenied::class
+            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                ProfileCreationError.NotAuthenticated::class
+            FirebaseFirestoreException.Code.UNAVAILABLE,
+            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
+            FirebaseFirestoreException.Code.ABORTED -> ProfileCreationError.Network::class
+            FirebaseFirestoreException.Code.ALREADY_EXISTS ->
+                ProfileCreationError.ProfileAlreadyExists::class
+            else -> ProfileCreationError.Unknown::class
+          }
+      assertEquals(code.name, expected, error?.let { it::class })
     }
   }
 

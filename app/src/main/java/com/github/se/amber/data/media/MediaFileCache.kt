@@ -1,7 +1,10 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media
 
+import com.github.se.amber.data.FirestorePaths
+import com.github.se.amber.data.deleteAll
 import com.github.se.amber.model.media.MediaItem
 import java.io.File
 import java.io.IOException
@@ -298,13 +301,7 @@ class MediaFileCache(
    *
    * @throws IOException if some still exist afterwards, naming the first one.
    */
-  private fun deleteAll(files: List<File>) {
-    // File.delete() also returns false when the file was already gone, which is fine
-    val left = files.filter { !it.delete() && it.exists() }
-    if (left.isNotEmpty()) {
-      throw IOException("Could not delete ${left.size} cached file(s), e.g. ${left.first()}")
-    }
-  }
+  private fun deleteAll(files: List<File>) = deleteAll(files, "cached")
 
   /**
    * Marks [file] as recently used for [trimToSize]. If the filesystem refuses (returns false), the
@@ -397,6 +394,6 @@ class MediaFileCache(
     const val PART_SUFFIX = ".part"
 
     /** Start of the cache file name of every circle's media: `careCircles/{circleId}/...`. */
-    const val CIRCLE_PREFIX = "careCircles_"
+    const val CIRCLE_PREFIX = "${FirestorePaths.CARE_CIRCLES}_"
   }
 }

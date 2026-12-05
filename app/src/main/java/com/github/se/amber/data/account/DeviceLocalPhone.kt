@@ -1,11 +1,12 @@
 // Written by Alaabrine, with assistance from Cursor.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor Agent.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.account
 
 import com.github.se.amber.data.appointment.reminder.LocalReminders
+import com.github.se.amber.data.deleteAll
 import com.github.se.amber.data.directions.LAST_ROUTE_FILE_NAME
 import com.github.se.amber.data.directions.LAST_ROUTE_TEMPORARY_SUFFIX
 import com.github.se.amber.data.media.image.MediaImageMemory
@@ -79,7 +80,6 @@ class DeviceLocalPhone(
           file.name.startsWith(LAST_ROUTE_FILE_NAME) &&
               file.name.endsWith(LAST_ROUTE_TEMPORARY_SUFFIX)
         }
-        // File.delete() also returns false when the file was already gone, which is fine.
         // walkBottomUp visits the files of captured_pictures before the folder itself.
         val files =
             picked.orEmpty().toList() +
@@ -87,10 +87,7 @@ class DeviceLocalPhone(
                 captured.walkBottomUp() +
                 route +
                 routeLeftovers.orEmpty()
-        val left = files.filter { !it.delete() && it.exists() }
-        if (left.isNotEmpty()) {
-          throw IOException("Could not delete ${left.size} temporary file(s), e.g. ${left.first()}")
-        }
+        deleteAll(files, "temporary")
       }
 
   private companion object {
