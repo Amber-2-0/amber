@@ -1,4 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -460,6 +461,7 @@ private fun AddSavedPlaceDialog(
     onSave: () -> Unit = {},
 ) {
   PopupDialog(
+      isPatient = false,
       title = stringResource(R.string.savedPlacesAddTitle),
       onDismiss = onDismiss,
       actionText = stringResource(R.string.savedPlacesSave),
@@ -562,6 +564,7 @@ private fun RenameSavedPlaceDialog(
     onSave: () -> Unit = {},
 ) {
   PopupDialog(
+      isPatient = false,
       title = stringResource(R.string.savedPlacesRenameTitle),
       onDismiss = onDismiss,
       actionText = stringResource(R.string.savedPlacesSave),
@@ -590,6 +593,7 @@ private fun DeleteSavedPlaceDialog(
     onConfirm: () -> Unit = {},
 ) {
   PopupDialog(
+      isPatient = false,
       title = stringResource(R.string.savedPlacesDeleteTitle),
       onDismiss = onDismiss,
       actionText = stringResource(R.string.savedPlacesDelete),
