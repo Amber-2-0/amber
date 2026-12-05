@@ -4,15 +4,18 @@
 
 package com.github.se.amber.ui.roleloading
 
+import android.content.Context
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.ui.authentication.roleLoading.CareCircleDestination
@@ -23,6 +26,7 @@ import com.github.se.amber.ui.authentication.roleLoading.RoleLoadingViewModel
 import com.github.se.amber.ui.authentication.roleLoading.RoleState
 import com.github.se.amber.ui.authentication.signIn.AuthenticationComponentTestTags
 import com.github.se.amber.ui.onboarding.AmberHeaderTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -35,7 +39,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 class RoleLoadingScreenTest {
@@ -161,14 +164,12 @@ class RoleLoadingScreenTest {
 
   @Test
   @Config(qualifiers = "fr")
-  fun errorToast_isShownInFrench() {
+  fun errorPopup_isShownInFrench() {
     setScreen(RoleLoadingUIState(errorMsgRes = R.string.signOutError))
-    composeTestRule.waitForIdle()
 
-    assertEquals(
-        "Impossible de se déconnecter. Veuillez réessayer.",
-        ShadowToast.getTextOfLatestToast(),
-    )
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals("Impossible de se déconnecter. Veuillez réessayer.")
   }
 
   // ---------- Error ----------
@@ -278,18 +279,32 @@ class RoleLoadingScreenTest {
   // ---------- Error message ----------
 
   @Test
-  fun errorMsg_isClearedAfterBeingShown() {
+  fun errorMsg_showsErrorPopup() {
     setScreen(RoleLoadingUIState(roleState = RoleState.Error, errorMsgRes = R.string.signOutError))
-    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(
+            ApplicationProvider.getApplicationContext<Context>().getString(R.string.signOutError)
+        )
+  }
+
+  @Test
+  fun errorMsg_closingThePopupClearsTheError() {
+    setScreen(RoleLoadingUIState(roleState = RoleState.Error, errorMsgRes = R.string.signOutError))
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
 
     verify(exactly = 1) { viewModel.clearErrorMsg() }
   }
 
   @Test
-  fun noErrorMsg_doesNotCallClearErrorMsg() {
+  fun noErrorMsg_doesNotShowErrorPopup() {
     setScreen(RoleState.Error)
     composeTestRule.waitForIdle()
 
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     verify(exactly = 0) { viewModel.clearErrorMsg() }
   }
 

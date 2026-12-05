@@ -5,7 +5,6 @@
 
 package com.github.se.amber.ui.authentication.roleLoading
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +26,7 @@ import com.github.se.amber.ui.authentication.signIn.AuthenticationButton
 import com.github.se.amber.ui.authentication.signIn.AuthenticationLayout
 import com.github.se.amber.ui.authentication.signIn.AuthenticationText
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /** Test tags of [RoleLoadingScreen]. */
 object RoleLoadingTestTags {
@@ -84,11 +84,12 @@ fun RoleLoadingScreen(
   }
 
   // Show error message
-  LaunchedEffect(state.errorMsgRes) {
-    state.errorMsgRes?.let { errorMsgRes ->
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  state.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
   }
 
   // when sign-out
