@@ -59,8 +59,9 @@ object UploadMediaLocationTestTags {
 
 /**
  * Displays where the media was captured: chips for the circle's saved places, and a field to search
- * any other real place. The places found and the search status open in a list floating under the
- * field, over the rest of the form, so they never push the form down.
+ * any other real place. The places found and the search status open in a list floating over the
+ * rest of the form, so they never push the form down: under the field, or above it when there is
+ * more room there (e.g. with the keyboard open).
  *
  * @param savedPlaceNamesById The circle's saved places: each saved place's ID mapped to its display
  *   name ([com.github.se.amber.model.location.Place.name]).
@@ -81,8 +82,9 @@ internal fun DisplayLocation(
     onRetrySearch: () -> Unit = {},
 ) {
   // Whether the user closed the list, by tapping outside it, tapping the field or pressing Back.
-  // Any change to the text reopens it, and so does tapping the field again.
-  var isClosed by rememberSaveable(state.query) { mutableStateOf(false) }
+  // Any change to the text reopens it, and so does tapping the field again. A search ending
+  // reopens it too: the places found or its failure must be seen.
+  var isClosed by rememberSaveable(state.query, state.isSearching) { mutableStateOf(false) }
   // Only open while a typed place is still to be picked and the user hasn't closed it.
   val isListOpen = state.pickedPlace == null && state.query.isNotBlank() && !isClosed
 

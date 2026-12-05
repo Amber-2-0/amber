@@ -332,9 +332,10 @@ class UploadMediaLocationTest {
   }
 
   @Test
-  fun closedFieldShowsTheListsOwnMessageExceptWhileSearching() {
+  fun closedFieldSaysWhyExceptWhileSearchingAndAFinishedSearchReopensTheList() {
     var state by mutableStateOf(MediaLocationUIState(query = "Grandma's house"))
     composeTestRule.setContent { DisplayLocation(state = state) }
+    val list = UploadMediaLocationTestTags.SUGGESTION_LIST
     // looked up each time: the message is a new node after it was gone
     fun error() = composeTestRule.onNodeWithTag(DisplayTextFieldTestTags.ERROR_MESSAGE)
 
@@ -345,12 +346,23 @@ class UploadMediaLocationTest {
     error().assert(hasOnlyText(string(R.string.locationSearchFailed)))
 
     // a search still running isn't something to act on yet
-    composeTestRule.runOnIdle { state = state.copy(isSearching = true) }
+    composeTestRule.runOnIdle { state = state.copy(isSearching = true, searchFailed = false) }
+    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SEARCHING).assertIsDisplayed()
+    Espresso.pressBack()
+    composeTestRule.onNodeWithTag(list).assertDoesNotExist()
+    error().assertDoesNotExist()
+
+    // the places found must be seen, so the search ending opens the list again
+    composeTestRule.runOnIdle {
+      state = state.copy(isSearching = false, suggestions = listOf(lausanne))
+    }
+    composeTestRule.onNodeWithTag(list).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION).assertIsDisplayed()
     error().assertDoesNotExist()
 
     // a new text reopens the list, so it has to be closed again
     composeTestRule.runOnIdle { state = MediaLocationUIState(query = "La") }
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(list).assertIsDisplayed()
     Espresso.pressBack()
     error().assert(hasOnlyText(tooShortHint()))
   }
