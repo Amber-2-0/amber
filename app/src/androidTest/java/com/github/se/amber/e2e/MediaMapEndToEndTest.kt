@@ -27,6 +27,7 @@ import com.github.se.amber.ui.map.MapMediaPopupTestTags
 import com.github.se.amber.ui.map.MapScreenTestTags
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
+import com.github.se.amber.ui.onboarding.createProfile.CreateProfileTestTags
 import com.github.se.amber.ui.patient.PatientHomeTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.google.firebase.Firebase
@@ -108,11 +109,13 @@ class MediaMapEndToEndTest {
     journeys.signOutCaregiver()
 
     journeys.signInWithGoogle("rose-$runId@amber.test", PATIENT_NAME, acceptTerms = null)
-    journeys.createProfile(firstName = PATIENT_NAME, lastName = "Dupont", Role.PATIENT)
+    // The profile screen only shows once she is signed in (the terms come before): her account and
+    // profile go with the run from here, even if a later step fails
+    steps.waitFor(CreateProfileTestTags.NAME_INPUT)
+    caregiver.deleteWithTheRun(checkNotNull(Firebase.auth.currentUser).uid)
+    journeys.createProfile(firstName = PATIENT_NAME, lastName = PATIENT_LAST_NAME, Role.PATIENT)
     journeys.joinWithCode(code)
     steps.waitFor(PatientHomeTestTags.GREETINGS)
-    // signed in for sure by now: her account and profile go with the run
-    caregiver.deleteWithTheRun(checkNotNull(Firebase.auth.currentUser).uid)
 
     steps.click(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
     val pin = hasTestTag(MapScreenTestTags.PIN) and hasContentDescription(E2eCaregiver.PLACE_NAME)
@@ -175,6 +178,7 @@ class MediaMapEndToEndTest {
   /** Holds the journey's names, the picture's look and the timeouts. */
   private companion object {
     const val PATIENT_NAME = "Rose"
+    const val PATIENT_LAST_NAME = "Dupont"
     const val PICTURE_SIZE = 64
     // a warm orange, like a sunset at Grandma's
     const val PICTURE_RED = 230
