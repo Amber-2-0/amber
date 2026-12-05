@@ -49,8 +49,7 @@ class FirebaseErrorsTest {
 
   @Test
   fun aFunctionsRequestThatCouldNotBeSentIsANetworkFailure() {
-    val offline =
-        functionsException(FirebaseFunctionsException.Code.INTERNAL, cause = IOException("Offline"))
+    val offline = offlineFunctionsException()
 
     assertEquals(FirebaseFailure.NETWORK, offline.failure)
   }
@@ -97,26 +96,6 @@ class FirebaseErrorsTest {
         replacement,
         Result.failure<Int>(IOException("failed")).mapFailure { replacement }.exceptionOrNull(),
     )
-  }
-
-  /** A Functions error the way the SDK builds it: its constructors aren't public. */
-  private fun functionsException(
-      code: FirebaseFunctionsException.Code,
-      details: Any? = null,
-      cause: Throwable? = null,
-  ): FirebaseFunctionsException {
-    val type = FirebaseFunctionsException::class.java
-    val codeType = FirebaseFunctionsException.Code::class.java
-    // The constructor with a cause refuses a null one
-    return if (cause == null) {
-      type
-          .getConstructor(String::class.java, codeType, Any::class.java)
-          .newInstance(code.name, code, details)
-    } else {
-      type
-          .getConstructor(String::class.java, codeType, Any::class.java, Throwable::class.java)
-          .newInstance(code.name, code, details, cause)
-    }
   }
 
   private companion object {

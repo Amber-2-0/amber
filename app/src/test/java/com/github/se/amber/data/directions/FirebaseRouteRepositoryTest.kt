@@ -11,12 +11,13 @@ import com.github.se.amber.data.directions.TestRoutes.FUNCTION_ANSWER
 import com.github.se.amber.data.directions.TestRoutes.FUNCTION_TIMEOUT_SECONDS
 import com.github.se.amber.data.directions.TestRoutes.movedNorth
 import com.github.se.amber.data.directions.TestRoutes.samePlace
+import com.github.se.amber.data.functionsException
+import com.github.se.amber.data.offlineFunctionsException
 import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
 import com.github.se.amber.model.location.SAME_PLACE_RADIUS_METERS
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.functions.FirebaseFunctions
-import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.FirebaseFunctionsException.Code
 import com.google.firebase.functions.HttpsCallableReference
 import com.google.firebase.functions.HttpsCallableResult
@@ -93,24 +94,6 @@ class FirebaseRouteRepositoryTest {
   private fun failWith(exception: Exception) {
     every { callable.call(any()) } returns Tasks.forException(exception)
   }
-
-  private fun functionsException(code: Code, details: Any? = null): FirebaseFunctionsException =
-      FirebaseFunctionsException::class
-          .java
-          .getConstructor(String::class.java, Code::class.java, Any::class.java)
-          .newInstance(code.name, code, details)
-
-  /** A request the SDK couldn't send: it wraps the IOException, as it does when offline. */
-  private fun offlineException(): FirebaseFunctionsException =
-      FirebaseFunctionsException::class
-          .java
-          .getConstructor(
-              String::class.java,
-              Code::class.java,
-              Any::class.java,
-              Throwable::class.java,
-          )
-          .newInstance("INTERNAL", Code.INTERNAL, null, IOException("Offline"))
 
   @Test
   fun walkingRoute_mapsEveryFunctionsCodeAsBefore() {
@@ -198,7 +181,7 @@ class FirebaseRouteRepositoryTest {
             functionsException(Code.NOT_FOUND, mapOf("reason" to "NO_ROUTE")) to RouteError.NoRoute,
             functionsException(Code.UNAVAILABLE) to RouteError.Network,
             functionsException(Code.DEADLINE_EXCEEDED) to RouteError.Network,
-            offlineException() to RouteError.Network,
+            offlineFunctionsException() to RouteError.Network,
             functionsException(Code.UNAUTHENTICATED) to RouteError.NotAuthenticated,
             functionsException(Code.RESOURCE_EXHAUSTED, mapOf("reason" to "DAILY_LIMIT")) to
                 RouteError.DailyLimit,
