@@ -8,7 +8,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 
 /**
  * The names of the app's Firestore collections, the same as in the security rules. Storage paths
- * use them too (`careCircles/{circleId}/media/...`).
+ * start with the same folder, `careCircles/{circleId}/`: the data layer builds and checks them with
+ * [CARE_CIRCLES], while the upload screens and `MediaItem` still write it out.
  */
 object FirestorePaths {
   const val CARE_CIRCLES = "careCircles"
