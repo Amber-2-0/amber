@@ -47,8 +47,12 @@ import com.github.se.amber.model.directions.TestRoutes.L_ROUTE
 import com.github.se.amber.model.directions.TestRoutes.OFF_FIRST_LEG
 import com.github.se.amber.model.directions.TestRoutes.START
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
+import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import kotlin.math.ceil
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,7 +75,16 @@ class GuidanceUtilsTest {
           GuidanceDestinationKind.SEARCH,
           address = "Rue de Bourg, Lausanne",
       )
+  private val baker = pharmacy.copy(id = "baker", name = "Baker")
+  private val doctor =
+      pharmacy.copy(id = "doctor", name = "Doctor", kind = GuidanceDestinationKind.APPOINTMENT)
   private val meters = LEG_METERS.toInt()
+
+  /** [count] memory places, named in order. */
+  private fun memoryPlaces(count: Int) =
+      (1..count).map {
+        pharmacy.copy(id = "memory$it", name = "Memory $it", kind = GuidanceDestinationKind.MEMORY)
+      }
 
   private fun string(id: Int, vararg args: Any) = context.getString(id, *args)
 
@@ -110,8 +123,11 @@ class GuidanceUtilsTest {
             GuidanceDestinationKind.SAVED_PLACE to R.string.guidanceKindSavedPlace,
             GuidanceDestinationKind.MEMORY to R.string.guidanceKindMemory,
         )
-    // The map is written by hand: a new listed kind fails here until its label is checked too
-    assertEquals("every kind is listed", LISTED_DESTINATION_KINDS.toSet(), kinds.keys)
+    // Every kind but the search results is listed, or a new kind's places would never show; the
+    // map is written by hand, so a new kind fails here until its label is checked too
+    val listable = GuidanceDestinationKind.entries.toSet() - GuidanceDestinationKind.SEARCH
+    assertEquals("every kind but search is listed", listable, LISTED_DESTINATION_KINDS.toSet())
+    assertEquals("every listed kind has its label checked", listable, kinds.keys)
     val places =
         kinds.keys.map {
           if (it == pharmacy.kind) pharmacy else pharmacy.copy(id = it.name, kind = it)
@@ -276,18 +292,10 @@ class GuidanceUtilsTest {
 
   @Test
   fun choosing_hasTheSearchOnTop_thenEachKindUnderItsHeading_withTheMemoriesScrollingLast() {
-    val saved = listOf(pharmacy, pharmacy.copy(id = "baker", name = "Baker"))
-    val appointment =
-        pharmacy.copy(id = "doctor", name = "Doctor", kind = GuidanceDestinationKind.APPOINTMENT)
-    val memories =
-        (1..MANY_MEMORIES).map {
-          pharmacy.copy(
-              id = "memory$it",
-              name = "Memory $it",
-              kind = GuidanceDestinationKind.MEMORY,
-          )
-        }
-    var state by mutableStateOf(GuidanceUIState(destinations = saved + memories))
+    val saved = listOf(pharmacy, baker)
+    val fewMemories = memoryPlaces(MEMORY_ROWS_SHOWN.toInt())
+    val memories = memoryPlaces(MANY_MEMORIES)
+    var state by mutableStateOf(GuidanceUIState(destinations = saved + fewMemories))
     composeTestRule.setContent {
       AmberAppTheme {
         Column(Modifier.verticalScroll(rememberScrollState())) { GuidanceChoosing(state) }
@@ -299,7 +307,11 @@ class GuidanceUtilsTest {
     composeTestRule
         .onNodeWithTag(GuidanceTestTags.group(GuidanceDestinationKind.APPOINTMENT))
         .assertDoesNotExist()
-    state = state.copy(destinations = saved + appointment + memories)
+    // Few enough memories all show, with nothing to scroll
+    composeTestRule
+        .onNodeWithTag(GuidanceTestTags.groupPlaces(GuidanceDestinationKind.MEMORY))
+        .assert(hasScrollAction().not())
+    state = state.copy(destinations = saved + doctor + memories)
 
     // The search first, then saved places, today's appointment and the memories, each with its
     // heading
@@ -320,7 +332,7 @@ class GuidanceUtilsTest {
               .assertExists()
         }
     // Each place is in the group of its kind
-    (saved + appointment + memories).forEach {
+    (saved + doctor + memories).forEach {
       composeTestRule
           .onNode(
               hasTestTag(GuidanceTestTags.destination(it)) and
@@ -336,14 +348,19 @@ class GuidanceUtilsTest {
     composeTestRule
         .onNodeWithTag(GuidanceTestTags.groupPlaces(GuidanceDestinationKind.SAVED_PLACE))
         .assert(hasScrollAction().not())
-    // The box ends halfway through the row after the whole ones, so the patient sees there are more
-    fun memoryTop(index: Int) = top(GuidanceTestTags.destination(memories[index]))
-    val rowPitch = memoryTop(1) - memoryTop(0)
-    val box = memoryBox.getUnclippedBoundsInRoot()
+    // The box ends partway through the row after the whole ones, so the patient sees there are
+    // more. The tagged row is inside its padding, so the padding is added back on both sides
+    val wholeRows = MEMORY_ROWS_SHOWN.toInt()
+    val partRow =
+        composeTestRule
+            .onNodeWithTag(GuidanceTestTags.destination(memories[wholeRows]))
+            .getUnclippedBoundsInRoot()
+    val partRowTop = partRow.top - PATIENT_PADDING_SMALL
+    val partRowHeight = partRow.bottom - partRow.top + PATIENT_PADDING_SMALL * 2
     assertEquals(
-        "the box is MEMORY_ROWS_SHOWN rows tall",
-        (rowPitch * MEMORY_ROWS_SHOWN).value,
-        (box.bottom - box.top).value,
+        "the box cuts the row after the whole ones as MEMORY_ROWS_SHOWN says",
+        (partRowTop + partRowHeight * (MEMORY_ROWS_SHOWN - wholeRows)).value,
+        memoryBox.getUnclippedBoundsInRoot().bottom.value,
         DP_TOLERANCE,
     )
     val lastMemory = composeTestRule.onNodeWithTag(GuidanceTestTags.destination(memories.last()))
@@ -351,6 +368,26 @@ class GuidanceUtilsTest {
     memoryBox.performScrollTo().assertIsDisplayed()
     lastMemory.assertIsNotDisplayed()
     lastMemory.performScrollTo().assertIsDisplayed()
+  }
+
+  @Test
+  fun shownRowsHeight_addsTheWholeRows_theirDividers_andPartOfTheNext_orNullWhenAllFit() {
+    // Uneven rows, as when a name takes two lines: each row counts with its own height
+    val oneLine = SURFACE_MEDIUM
+    val twoLines = SURFACE_MEDIUM * 2
+    val rows = listOf(twoLines, oneLine, oneLine, twoLines, oneLine)
+    val wholeRows = MEMORY_ROWS_SHOWN.toInt()
+    val expected =
+        twoLines +
+            oneLine * (wholeRows - 1) +
+            DIVIDER_THICKNESS * wholeRows +
+            twoLines * (MEMORY_ROWS_SHOWN - wholeRows)
+    assertEquals(expected, shownRowsHeight(rows.take(wholeRows + 1)))
+    // Only the rows shown count, not the ones after
+    assertEquals(expected, shownRowsHeight(rows))
+    // No more rows than the whole ones: they all fit, there is no height to cap
+    assertNull(shownRowsHeight(rows.take(wholeRows)))
+    assertNull(shownRowsHeight(emptyList()))
   }
 
   @Test
@@ -391,7 +428,7 @@ class GuidanceUtilsTest {
     const val ROUTE_MAP = "test_route_map"
     /** More memories than fit in their box, so it has to scroll. */
     val MANY_MEMORIES = ceil(MEMORY_ROWS_SHOWN).toInt() + 2
-    /** Rounding of the layout, in dp: less than a divider. */
+    /** Rounding of the layout, in dp: half a divider. */
     const val DP_TOLERANCE = 0.5f
   }
 }

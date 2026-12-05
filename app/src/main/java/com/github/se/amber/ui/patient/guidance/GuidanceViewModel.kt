@@ -602,8 +602,9 @@ class GuidanceViewModel(
       ) { appointment, places, pins ->
         val saved = places.mapNotNull { it.toDestination() }.sortedBy { it.name }
         val memories = pins.mapNotNull { it.toDestination() }.sortedBy { it.name }
-        // Which one stays at a shared spot doesn't depend on the order they are listed in: the
-        // appointment says more than the saved place it is at
+        // Sorted after the same places are dropped, so the appointment still wins a shared spot
+        // (it says more than the saved place it is at); the sort only keeps the list in the
+        // screen's order of groups
         (listOfNotNull(appointment?.toDestination()) + saved + memories)
             .withoutSamePlaces()
             .sortedBy { LISTED_DESTINATION_KINDS.indexOf(it.kind) }
