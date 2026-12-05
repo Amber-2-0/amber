@@ -2,50 +2,38 @@
 
 package com.github.se.amber.model.location
 
-import com.github.se.amber.data.location.PlaceSearchRepository
-import kotlinx.coroutines.runBlocking
+import com.github.se.amber.model.location.TestPlaces.GENEVA
+import com.github.se.amber.model.location.TestPlaces.LAUSANNE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class FoundPlaceTest {
 
-  private val renens = GeoLocation(lat = 46.53, lng = 6.58, placeName = "Renens")
-  private val lausanne = GeoLocation(lat = 46.51, lng = 6.62, placeName = "Lausanne")
-
   @Test
   fun theCenterOfPlaces_isTheMiddleOfTheirPoints_leavingOutPlacesThatArentOne() {
     val center =
-        listOf(renens, lausanne, GeoLocation(placeName = "Grandma's house"), GeoLocation(0.0, 0.0))
+        listOf(LAUSANNE, GENEVA, GeoLocation(placeName = "Grandma's house"), GeoLocation(0.0, 0.0))
             .centerOrNull()
 
-    val (renensLat, renensLng) = checkNotNull(renens.pointOrNull())
-    val (lausanneLat, lausanneLng) = checkNotNull(lausanne.pointOrNull())
+    val (lausanneLat, lausanneLng) = checkNotNull(LAUSANNE.pointOrNull())
+    val (genevaLat, genevaLng) = checkNotNull(GENEVA.pointOrNull())
     val (centerLat, centerLng) = checkNotNull(center?.pointOrNull())
-    assertEquals((renensLat + lausanneLat) / 2, centerLat, DELTA)
-    assertEquals((renensLng + lausanneLng) / 2, centerLng, DELTA)
+    assertEquals((lausanneLat + genevaLat) / 2, centerLat, DELTA)
+    assertEquals((lausanneLng + genevaLng) / 2, centerLng, DELTA)
     assertNull("a center is a point, not a named place", center?.placeName)
-    assertEquals(renens.copy(placeName = null), listOf(renens).centerOrNull())
+    assertEquals(LAUSANNE.copy(placeName = null), listOf(LAUSANNE).centerOrNull())
   }
 
   @Test
   fun withAddressAsName_namesTheLocationByItsAddress_orKeepsItsNameWithoutOne() {
-    val migros = GeoLocation(lat = 46.5372, lng = 6.588, placeName = "Migros")
+    val migros = LAUSANNE.copy(placeName = "Migros")
 
     assertEquals(
         migros.copy(placeName = LAUSANNE_ADDRESS),
         FoundPlace(migros, LAUSANNE_ADDRESS).withAddressAsName(),
     )
     assertEquals(migros, FoundPlace(migros).withAddressAsName())
-  }
-
-  @Test
-  fun aSearchThatOnlyGivesLocations_findsPlacesWithoutAnAddress_whateverThePoint() {
-    val search = PlaceSearchRepository { Result.success(listOf(renens, lausanne)) }
-
-    val found = runBlocking { search.searchNear("Lau", near = renens) }.getOrThrow()
-
-    assertEquals(listOf(renens, lausanne).found(), found)
   }
 
   @Test

@@ -4,6 +4,8 @@ package com.github.se.amber.data.location
 
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.TestPlaces.LAUSANNE
+import com.github.se.amber.model.validation.InputValidation
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
@@ -47,8 +49,8 @@ class FirebasePlaceSearchRepositoryTest {
   @Suppress("UNCHECKED_CAST")
   private val answerPlaces = answer.getValue("places") as List<Map<String, Any?>>
 
-  /** Where the user stands: Renens station. */
-  private val renens = GeoLocation(lat = 46.5372, lng = 6.5788)
+  /** Where the user stands. */
+  private val here = LAUSANNE.copy(placeName = null)
 
   private fun Any?.decoded(): Any? =
       when (this) {
@@ -82,14 +84,14 @@ class FirebasePlaceSearchRepositoryTest {
   fun sendsTheTrimmedQueryThePointAndTheLanguage_andReadsTheFunctionsPlaces() {
     respondWith(answer)
 
-    val places = search("  Migros ", near = renens).getOrThrow()
+    val places = search("  Migros ", near = here).getOrThrow()
 
     // only what the function accepts, and nothing about the user
     assertEquals(
         mapOf(
             "query" to "Migros",
             "language" to "fr",
-            "near" to mapOf("lat" to renens.lat, "lng" to renens.lng),
+            "near" to mapOf("lat" to here.lat, "lng" to here.lng),
         ),
         sent.captured,
     )
@@ -163,6 +165,15 @@ class FirebasePlaceSearchRepositoryTest {
   }
 
   @Test
+  fun theFunctionTakesTheLongestQueryTheAppLetsTheUserType() {
+    // Longer, the function would refuse what the field lets the user type, as a failed search
+    assertEquals(
+        InputValidation.PLACE_QUERY_MAX_LENGTH.toLong(),
+        functionConstant("MAX_QUERY_LENGTH"),
+    )
+  }
+
+  @Test
   fun aBlankQueryFindsNothing_withoutCallingTheFunction() {
     respondWith(answer)
 
@@ -211,7 +222,8 @@ class FirebasePlaceSearchRepositoryTest {
             .getConstructor(String::class.java, Code::class.java, Any::class.java)
             .newInstance("UNAVAILABLE", Code.UNAVAILABLE, null)
     failWith(unavailable)
-    assertSame(unavailable, search("Migros").exceptionOrNull())
+    // Each failed call says so, not only the first
+    repeat(2) { assertSame(unavailable, search("Migros").exceptionOrNull()) }
 
     val cancelled = CancellationException("The screen closed")
     every { callable.call(any()) } throws cancelled
@@ -226,19 +238,22 @@ class FirebasePlaceSearchRepositoryTest {
     val FUNCTION_ANSWER = File("../functions/test/fixtures/placeSearch.json")
 
     /**
-     * How long the function waits for the Places API, in seconds: its PLACES_TIMEOUT_MS, read from
-     * its source so this test follows it when it changes.
+     * The number constant [name] of the function, read from its source so this test follows it when
+     * it changes.
      */
-    val FUNCTION_TIMEOUT_SECONDS: Long by lazy {
+    fun functionConstant(name: String): Long {
       val source = File("../functions/src/placeSearch.js").readText()
-      val millis =
-          checkNotNull(Regex("""const PLACES_TIMEOUT_MS = ([\d_]+);""").find(source)) {
-                "PLACES_TIMEOUT_MS is no longer in placeSearch.js"
-              }
-              .groupValues[1]
-              .replace("_", "")
-              .toLong()
-      TimeUnit.MILLISECONDS.toSeconds(millis)
+      return checkNotNull(Regex("""const $name = ([\d_]+);""").find(source)) {
+            "$name is no longer in placeSearch.js"
+          }
+          .groupValues[1]
+          .replace("_", "")
+          .toLong()
+    }
+
+    /** How long the function waits for the Places API, in seconds: its PLACES_TIMEOUT_MS. */
+    val FUNCTION_TIMEOUT_SECONDS: Long by lazy {
+      TimeUnit.MILLISECONDS.toSeconds(functionConstant("PLACES_TIMEOUT_MS"))
     }
   }
 }
