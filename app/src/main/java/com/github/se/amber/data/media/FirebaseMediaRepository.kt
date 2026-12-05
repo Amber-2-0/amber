@@ -50,20 +50,27 @@ import kotlinx.coroutines.tasks.await
  * Firebase's security rules refuse to create a document without it. Once created, only its
  * [EDITABLE_MEDIA_FIELDS] can change. Sending is done by [FirebaseMediaSender].
  */
-class FirebaseMediaRepository(
+class FirebaseMediaRepository
+internal constructor(
     private val fileStorage: MediaFileStorage,
     private val cache: MediaFileCache,
     private val outbox: MediaOutbox,
     private val firestore: FirebaseFirestore,
     private val scheduler: MediaSendScheduler,
-    private val authRepository: AuthRepository,
-) : MediaRepository, MediaSender {
-
-  /** The media sent and not in the Firestore list yet, for [observeCircleMedia]. */
-  private val recentlySent = RecentlySentMedia()
-
-  private val sender =
-      FirebaseMediaSender(fileStorage, cache, outbox, firestore, authRepository, recentlySent)
+    authRepository: AuthRepository,
+    /** The media sent and not in the Firestore list yet, for [observeCircleMedia]. */
+    private val recentlySent: RecentlySentMedia = RecentlySentMedia(),
+) :
+    MediaRepository,
+    // Its sends are made by FirebaseMediaSender; see [MediaSender.send]
+    MediaSender by FirebaseMediaSender(
+        fileStorage,
+        cache,
+        outbox,
+        firestore,
+        authRepository,
+        recentlySent,
+    ) {
 
   override fun newMediaId(circleId: String): String = mediaCollection(circleId).document().id
 
@@ -180,10 +187,6 @@ class FirebaseMediaRepository(
         scheduler.cancel(circleId, mediaId)
         outbox.remove(circleId, mediaId)
       }
-
-  /** Sent by [FirebaseMediaSender]; see [MediaSender.send]. */
-  override suspend fun send(circleId: String, mediaId: String): SendResult =
-      sender.send(circleId, mediaId)
 
   /**
    * Done in a Firestore transaction: a group of reads and writes that Firebase applies together or
