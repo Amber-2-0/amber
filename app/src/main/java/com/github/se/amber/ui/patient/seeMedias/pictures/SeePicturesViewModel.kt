@@ -5,6 +5,8 @@
 package com.github.se.amber.ui.patient.seeMedias.pictures
 
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
@@ -26,17 +28,27 @@ private val picturesErrors =
     )
 
 /**
- * Loads the patient's approved pictures. All the loading logic is in [SeeGeneralMediasViewModel].
+ * Loads the approved pictures of the user's active care circle. All the loading logic is in
+ * [SeeGeneralMediasViewModel]: this class only keeps the pictures ([filterMedia]) and gives their
+ * error messages.
+ *
+ * @param mediaRepository observes the approved media of the circle.
+ * @param circleRepository loads the active care circle.
+ * @param profileRepository loads the current user's profile (patient or caregiver).
+ * @param activeCircleRepository tells which care circle of the user is currently active.
  */
 class SeePicturesViewModel(
     mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
     circleRepository: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
+    activeCircleRepository: ActiveCircleRepository =
+        ActiveCircleRepositoryProvider.default.repository,
 ) :
     SeeGeneralMediasViewModel<MediaItem.Picture>(
         mediaRepository = mediaRepository,
         circleRepository = circleRepository,
         profileRepository = profileRepository,
+        activeCircleRepository = activeCircleRepository,
         errors = picturesErrors,
     ) {
 

@@ -356,23 +356,25 @@ class BoardOfPeopleScreenTest {
 
   @Test
   @Config(qualifiers = PHONE_SCREEN)
-  fun clickingAPerson_callsOnPersonClickWithItsId() {
+  fun clickingAPerson_callsOnPersonClickWithItsId_forPatientAndCaregiver() {
     val clicked = mutableListOf<String>()
-    setScreen(
-        BoardOfPeopleUIState.Content(
-            careCircleName = "Family circle",
-            patient = makePerson("p", "Arthur"),
-            caregivers = listOf(makePerson("c1", "Alice"), makePerson("c2", "Bob")),
-            others = listOf(makePerson("o1", "Claire")),
-        ),
-        onPersonClick = { clicked.add(it) },
-    )
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Loading)
+    val mocked = mockedViewModel(stateFlow)
+    composeTestRule.setContent {
+      BoardOfPeopleScreen(viewModel = mocked, onPersonClick = { clicked.add(it) })
+    }
 
-    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.person("c2")).performClick()
-    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.person("p")).performClick()
-    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.person("o1")).performClick()
+    for (case in roleCases()) {
+      clicked.clear()
+      stateFlow.value = contentFor(isPatient = case.isPatient)
+      composeTestRule.waitForIdle()
 
-    assertEquals(listOf("c2", "p", "o1"), clicked)
+      composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.person("c1")).performClick()
+      composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.person("p")).performClick()
+      composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.person("o1")).performClick()
+
+      assertEquals(case.name, listOf("c1", "p", "o1"), clicked)
+    }
   }
 
   // ---------- Grid columns ----------

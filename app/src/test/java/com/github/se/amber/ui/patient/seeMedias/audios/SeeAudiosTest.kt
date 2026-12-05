@@ -75,9 +75,30 @@ class SeeAudiosScreenTest {
   private val profileRepository = mockk<ProfileRepository>()
   private val circleRepository = mockk<CareCircleRepository>()
 
+  private val profile = UserProfile(uid = "patient", role = Role.PATIENT, person = Person())
+  private val circle = CareCircle(id = "circle1")
+
   /** Text of [id] in the current test language, with [args] for its placeholders. */
   private fun string(id: Int, vararg args: Any): String =
       ApplicationProvider.getApplicationContext<Context>().getString(id, *args)
+
+  /** An empty state, seen by a patient. */
+  private fun empty(errorMsgRes: Int? = null) =
+      SeeGeneralMediasUIState.Empty(profile, circle, isPatient = true, errorMsgRes = errorMsgRes)
+
+  /** A content state with the given [items], seen by a patient. */
+  private fun content(
+      vararg items: MediaItem.Audio,
+      circle: CareCircle = this.circle,
+      errorMsgRes: Int? = null,
+  ) =
+      SeeGeneralMediasUIState.Content(
+          profile,
+          circle,
+          isPatient = true,
+          items = items.toList(),
+          errorMsgRes = errorMsgRes,
+      )
 
   // Like SeePicturesTest, provide MediaCard's ViewModel without its Firebase defaults.
   private fun testOwner(audioViewModel: SeeAudiosViewModel): ViewModelStoreOwner =
@@ -105,11 +126,7 @@ class SeeAudiosScreenTest {
       onBackClick: () -> Unit = {},
       onTabSelected: (Tab) -> Unit = {},
       onPersonClick: (String) -> Unit = {},
-      state: SeeGeneralMediasUIState<MediaItem.Audio> =
-          SeeGeneralMediasUIState.Empty(
-              UserProfile(uid = "patient", role = Role.PATIENT, person = Person()),
-              CareCircle(id = "circle1"),
-          ),
+      state: SeeGeneralMediasUIState<MediaItem.Audio> = empty(),
       uiState: MutableStateFlow<SeeGeneralMediasUIState<MediaItem.Audio>> = MutableStateFlow(state),
       playbackStates: MutableStateFlow<Map<String, AudioPlaybackState>> =
           MutableStateFlow(emptyMap()),
@@ -139,16 +156,7 @@ class SeeAudiosScreenTest {
         MutableStateFlow<Map<String, AudioPlaybackState>>(
             mapOf(audio.id to AudioPlaybackState.Playing(2_000L, 5_000L))
         )
-    val viewModel =
-        setContent(
-            state =
-                SeeGeneralMediasUIState.Content(
-                    UserProfile(uid = "patient", role = Role.PATIENT, person = Person()),
-                    CareCircle(id = "circle1"),
-                    listOf(audio),
-                ),
-            playbackStates = playbackStates,
-        )
+    val viewModel = setContent(state = content(audio), playbackStates = playbackStates)
 
     composeTestRule.onNodeWithTag(AudioPlaybackTestTags.TIME).assertTextEquals("0:02 / 0:05")
     composeTestRule.runOnIdle {
@@ -164,15 +172,7 @@ class SeeAudiosScreenTest {
   @Test
   fun content_shows_audio_and_card_and_calls_controls() {
     val audio = MediaItem.Audio(id = "a1")
-    val viewModel =
-        setContent(
-            state =
-                SeeGeneralMediasUIState.Content(
-                    UserProfile(uid = "patient", role = Role.PATIENT, person = Person()),
-                    CareCircle(id = "circle1"),
-                    listOf(audio),
-                ),
-        )
+    val viewModel = setContent(state = content(audio))
 
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audio("a1")).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audioCard("a1")).assertIsDisplayed()
@@ -184,25 +184,19 @@ class SeeAudiosScreenTest {
 
   @Test
   fun content_updates_when_audios_are_removed() {
-    val profile = UserProfile(uid = "patient", role = Role.PATIENT, person = Person())
-    val circle = CareCircle(id = "circle1")
     val audio = MediaItem.Audio(id = "a1")
     val secondAudio = MediaItem.Audio(id = "a2")
     val uiState =
-        MutableStateFlow<SeeGeneralMediasUIState<MediaItem.Audio>>(
-            SeeGeneralMediasUIState.Content(profile, circle, listOf(audio, secondAudio))
-        )
+        MutableStateFlow<SeeGeneralMediasUIState<MediaItem.Audio>>(content(audio, secondAudio))
     setContent(uiState = uiState)
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audio("a1")).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audio("a2")).assertIsDisplayed()
 
-    composeTestRule.runOnIdle {
-      uiState.value = SeeGeneralMediasUIState.Content(profile, circle, listOf(secondAudio))
-    }
+    composeTestRule.runOnIdle { uiState.value = content(secondAudio) }
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audio("a1")).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audio("a2")).assertIsDisplayed()
 
-    composeTestRule.runOnIdle { uiState.value = SeeGeneralMediasUIState.Empty(profile, circle) }
+    composeTestRule.runOnIdle { uiState.value = empty() }
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audio("a2")).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.NO_AUDIOS).assertIsDisplayed()
   }
@@ -224,8 +218,12 @@ class SeeAudiosScreenTest {
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.NO_AUDIOS).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.ERROR).assertDoesNotExist()
     composeTestRule.onNodeWithTag(AudioPlaybackTestTags.CARD).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.LOADING).assertIsDisplayed()
+    // The title and the bottom bar wait for the role of the user
+    composeTestRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
+        .assertDoesNotExist()
   }
 
   @Test
@@ -243,15 +241,9 @@ class SeeAudiosScreenTest {
 
   @Test
   fun empty_and_content_errors_show_toast_without_hiding_the_screen() {
-    val profile = UserProfile(uid = "patient", role = Role.PATIENT, person = Person())
-    val circle = CareCircle(id = "circle1")
     val uiState =
         MutableStateFlow<SeeGeneralMediasUIState<MediaItem.Audio>>(
-            SeeGeneralMediasUIState.Empty(
-                profile,
-                circle,
-                errorMsgRes = R.string.seeAudiosErrorLoadMedia,
-            )
+            empty(errorMsgRes = R.string.seeAudiosErrorLoadMedia)
         )
     val viewModel =
         setContent(
@@ -264,16 +256,10 @@ class SeeAudiosScreenTest {
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.NO_AUDIOS).assertIsDisplayed()
 
     val audio = MediaItem.Audio(id = "a1")
-    composeTestRule.runOnIdle { uiState.value = SeeGeneralMediasUIState.Empty(profile, circle) }
+    composeTestRule.runOnIdle { uiState.value = empty() }
     composeTestRule.waitForIdle()
     composeTestRule.runOnIdle {
-      uiState.value =
-          SeeGeneralMediasUIState.Content(
-              profile,
-              circle,
-              listOf(audio),
-              errorMsgRes = R.string.seeAudiosErrorLoadMedia,
-          )
+      uiState.value = content(audio, errorMsgRes = R.string.seeAudiosErrorLoadMedia)
     }
 
     composeTestRule.waitForIdle()
@@ -317,16 +303,15 @@ class SeeAudiosScreenTest {
 
   @Test
   fun clicking_a_related_person_calls_onPersonClick_with_its_id() {
-    val profile = UserProfile(uid = "patient", role = Role.PATIENT, person = Person())
-    val circle =
+    val circleWithPerson =
         CareCircle(id = "circle1", people = mapOf("p1" to Person(id = "p1", firstName = "Eva")))
     coEvery { profileRepository.getCurrentProfile() } returns Result.success(profile)
     coEvery { profileRepository.getProfile(any()) } returns Result.success(profile)
-    coEvery { circleRepository.getCircle("circle1") } returns Result.success(circle)
+    coEvery { circleRepository.getCircle("circle1") } returns Result.success(circleWithPerson)
     val audio = MediaItem.Audio(id = "a1", shownIds = listOf("p1"))
     var clickedId: String? = null
     setContent(
-        state = SeeGeneralMediasUIState.Content(profile, circle, listOf(audio)),
+        state = content(audio, circle = circleWithPerson),
         onPersonClick = { clickedId = it },
     )
 
@@ -338,13 +323,7 @@ class SeeAudiosScreenTest {
   @Test
   fun preview_displays_the_empty_message() {
     val viewModel = mockk<SeeAudiosViewModel>(relaxed = true)
-    every { viewModel.uiState } returns
-        MutableStateFlow(
-            SeeGeneralMediasUIState.Empty(
-                UserProfile(uid = "patient", role = Role.PATIENT, person = Person()),
-                CareCircle(id = "circle1"),
-            )
-        )
+    every { viewModel.uiState } returns MutableStateFlow(empty())
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides testOwner(viewModel)) {
         SeeAudiosScreenPreview()
@@ -369,7 +348,8 @@ class SeeAudiosScreenTest {
       }
     }
 
-    composeTestRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertIsDisplayed()
+    // The title waits for the role of the user, so it is not there while loading
+    composeTestRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.LOADING).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audio("sample1")).assertDoesNotExist()
 
@@ -385,6 +365,7 @@ class SeeAudiosScreenTest {
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audioCard("sample1")).assertExists()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audioCard("sample2")).assertExists()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.ERROR).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertIsDisplayed()
   }
 
   @Test

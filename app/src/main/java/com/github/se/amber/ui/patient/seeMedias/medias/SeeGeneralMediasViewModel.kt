@@ -6,11 +6,13 @@ import android.util.Log
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
+import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job
@@ -18,6 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 
@@ -35,14 +38,16 @@ sealed interface SeeGeneralMediasUIState<out T : MediaItem> {
 
   /** Everything was loaded but there is no media of this kind to display. */
   data class Empty(
-      val patientProfile: UserProfile,
+      val userProfile: UserProfile,
       val careCircle: CareCircle,
+      val isPatient: Boolean,
       @param:StringRes val errorMsgRes: Int? = null,
   ) : SeeGeneralMediasUIState<Nothing>
 
   data class Content<out T : MediaItem>(
-      val patientProfile: UserProfile,
+      val userProfile: UserProfile,
       val careCircle: CareCircle,
+      val isPatient: Boolean,
       val items: List<T>,
       @param:StringRes val errorMsgRes: Int? = null,
   ) : SeeGeneralMediasUIState<T>
@@ -72,12 +77,14 @@ data class SeeGeneralMediasErrors(
  * @param mediaRepository observes approved media (and downloads files for subclasses that need it).
  * @param circleRepository loads the patient's care circle.
  * @param profileRepository loads the current patient profile.
+ * @param activeCircleRepository tells which care circle of the user is currently active.
  * @param errors the error messages of this kind of media.
  */
 abstract class SeeGeneralMediasViewModel<T : MediaItem>(
     protected val mediaRepository: MediaRepository,
     private val circleRepository: CareCircleRepository,
     private val profileRepository: ProfileRepository,
+    private val activeCircleRepository: ActiveCircleRepository,
     private val errors: SeeGeneralMediasErrors,
 ) : ViewModel() {
 
@@ -148,46 +155,61 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
                 return@launch
               }
 
-      // 2. Circle id (explicit error if missing)
-      val circleId = profile.circleIds.firstOrNull { it.isNotBlank() }
-      if (circleId == null) {
-        setBlockingErrorMsg(errors.noCircle)
-        return@launch
+      // 2. Active care circle id of the user: a new id cancels the work done for the previous
+      // circle
+      var previousCircleId: String? = null
+      activeCircleRepository.activeCircleId(profile.uid, profile.circleIds).collectLatest { circleId
+        ->
+        // Do not keep showing the previous circle's medias while the new circle loads
+        if (previousCircleId != null && previousCircleId != circleId) {
+          _uiState.value = SeeGeneralMediasUIState.Loading
+        }
+        previousCircleId = circleId
+
+        if (circleId.isNullOrBlank()) {
+          setBlockingErrorMsg(errors.noCircle)
+          return@collectLatest
+        }
+
+        // 3. Care circle
+        val circle =
+            circleRepository.getCircle(circleId).getOrElse { e ->
+              Log.e(tag, "Error fetching care circle", e)
+              setBlockingErrorMsg(errors.loadCircle)
+              return@collectLatest
+            }
+
+        // 4. Media (live flow, already ordered newest first)
+        mediaRepository
+            .observeApprovedMedia(circleId)
+            .retryWhen { e, attempt ->
+              Log.e(tag, "Error observing media", e)
+              // Show the message once, not on every retry
+              if (attempt == 0L) setNonBlockingErrorMsg(errors.loadMedia)
+              // Retry the subscription; the current list stays visible while we wait.
+              delay(mediaRetryDelay)
+              true
+            }
+            .collect { media ->
+              val items = filterMedia(media)
+              onItemsChanged(items)
+              _uiState.value =
+                  if (items.isEmpty()) {
+                    SeeGeneralMediasUIState.Empty(
+                        userProfile = profile,
+                        careCircle = circle,
+                        isPatient = profile.role == Role.PATIENT,
+                    )
+                  } else {
+                    SeeGeneralMediasUIState.Content(
+                        userProfile = profile,
+                        careCircle = circle,
+                        isPatient = profile.role == Role.PATIENT,
+                        items = items,
+                    )
+                  }
+            }
       }
-
-      // 3. Care circle
-      val circle =
-          circleRepository.getCircle(circleId).getOrElse { e ->
-            Log.e(tag, "Error fetching care circle", e)
-            setBlockingErrorMsg(errors.loadCircle)
-            return@launch
-          }
-
-      // 4. Media (live flow, already ordered newest first)
-      mediaRepository
-          .observeApprovedMedia(circleId)
-          .retryWhen { e, attempt ->
-            Log.e(tag, "Error observing media", e)
-            // Show the message once, not on every retry
-            if (attempt == 0L) setNonBlockingErrorMsg(errors.loadMedia)
-            // Retry the subscription; the current list stays visible while we wait.
-            delay(mediaRetryDelay)
-            true
-          }
-          .collect { media ->
-            val items = filterMedia(media)
-            onItemsChanged(items)
-            _uiState.value =
-                if (items.isEmpty()) {
-                  SeeGeneralMediasUIState.Empty(patientProfile = profile, careCircle = circle)
-                } else {
-                  SeeGeneralMediasUIState.Content(
-                      patientProfile = profile,
-                      careCircle = circle,
-                      items = items,
-                  )
-                }
-          }
     }
   }
 

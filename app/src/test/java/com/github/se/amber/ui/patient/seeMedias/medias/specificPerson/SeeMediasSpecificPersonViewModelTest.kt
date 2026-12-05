@@ -3,6 +3,7 @@
 package com.github.se.amber.ui.patient.seeMedias.medias.specificPerson
 
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
@@ -44,6 +45,7 @@ class SeeMediasSpecificPersonViewModelTest {
   private val mediaRepository = mockk<MediaRepository>()
   private val circleRepository = mockk<CareCircleRepository>()
   private val profileRepository = mockk<ProfileRepository>()
+  private val activeCircleRepository = mockk<ActiveCircleRepository>()
   private val playerState = MutableStateFlow(AudioState())
   private val audioPlayer =
       mockk<AudioPlayer>(relaxed = true) { every { state } returns playerState }
@@ -79,6 +81,7 @@ class SeeMediasSpecificPersonViewModelTest {
   fun setUp() {
     Dispatchers.setMain(testDispatcher)
     coEvery { profileRepository.getCurrentProfile() } returns Result.success(profile)
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf("circle1")
     coEvery { circleRepository.getCircle("circle1") } returns Result.success(circle)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(emptyList())
     coEvery { profileRepository.getProfile(any()) } returns Result.success(null)
@@ -95,6 +98,7 @@ class SeeMediasSpecificPersonViewModelTest {
           mediaRepository = mediaRepository,
           circleRepository = circleRepository,
           profileRepository = profileRepository,
+          activeCircleRepository = activeCircleRepository,
           audioPlayer = audioPlayer,
       )
 
@@ -120,7 +124,7 @@ class SeeMediasSpecificPersonViewModelTest {
     val state = createViewModel().uiState.value as SeeGeneralMediasUIState.Content
 
     assertEquals(listOf(withPerson, audioWithPerson, withPerson2, textWithPerson), state.items)
-    assertEquals(profile, state.patientProfile)
+    assertEquals(profile, state.userProfile)
     assertEquals(circle, state.careCircle)
     assertNull(state.errorMsgRes)
   }
@@ -170,6 +174,34 @@ class SeeMediasSpecificPersonViewModelTest {
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flow { awaitCancellation() }
 
     assertTrue(createViewModel().uiState.value is SeeGeneralMediasUIState.Loading)
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Active care circle
+  // ---------------------------------------------------------------------------------------------
+
+  @Test
+  fun `the medias and the name come from the active circle of the user`() {
+    val circle2 =
+        CareCircle(
+            id = "circle2",
+            people = mapOf(personId to Person(firstName = "Evangeline", nickname = "Vangie")),
+        )
+    coEvery { profileRepository.getCurrentProfile() } returns
+        Result.success(
+            profile.copy(role = Role.CAREGIVER, circleIds = listOf("circle1", "circle2"))
+        )
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf("circle2")
+    coEvery { circleRepository.getCircle("circle2") } returns Result.success(circle2)
+    coEvery { mediaRepository.observeApprovedMedia("circle2") } returns flowOf(listOf(withPerson))
+
+    val viewModel = createViewModel()
+
+    val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
+    assertEquals(circle2, state.careCircle)
+    assertEquals(listOf(withPerson), state.items)
+    assertEquals("Vangie", viewModel.personName.value)
+    coVerify(exactly = 0) { circleRepository.getCircle("circle1") }
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -420,9 +452,10 @@ class SeeMediasSpecificPersonViewModelTest {
   }
 
   @Test
-  fun `blocking error when the patient is in no circle`() {
+  fun `blocking error when the user has no active circle`() {
     coEvery { profileRepository.getCurrentProfile() } returns
         Result.success(profile.copy(circleIds = emptyList()))
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(null)
 
     val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
 

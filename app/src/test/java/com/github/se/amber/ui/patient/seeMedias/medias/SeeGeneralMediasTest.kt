@@ -33,6 +33,7 @@ import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.ui.media.UnconfinedMainDispatcherRule
 import com.github.se.amber.ui.media.clickRelatedPerson
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
+import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
@@ -101,6 +102,18 @@ class SeeGeneralMediasTest {
   private fun string(id: Int, vararg args: Any): String =
       ApplicationProvider.getApplicationContext<Context>().getString(id, *args)
 
+  /** An empty state, seen by a patient (default) or by a caregiver. */
+  private fun empty(isPatient: Boolean = true, errorMsgRes: Int? = null) =
+      SeeGeneralMediasUIState.Empty(profile, circle, isPatient, errorMsgRes)
+
+  /** A content state with the given [items], seen by a patient (default) or by a caregiver. */
+  private fun content(
+      vararg items: MediaItem.Audio,
+      isPatient: Boolean = true,
+      circle: CareCircle = this.circle,
+      errorMsgRes: Int? = null,
+  ) = SeeGeneralMediasUIState.Content(profile, circle, isPatient, items.toList(), errorMsgRes)
+
   // MediaCard's ViewModel is provided without its Firebase defaults
   private val mediaCardOwner =
       object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
@@ -166,7 +179,8 @@ class SeeGeneralMediasTest {
 
   @Test
   fun title_and_navigation_menus_are_displayed() {
-    setContent()
+    // The title and the bottom bar wait for the role: start from a state where it is known
+    setContent(empty())
 
     composeTestRule
         .onNodeWithTag(Tags.TITLE)
@@ -180,7 +194,9 @@ class SeeGeneralMediasTest {
 
   @Test
   fun title_includes_the_supplied_name() {
+    // The title waits for the role: start from a state where it is known
     setContent(
+        empty(),
         titleRes = R.string.patientHomeGreeting,
         titleArgs = listOf("Alice"),
     )
@@ -194,6 +210,7 @@ class SeeGeneralMediasTest {
   @Config(qualifiers = "fr")
   fun title_includes_the_supplied_name_in_french() {
     setContent(
+        empty(),
         titleRes = R.string.patientHomeGreeting,
         titleArgs = listOf("Alice"),
     )
@@ -214,13 +231,86 @@ class SeeGeneralMediasTest {
   @Test
   fun clicking_a_bottom_tab_calls_onTabSelected() {
     var selected: Tab? = null
-    setContent(onTabSelected = { selected = it })
+    setContent(empty(), onTabSelected = { selected = it })
 
     composeTestRule
         .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Home))
         .performClick()
 
     assertEquals(PatientTab.Home, selected)
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Title and bottom bar (depend on the role of the user)
+  // ---------------------------------------------------------------------------------------------
+
+  @Test
+  fun title_and_bottom_bar_are_shown_only_when_the_role_is_known() {
+    setContent()
+
+    // The role is only known in Empty and Content: the title and the bottom bar wait for it
+    val statesAndVisibility: List<Pair<SeeGeneralMediasUIState<MediaItem.Audio>, Boolean>> =
+        listOf(
+            SeeGeneralMediasUIState.Loading to false,
+            SeeGeneralMediasUIState.BlockingError(R.string.seeAudiosErrorLoadMedia) to false,
+            empty(isPatient = true) to true,
+            empty(isPatient = false) to true,
+            content(first, isPatient = true) to true,
+            content(first, isPatient = false) to true,
+        )
+    for ((state, isShown) in statesAndVisibility) {
+      composeTestRule.runOnIdle { uiState.value = state }
+
+      val title = composeTestRule.onNodeWithTag(Tags.TITLE)
+      val bottomBar =
+          composeTestRule.onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
+      if (isShown) {
+        title.assertIsDisplayed()
+        bottomBar.assertIsDisplayed()
+      } else {
+        title.assertDoesNotExist()
+        bottomBar.assertDoesNotExist()
+      }
+    }
+  }
+
+  @Test
+  fun bottom_bar_shows_the_tabs_of_the_role_and_calls_onTabSelected() {
+    val selected = mutableListOf<Tab>()
+    setContent(onTabSelected = { selected.add(it) })
+
+    // Patient: the bar has a Map tab and no Upload tab
+    composeTestRule.runOnIdle { uiState.value = empty(isPatient = true) }
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(CaregiverTab.Upload))
+        .assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Home))
+        .performClick()
+
+    // Caregiver: the bar has an Upload tab and no Map tab
+    composeTestRule.runOnIdle { uiState.value = empty(isPatient = false) }
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
+        .assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(CaregiverTab.Upload))
+        .assertIsDisplayed()
+        .performClick()
+
+    // Same with a content state
+    composeTestRule.runOnIdle { uiState.value = content(first, isPatient = false) }
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(CaregiverTab.Upload))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
+        .assertDoesNotExist()
+
+    assertEquals(listOf<Tab>(PatientTab.Home, CaregiverTab.Upload), selected)
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -232,9 +322,13 @@ class SeeGeneralMediasTest {
     setContent(SeeGeneralMediasUIState.Loading)
 
     composeTestRule.onNodeWithTag(Tags.LOADING).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(Tags.TITLE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(Tags.ERROR).assertDoesNotExist()
     composeTestRule.onNodeWithTag(Tags.EMPTY).assertDoesNotExist()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
+        .assertDoesNotExist()
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -254,8 +348,12 @@ class SeeGeneralMediasTest {
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
     composeTestRule.onNodeWithText(string(R.string.seeAudiosRetry)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(Tags.TITLE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(Tags.LOADING).assertDoesNotExist()
     composeTestRule.onNodeWithTag(Tags.EMPTY).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
+        .assertDoesNotExist()
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
 
@@ -268,7 +366,7 @@ class SeeGeneralMediasTest {
 
   @Test
   fun empty_shows_the_empty_message() {
-    setContent(SeeGeneralMediasUIState.Empty(profile, circle))
+    setContent(empty())
 
     composeTestRule
         .onNodeWithTag(Tags.EMPTY)
@@ -284,7 +382,7 @@ class SeeGeneralMediasTest {
 
   @Test
   fun content_shows_each_item_followed_by_its_card() {
-    setContent(SeeGeneralMediasUIState.Content(profile, circle, listOf(first, second)))
+    setContent(content(first, second))
 
     composeTestRule.onNodeWithTag(Tags.item("a1")).assertIsDisplayed()
     composeTestRule.onNodeWithTag(Tags.card("a1")).assertIsDisplayed()
@@ -297,7 +395,7 @@ class SeeGeneralMediasTest {
 
   @Test
   fun item_content_receives_the_care_circle_of_the_state() {
-    setContent(SeeGeneralMediasUIState.Content(profile, circle, listOf(first)))
+    setContent(content(first))
 
     composeTestRule.waitForIdle()
 
@@ -306,16 +404,14 @@ class SeeGeneralMediasTest {
 
   @Test
   fun content_updates_when_the_state_changes() {
-    setContent(SeeGeneralMediasUIState.Content(profile, circle, listOf(first, second)))
+    setContent(content(first, second))
     composeTestRule.onNodeWithTag(Tags.item("a1")).assertIsDisplayed()
 
-    composeTestRule.runOnIdle {
-      uiState.value = SeeGeneralMediasUIState.Content(profile, circle, listOf(second))
-    }
+    composeTestRule.runOnIdle { uiState.value = content(second) }
     composeTestRule.onNodeWithTag(Tags.item("a1")).assertDoesNotExist()
     composeTestRule.onNodeWithTag(Tags.item("a2")).assertIsDisplayed()
 
-    composeTestRule.runOnIdle { uiState.value = SeeGeneralMediasUIState.Empty(profile, circle) }
+    composeTestRule.runOnIdle { uiState.value = empty() }
     composeTestRule.onNodeWithTag(Tags.item("a2")).assertDoesNotExist()
     composeTestRule.onNodeWithTag(Tags.EMPTY).assertIsDisplayed()
   }
@@ -332,7 +428,7 @@ class SeeGeneralMediasTest {
     coEvery { circleRepository.getCircle("circle1") } returns Result.success(circleWithPerson)
     var clickedId: String? = null
     setContent(
-        SeeGeneralMediasUIState.Content(profile, circleWithPerson, listOf(audio)),
+        content(audio, circle = circleWithPerson),
         onPersonClick = { clickedId = it },
     )
 
@@ -348,7 +444,7 @@ class SeeGeneralMediasTest {
   fun no_toast_and_no_callback_without_an_error() {
     var shown = 0
     setContent(
-        SeeGeneralMediasUIState.Content(profile, circle, listOf(first)),
+        content(first),
         onErrorShown = { shown++ },
     )
 
@@ -362,11 +458,7 @@ class SeeGeneralMediasTest {
   fun error_on_empty_is_shown_in_a_toast_without_hiding_the_screen() {
     var shown = 0
     setContent(
-        SeeGeneralMediasUIState.Empty(
-            profile,
-            circle,
-            errorMsgRes = R.string.seeAudiosErrorLoadMedia,
-        ),
+        empty(errorMsgRes = R.string.seeAudiosErrorLoadMedia),
         onErrorShown = { shown++ },
     )
 
@@ -382,12 +474,7 @@ class SeeGeneralMediasTest {
   fun error_on_content_is_shown_in_a_toast_and_keeps_the_items() {
     var shown = 0
     setContent(
-        SeeGeneralMediasUIState.Content(
-            profile,
-            circle,
-            listOf(first),
-            errorMsgRes = R.string.seeAudiosErrorLoadMedia,
-        ),
+        content(first, errorMsgRes = R.string.seeAudiosErrorLoadMedia),
         onErrorShown = { shown++ },
     )
 
@@ -405,7 +492,7 @@ class SeeGeneralMediasTest {
   @Test
   @Config(qualifiers = "fr")
   fun screen_is_shown_in_french() {
-    setContent(SeeGeneralMediasUIState.Empty(profile, circle))
+    setContent(empty())
 
     composeTestRule.onNodeWithTag(Tags.TITLE).assertTextEquals("Voir les audios")
     composeTestRule.onNodeWithTag(Tags.EMPTY).assertTextEquals("Il n'y a pas encore d'audios.")

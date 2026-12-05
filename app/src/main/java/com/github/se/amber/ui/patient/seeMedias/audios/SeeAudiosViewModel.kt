@@ -5,6 +5,8 @@ package com.github.se.amber.ui.patient.seeMedias.audios
 
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.media.audio.AudioPlayer
@@ -38,18 +40,22 @@ private val audiosErrors =
  * @param mediaRepository observes approved media and downloads audio files.
  * @param circleRepository loads the patient's care circle.
  * @param profileRepository loads the current patient profile.
+ * @param activeCircleRepository tells which care circle of the user is currently active.
  * @param audioPlayer plays audio and reports playback progress.
  */
 class SeeAudiosViewModel(
     mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
     circleRepository: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
+    activeCircleRepository: ActiveCircleRepository =
+        ActiveCircleRepositoryProvider.default.repository,
     audioPlayer: AudioPlayer = AudioPlayerProvider.player,
 ) :
     SeeGeneralMediasViewModel<MediaItem.Audio>(
         mediaRepository = mediaRepository,
         circleRepository = circleRepository,
         profileRepository = profileRepository,
+        activeCircleRepository = activeCircleRepository,
         errors = audiosErrors,
     ) {
 

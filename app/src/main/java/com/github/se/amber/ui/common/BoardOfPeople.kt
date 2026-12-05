@@ -274,7 +274,7 @@ private fun LazyGridScope.peopleSection(
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
       DisplayRelatedPersonButton(
           person = person,
-          onClick = if (isPatient) onPersonClick else { _ -> },
+          onClick = onPersonClick,
           testTag = BoardOfPeopleTestTags.person(person.id),
       )
     }
