@@ -236,8 +236,9 @@ class FirebaseInvitationRedemptionRepositoryTest {
   }
 
   @Test
-  fun redeemInvitation_keepsARequestThatCouldNotBeSentUnknown() = runBlocking {
-    // Unlike account deletion and route: kept as it was, until it is fixed on its own
+  fun redeemInvitation_aRequestThatCouldNotBeSent_isANetworkError() = runBlocking {
+    // The SDK reports it as INTERNAL with the IOException as cause, like for account deletion and
+    // route
     val offline =
         FirebaseFunctionsException::class
             .java
@@ -257,7 +258,7 @@ class FirebaseInvitationRedemptionRepositoryTest {
 
     val error = repository.redeemInvitation("valid-code").exceptionOrNull()
 
-    assertEquals(InvitationError.Unknown::class, error?.let { it::class })
+    assertEquals(InvitationError.Network, error)
   }
 
   private fun respondWith(data: Any?) {

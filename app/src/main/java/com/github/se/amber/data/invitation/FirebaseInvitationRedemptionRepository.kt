@@ -60,9 +60,6 @@ class FirebaseInvitationRedemptionRepository(
       when (code) {
         FirebaseFunctionsException.Code.INVALID_ARGUMENT -> InvitationError.InvalidCode
         FirebaseFunctionsException.Code.FAILED_PRECONDITION -> toPreconditionError()
-        // Kept as before: unlike the other functions, a request that couldn't be sent is Unknown
-        // here, not a network error
-        FirebaseFunctionsException.Code.INTERNAL -> InvitationError.Unknown(this)
         else ->
             when (failure) {
               FirebaseFailure.NOT_FOUND -> InvitationError.InvitationNotFound
