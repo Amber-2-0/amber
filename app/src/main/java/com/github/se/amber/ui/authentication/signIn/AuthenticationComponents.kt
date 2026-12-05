@@ -299,6 +299,7 @@ internal fun TermsDocumentDialog(
     onClose: () -> Unit = {},
 ) {
   PopupDialog(
+      isPatient = false,
       title = stringResource(document.titleRes),
       onDismiss = onClose,
       actionText = stringResource(R.string.termsClose),
@@ -324,6 +325,7 @@ internal fun ConsentDialog(
     onDecline: () -> Unit = {},
 ) {
   PopupDialog(
+      isPatient = false,
       title = stringResource(R.string.consentTitle),
       onDismiss = onDecline,
       actionText = stringResource(R.string.consentAccept),
