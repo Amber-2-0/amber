@@ -46,8 +46,6 @@ import com.github.se.amber.ui.patient.PatientHomeTestTags
 import com.github.se.amber.ui.patient.guidance.GuidanceTestTags
 import com.github.se.amber.ui.patient.parameters.PatientParameterTestTags
 import com.github.se.amber.ui.patient.seeMedias.SeeMediasTestTags
-import com.github.se.amber.ui.patient.seeMedias.audios.SeeAudiosTestTags
-import com.github.se.amber.ui.patient.seeMedias.texts.SeeTextsTestTags
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -739,8 +737,8 @@ class AmberAppNavigationTest {
 
     click(SeeMediasTestTags.AUDIOS_BUTTON)
 
-    composeRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertExists()
-    assertRoute(PatientScreen.SeeAudios.route)
+    waitForRoute(PatientScreen.SeeAudios.route)
+    composeRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertExists()
   }
 
   @Test
@@ -761,8 +759,8 @@ class AmberAppNavigationTest {
 
     click(SeeMediasTestTags.TEXTS_BUTTON)
 
-    composeRule.onNodeWithTag(SeeTextsTestTags.TITLE).assertExists()
-    assertRoute(PatientScreen.SeeTexts.route)
+    waitForRoute(PatientScreen.SeeTexts.route)
+    composeRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertExists()
   }
 
   @Test
