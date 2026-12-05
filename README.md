@@ -83,6 +83,7 @@ Amber has **no separately hosted backend**. It is a fully native Android client 
 ### Code Architecture
 
 The app follows the **MVVM** pattern: composables render the UI, ViewModels hold the UI state and handle events, and repositories manage all external access. ViewModels never depend on Firebase directly; only the data layer communicates with it, which allows each layer to be tested with fakes.
+For detailed architecture documentation, visit our project wiki.
 
 [![Architecture Diagram](docs/architecture_diagram.png)](docs/architecture_diagram.png)
 
@@ -158,8 +159,6 @@ Amber reads the position only when it is needed: while the memories map is on sc
 
 ## Setup
 
-> The use of this code requires our prior permission - please [contact us](#team).
-
 ### Prerequisites
 
 - **Android Studio** (recent version) with **JDK 17** or later
@@ -203,7 +202,9 @@ npm ci --prefix functions && npm test --prefix functions
 
 ## Contribution Guidelines
 
-External contributions require our prior permission: please [contact us](#team) before opening an issue or a pull request. Team members follow the rules below.
+> External contributions require our prior permission: please [contact us](#team) if you wish to contribute. 
+
+Team members follow the rules below.
 
 - **Branches:** create a branch from `main` named after its purpose (`feature/...`, `fix/...`, `style/...`, `chore/...`), and never push directly to `main`.
 - **Small, focused PRs:** aim for around 500 lines or fewer for UI changes and 200 to 500 lines for logic changes. Keep a feature's code and its tests in the same PR.
@@ -220,7 +221,8 @@ External contributions require our prior permission: please [contact us](#team) 
 
 ## Team
 
-Amber is a **student project**. Its code, name and manually designed logo may not be used, copied or adapted without our permission. 
+Amber is a **student project**. Its code, name and hand-made logo may not be used, copied or adapted without our permission.
+This project is currently not licensed for public use. All rights are reserved by the Amber development team.
 For any request, including the sources behind our research or feedback on the app, please contact us at **amber.committees@gmail.com**.
 
 | Member                                                 | Role                                             |
