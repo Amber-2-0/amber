@@ -10,12 +10,14 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -448,6 +450,13 @@ class SavedPlacesScreenTest {
     field(SavedPlacesTestTags.ADD_NAME).performTextInput("Pharmacy")
     field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("Rue du Midi")
     waitUntilContent(viewModel) { it.searchResults.isNotEmpty() }
+    // the place found shows its own name, and its address under it to tell it apart
+    composeTestRule
+        .onNodeWithTag(SavedPlacesTestTags.suggestion(0), useUnmergedTree = true)
+        .assert(hasAnyDescendant(hasText("MIGROS")))
+    composeTestRule
+        .onNodeWithTag(SavedPlacesTestTags.SUGGESTION_ADDRESS, useUnmergedTree = true)
+        .assertTextEquals(address)
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
     // the field shows the place found, but the saved place keeps its own name: its location keeps
     // the address, which the list of saved places shows under that name
