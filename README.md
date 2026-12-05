@@ -231,5 +231,6 @@ For any request, including the sources behind our research or feedback on the ap
 | @ViktorJurczenko | Backend                                          |
 
 ---
-
-[↑ Back to top](#top)
+<p align="center">
+   [↑ Back to top](#top)
+</p>
