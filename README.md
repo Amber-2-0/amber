@@ -6,9 +6,9 @@
 
 > Memories, people and places at hand, to help elderly people stay active and independent, and give their loved ones peace of mind.
 
-**Figma:** [Design mockups](https://www.figma.com/design/wHW7M7HObl4S22BM02lFiK/View?node-id=0-1&t=pVwS4cfDWgUvTzio-1). This Figma contains the design mockups of the Amber app, showing the screens and navigation for both family members and elderly users.
+**[Figma](https://www.figma.com/design/wHW7M7HObl4S22BM02lFiK/View?node-id=0-1&t=pVwS4cfDWgUvTzio-1)**: Design mockups of the Amber app, showing the screens and navigation for both family members and elderly users.
 
-**Presentation:** [Amber Presentation (PDF)](Amber%20Presentation.pdf). This document presenting the Amber app, written for the healthcare professionals and families we are in contact with.
+**[Amber Presentation (PDF)](Amber%20Presentation.pdf)**: document presenting the Amber app, written for the healthcare professionals and families we are in contact with.
 
 **Contents:** [App Description](#app-description) · [Research Background](#research-background) · [Architecture](#architecture) · [Using Amber](#using-amber) · [Sensor Use](#sensor-use) · [Offline Mode](#offline-mode) · [Setup](#setup) · [Contribution Guidelines](#contribution-guidelines) · [Team and Contact](#team)
 
@@ -16,21 +16,21 @@
 
 ## App Description
 
-Memory declines with age, and recent memories are usually the first to fade, while older ones, from childhood, family life or travels, remain accessible much longer. Revisiting these memories with loved ones is a recognised way to stay mentally active and socially connected. **Amber** is an Android app inspired by two established approaches, reminiscence and cognitive stimulation. Family members build a shared collection of memories: they take photos with the **camera**, record voice memos with the **microphone**, and **location** tagging anchors each memory to where it happened. Their loved one then revisits these memories through simple, interactive photo stories. Beyond memories, Amber supports everyday independence: a calendar with appointment reminders, a board presenting the people of the family circle, a map of memories, and step-by-step walking guidance to familiar places.
+Memory declines with age, and recent memories are usually the first to fade, while older ones, from childhood, family life or travels, remain accessible much longer. Revisiting these memories with loved ones is a recognised way to stay mentally active and socially connected. **Amber** is an Android app inspired by two established approaches, reminiscence and cognitive stimulation. Loved ones, whether family members, friends or other people close to the person, build a shared collection of memories: they take photos with the **camera**, record voice memos with the **microphone**, and **location** tagging anchors each memory to where it happened. Their loved one then revisits these memories through simple, interactive photo stories. Beyond memories, Amber supports everyday independence: a calendar with appointment reminders, a board presenting the people of the circle, a map of memories, and step-by-step walking guidance to familiar places.
 
 Amber is designed as a **prevention tool**. It targets elderly people, such as grandparents, with no memory troubles or only early signs of dementia, who already own a smartphone and are comfortable using it. Early adoption is essential: as memory troubles progress, learning to use a new tool becomes increasingly difficult. Amber is therefore aimed at today's and future generations of elderly people, who are familiar with smartphones, and is not designed for the moderate or severe stages of dementia.
 
-Amber targets two user groups, represented by two fictional personas: elderly people like **Arthur**, who want an easy and enjoyable way to revisit their memories and stay mentally active, and their family members and other loved ones, like **Priya**, who want a simple way to share photos and voice memos of the memories they have in common. Amber is meant for the whole family rather than a single designated person, and is not here to replace medical attention. It's a tool to facilitate connection between family member.
+Amber targets two user groups, represented by two fictional personas: elderly people like **Arthur**, who want an easy and enjoyable way to revisit their memories and stay mentally active, and their loved ones, such as family members and friends, like **Priya**, who want a simple way to share photos and voice memos of the memories they have in common. Amber is meant for all the loved ones rather than a single designated person, and is not here to replace medical attention. It's a tool to facilitate connection between the elderly person and their loved ones.
 
 ### Personas
 
 *The personas below are fictional examples that represent our target users; they are not real people.*
 
-|                   | Arthur: Elderly persona                                                                                 | Priya: Family persona                                                              |
+|                   | Arthur: Elderly persona                                                                                 | Priya: Loved one persona                                                           |
 |-------------------|---------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
 | **Age**           | 74                                                                                                      | 45                                                                                 |
 | **Situation**     | Retired, no diagnosis, occasional memory lapses; uses his Android phone daily                           | Arthur's daughter, with a busy schedule but close to her father                    |
-| **Needs**         | An easy, frustration-free way to revisit his memories and stay mentally active                          | A simple way to share photos and voice memos of family memories with her father    |
+| **Needs**         | An easy, frustration-free way to revisit his memories and stay mentally active                          | A simple way to share photos and voice memos of shared memories with her father    |
 | **Uses Amber to** | Browse photo stories, listen to voice memos, check his appointments and find his way to familiar places | Share photos, voice memos and texts, and save the places that matter to her father |
 
 ---
@@ -47,18 +47,18 @@ Amber draws on **reminiscence**, which uses personal photos and voice memos as c
 - **Recommended, with modest benefits.** Clinical guidelines recommend considering reminiscence for people with early to moderate dementia. Systematic reviews report small positive effects on cognition, mood, communication and quality of life, and no evidence of harm. These effects are modest and do not always last without continued stimulation.
 - **Multisensory, personalised cues work best.** Photos, voices and places from the person's own life, revisited regularly.
 - **Emotion outlasts memory.** People can stay happier after a pleasant experience even if they forget it.
-- **Families matter.** Involving relatives improves quality of life, and social isolation increases dementia risk.
+- **Loved ones matter.** Involving relatives improves quality of life, and social isolation increases dementia risk.
 
 ### Known risks and how Amber addresses them
 
 We also looked specifically for drawbacks. The evidence suggests that viewing photos does not directly "damage" memories (there is no direct evidence of this in dementia), but photos can interact with vulnerabilities that are already present.
 
-| Risk                                  | Why it matters                                                                                                                    | Design response                                                                                                                                                                                                                                                  |
-|---------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Source confusion / false memories** | With memory troubles, people may struggle to tell what they remembered from what they were told (e.g. a family member's caption). | The person only browses; all content is added by the family. Captions should stay factual (correct dates and places), and information from the family should remain distinguishable from the person's own memories. **Planned:** dates and places can be hidden. |
-| **Distressing photos**                | Emotions can persist after the event is forgotten; photos of bereavement or conflict may upset.                                   | Only circle members can add content. Moderation (approval before the person sees a memory) and photo/word filtering are **planned**.                                                                                                                             |
-| **Pressure to perform**               | Memory tests ("Don't you remember?") can cause frustration and a feeling of failure.                                              | The experience is limited to looking and listening, with no scoring and no correction. Any future question would be optional, simple and low-pressure.                                                                                                           |
-| **Temporal confusion and grief**      | Old events may feel recent, so photos of deceased relatives can resurface grief.                                                  | **Planned:** family members can hide photos that repeatedly cause distress.                                                                                                                                                                                      |
+| Risk                                  | Why it matters                                                                                                                | Design response                                                                                                                                                                                                                                                  |
+|---------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Source confusion / false memories** | With memory troubles, people may struggle to tell what they remembered from what they were told (e.g. a loved one's caption). | The person only browses; all content is added by loved ones. Captions should stay factual (correct dates and places), and information from loved ones should remain distinguishable from the person's own memories. **Planned:** dates and places can be hidden. |
+| **Distressing photos**                | Emotions can persist after the event is forgotten; photos of bereavement or conflict may upset.                               | Only circle members can add content. Moderation (approval before the person sees a memory) and photo/word filtering are **planned**.                                                                                                                             |
+| **Pressure to perform**               | Memory tests ("Don't you remember?") can cause frustration and a feeling of failure.                                          | The experience is limited to looking and listening, with no scoring and no correction. Any future question would be optional, simple and low-pressure.                                                                                                           |
+| **Temporal confusion and grief**      | Old events may feel recent, so photos of deceased relatives can resurface grief.                                              | **Planned:** loved ones can hide photos that repeatedly cause distress.                                                                                                                                                                                          |
 
 **Confidence.** The idea that a reactivated memory becomes temporarily modifiable (reconsolidation) is a theoretical mechanism, supported by experiments on healthy adults but not by studies in dementia. Source confusion is the better-supported risk, which is why we focus on it.
 
@@ -88,9 +88,9 @@ TODO: add the architecture diagram
 ### Multi-User Support
 
 - **Authentication:** Firebase Authentication provides secure sign-in.
-- **Roles:** each account is either a family member (**Caregiver**) or the elderly person (**Patient**), each with its own permissions and interface.
-- **Care circles:** each circle gathers a single elderly person and any number of family members. A family member can belong to several circles and switch between them.
-- **Isolation:** Firestore and Firebase Storage Security Rules restrict each family's data to its own members, so profiles, photos and stories are never visible across families.
+- **Roles:** each account is either a loved one (**Caregiver**) or the elderly person (**Patient**), each with its own permissions and interface.
+- **Care circles:** each circle gathers a single elderly person and any number of loved ones. A loved one can belong to several circles and switch between them.
+- **Isolation:** Firestore and Firebase Storage Security Rules restrict each care circle's data to its own members, so profiles, photos and stories are never visible across circles.
 
 ---
 
@@ -101,13 +101,13 @@ Amber is available in English and French, and follows the language of the phone.
 ### Getting started
 
 1. Open Amber, tap **Sign in with Google**, and accept the Terms of Service and the Privacy Policy.
-2. On the first sign-in, create a profile with a name, a surname, an optional nickname and an optional profile photo, then choose **Caregiver** (family member) or **Patient** (elderly person).
+2. On the first sign-in, create a profile with a name, a surname, an optional nickname and an optional profile photo, then choose **Caregiver** (loved one) or **Patient** (elderly person).
 3. Join a care circle:
    - A **Caregiver** creates a new care circle or enters an invitation code to join an existing one.
-   - A **Patient** enters an invitation code received from a family member.
+   - A **Patient** enters an invitation code received from a loved one.
    - To invite someone, a caregiver opens **Setting > Create Invitation**, generates a code and shares it. Each code can be used once and expires after 30 days.
 
-### As a family member
+### As a loved one
 
 - **Add memories** from the **Upload** tab: **Upload Picture** takes a photo with the phone's camera app or chooses one from the gallery, **Upload Audio** records a voice memo, and **Upload Text** adds a written story with a title. Each memory has a description and, optionally, a date, a place, and the people involved, including people who have no Amber account. Uploads can be queued offline and are sent when the phone reconnects.
 - **Follow appointments** on the calendar of the **Home** screen, which highlights the days with an appointment. 
@@ -125,24 +125,24 @@ Amber is available in English and French, and follows the language of the phone.
 
 ### For everyone
 
-- **Appointment reminders:** the elderly person and the family members attending an appointment can set a notification before it.
-- **Sign out** or **Delete account** from **Setting**. Account deletion is available to both roles and requires confirming the Google account. It is permanent and removes everything the user uploaded; Amber warns the user first if they are the last member or the last family member of a circle.
+- **Appointment reminders:** the elderly person and the loved ones attending an appointment can set a notification before it.
+- **Sign out** or **Delete account** from **Setting**. Account deletion is available to both roles and requires confirming the Google account. It is permanent and removes everything the user uploaded; Amber warns the user first if they are the last member of a circle or its last **Caregiver**.
 
 ## Sensor Use
 
-Family members use the phone's camera and microphone to add memories to a care circle. Location services help the elderly person revisit memories by the place where they happened and find their way to familiar places.
+Loved ones use the phone's camera and microphone to add memories to a care circle. Location services help the elderly person revisit memories by the place where they happened and find their way to familiar places.
 
 | Sensor or feature  | How Amber uses it                                                                                                                                                                                                                                                                          |
 |--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Camera**         | Family members take a picture with the phone's camera app, or choose an existing one from the gallery, before uploading it. Every user can also take a profile photo.                                                                                                                      |
-| **Microphone**     | Family members record a voice memo in the app and upload it with a description for the circle.                                                                                                                                                                                             |
+| **Camera**         | Loved ones take a picture with the phone's camera app, or choose an existing one from the gallery, before uploading it. Every user can also take a profile photo.                                                                                                                          |
+| **Microphone**     | Loved ones record a voice memo in the app and upload it with a description for the circle.                                                                                                                                                                                                 |
 | **Place search**   | Places are suggested by name or address when tagging a memory, saving a place, looking up a place on the map, or choosing a destination. Amber uses Android's Geocoder to suggest places.                                                                                                  |
 | **Location (GPS)** | The memories map shows the user's position and points out the memories within about 100 m; guidance follows the user's position along the walking route; **I'm here now** saves the current position as a saved place. The position on the map works without internet, as it uses the GPS. |
 | **Notifications**  | Amber shows reminder notifications before appointments, at the scheduled time, even after the phone restarts.                                                                                                                                                                              |
 
-Amber asks for microphone permission the first time a family member records a voice memo, and for location permission when the map, the guidance, or **I'm here now** first needs it. Taking a picture opens the phone's own camera app, so Amber needs no camera permission. Searching for places and finding a walking route require a network connection.
+Amber asks for microphone permission the first time a loved one records a voice memo, and for location permission when the map, the guidance, or **I'm here now** first needs it. Taking a picture opens the phone's own camera app, so Amber needs no camera permission. Searching for places and finding a walking route require a network connection.
 
-Amber reads the position only when it is needed: while the memories map is on screen (it stops a few seconds after the map is closed or the app goes to the background), while locating a saved place, and during guidance, which keeps running when the phone is locked and stops on arrival or when the user ends it. Without location permission, the map still works, without the user's position. To compute a walking route, Amber sends the starting point and the destination to its Cloud Function, which requests the route from Google's Routes API without storing the position. Apart from this, the position stays on the phone and is never shared with the care circle: family members cannot see where their loved one is, as Amber has no such feature.
+Amber reads the position only when it is needed: while the memories map is on screen (it stops a few seconds after the map is closed or the app goes to the background), while locating a saved place, and during guidance, which keeps running when the phone is locked and stops on arrival or when the user ends it. Without location permission, the map still works, without the user's position. To compute a walking route, Amber sends the starting point and the destination to its Cloud Function, which requests the route from Google's Routes API without storing the position. Apart from this, the position stays on the phone and is never shared with the care circle: loved ones cannot see where the elderly person is, as Amber has no such feature.
 
 ## Offline Mode
 
@@ -220,17 +220,17 @@ External contributions require our prior permission: please [contact us](#team) 
 Amber is a **student project**. Its code, name and manually designed logo may not be used, copied or adapted without our permission. 
 For any request, including the sources behind our research or feedback on the app, please contact us at **amber.committees@gmail.com**.
 
-| Member           | Role                                             |
-|------------------|--------------------------------------------------|
-| @Alaabrine       | Backend + Frontend                               |
-| @camomille299    | Frontend + External communication                |
-| @feiyang2521     | Frontend                                         |
-| @LaMaier         | Frontend + Logo + support External communication |
-| @MeiliV          | Frontend + External communication                |
-| @nehachak1       | Backend + support Frontend                       |
-| @ViktorJurczenko | Backend                                          |
+| Member                                                 | Role                                             |
+|--------------------------------------------------------|--------------------------------------------------|
+| [@Alaabrine](https://github.com/Alaabrine)             | Backend + Frontend                               |
+| [@camomille299](https://github.com/camomille299)       | Frontend + External communication                |
+| [@feiyang2521](https://github.com/feiyang2521)         | Frontend                                         |
+| [@LaMaier](https://github.com/LaMaier)                 | Frontend + Logo + support External communication |
+| [@MeiliV](https://github.com/MeiliV)                   | Frontend + External communication                |
+| [@nehachak1](https://github.com/nehachak1)             | Backend + support Frontend                       |
+| [@ViktorJurczenko](https://github.com/ViktorJurczenko) | Backend                                          |
 
 ---
 <p align="center">
-   [↑ Back to top](#top)
+  <a href="#top">↑ Back to top</a>
 </p>
