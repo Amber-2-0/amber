@@ -2,16 +2,26 @@
 
 package com.github.se.amber.ui.utils
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.TextUnit
+import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
+import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -21,7 +31,9 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * Tests [PopupDialog] for both roles: its frame, title, close button, content and action button are
- * displayed, its buttons call the caller's callbacks, and its action button can be locked.
+ * displayed, its buttons call the caller's callbacks, and its action button can be locked. Each
+ * role is also checked on what really differs between them: the title text size, the close icon
+ * size and the helper drawing the action button.
  */
 @RunWith(RobolectricTestRunner::class)
 class PopupDialogTest {
@@ -30,6 +42,10 @@ class PopupDialogTest {
 
   private var dismissCount = 0
   private var actionCount = 0
+
+  // Read from the theme while the popup is shown, so the tests follow the typography of the app.
+  private var patientTitleSize = TextUnit.Unspecified
+  private var caregiverTitleSize = TextUnit.Unspecified
 
   @Before
   fun setUp() {
@@ -44,6 +60,8 @@ class PopupDialogTest {
   private fun setPopup(isPatient: Boolean = true, actionEnabled: Boolean = true) {
     composeTestRule.setContent {
       AmberAppTheme {
+        patientTitleSize = MaterialTheme.typography.headlineLarge.fontSize
+        caregiverTitleSize = MaterialTheme.typography.headlineSmall.fontSize
         val content: @Composable () -> Unit = {
           Text(text = CONTENT_TEXT, modifier = Modifier.testTag(CONTENT_TAG))
         }
@@ -94,16 +112,44 @@ class PopupDialogTest {
     assertEquals(1, actionCount)
   }
 
+  /** Font size of the title, read from its text layout. */
+  private fun titleFontSize(): TextUnit {
+    val layouts = mutableListOf<TextLayoutResult>()
+    composeTestRule
+        .onNodeWithTag(TITLE_TAG, useUnmergedTree = true)
+        .fetchSemanticsNode()
+        .config[SemanticsActions.GetTextLayoutResult]
+        .action
+        ?.invoke(layouts)
+    return layouts.first().layoutInput.style.fontSize
+  }
+
+  /** The close icon, inside the close button. */
+  private fun closeIcon() =
+      composeTestRule.onNode(hasParent(hasTestTag(DISMISS_TAG)), useUnmergedTree = true)
+
+  /** Text drawn only by [com.github.se.amber.ui.caregiver.DisplayCaregiverButton]. */
+  private fun caregiverButtonText() =
+      composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.TEXT, useUnmergedTree = true)
+
   @Test
   fun patientPopupIsDisplayedAndItsButtonsWork() {
     setPopup(isPatient = true)
     assertPopupIsDisplayedAndItsButtonsWork()
+
+    assertEquals(patientTitleSize, titleFontSize())
+    closeIcon().assertWidthIsEqualTo(PATIENT_ICON_SIZE)
+    caregiverButtonText().assertDoesNotExist()
   }
 
   @Test
   fun caregiverPopupIsDisplayedAndItsButtonsWork() {
     setPopup(isPatient = false)
     assertPopupIsDisplayedAndItsButtonsWork()
+
+    assertEquals(caregiverTitleSize, titleFontSize())
+    closeIcon().assertWidthIsEqualTo(CAREGIVER_ICON_SIZE)
+    caregiverButtonText().assertExists()
   }
 
   @Test
