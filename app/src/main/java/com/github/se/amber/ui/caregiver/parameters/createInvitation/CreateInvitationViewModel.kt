@@ -12,9 +12,9 @@ import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
+import com.github.se.amber.data.invitation.InvitationCreationError
 import com.github.se.amber.data.invitation.InvitationCreationRepository
 import com.github.se.amber.data.invitation.InvitationCreationRepositoryProvider
-import com.github.se.amber.data.invitation.InvitationCreationResult
 import com.github.se.amber.data.invitation.InvitationLookupRepository
 import com.github.se.amber.data.invitation.InvitationLookupRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationSummary
@@ -97,16 +97,16 @@ class CreateInvitationViewModel(
           loadActiveCircle()
         }
         val circleId = _uiState.value.selectedCircleId ?: return@launch
-        when (val result = creationRepository.createInvitation(circleId)) {
-          is InvitationCreationResult.Created -> {
-            _uiState.update { it.copy(generatedCode = result.code, errorMsgRes = null) }
-            fetchInvitations(
-                circleId,
-                errorMsgRes = R.string.createInvitationErrorRefreshAfterCreate,
-            )
-          }
-          else -> _uiState.update { it.copy(errorMsgRes = messageFor(result)) }
-        }
+        creationRepository
+            .createInvitation(circleId)
+            .onSuccess { code ->
+              _uiState.update { it.copy(generatedCode = code, errorMsgRes = null) }
+              fetchInvitations(
+                  circleId,
+                  errorMsgRes = R.string.createInvitationErrorRefreshAfterCreate,
+              )
+            }
+            .onFailure { error -> _uiState.update { it.copy(errorMsgRes = messageFor(error)) } }
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (error: Exception) {
@@ -163,17 +163,19 @@ class CreateInvitationViewModel(
   }
 
   @StringRes
-  private fun messageFor(result: InvitationCreationResult): Int =
-      when (result) {
-        is InvitationCreationResult.Created -> R.string.createInvitationCreated
-        InvitationCreationResult.NotAuthenticated -> R.string.createInvitationErrorNotAuthenticated
-        InvitationCreationResult.PermissionDenied -> R.string.createInvitationErrorPermissionDenied
-        InvitationCreationResult.NetworkFailure -> R.string.createInvitationErrorNetwork
-        InvitationCreationResult.InvalidExpiry -> R.string.createInvitationErrorInvalidExpiry
-        InvitationCreationResult.CollisionRetryLimitExceeded ->
-            R.string.createInvitationErrorCodesTaken
-        is InvitationCreationResult.FirestoreFailure -> {
-          Log.e(TAG, "Saving the invitation failed", result.source)
+  private fun messageFor(error: Throwable): Int =
+      when (error) {
+        InvitationCreationError.NotAuthenticated -> R.string.createInvitationErrorNotAuthenticated
+        InvitationCreationError.PermissionDenied -> R.string.createInvitationErrorPermissionDenied
+        InvitationCreationError.Network -> R.string.createInvitationErrorNetwork
+        InvitationCreationError.InvalidExpiry -> R.string.createInvitationErrorInvalidExpiry
+        InvitationCreationError.CodesTaken -> R.string.createInvitationErrorCodesTaken
+        else -> {
+          Log.e(
+              TAG,
+              "Saving the invitation failed",
+              (error as? InvitationCreationError.Unknown)?.source ?: error,
+          )
           R.string.createInvitationErrorSave
         }
       }
