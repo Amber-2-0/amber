@@ -32,6 +32,7 @@
     <string name="screenTitleDeleteAccount">Delete account</string>
     <string name="screenTitleCaregiverChangeCareCircle">Switch Care Circle</string>
     <string name="screenTitleCaregiverSavedPlaces">Saved places</string>
+    <string name="screenTitleCaregiverAddAppointment">Add an event</string>
     <string name="screenTitlePatientHome">Home</string>
     <string name="screenTitlePatientSeeMedias">See Medias</string>
     <string name="screenTitlePatientSeePictures">See Pictures</string>
@@ -624,6 +625,11 @@
     <string name="boardOfPeopleErrorLoadProfile">Failed to load the profile.</string>
     <string name="boardOfPeopleErrorLoadCircle">Failed to load the care circle.</string>
     <string name="boardOfPeopleErrorLoadMembers">Failed to load the people of the care circle.</string>
+
+    <!-- DayAppointments -->
+    <string name="dayAppointmentsTitle">Event on</string>
+    <string name="dayAppointmentsAdd">Add an event</string>
+    <string name="dayAppointmentsClose">Close</string>
 
     <!-- AppointmentDetails -->
     <string name="appointmentDetailsDone">OK</string>
