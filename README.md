@@ -84,7 +84,9 @@ Amber has **no separately hosted backend**. It is a fully native Android client 
 
 The app follows the **MVVM** pattern: composables render the UI, ViewModels hold the UI state and handle events, and repositories manage all external access. ViewModels never depend on Firebase directly; only the data layer communicates with it, which allows each layer to be tested with fakes.
 
-TODO: add the architecture diagram 
+[![Architecture Diagram](docs/architecture_diagram.png)](docs/architecture_diagram.png)
+
+If the picture isn't displayed correctly on your computer, you can download [the Excalidraw](docs/architecture_diagram.excalidraw) or open it through [this link](https://excalidraw.com/#json=icTAAedgb0UZSYTP23B_W,TJln0-f40Nlsf8sM5k0l1A) (menu → **Open**).
 
 ### Multi-User Support
 
