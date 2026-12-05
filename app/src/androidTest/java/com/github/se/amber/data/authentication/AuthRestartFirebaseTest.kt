@@ -1,6 +1,7 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.model.authentication
+package com.github.se.amber.data.authentication
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.e2e.FirebaseEmulator

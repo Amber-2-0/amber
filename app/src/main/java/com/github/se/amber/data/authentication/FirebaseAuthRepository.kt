@@ -2,7 +2,7 @@
 // Modified by Alaabrine, with assistance from Composer via Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.model.authentication
+package com.github.se.amber.data.authentication
 
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.Credential
@@ -11,7 +11,6 @@ import androidx.credentials.CustomCredential
 import com.github.se.amber.data.mapFailure
 import com.github.se.amber.data.resultOf
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.firebase.Firebase
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.FirebaseAuth
@@ -38,10 +37,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param accountCheckTimeout How long to wait for the server when checking that the signed-in
  *   account still exists, before treating it as offline.
  */
-class AuthRepositoryFirebase(
+class FirebaseAuthRepository(
     private val credentialManager: CredentialManager,
     private val googleSignInHelper: GoogleSignInHelper = GoogleSignInHandler(),
-    private val auth: FirebaseAuth = Firebase.auth,
+    private val auth: FirebaseAuth,
     private val accountCheckTimeout: Duration = ACCOUNT_CHECK_TIMEOUT,
 ) : AuthRepository {
 

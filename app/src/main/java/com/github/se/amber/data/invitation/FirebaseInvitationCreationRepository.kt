@@ -6,11 +6,9 @@ package com.github.se.amber.data.invitation
 import com.github.se.amber.data.FirebaseFailure
 import com.github.se.amber.data.SignedInUser
 import com.github.se.amber.data.failure
-import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.invitations
 import com.github.se.amber.model.validation.InputValidation.INVITATION_CODE_ALPHABET
 import com.github.se.amber.model.validation.InputValidation.INVITATION_CODE_LENGTH
-import com.google.firebase.Firebase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.firestore
@@ -20,8 +18,8 @@ import kotlinx.coroutines.tasks.await
 
 /** Firebase-backed implementation that creates collision-resistant universal invitation codes. */
 class FirebaseInvitationCreationRepository(
-    private val signedInUser: SignedInUser = firebaseSignedInUser(),
-    private val firestore: FirebaseFirestore = Firebase.firestore,
+    private val signedInUser: SignedInUser,
+    private val firestore: FirebaseFirestore,
     private val timeProvider: () -> Long = System::currentTimeMillis,
     private val codeGenerator: () -> String = ::generateSecureCode,
     private val maximumCreateAttempts: Int = DEFAULT_MAXIMUM_CREATE_ATTEMPTS,
@@ -31,10 +29,12 @@ class FirebaseInvitationCreationRepository(
     require(maximumCreateAttempts > 0) { "maximumCreateAttempts must be positive" }
   }
 
-  override suspend fun createInvitation(selectedCircleId: String): InvitationCreationResult {
-    val creatorUid = signedInUser.uid() ?: return InvitationCreationResult.NotAuthenticated
+  override suspend fun createInvitation(selectedCircleId: String): Result<String> {
+    val creatorUid =
+        signedInUser.uid() ?: return Result.failure(InvitationCreationError.NotAuthenticated)
     val createdAt = timeProvider()
-    val expiresAt = calculateExpiry(createdAt) ?: return InvitationCreationResult.InvalidExpiry
+    val expiresAt =
+        calculateExpiry(createdAt) ?: return Result.failure(InvitationCreationError.InvalidExpiry)
 
     repeat(maximumCreateAttempts) {
       val code = codeGenerator()
@@ -57,7 +57,7 @@ class FirebaseInvitationCreationRepository(
               transaction.set(invitationReference, invitationPayload)
             }
             .await()
-        return InvitationCreationResult.Created(code)
+        return Result.success(code)
       } catch (_: InvitationCodeCollisionException) {
         return@repeat
       } catch (exception: CancellationException) {
@@ -66,13 +66,13 @@ class FirebaseInvitationCreationRepository(
         if (exception.code == FirebaseFirestoreException.Code.ALREADY_EXISTS) {
           return@repeat
         }
-        return exception.toInvitationCreationResult()
+        return Result.failure(exception.toInvitationCreationError())
       } catch (exception: Exception) {
-        return InvitationCreationResult.FirestoreFailure(exception)
+        return Result.failure(InvitationCreationError.Unknown(exception))
       }
     }
 
-    return InvitationCreationResult.CollisionRetryLimitExceeded
+    return Result.failure(InvitationCreationError.CodesTaken)
   }
 
   private fun calculateExpiry(createdAt: Long): Long? =
@@ -82,13 +82,13 @@ class FirebaseInvitationCreationRepository(
         null
       }
 
-  private fun FirebaseFirestoreException.toInvitationCreationResult(): InvitationCreationResult =
+  private fun FirebaseFirestoreException.toInvitationCreationError(): InvitationCreationError =
       when (failure) {
-        FirebaseFailure.PERMISSION_DENIED -> InvitationCreationResult.PermissionDenied
-        FirebaseFailure.NOT_AUTHENTICATED -> InvitationCreationResult.NotAuthenticated
-        FirebaseFailure.NETWORK -> InvitationCreationResult.NetworkFailure
+        FirebaseFailure.PERMISSION_DENIED -> InvitationCreationError.PermissionDenied
+        FirebaseFailure.NOT_AUTHENTICATED -> InvitationCreationError.NotAuthenticated
+        FirebaseFailure.NETWORK -> InvitationCreationError.Network
         FirebaseFailure.NOT_FOUND,
-        FirebaseFailure.UNKNOWN -> InvitationCreationResult.FirestoreFailure(this)
+        FirebaseFailure.UNKNOWN -> InvitationCreationError.Unknown(this)
       }
 
   private companion object {

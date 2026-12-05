@@ -4,10 +4,8 @@
 package com.github.se.amber.data.invitation
 
 import com.github.se.amber.data.SignedInUser
-import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.invitations
 import com.github.se.amber.data.resultOf
-import com.google.firebase.Firebase
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
@@ -19,8 +17,8 @@ import kotlinx.coroutines.tasks.await
  * A malformed invitation makes the complete lookup fail rather than silently omitting it.
  */
 class FirebaseInvitationLookupRepository(
-    private val signedInUser: SignedInUser = firebaseSignedInUser(),
-    private val firestore: FirebaseFirestore = Firebase.firestore,
+    private val signedInUser: SignedInUser,
+    private val firestore: FirebaseFirestore,
     private val timeProvider: () -> Long = System::currentTimeMillis,
 ) : InvitationLookupRepository {
 

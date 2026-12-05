@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.session
 
@@ -7,7 +8,7 @@ import android.content.Context
 import com.github.se.amber.data.appointment.reminder.AlarmManagerReminderTimer
 import com.github.se.amber.data.appointment.reminder.DataStoreReminderCheckStore
 import com.github.se.amber.data.appointment.reminder.reminderCheckDataStore
-import com.github.se.amber.model.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepository
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions

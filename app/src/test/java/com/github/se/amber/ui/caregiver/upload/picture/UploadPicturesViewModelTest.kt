@@ -1,9 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.picture
 
@@ -12,18 +12,18 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.picture.CapturedPictureSource
 import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MediaStatus
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.UserProfile
@@ -294,7 +294,10 @@ class UploadPictureViewModelTest {
   @Test
   fun canUploadIsFalseDuringAnUploadInProgress_andTrueWhenComplete() {
     val uploadReply = CompletableDeferred<Unit>()
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers { uploadReply.await() }
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
+        {
+          Result.success(uploadReply.await())
+        }
 
     val vm = readyViewModel()
     vm.uploadMedia()
@@ -503,7 +506,10 @@ class UploadPictureViewModelTest {
   @Test
   fun anUploadedCaptureIsNotDeletedAndUploadingBlocksChangingThePicture() {
     val mayFinish = CompletableDeferred<Unit>()
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers { mayFinish.await() }
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
+        {
+          Result.success(mayFinish.await())
+        }
     coEvery { capturedPictureSource.read(any()) } returns PickedImage(pictureFile, 1, 1)
     val store = ViewModelStore()
     val factory = viewModelFactory { initializer { readyViewModel() } }

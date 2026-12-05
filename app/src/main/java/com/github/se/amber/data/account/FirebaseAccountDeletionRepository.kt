@@ -4,12 +4,12 @@
 package com.github.se.amber.data.account
 
 import com.github.se.amber.data.FirebaseFailure
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.failure
 import com.github.se.amber.data.malformedResponse
 import com.github.se.amber.data.mapFailure
 import com.github.se.amber.data.reason
 import com.github.se.amber.data.resultOf
-import com.github.se.amber.model.authentication.AuthRepository
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import java.io.IOException
@@ -31,7 +31,7 @@ class FirebaseAccountDeletionRepository(
     private val localData: LocalAccountData,
     private val marker: DeletionMarker,
     private val authRepository: AuthRepository,
-    private val functions: FirebaseFunctions = FirebaseFunctions.getInstance(),
+    private val functions: FirebaseFunctions,
 ) : AccountDeletionRepository {
   // The launch check and the role loading screen can both find the account gone at once: two
   // clears would stop Firestore under each other, and a failed one ends the app without reopening.

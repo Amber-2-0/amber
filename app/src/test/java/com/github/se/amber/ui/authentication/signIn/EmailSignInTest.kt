@@ -1,8 +1,8 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.signIn
 
@@ -22,13 +22,13 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.credentials.CredentialManager
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.consent.FakeTermsConsentRepository
 import com.github.se.amber.data.consent.TermsConsentRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
-import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.ui.onboarding.AmberHeaderTestTags
 import io.mockk.every
 import io.mockk.mockk
@@ -228,12 +228,12 @@ class EmailSignInScreenTest {
   fun screenWithDefaultArgumentsUsesProviderRepository() {
     every { repository.currentUser } returns AuthUser("existing-user")
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns repository
+    every { AuthRepositoryProvider.default.repository } returns repository
     mockkObject(TermsConsentRepositoryProvider.Companion)
     every { TermsConsentRepositoryProvider.default } returns
         TermsConsentRepositoryProvider { terms }
     mockkObject(ConnectivityMonitorProvider)
-    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
+    every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
     try {
       composeTestRule.setContent { EmailSignInScreen(onGoogleSignIn = { googleSignInCount++ }) }
       composeTestRule.waitForIdle()

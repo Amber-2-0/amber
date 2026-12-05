@@ -1,18 +1,19 @@
 // Written by Alaabrine, with assistance from Cursor (Agent).
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.session
 
 import coil3.SingletonImageLoader
 import com.github.se.amber.data.account.DeviceLocalPhone
 import com.github.se.amber.data.appointment.reminder.LocalReminders
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.image.MediaImageMemory
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
-import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.google.firebase.Firebase
 import com.google.firebase.app
 
@@ -39,8 +40,8 @@ class SessionRepositoryProvider(
      * ones that other tests check.
      */
     internal fun deviceRepository(
-        mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
-        authRepository: AuthRepository = AuthRepositoryProvider.repository,
+        mediaRepository: MediaRepository = MediaRepositoryProvider.default.repository,
+        authRepository: AuthRepository = AuthRepositoryProvider.default.repository,
         photoRepository: PersonPhotoRepository = PersonPhotoRepositoryProvider.default.repository,
     ): SessionRepository {
       val context = Firebase.app.applicationContext

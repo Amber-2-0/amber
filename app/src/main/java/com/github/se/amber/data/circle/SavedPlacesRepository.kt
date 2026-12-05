@@ -2,6 +2,7 @@
 
 package com.github.se.amber.data.circle
 
+import com.github.se.amber.data.WriteFailure
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.pointOrNull
@@ -70,34 +71,8 @@ interface SavedPlacesRepository {
    * Limit: a refusal is reported only while the app runs. A write made offline is still sent after
    * a restart. If the server refuses it then, nothing is reported.
    */
-  val writeFailures: Flow<PlaceWriteFailure>
+  val writeFailures: Flow<WriteFailure<CareCircleError>>
 }
-
-/** The kinds of writes [SavedPlacesRepository] makes. */
-enum class PlaceWrite {
-  /** Made by [SavedPlacesRepository.addPlace]. */
-  ADD,
-
-  /** Made by [SavedPlacesRepository.updatePlace]. */
-  UPDATE,
-
-  /** Made by [SavedPlacesRepository.deletePlace]. */
-  DELETE,
-}
-
-/**
- * A write the server refused after the call had returned. Reported in
- * [SavedPlacesRepository.writeFailures].
- *
- * @property placeId the id of the place the write was for.
- * @property write the kind of write that was refused.
- * @property error why the server refused it, usually [CareCircleError.PermissionDenied].
- */
-data class PlaceWriteFailure(
-    val placeId: String,
-    val write: PlaceWrite,
-    val error: CareCircleError,
-)
 
 /**
  * Whether [SavedPlacesRepository] saves this place: it has a name to show and a real point the

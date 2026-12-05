@@ -2,6 +2,11 @@
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.firebaseSignedInUser
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.firestore
+
 /**
  * Holds a single [InvitationLookupRepository], built lazily by `factory` on first access.
  *
@@ -11,7 +16,12 @@ package com.github.se.amber.data.invitation
  * tries again.
  */
 class InvitationLookupRepositoryProvider(
-    factory: () -> InvitationLookupRepository = { FirebaseInvitationLookupRepository() },
+    factory: () -> InvitationLookupRepository = {
+      FirebaseInvitationLookupRepository(
+          signedInUser = firebaseSignedInUser(Firebase.auth),
+          firestore = Firebase.firestore,
+      )
+    },
 ) {
   val repository: InvitationLookupRepository by lazy(factory)
 

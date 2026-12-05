@@ -1,12 +1,13 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.seeMedias.audios
 
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.media.audio.FakeAudioPlayer
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -65,7 +66,7 @@ class AudioPlaybackControllerTest {
   @Test
   fun first_play_downloads_and_plays_the_file() {
     val file = File("audio.m4a")
-    coEvery { mediaRepository.getFile(circle, audio) } returns file
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(file)
     val controller = createController()
 
     controller.onPlayPause(audio)
@@ -77,7 +78,7 @@ class AudioPlaybackControllerTest {
   @Test
   fun play_pause_resume_and_restart_loaded_audio() {
     val file = File("audio.m4a")
-    coEvery { mediaRepository.getFile(circle, audio) } returns file
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(file)
     val controller = createController()
 
     controller.onPlayPause(audio)
@@ -108,7 +109,10 @@ class AudioPlaybackControllerTest {
   fun card_stays_loading_until_file_arrives() {
     val pendingFile = CompletableDeferred<File>()
     val file = File("delayed.m4a")
-    coEvery { mediaRepository.getFile(circle, audio) } coAnswers { pendingFile.await() }
+    coEvery { mediaRepository.getFile(circle, audio) } coAnswers
+        {
+          Result.success(pendingFile.await())
+        }
     val controller = createController()
 
     controller.onPlayPause(audio)
@@ -123,14 +127,15 @@ class AudioPlaybackControllerTest {
   @Test
   fun download_failure_shows_error_and_can_be_retried() {
     val file = File("recovered.m4a")
-    coEvery { mediaRepository.getFile(circle, audio) } throws IOException("offline")
+    coEvery { mediaRepository.getFile(circle, audio) } returns
+        Result.failure(IOException("offline"))
     val controller = createController()
 
     controller.onPlayPause(audio)
     assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Error)
     assertTrue(audioPlayer.played.isEmpty())
 
-    coEvery { mediaRepository.getFile(circle, audio) } returns file
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(file)
     controller.onPlayPause(audio)
     assertEquals(listOf(file), audioPlayer.played)
     assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Playing)
@@ -138,7 +143,7 @@ class AudioPlaybackControllerTest {
 
   @Test
   fun player_failure_shows_error_on_the_card() {
-    coEvery { mediaRepository.getFile(circle, audio) } returns File("broken.m4a")
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(File("broken.m4a"))
     audioPlayer.playError = IOException("broken")
     val controller = createController()
 
@@ -150,7 +155,7 @@ class AudioPlaybackControllerTest {
   @Test
   fun player_update_does_not_clear_playback_error() {
     val file = File("broken.m4a")
-    coEvery { mediaRepository.getFile(circle, audio) } returns file
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(file)
     audioPlayer.playError = IOException("broken")
     val controller = createController()
     controller.onPlayPause(audio)
@@ -165,8 +170,8 @@ class AudioPlaybackControllerTest {
   fun switching_audio_plays_the_selected_file_and_resets_the_previous_card() {
     val firstFile = File("first.m4a")
     val secondFile = File("second.m4a")
-    coEvery { mediaRepository.getFile(circle, audio) } returns firstFile
-    coEvery { mediaRepository.getFile(circle, secondAudio) } returns secondFile
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(firstFile)
+    coEvery { mediaRepository.getFile(circle, secondAudio) } returns Result.success(secondFile)
     val controller = createController()
 
     controller.onPlayPause(audio)
@@ -179,8 +184,9 @@ class AudioPlaybackControllerTest {
 
   @Test
   fun failed_download_leaves_previous_audio_paused() {
-    coEvery { mediaRepository.getFile(circle, audio) } returns File("first.m4a")
-    coEvery { mediaRepository.getFile(circle, secondAudio) } throws IOException("offline")
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(File("first.m4a"))
+    coEvery { mediaRepository.getFile(circle, secondAudio) } returns
+        Result.failure(IOException("offline"))
     val controller = createController()
     controller.onPlayPause(audio)
 
@@ -194,8 +200,11 @@ class AudioPlaybackControllerTest {
   fun selecting_another_audio_cancels_the_pending_download() {
     val pendingFile = CompletableDeferred<File>()
     val secondFile = File("second.m4a")
-    coEvery { mediaRepository.getFile(circle, audio) } coAnswers { pendingFile.await() }
-    coEvery { mediaRepository.getFile(circle, secondAudio) } returns secondFile
+    coEvery { mediaRepository.getFile(circle, audio) } coAnswers
+        {
+          Result.success(pendingFile.await())
+        }
+    coEvery { mediaRepository.getFile(circle, secondAudio) } returns Result.success(secondFile)
     val controller = createController()
 
     controller.onPlayPause(audio)
@@ -211,8 +220,11 @@ class AudioPlaybackControllerTest {
   fun tapping_the_playing_audio_cancels_the_new_download() {
     val firstFile = File("first.m4a")
     val pendingFile = CompletableDeferred<File>()
-    coEvery { mediaRepository.getFile(circle, audio) } returns firstFile
-    coEvery { mediaRepository.getFile(circle, secondAudio) } coAnswers { pendingFile.await() }
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(firstFile)
+    coEvery { mediaRepository.getFile(circle, secondAudio) } coAnswers
+        {
+          Result.success(pendingFile.await())
+        }
     val controller = createController()
     controller.onPlayPause(audio)
     controller.onPlayPause(secondAudio)
@@ -235,7 +247,7 @@ class AudioPlaybackControllerTest {
     var downloads = 0
     coEvery { mediaRepository.getFile(circle, audio) } coAnswers
         {
-          if (++downloads == 1) firstDownload.await() else latestFile
+          Result.success(if (++downloads == 1) firstDownload.await() else latestFile)
         }
     val controller = createController()
 
@@ -251,7 +263,7 @@ class AudioPlaybackControllerTest {
   @Test
   fun another_player_file_resets_active_card_and_restart_does_nothing() {
     val otherFile = File("other-screen.m4a")
-    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(File("audio.m4a"))
     val controller = createController()
     controller.onPlayPause(audio)
 
@@ -267,7 +279,7 @@ class AudioPlaybackControllerTest {
 
   @Test
   fun player_unloading_file_while_playing_shows_error() {
-    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(File("audio.m4a"))
     val controller = createController()
     controller.onPlayPause(audio)
 
@@ -278,7 +290,7 @@ class AudioPlaybackControllerTest {
 
   @Test
   fun player_unloading_file_after_pause_returns_card_to_idle() {
-    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(File("audio.m4a"))
     val controller = createController()
     controller.onPlayPause(audio)
     controller.onPlayPause(audio)
@@ -291,7 +303,7 @@ class AudioPlaybackControllerTest {
 
   @Test
   fun finished_audio_is_paused_at_the_start_and_can_resume() {
-    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(File("audio.m4a"))
     val controller = createController()
     controller.onPlayPause(audio)
     audioPlayer.seekTo(2_000L)
@@ -309,7 +321,7 @@ class AudioPlaybackControllerTest {
 
   @Test
   fun removing_the_active_audio_stops_its_file() {
-    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(File("audio.m4a"))
     val controller = createController()
     controller.onPlayPause(audio)
 
@@ -321,7 +333,7 @@ class AudioPlaybackControllerTest {
   @Test
   fun removing_another_audio_keeps_the_active_file_playing() {
     val file = File("audio.m4a")
-    coEvery { mediaRepository.getFile(circle, audio) } returns file
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(file)
     val controller = createController()
     controller.onPlayPause(audio)
 
@@ -334,7 +346,10 @@ class AudioPlaybackControllerTest {
   @Test
   fun removing_the_downloading_audio_cancels_its_download() {
     val pendingFile = CompletableDeferred<File>()
-    coEvery { mediaRepository.getFile(circle, audio) } coAnswers { pendingFile.await() }
+    coEvery { mediaRepository.getFile(circle, audio) } coAnswers
+        {
+          Result.success(pendingFile.await())
+        }
     val controller = createController()
     controller.onPlayPause(audio)
 
@@ -346,7 +361,7 @@ class AudioPlaybackControllerTest {
 
   @Test
   fun release_stops_the_loaded_audio() {
-    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(File("audio.m4a"))
     val controller = createController()
     controller.onPlayPause(audio)
 
@@ -358,7 +373,10 @@ class AudioPlaybackControllerTest {
   @Test
   fun release_cancels_pending_download() {
     val pendingFile = CompletableDeferred<File>()
-    coEvery { mediaRepository.getFile(circle, audio) } coAnswers { pendingFile.await() }
+    coEvery { mediaRepository.getFile(circle, audio) } coAnswers
+        {
+          Result.success(pendingFile.await())
+        }
     val controller = createController()
     controller.onPlayPause(audio)
 

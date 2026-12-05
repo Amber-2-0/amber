@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media
 
@@ -16,7 +17,7 @@ import java.io.File
  * Every call needs the circle's bucket and throws [IllegalArgumentException] while it isn't
  * assigned yet: [MediaRepository] passes that error on as its own, so a fake should throw it too.
  *
- * Used by [MediaRepositoryFirebase] (and later person-photo storage) only, never by ViewModels: it
+ * Used by [FirebaseMediaRepository] (and later person-photo storage) only, never by ViewModels: it
  * passes its downloads to [MediaFileCache.getFile], deletes the file of a deleted media, and
  * uploads a media's file when sending it.
  */
@@ -88,7 +89,7 @@ const val PHOTO_CONTENT_TYPE = "image/jpeg"
  * Checks what the Storage security rules check before accepting [file] as [item]'s file in [circle]
  * (except the uploader and the bucket): [item] has a file, its path is in [circle]'s media folder
  * with a .jpg, .png or .m4a extension, and [file] is between 1 byte and 25 MiB. Used by
- * [MediaRepositoryFirebase.addMedia] and its send path, so a media the rules would refuse never
+ * [FirebaseMediaRepository.addMedia] and its send path, so a media the rules would refuse never
  * waits in the outbox or is uploaded.
  *
  * @return the content type the rules expect for that extension.

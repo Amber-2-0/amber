@@ -1,6 +1,8 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 package com.github.se.amber.data.invitation
 
+import com.google.firebase.functions.FirebaseFunctions
+
 /**
  * Holds a single [InvitationRedemptionRepository], built lazily by `factory` on first access.
  *
@@ -10,7 +12,9 @@ package com.github.se.amber.data.invitation
  * tries again.
  */
 class InvitationRedemptionRepositoryProvider(
-    factory: () -> InvitationRedemptionRepository = { FirebaseInvitationRedemptionRepository() },
+    factory: () -> InvitationRedemptionRepository = {
+      FirebaseInvitationRedemptionRepository(FirebaseFunctions.getInstance())
+    },
 ) {
   val repository: InvitationRedemptionRepository by lazy(factory)
 

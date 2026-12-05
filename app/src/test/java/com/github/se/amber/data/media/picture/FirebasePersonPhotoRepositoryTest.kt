@@ -7,12 +7,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.media.FakeMediaFileStorage
 import com.github.se.amber.data.media.MediaFileCache
 import com.github.se.amber.data.media.PHOTO_CONTENT_TYPE
 import com.github.se.amber.data.media.requirePhotoUploadable
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.CollectionReference
@@ -53,13 +53,13 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * [PersonPhotoRepositoryFirebase] with Firestore mocked, files in a [FakeMediaFileStorage], and a
+ * [FirebasePersonPhotoRepository] with Firestore mocked, files in a [FakeMediaFileStorage], and a
  * real [MediaFileCache] in a temporary folder. Robolectric decodes the JPEGs.
  */
 @OptIn(ExperimentalCoroutinesApi::class) // StandardTestDispatcher
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class PersonPhotoRepositoryFirebaseTest {
+class FirebasePersonPhotoRepositoryTest {
 
   @get:Rule val tmp = TemporaryFolder()
 
@@ -740,7 +740,7 @@ class PersonPhotoRepositoryFirebaseTest {
       directory: File = cacheDir,
       ioDispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
   ) =
-      PersonPhotoRepositoryFirebase(
+      FirebasePersonPhotoRepository(
           fileStorage,
           MediaFileCache(directory, ioDispatcher = ioDispatcher),
           firestore,

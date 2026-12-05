@@ -1,8 +1,13 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.model.media
+package com.github.se.amber.data.media
 
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.media.CircleMedia
+import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.model.media.MediaStatus
+import com.github.se.amber.model.media.OutboxEntry
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 
@@ -20,8 +25,9 @@ import kotlinx.coroutines.flow.Flow
  * exactly once throughout.
  *
  * Calls that may touch a file take the whole [CareCircle], since its files live in its own Storage
- * bucket ([CareCircle.storageBucket]); those that need the bucket throw [IllegalArgumentException]
- * while it isn't assigned yet. A [MediaItem.Text] has no file: its content is its text.
+ * bucket ([CareCircle.storageBucket]); those that need the bucket fail with
+ * [MediaError.InvalidMedia] while it isn't assigned yet. Every failure is a [MediaError]; a
+ * cancellation is still thrown. A [MediaItem.Text] has no file: its content is its text.
  */
 interface MediaRepository {
 
@@ -70,9 +76,9 @@ interface MediaRepository {
    * deleted), is still in the outbox, or can't be read by this app version. Offline, it returns the
    * copy this phone already loaded.
    *
-   * @throws Exception if Firebase refuses it, or the media must be fetched while offline.
+   * Fails with a [MediaError] if Firebase refuses it, or the media must be fetched while offline.
    */
-  suspend fun getMedia(circleId: String, mediaId: String): MediaItem?
+  suspend fun getMedia(circleId: String, mediaId: String): Result<MediaItem?>
 
   /**
    * Adds [item] to [circle]. Returns as soon as it is saved in the outbox on the phone, even
@@ -88,14 +94,14 @@ interface MediaRepository {
    *
    * [file] is moved into the outbox: pass a file the app owns, and don't use it afterwards.
    *
-   * @throws IllegalArgumentException if [item]'s authorId is blank; if [file] is null, doesn't
-   *   exist or has the wrong size for a media that needs one, or is given for a [MediaItem.Text];
-   *   if [item]'s storagePath doesn't follow the rules above; if [item] has a file and [circle]'s
-   *   bucket isn't assigned yet; or if [item] is already in the outbox.
-   * @throws java.io.IOException if the media can't be saved on the phone (e.g. disk full).
-   * @throws org.json.JSONException if [item] can't be saved as JSON (e.g. a NaN latitude).
+   * Fails with [MediaError.InvalidMedia] if [item]'s authorId is blank; if [file] is null, doesn't
+   * exist or has the wrong size for a media that needs one, or is given for a [MediaItem.Text]; if
+   * [item]'s storagePath doesn't follow the rules above; if [item] has a file and [circle]'s bucket
+   * isn't assigned yet; or if [item] is already in the outbox. Fails with [MediaError.LocalStorage]
+   * if the media can't be saved on the phone (e.g. disk full). Fails with [MediaError.LocalStorage]
+   * if [item] can't be saved as JSON (e.g. a NaN latitude).
    */
-  suspend fun addMedia(circle: CareCircle, item: MediaItem, file: File?)
+  suspend fun addMedia(circle: CareCircle, item: MediaItem, file: File?): Result<Unit>
 
   /**
    * The media of [circleId] added on this phone and not sent yet, oldest first. Emits again
@@ -108,10 +114,10 @@ interface MediaRepository {
    * [SendState.WAITING] and schedules its send again, with a new series of attempts; returns
    * without waiting for it. No effect if it isn't in the outbox or hasn't failed.
    *
-   * @throws java.io.IOException if the change can't be saved on the phone; the media then stays
-   *   [SendState.FAILED].
+   * Fails with [MediaError.LocalStorage] if the change can't be saved on the phone; the media then
+   * stays [SendState.FAILED].
    */
-  suspend fun retrySend(circleId: String, mediaId: String)
+  suspend fun retrySend(circleId: String, mediaId: String): Result<Unit>
 
   /**
    * Removes the media [mediaId] of [circleId] from the outbox, with its file if it has one, and
@@ -121,9 +127,9 @@ interface MediaRepository {
    * ([SendState.SENDING]): cancelling may come too late, and the media may still reach Firebase. It
    * then appears in [observeApprovedMedia] and can be removed with [deleteMedia].
    *
-   * @throws java.io.IOException if its file can't be deleted.
+   * Fails with [MediaError.LocalStorage] if its file can't be deleted.
    */
-  suspend fun discardUnsent(circleId: String, mediaId: String)
+  suspend fun discardUnsent(circleId: String, mediaId: String): Result<Unit>
 
   /**
    * Saves [item]'s new details in [circleId]: its description, date, location, people shown
@@ -132,10 +138,10 @@ interface MediaRepository {
    * stay as stored. Needs a connection: it returns once Firebase has saved them, and fails offline
    * instead of waiting for the connection. Not defined yet for a media still in the outbox.
    *
-   * @throws Exception if Firebase refuses it (only [item]'s author may edit it), can't be reached,
-   *   or [item] no longer exists (e.g. deleted meanwhile: it isn't created again).
+   * Fails with a [MediaError] if Firebase refuses it (only [item]'s author may edit it), can't be
+   * reached, or [item] no longer exists (e.g. deleted meanwhile: it isn't created again).
    */
-  suspend fun updateMedia(circleId: String, item: MediaItem)
+  suspend fun updateMedia(circleId: String, item: MediaItem): Result<Unit>
 
   /**
    * Deletes [item] from [circle]: its details first, then, if it has a file, the file and its copy
@@ -144,12 +150,11 @@ interface MediaRepository {
    * the connection drops after the details are deleted), call it again: it finishes the job. Not
    * defined yet for a media still in the outbox.
    *
-   * @throws IllegalArgumentException if [item] has a file and either isn't a media of [circle] or
-   *   [circle]'s bucket isn't assigned yet.
-   * @throws Exception if Firebase refuses it (only [item]'s author may delete it) or can't be
-   *   reached.
+   * Fails with [MediaError.InvalidMedia] if [item] has a file and either isn't a media of [circle]
+   * or [circle]'s bucket isn't assigned yet. Fails with a [MediaError] if Firebase refuses it (only
+   * [item]'s author may delete it) or can't be reached.
    */
-  suspend fun deleteMedia(circle: CareCircle, item: MediaItem)
+  suspend fun deleteMedia(circle: CareCircle, item: MediaItem): Result<Unit>
 
   /**
    * The local copy of [item]'s file: the outbox's one if it isn't sent yet, else the cached one,
@@ -159,11 +164,11 @@ interface MediaRepository {
    * already opened stays readable after either. If it is gone when opened (moved or evicted at that
    * moment), call getFile again: it returns where the file is now.
    *
-   * @throws IllegalArgumentException if [item] is a [MediaItem.Text] (it has no file), isn't a
-   *   media of [circle], or its file must be downloaded while [circle]'s bucket isn't assigned yet.
-   * @throws Exception if its file must be downloaded and the download fails (e.g. offline).
+   * Fails with [MediaError.InvalidMedia] if [item] is a [MediaItem.Text] (it has no file), isn't a
+   * media of [circle], or its file must be downloaded while [circle]'s bucket isn't assigned yet.
+   * Fails with a [MediaError] if its file must be downloaded and the download fails (e.g. offline).
    */
-  suspend fun getFile(circle: CareCircle, item: MediaItem): File
+  suspend fun getFile(circle: CareCircle, item: MediaItem): Result<File>
 
   /**
    * Deletes the media of [circleId] kept on the phone: its cached files and its unsent media, whose
@@ -173,19 +178,19 @@ interface MediaRepository {
    * Unsent media is lost (except a send already under way, as for [discardUnsent]), so warn the
    * user first if [observeOutbox] isn't empty.
    *
-   * @throws IllegalArgumentException if [circleId] isn't a valid circle id (blank, or containing
-   *   '/' or '_').
-   * @throws java.io.IOException if some files can't be deleted: that circle's private media may
-   *   then still be on the device, so report it rather than ignore it.
+   * Fails with [MediaError.InvalidMedia] if [circleId] isn't a valid circle id (blank, or
+   * containing '/' or '_'). Fails with [MediaError.LocalStorage] if some files can't be deleted:
+   * that circle's private media may then still be on the device, so report it rather than ignore
+   * it.
    */
-  suspend fun clearLocalMedia(circleId: String)
+  suspend fun clearLocalMedia(circleId: String): Result<Unit>
 
   /**
    * Deletes all media kept on the phone, for every circle, like `clearLocalMedia(circleId)`. Call
    * it on sign-out.
    *
-   * @throws java.io.IOException if some files can't be deleted: private media may then still be on
-   *   the device, so report it rather than ignore it.
+   * Fails with [MediaError.LocalStorage] if some files can't be deleted: private media may then
+   * still be on the device, so report it rather than ignore it.
    */
-  suspend fun clearLocalMedia()
+  suspend fun clearLocalMedia(): Result<Unit>
 }

@@ -1,9 +1,10 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
 import android.content.Context
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
 import io.mockk.every
@@ -64,10 +65,10 @@ class PersonPhotoRepositoryProviderTest {
     every { FirebaseApp.getInstance() } returns app
     every { FirebaseFirestore.getInstance() } returns mockk()
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns mockk()
+    every { AuthRepositoryProvider.default.repository } returns mockk()
 
     val provider = PersonPhotoRepositoryProvider()
 
-    assertEquals(PersonPhotoRepositoryFirebase::class.java, provider.repository.javaClass)
+    assertEquals(FirebasePersonPhotoRepository::class.java, provider.repository.javaClass)
   }
 }

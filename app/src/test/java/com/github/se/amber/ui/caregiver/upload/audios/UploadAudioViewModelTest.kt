@@ -10,9 +10,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.audio.AudioRecorder
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.media.audio.FakeAudioPlayer
@@ -20,11 +22,9 @@ import com.github.se.amber.data.media.audio.FakeAudioRecorder
 import com.github.se.amber.data.media.audio.LocalAudio
 import com.github.se.amber.data.media.audio.WAVEFORM_BARS
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.AudioRecordingState
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
@@ -1039,7 +1039,7 @@ class UploadAudioViewModelTest {
   private fun uploadInProgress(): UploadAudioViewModel {
     coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
         {
-          CompletableDeferred<Unit>().await()
+          CompletableDeferred<Result<Unit>>().await()
         }
     return recordedViewModel().also { it.uploadMedia() }
   }
@@ -1114,6 +1114,7 @@ class UploadAudioViewModelTest {
     coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
         {
           withContext(NonCancellable) { gate.await() }
+          Result.success(Unit)
         }
     return recordedViewModel().also { it.uploadMedia() }
   }
@@ -1136,7 +1137,7 @@ class UploadAudioViewModelTest {
 
   @Test
   fun aFailingDiscardStillDeletesTheRecordedFile() {
-    coEvery { mediaRepo.discardUnsent(any(), any()) } throws IOException("disk")
+    coEvery { mediaRepo.discardUnsent(any(), any()) } returns Result.failure(IOException("disk"))
     val vm = uploadInProgress()
     val file = vm.uiState.value.audioFile!!
     vm.cancel()
@@ -1147,14 +1148,14 @@ class UploadAudioViewModelTest {
   fun aFailingDiscardIsLogged() {
     mockkStatic(Log::class)
     every { Log.e(any<String>(), any<String>(), any<Throwable>()) } returns 0
-    coEvery { mediaRepo.discardUnsent(any(), any()) } throws IOException("disk")
+    coEvery { mediaRepo.discardUnsent(any(), any()) } returns Result.failure(IOException("disk"))
     uploadInProgress().cancel()
     verify(exactly = 1) { Log.e(any<String>(), any<String>(), any<Throwable>()) }
   }
 
   @Test
   fun aFailingDiscardDoesNotCrashTheCancel() {
-    coEvery { mediaRepo.discardUnsent(any(), any()) } throws IOException("disk")
+    coEvery { mediaRepo.discardUnsent(any(), any()) } returns Result.failure(IOException("disk"))
     val vm = uploadInProgress()
     vm.cancel()
     assertFalse(vm.uiState.value.common.isUploading)

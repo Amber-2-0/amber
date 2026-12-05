@@ -6,9 +6,9 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circleMedia
 import com.github.se.amber.data.resultOf
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.SendState
@@ -61,7 +61,7 @@ internal class RecentlySentMedia {
 }
 
 /**
- * The [MediaSender] of [MediaRepositoryFirebase], which hands each [send] to it: moves a media from
+ * The [MediaSender] of [FirebaseMediaRepository], which hands each [send] to it: moves a media from
  * the [outbox] to Firebase, its file through [fileStorage] then its document, and keeps the file in
  * the [cache]. A media sent is kept in [recentlySent] until the Firestore list shows it.
  */
@@ -298,7 +298,7 @@ internal class FirebaseMediaSender(
   }
 
   private companion object {
-    const val TAG = "MediaRepositoryFirebase"
+    const val TAG = "FirebaseMediaRepository"
 
     /** Firestore errors a send can't get past by trying again: the user isn't allowed. */
     val PERMANENT_FIRESTORE_CODES =

@@ -1,9 +1,9 @@
 // Written by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified with assistance from GitHub Copilot.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.pictures
 
@@ -15,24 +15,24 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
+import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.picture.CapturedPictureSource
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.media.picture.capturedPictures
 import com.github.se.amber.data.media.picture.reader
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.media.MediaStatus
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
@@ -103,8 +103,8 @@ data class UploadPictureUIState(
  *   then.
  */
 class UploadPictureViewModel(
-    mediaRepo: MediaRepository = MediaRepositoryProvider.repository,
-    authRepo: AuthRepository = AuthRepositoryProvider.repository,
+    mediaRepo: MediaRepository = MediaRepositoryProvider.default.repository,
+    authRepo: AuthRepository = AuthRepositoryProvider.default.repository,
     profileRepo: ProfileRepository = ProfileRepositoryProvider.default.repository,
     circleRepo: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     activeCircleRepo: ActiveCircleRepository = ActiveCircleRepositoryProvider.default.repository,
@@ -189,7 +189,7 @@ class UploadPictureViewModel(
       MediaItem.Picture(
           id = id,
           authorId = authorId,
-          // must start with careCircles/<circleId>/ (see MediaRepositoryFirebase.getFile)
+          // must start with careCircles/<circleId>/ (see FirebaseMediaRepository.getFile)
           storagePath = "careCircles/${circle.id}/media/$id.jpg",
           createdAt = System.currentTimeMillis(),
           description = state.common.description,

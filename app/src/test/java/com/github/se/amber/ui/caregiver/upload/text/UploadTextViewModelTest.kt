@@ -1,18 +1,19 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
 import androidx.lifecycle.viewModelScope
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
@@ -75,7 +76,7 @@ class UploadTextViewModelTest {
     every { activeCircleRepo.activeCircleId(any(), any()) } returns flowOf("circle1")
     coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
     coEvery { mediaRepo.newMediaId(any()) } returns "media1"
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Unit
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.success(Unit)
     coEvery { placeRepo.search(any()) } returns Result.success(emptyList())
   }
 

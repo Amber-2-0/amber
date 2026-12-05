@@ -1,5 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -8,9 +9,9 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.WriteKind
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
-import com.github.se.amber.data.circle.PlaceWrite
 import com.github.se.amber.data.circle.SavedPlacesRepository
 import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
 import com.github.se.amber.data.location.LocationUpdate
@@ -236,7 +237,7 @@ class SavedPlacesViewModel(
         this@SavedPlacesViewModel.placesRepository.writeFailures.collect { failure ->
           Log.e(TAG, "The server refused a place write", failure.error)
           errorMsgRes.value =
-              if (failure.write == PlaceWrite.DELETE) R.string.savedPlacesErrorDelete
+              if (failure.write == WriteKind.DELETE) R.string.savedPlacesErrorDelete
               else R.string.savedPlacesErrorSave
         }
       }

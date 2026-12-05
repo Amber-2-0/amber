@@ -1,14 +1,15 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.seeMedias.audios
 
 import android.util.Log
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -114,7 +115,7 @@ class AudioPlaybackController(
     setPlaybackState(audio.id, AudioPlaybackState.Loading(durationMs = audio.durationMs))
     playbackJob = scope.launch {
       try {
-        val file = mediaRepository.getFile(circle, audio)
+        val file = mediaRepository.getFile(circle, audio).getOrThrow()
         activeAudioId
             ?.takeIf { it != audio.id }
             ?.let { id ->

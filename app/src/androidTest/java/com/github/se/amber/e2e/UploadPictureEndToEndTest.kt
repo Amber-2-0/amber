@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.e2e
 
@@ -14,9 +15,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.AmberApp
-import com.github.se.amber.data.media.MediaFileStorageFirebase
+import com.github.se.amber.data.media.FirebaseMediaFileStorage
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.ui.caregiver.CaregiverHomeTestTags
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
@@ -173,7 +174,7 @@ class UploadPictureEndToEndTest {
     val media = runBlocking {
       withTimeout(SEND_TIMEOUT_MILLIS.milliseconds) {
         // the approved media are those in Firestore: the send is over once one shows
-        MediaRepositoryProvider.repository.observeApprovedMedia(caregiver.circleId).first {
+        MediaRepositoryProvider.default.repository.observeApprovedMedia(caregiver.circleId).first {
           it.isNotEmpty()
         }
       }
@@ -188,7 +189,7 @@ class UploadPictureEndToEndTest {
     val file = File.createTempFile("e2e-$runId", ".jpg")
     try {
       runBlocking {
-        MediaFileStorageFirebase().download(circle.getOrThrow(), stored.storagePath, file)
+        FirebaseMediaFileStorage().download(circle.getOrThrow(), stored.storagePath, file)
       }
       assertArrayEquals("the gallery picture is in the bucket", picture.bytes, file.readBytes())
     } finally {
