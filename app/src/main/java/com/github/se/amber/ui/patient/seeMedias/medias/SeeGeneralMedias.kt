@@ -1,5 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.patient.seeMedias.medias
 
@@ -141,7 +142,8 @@ fun <T : MediaItem> SeeGeneralMedias(
         CancelTopBar(
             title = stringResource(config.titleRes, *titleArgs.toTypedArray()),
             titleTestTag = config.titleTag,
-            isPatient = true,
+            isPatient = isPatient,
+            showTitle = isRoleKnown,
             onBackClick = onBackClick,
         )
       },
