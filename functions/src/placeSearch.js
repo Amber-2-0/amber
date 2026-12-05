@@ -39,10 +39,14 @@ const MAX_RESULTS = 5;
 const NEAR_RADIUS_METERS = 10_000;
 
 /**
- * Where the search looks without `near`: Switzerland, where Amber's families live. Without it,
- * Google ranks the places around the server asking, in the United States, so "Migros" finds none.
+ * Where the search looks first without `near`: a box around Switzerland, where Amber's families
+ * live. Without it, Google looks around the server asking, in the United States, so "Migros" finds
+ * none; a region code alone didn't change that. Places outside can still come, after these.
  */
-const DEFAULT_REGION = "CH";
+const DEFAULT_AREA = {
+  low: { latitude: 45.8, longitude: 5.9 },
+  high: { latitude: 47.9, longitude: 10.6 },
+};
 
 /**
  * The languages the app is in. Any other would be counted, then refused by Google as unavailable,
@@ -111,7 +115,7 @@ async function fetchPlaces({ query, near, language }) {
       circle: { center: { latitude: near.lat, longitude: near.lng }, radius: NEAR_RADIUS_METERS },
     };
   } else {
-    body.regionCode = DEFAULT_REGION;
+    body.locationBias = { rectangle: DEFAULT_AREA };
   }
   let response;
   try {
@@ -174,7 +178,7 @@ const searchPlaces = onCall(options, async (request) => {
 
 module.exports = {
   DAILY_SEARCH_LIMIT,
-  DEFAULT_REGION,
+  DEFAULT_AREA,
   MAX_QUERY_LENGTH,
   MAX_RESULTS,
   searchCallsPath,
