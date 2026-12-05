@@ -154,11 +154,13 @@ class CalendarTest {
 
   // ---------- the popup of a day ----------
 
+  // What a click shows is checked in one test, to launch the calendar only once.
   @Test
-  fun clickingADayOpensItsPopup() {
-    launch()
+  fun clickingADayOpensItsPopupWithoutAddButtonForAPatient() {
+    launch(isPatient = true)
     composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).assertDoesNotExist()
   }
 
   @Test
@@ -177,27 +179,14 @@ class CalendarTest {
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
   }
 
+  // What the add button does is checked in one test, to launch the calendar only once.
   @Test
-  fun popupOfAPatientHasNoAddButton() {
-    launch(isPatient = true)
-    composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
-    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).assertDoesNotExist()
-  }
-
-  @Test
-  fun addButtonOfACaregiverGivesTheDayOfThePopup() {
+  fun addButtonOfACaregiverGivesTheDayOfThePopupAndClosesIt() {
     var added: LocalDate? = null
     launch(onAddAppointmentClick = { added = it }, isPatient = false)
     composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
     assertEquals(LocalDate.of(2026, 11, 12), added)
-  }
-
-  @Test
-  fun addButtonClosesThePopup() {
-    launch(isPatient = false)
-    composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
-    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
   }
 

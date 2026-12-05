@@ -401,6 +401,10 @@ class AmberAppNavigationTest {
     click(DayAppointmentsTestTags.ADD_BUTTON)
 
     waitForRoute(CaregiverScreen.AddAppointment.route)
+    assertEquals(
+        LocalDate.now().withDayOfMonth(1).toString(),
+        navController.currentBackStackEntry?.arguments?.getString(NavArgs.DATE),
+    )
   }
 
   @Test

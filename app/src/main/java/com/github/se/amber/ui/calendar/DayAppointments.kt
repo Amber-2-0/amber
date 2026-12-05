@@ -62,6 +62,7 @@ fun DayAppointmentsPopup(
   val locale = LocalConfiguration.current.locales[0]
 
   PopupDialog(
+      isPatient = isPatient,
       title = stringResource(R.string.dayAppointmentsTitle),
       onDismiss = onDismiss,
       // The bottom button closes the popup, for a patient only: a blank text hides it.

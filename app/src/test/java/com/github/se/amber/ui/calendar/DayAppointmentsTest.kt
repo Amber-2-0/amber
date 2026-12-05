@@ -5,11 +5,15 @@ package com.github.se.amber.ui.calendar
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
+import com.github.se.amber.R
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.ADD_BUTTON
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.BOTTOM_CLOSE_BUTTON
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.CLOSE_BUTTON
@@ -17,6 +21,8 @@ import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.DATE
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.DIALOG
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.TITLE
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
+import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,6 +42,9 @@ class DayAppointmentsTest {
 
   private val day = LocalDate.of(2026, 12, 4)
 
+  // The font size the date should have, read inside the composition from calendarTitleTextStyle.
+  private var expectedDateFontSize: TextUnit = TextUnit.Unspecified
+
   private fun launch(
       isPatient: Boolean = true,
       onDismiss: () -> Unit = {},
@@ -45,6 +54,7 @@ class DayAppointmentsTest {
     val viewModel = DayAppointmentsViewModel()
     composeTestRule.setContent {
       AmberAppTheme {
+        expectedDateFontSize = calendarTitleTextStyle(isPatient).fontSize
         DayAppointmentsPopup(
             viewModel = viewModel,
             date = day,
@@ -52,44 +62,6 @@ class DayAppointmentsTest {
             onAddAppointmentClick = onAddAppointmentClick,
             isPatient = isPatient,
         )
-      }
-    }
-  }
-
-  // The display checks of one configuration are grouped in one test, to launch the popup once.
-  @Test
-  fun displaysThePopupWithItsAddButtonForACaregiver() {
-    launch(isPatient = false)
-    composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(TITLE).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(DATE).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(CLOSE_BUTTON).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(ADD_BUTTON).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(BOTTOM_CLOSE_BUTTON).assertDoesNotExist()
-  }
-
-  @Test
-  fun displaysThePopupWithItsBottomCloseButtonForAPatient() {
-    launch(isPatient = true)
-    composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(TITLE).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(DATE).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(CLOSE_BUTTON).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(BOTTOM_CLOSE_BUTTON).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(ADD_BUTTON).assertDoesNotExist()
-  }
-
-  // ---------- size of the date ----------
-
-  // The font size the date should have, read inside the composition from calendarTitleTextStyle.
-  private var expectedDateFontSize: TextUnit = TextUnit.Unspecified
-
-  private fun launchAndReadTheExpectedDateSize(isPatient: Boolean) {
-    val viewModel = DayAppointmentsViewModel()
-    composeTestRule.setContent {
-      AmberAppTheme {
-        expectedDateFontSize = calendarTitleTextStyle(isPatient).fontSize
-        DayAppointmentsPopup(viewModel = viewModel, date = day, isPatient = isPatient)
       }
     }
   }
@@ -106,17 +78,55 @@ class DayAppointmentsTest {
     return results.first().layoutInput.style.fontSize
   }
 
+  /**
+   * Checks what both roles see: the popup, the close button, the title "Event on" and the date of
+   * the popup. The day given to the popup (4 December 2026) is not today, so a popup stuck on today
+   * fails. The texts come from the string resource and from [dayMonthYearText] in the language of
+   * the configuration, so that nothing depends on English.
+   */
+  private fun assertTheCommonPartsAreShown() {
+    val locale = composeTestRule.activity.resources.configuration.locales[0]
+    composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(CLOSE_BUTTON).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(TITLE)
+        .assertIsDisplayed()
+        .assertTextEquals(composeTestRule.activity.getString(R.string.dayAppointmentsTitle))
+    composeTestRule
+        .onNodeWithTag(DATE)
+        .assertIsDisplayed()
+        .assertTextEquals(dayMonthYearText(day, locale))
+  }
+
+  // The display checks of one configuration are grouped in one test, to launch the popup once.
+  // The size of the close icon shows whether isPatient reaches PopupDialog.
   @Test
-  fun dateOfAPatientUsesThePatientTitleSize() {
-    launchAndReadTheExpectedDateSize(isPatient = true)
+  fun displaysThePopupOfACaregiver() {
+    launch(isPatient = false)
+    assertTheCommonPartsAreShown()
+    composeTestRule.onNodeWithTag(ADD_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(BOTTOM_CLOSE_BUTTON).assertDoesNotExist()
     assertEquals(expectedDateFontSize, dateFontSize())
+    composeTestRule
+        .onNodeWithTag(CLOSE_BUTTON, useUnmergedTree = true)
+        .onChild()
+        .assertWidthIsEqualTo(CAREGIVER_ICON_SIZE)
   }
 
   @Test
-  fun dateOfACaregiverUsesTheCaregiverTitleSize() {
-    launchAndReadTheExpectedDateSize(isPatient = false)
+  fun displaysThePopupOfAPatient() {
+    launch(isPatient = true)
+    assertTheCommonPartsAreShown()
+    composeTestRule.onNodeWithTag(BOTTOM_CLOSE_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(ADD_BUTTON).assertDoesNotExist()
     assertEquals(expectedDateFontSize, dateFontSize())
+    composeTestRule
+        .onNodeWithTag(CLOSE_BUTTON, useUnmergedTree = true)
+        .onChild()
+        .assertWidthIsEqualTo(PATIENT_ICON_SIZE)
   }
+
+  // ---------- buttons: each click needs a popup of its own ----------
 
   @Test
   fun addButtonCallsOnAddAppointmentClick() {
@@ -145,18 +155,13 @@ class DayAppointmentsTest {
   // ---------- default parameters ----------
 
   @Test
-  fun displaysThePopupWithTheDefaultParameters() {
+  fun displaysThePopupWithTheDefaultParametersAndKeepsItOnClose() {
     // No ViewModel given: the popup gets it from the activity. Patient by default: no add button,
     // but the bottom close button.
     composeTestRule.setContent { AmberAppTheme { DayAppointmentsPopup() } }
     composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
     composeTestRule.onNodeWithTag(BOTTOM_CLOSE_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(ADD_BUTTON).assertDoesNotExist()
-  }
-
-  @Test
-  fun closingThePopupWithTheDefaultOnDismissKeepsItShown() {
-    composeTestRule.setContent { AmberAppTheme { DayAppointmentsPopup() } }
     // The default onDismiss does nothing, so the popup stays.
     composeTestRule.onNodeWithTag(CLOSE_BUTTON).performClick()
     composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
