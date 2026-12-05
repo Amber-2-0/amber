@@ -357,6 +357,7 @@
 
     <!-- PopupDialog: shared by the add-person and date picker dialogs (ui/utils/PopupDialog.kt) -->
     <string name="popupDialogClose">Close</string>
+    <string name="popupDialogErrorTitle">Error</string>
 
     <!-- AddPersonDialog -->
     <string name="addPersonTitle">Add a person</string>
