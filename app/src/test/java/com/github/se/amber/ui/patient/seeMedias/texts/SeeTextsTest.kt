@@ -18,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
@@ -85,6 +86,14 @@ class SeeTextsScreenTest {
           circleIds = listOf("circle1"),
       )
 
+  private fun createViewModel() =
+      SeeTextsViewModel(
+          mediaRepository,
+          circleRepository,
+          profileRepository,
+          activeCircleRepository,
+      )
+
   private val screenOwner =
       object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
         override val viewModelStore = ViewModelStore()
@@ -94,7 +103,7 @@ class SeeTextsScreenTest {
               override fun <T : ViewModel> create(modelClass: Class<T>): T =
                   when {
                     modelClass.isAssignableFrom(SeeTextsViewModel::class.java) ->
-                        SeeTextsViewModel(mediaRepository, circleRepository, profileRepository) as T
+                        createViewModel() as T
                     modelClass.isAssignableFrom(MediaCardViewModel::class.java) ->
                         MediaCardViewModel(
                             profileRepository,
@@ -122,7 +131,7 @@ class SeeTextsScreenTest {
       onTabSelected: (Tab) -> Unit = {},
       onPersonClick: (String) -> Unit = {},
   ): SeeTextsViewModel {
-    val viewModel = SeeTextsViewModel(mediaRepository, circleRepository, profileRepository)
+    val viewModel = createViewModel()
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides screenOwner) {
         AmberAppTheme(dynamicColor = false) {
@@ -146,6 +155,10 @@ class SeeTextsScreenTest {
     assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Loading)
     composeTestRule.onNodeWithTag(SeeTextsTestTags.ERROR).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeTextsTestTags.NO_TEXTS).assertDoesNotExist()
+    // The bottom bar waits for the role of the user
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
+        .assertDoesNotExist()
   }
 
   @Test
@@ -262,7 +275,7 @@ class SeeTextsScreenTest {
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flowOf(listOf(MediaItem.Text(id = "1", text = "Hi", shownIds = listOf("p1"))))
 
-    val viewModel = SeeTextsViewModel(mediaRepository, circleRepository, profileRepository)
+    val viewModel = createViewModel()
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides screenOwner) {
         AmberAppTheme(dynamicColor = false) { SeeTextsScreen(textViewModel = viewModel) }
@@ -286,11 +299,13 @@ class SeeTextsScreenTest {
         MediaRepositoryProvider,
         CareCircleRepositoryProvider.default,
         ProfileRepositoryProvider.default,
+        ActiveCircleRepositoryProvider.default,
     )
     try {
       every { MediaRepositoryProvider.repository } returns mediaRepository
       every { CareCircleRepositoryProvider.default.repository } returns circleRepository
       every { ProfileRepositoryProvider.default.repository } returns profileRepository
+      every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
 
       val previewOwner =
           object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
@@ -329,6 +344,7 @@ class SeeTextsScreenTest {
           MediaRepositoryProvider,
           CareCircleRepositoryProvider.default,
           ProfileRepositoryProvider.default,
+          ActiveCircleRepositoryProvider.default,
       )
     }
   }

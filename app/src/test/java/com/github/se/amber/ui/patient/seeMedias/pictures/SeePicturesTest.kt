@@ -109,13 +109,21 @@ class SeePicturesScreenTest {
     coEvery { profileRepository.getProfile(any()) } returns Result.success(profile)
   }
 
+  private fun createViewModel() =
+      SeePicturesViewModel(
+          mediaRepository,
+          circleRepository,
+          profileRepository,
+          activeCircleRepository,
+      )
+
   // The ViewModel is created before the composition: its init runs right away (Unconfined)
   private fun setContent(
       onBackClick: () -> Unit = {},
       onTabSelected: (Tab) -> Unit = {},
       onPersonClick: (String) -> Unit = {},
   ): SeePicturesViewModel {
-    val viewModel = SeePicturesViewModel(mediaRepository, circleRepository, profileRepository)
+    val viewModel = createViewModel()
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides mediaCardOwner) {
         AmberAppTheme(dynamicColor = false) {
@@ -183,6 +191,10 @@ class SeePicturesScreenTest {
     composeTestRule.onNodeWithTag(SeePicturesTestTags.ERROR).assertDoesNotExist()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeePicturesTestTags.NO_PICTURES).assertDoesNotExist()
+    // The bottom bar waits for the role of the user
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
+        .assertDoesNotExist()
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -312,7 +324,7 @@ class SeePicturesScreenTest {
         flowOf(
             listOf(MediaItem.Picture(id = "1", width = 400, height = 300, shownIds = listOf("p1")))
         )
-    val viewModel = SeePicturesViewModel(mediaRepository, circleRepository, profileRepository)
+    val viewModel = createViewModel()
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides mediaCardOwner) {
         AmberAppTheme(dynamicColor = false) {
@@ -334,10 +346,18 @@ class SeePicturesScreenTest {
   @Test
   @Config(qualifiers = "fr")
   fun screenIsShownInFrench() {
-    coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("boom"))
+    // The title is only shown once the role is known: use a state where it is (Empty)
     setContent()
 
     composeTestRule.onNodeWithTag(SeePicturesTestTags.TITLE).assertTextEquals("Voir les photos")
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun blockingErrorIsShownInFrench() {
+    coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("boom"))
+    setContent()
+
     composeTestRule
         .onNodeWithTag(SeePicturesTestTags.ERROR)
         .assertTextEquals("Impossible de charger le profil.")

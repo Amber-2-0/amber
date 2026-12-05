@@ -218,9 +218,9 @@ class SeeAudiosScreenTest {
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.NO_AUDIOS).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.ERROR).assertDoesNotExist()
     composeTestRule.onNodeWithTag(AudioPlaybackTestTags.CARD).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.LOADING).assertIsDisplayed()
-    // The bottom bar waits for the role of the user
+    // The title and the bottom bar wait for the role of the user
+    composeTestRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertDoesNotExist()
     composeTestRule
         .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
         .assertDoesNotExist()
@@ -348,7 +348,8 @@ class SeeAudiosScreenTest {
       }
     }
 
-    composeTestRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertIsDisplayed()
+    // The title waits for the role of the user, so it is not there while loading
+    composeTestRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.LOADING).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audio("sample1")).assertDoesNotExist()
 
@@ -364,6 +365,7 @@ class SeeAudiosScreenTest {
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audioCard("sample1")).assertExists()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audioCard("sample2")).assertExists()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.ERROR).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertIsDisplayed()
   }
 
   @Test
