@@ -1,18 +1,16 @@
 // Written by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -26,8 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -44,16 +40,11 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
-import com.github.se.amber.ui.theme.POPUP_DIALOG_FRACTION_FOR_ERRORS
-import com.github.se.amber.ui.utils.PopupDialog
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 object CaregiverHomeTestTags {
   const val TITLE = "caregiver_home_title"
   const val WELCOME_TEXT = "caregiver_home_welcome_text"
-  const val ERROR_DIALOG = "caregiver_home_error_dialog"
-  const val ERROR_TITLE = "caregiver_home_error_title"
-  const val ERROR_MESSAGE = "caregiver_home_error_message"
-  const val ERROR_DISMISS = "caregiver_home_error_dismiss"
 }
 
 /**
@@ -75,41 +66,13 @@ fun CaregiverHomeScreen(
 
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-  //  // Configuration-aware resources, so the toast follows the app language
-  //  val resources = LocalResources.current
-
   uiState.errorMsgRes?.let { errorMsgRes ->
-    PopupDialog(
-        title = "Error",
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
         onDismiss = viewModel::clearErrorMsg,
-        dialogTestTag = CaregiverHomeTestTags.ERROR_DIALOG,
-        titleTestTag = CaregiverHomeTestTags.ERROR_TITLE,
-        dismissTestTag = CaregiverHomeTestTags.ERROR_DISMISS,
-    ) {
-      val availableHeight =
-          with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-      Box(
-          modifier =
-              Modifier.fillMaxWidth()
-                  .heightIn(min = availableHeight * POPUP_DIALOG_FRACTION_FOR_ERRORS),
-          contentAlignment = Alignment.Center,
-      ) {
-        Text(
-            text = stringResource(errorMsgRes),
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.ERROR_MESSAGE),
-        )
-      }
-    }
+        isPatient = false,
+    )
   }
-
-  //  LaunchedEffect(uiState.errorMsgRes) {
-  //    uiState.errorMsgRes?.let { errorMsgRes ->
-  //      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-  //      viewModel.clearErrorMsg()
-  //    }
-  //  }
 
   Scaffold(
       topBar = {
