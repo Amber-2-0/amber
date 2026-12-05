@@ -19,8 +19,10 @@ const PLACES_TIMEOUT_MS = 10_000;
 const MAX_INSTANCES = 10;
 
 /**
- * How many searches one user may make in a day (UTC). Each call is billed, and the app searches as
- * the user types, so it is higher than the routes' limit; a client calling it in a loop still stops.
+ * How many searches one user may make in a day (UTC). Each call is billed. The app searches once
+ * typing pauses for 300 ms (PLACE_SEARCH_DEBOUNCE and the like in the app), so one address takes a
+ * few searches, not one per letter: the limit is higher than the routes' one, and a client calling
+ * it in a loop still stops.
  */
 const DAILY_SEARCH_LIMIT = 200;
 
@@ -56,8 +58,9 @@ function searchCallsPath(uid) {
 
 /**
  * @param {unknown} data what the app sent
- * @returns {boolean} whether it is `{query}`, with optionally `near` and `language`, and nothing else:
- *   a query that isn't blank nor too long, a valid point, one of LANGUAGES
+ * @returns {boolean} whether it is `{query}`, with optionally `near` and `language`, and nothing
+ *   else: a query that isn't blank nor too long, a valid point, one of LANGUAGES. A `near` or
+ *   `language` that is null counts as left out: a Kotlin map sends a missing value as null.
  */
 function isValidRequest(data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return false;
@@ -66,8 +69,8 @@ function isValidRequest(data) {
     && typeof query === "string"
     && query.trim().length > 0
     && query.length <= MAX_QUERY_LENGTH
-    && (near === undefined || isValidPoint(near))
-    && (language === undefined || LANGUAGES.includes(language));
+    && (near == null || isValidPoint(near))
+    && (language == null || LANGUAGES.includes(language));
 }
 
 /**

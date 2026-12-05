@@ -1,6 +1,7 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 const assert = require("node:assert/strict");
 const test = require("node:test");
+const {inspect} = require("node:util");
 const {callableModule, resetState, state, storedFirestore} = require("./support/fakes");
 const {expectHttpsError} = require("./support/assertions");
 
@@ -57,7 +58,7 @@ function sentBody(fetch, index = 0) {
 test("rejects signed-out and malformed requests without calling the Places API", async (t) => {
   resetState();
   const fetch = placesApiAnswers(t, {places: PLACES.map(apiPlace)});
-  const {searchPlaces, MAX_QUERY_LENGTH} = placeSearch();
+  const {searchPlaces, MAX_QUERY_LENGTH, MAX_RESULTS} = placeSearch();
   const invalid = `A query of 1 to ${MAX_QUERY_LENGTH} characters is required`;
   await t.test("requires sign-in", async () => {
     await expectHttpsError(
@@ -100,6 +101,11 @@ test("rejects signed-out and malformed requests without calling the Places API",
     });
     await searchPlaces({auth: SIGNED_IN, data: {query: "Migros"}});
     assert.equal(fetch.mock.callCount(), 2);
+  });
+
+  await t.test("takes a point or language that is null as left out, as a Kotlin map sends it", async () => {
+    await searchPlaces({auth: SIGNED_IN, data: {query: "Migros", near: null, language: null}});
+    assert.deepEqual(sentBody(fetch, 2), {textQuery: "Migros", pageSize: MAX_RESULTS});
   });
 });
 
@@ -184,8 +190,10 @@ test("reports the Places API failing as unavailable, without logging the query o
     );
   });
 
+  // inspect, not String: Cloud Logging prints a logged object whole, where String gives
+  // "[object Object]" and would hide the request it repeats
   const logs = consoleError.mock.calls
-    .map((call) => call.arguments.map(String).join(" "))
+    .map((call) => call.arguments.map((argument) => inspect(argument, {depth: null})).join(" "))
     .join("\n");
   assert.match(logs, /403 PERMISSION_DENIED/);
   for (const secret of [REQUEST.query, String(NEAR.lat), String(NEAR.lng)]) {
