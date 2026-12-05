@@ -220,15 +220,15 @@ External contributions require our prior permission: please [contact us](#team) 
 Amber is a **student project**. Its code, name and manually designed logo may not be used, copied or adapted without our permission. 
 For any request, including the sources behind our research or feedback on the app, please contact us at **amber.committees@gmail.com**.
 
-| Member          | Role                                             |
-|-----------------|--------------------------------------------------|
-| Alaabrine       | Backend + Frontend                               |
-| camomille299    | Frontend + External communication                |
-| feiyang2521     | Frontend                                         |
-| LaMaier         | Frontend + Logo + support External communication |
-| MeiliV          | Frontend + External communication                |
-| nehachak1       | Backend + support Frontend                       |
-| ViktorJurczenko | Backend                                          |
+| Member           | Role                                             |
+|------------------|--------------------------------------------------|
+| @Alaabrine       | Backend + Frontend                               |
+| @camomille299    | Frontend + External communication                |
+| @feiyang2521     | Frontend                                         |
+| @LaMaier         | Frontend + Logo + support External communication |
+| @MeiliV          | Frontend + External communication                |
+| @nehachak1       | Backend + support Frontend                       |
+| @ViktorJurczenko | Backend                                          |
 
 ---
 
