@@ -1,11 +1,8 @@
 <a id="top"></a>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/amber_banner_darkMode.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/amber_banner_lightMode.png">
-    <img src="docs/amber_banner_lightMode.png" alt="Amber" width="600">
-  </picture>
+  <img src="docs/amber_banner_lightMode.png#gh-light-mode-only" alt="Amber" width="600">
+  <img src="docs/amber_banner_darkMode.png#gh-dark-mode-only" alt="Amber" width="600">
 </p>
 
 > Memories, people and places at hand, to help elderly people stay active and independent, and give their loved ones peace of mind.
