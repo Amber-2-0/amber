@@ -1,14 +1,21 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
 import android.widget.Toast
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -17,9 +24,17 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.media.audio.WAVEFORM_BARS
+import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.model.authentication.AuthUser
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.AudioRecordingState
+import com.github.se.amber.model.user.Person
+import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
+import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.media.audio.AudioRecorderTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import io.mockk.every
@@ -30,12 +45,16 @@ import io.mockk.verify
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** Compose tests for the recording part of [UploadAudioScreen]. The ViewModel is mocked. */
+/**
+ * Compose tests for [UploadAudioScreen]. The ViewModel is mocked, except in the add-person test
+ * that checks the new person's chip.
+ */
 class UploadAudiosAndroidTest {
 
   @get:Rule val composeTestRule = createComposeRule()
@@ -307,6 +326,78 @@ class UploadAudiosAndroidTest {
     launchScreen(UploadAudioUIState(common = CommonMediaUIState(isUploading = true)))
     tagged(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
     verify(exactly = 1) { viewModel.cancel() }
+  }
+
+  // ---------- adding a person ----------
+
+  @Test
+  fun theAddPersonDialogSavesOnceAValidFirstNameIsTyped() {
+    val open = CommonMediaUIState(isAddPersonOpen = true)
+    launchScreen(UploadAudioUIState(common = open))
+    tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
+
+    // an unfinished name, once submitted, has an error and can't be saved
+    setState(
+        UploadAudioUIState(
+            common = open.copy(personFirstName = "Anne-", isAddPersonSubmitted = true)
+        )
+    )
+    tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
+
+    setState(UploadAudioUIState(common = open.copy(personFirstName = "Lea")))
+    tagged(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
+    verify(exactly = 1) { viewModel.addPerson() }
+  }
+
+  @Test
+  fun aPersonAddedFromTheDialogIsSavedInTheCircleAndShownAsASelectedChip() {
+    val userId = "caregiver1"
+    val circleId = "circle1"
+    val circleRepo =
+        object : CareCircleRepository {
+          var circle = CareCircle(id = circleId, memberIds = listOf(userId))
+
+          override fun newId(): String = "person1"
+
+          override suspend fun getCircle(circleId: String): Result<CareCircle> =
+              Result.success(circle)
+
+          override suspend fun addPerson(circleId: String, person: Person): Result<Person> {
+            val saved = person.copy(id = newId())
+            circle = circle.copy(people = circle.people + (saved.id to saved))
+            return Result.success(saved)
+          }
+        }
+    // a real ViewModel on in-memory repositories, so the screen really adds the person
+    val realViewModel =
+        UploadAudioViewModel(
+            mediaRepo = mockk(relaxed = true),
+            authRepo = mockk { every { currentUser } returns AuthUser(userId) },
+            profileRepo =
+                object : ProfileRepository by mockk(relaxed = true) {
+                  override suspend fun getProfile(uid: String): Result<UserProfile?> =
+                      Result.success(UserProfile(uid = uid, circleIds = listOf(circleId)))
+                },
+            circleRepo = circleRepo,
+            activeCircleRepo =
+                mockk {
+                  every { activeCircleId(userId, listOf(circleId)) } returns flowOf(circleId)
+                },
+            placeRepo = { Result.success(emptyList()) },
+            recorder = mockk(relaxed = true),
+            player = mockk(relaxed = true),
+        )
+    composeTestRule.setContent { UploadAudioScreen(viewModel = realViewModel, goBack = {}) }
+    composeTestRule.waitUntil(10_000) { realViewModel.careCircle.value?.id == circleId }
+
+    tagged(DisplayWhoIsInvolvedTestTags.ADD_PERSON).performScrollTo().performClick()
+    tagged(AddPersonDialogTestTags.FIRST_NAME).performTextInput("Anne")
+    tagged(AddPersonDialogTestTags.SAVE).performClick()
+
+    composeTestRule.waitUntil(10_000) { realViewModel.uiState.value.common.shownIds.isNotEmpty() }
+    val savedId = realViewModel.uiState.value.common.shownIds.single()
+    assertEquals("Anne", circleRepo.circle.people[savedId]?.firstName)
+    composeTestRule.onNode(hasText("Anne") and hasClickAction()).assertIsSelected()
   }
 
   // ---------- scrolling ----------
