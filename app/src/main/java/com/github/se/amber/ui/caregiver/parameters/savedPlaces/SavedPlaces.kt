@@ -90,6 +90,7 @@ object SavedPlacesTestTags {
   const val ADD_ADDRESS_HINT = "saved_places_add_address_hint"
   const val ADD_USE_HERE = "saved_places_add_use_here"
   const val ADD_HERE_STATUS = "saved_places_add_here_status"
+  const val ADD_SUGGESTION = "saved_places_add_suggestion"
   const val ADD_SAVE = "saved_places_add_save"
   const val ADD_CLOSE = "saved_places_add_close"
   const val RENAME_DIALOG = "saved_places_rename_dialog"
