@@ -2,6 +2,8 @@
 
 package com.github.se.amber.data.circle
 
+import com.github.se.amber.data.appointment.AppointmentRepository
+import com.github.se.amber.data.appointment.OccurrencesRead
 import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
@@ -13,6 +15,8 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -35,12 +39,18 @@ class OfflineCircleCacheTest {
   private val circles = mockk<CareCircleRepository>()
   private val profiles = mockk<ProfileRepository>()
   private val media = mockk<MediaRepository>()
+  private val appointments =
+      mockk<AppointmentRepository> {
+        every { zone() } returns ZoneOffset.UTC
+        coEvery { getOccurrences(any(), any(), any()) } returns
+            Result.success(OccurrencesRead(emptyList(), isFromCache = false))
+      }
 
   private fun cacheIn(scope: CoroutineScope) =
-      OfflineCircleCache({ circles }, { profiles }, { media }, scope)
+      OfflineCircleCache({ circles }, { profiles }, { media }, { appointments }, scope)
 
   @Test
-  fun load_readsTheCircleItsOtherMembersAndItsMediaOnce() = runTest {
+  fun load_readsTheCircleItsOtherMembersItsMediaAndItsAppointmentsOnce() = runTest {
     coEvery { circles.getCircle("c1") } returns Result.success(circle)
     coEvery { profiles.getProfile(any()) } returns Result.success(null)
     every { media.observeApprovedMedia("c1") } returns flowOf(emptyList())
@@ -55,6 +65,11 @@ class OfflineCircleCacheTest {
     // The user's own profile was already read to find their circles
     coVerify(exactly = 0) { profiles.getProfile("patient") }
     verify(exactly = 1) { media.observeApprovedMedia("c1") }
+    // From the first day of this month, the one the calendar opens on
+    val firstDay = LocalDate.now(ZoneOffset.UTC).withDayOfMonth(1)
+    coVerify(exactly = 1) {
+      appointments.getOccurrences("c1", firstDay, OfflineCircleCache.APPOINTMENT_DAYS)
+    }
   }
 
   @Test
@@ -65,6 +80,7 @@ class OfflineCircleCacheTest {
 
     coVerify(exactly = 0) { profiles.getProfile(any()) }
     verify(exactly = 0) { media.observeApprovedMedia(any()) }
+    coVerify(exactly = 0) { appointments.getOccurrences(any(), any(), any()) }
   }
 
   @Test
@@ -73,6 +89,7 @@ class OfflineCircleCacheTest {
     coEvery { profiles.getProfile("caregiver-a") } returns Result.failure(ProfileReadError.Network)
     coEvery { profiles.getProfile("caregiver-b") } returns Result.success(null)
     every { media.observeApprovedMedia("c1") } returns flow { throw IllegalStateException("x") }
+    every { appointments.zone() } throws IllegalStateException("no zone")
 
     val job = cacheIn(backgroundScope).load(user)
     job.join()
