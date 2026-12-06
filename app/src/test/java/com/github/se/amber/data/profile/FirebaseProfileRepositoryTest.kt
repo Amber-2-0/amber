@@ -169,8 +169,7 @@ class FirebaseProfileRepositoryTest {
       repository.createProfile(Person(firstName = "Ada"), Role.PATIENT)
       fail("Expected cancellation to be rethrown")
     } catch (thrown: CancellationException) {
-      // Coroutines rethrow a copy of it, with the same message
-      assertEquals(cancellation.message, thrown.message)
+      assertSame(cancellation, thrown)
     }
   }
 
@@ -548,8 +547,7 @@ class FirebaseProfileRepositoryTest {
       )
       fail("Expected cancellation to be rethrown")
     } catch (thrown: CancellationException) {
-      // Coroutines rethrow a copy of it, with the same message
-      assertEquals(cancellation.message, thrown.message)
+      assertSame(cancellation, thrown)
     }
   }
 

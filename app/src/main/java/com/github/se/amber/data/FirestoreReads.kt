@@ -21,8 +21,9 @@ val SERVER_READ_WAIT: Duration = 5.seconds
 
 /**
  * Reads the document from the server, for at most [wait]. Then, or when the server can't be
- * reached, it reads the phone's cache. A document never read on this phone then fails with
- * [FirebaseFirestoreException.Code.UNAVAILABLE], which repositories report as a network error.
+ * reached, it reads the phone's cache. A document never read on this phone keeps waiting for a slow
+ * server, as only the server has it, and fails with [FirebaseFirestoreException.Code.UNAVAILABLE]
+ * once the server can't be reached, which repositories report as a network error.
  *
  * Any other failure of the server, such as a refused read, is thrown and not hidden by the cache:
  * the cache could hold a document the user may no longer read.
@@ -32,23 +33,35 @@ val SERVER_READ_WAIT: Duration = 5.seconds
 suspend fun DocumentReference.getFromServerOrCache(
     wait: Duration = SERVER_READ_WAIT
 ): DocumentSnapshot {
+  // Started outside the timeout, so it goes on after the wait if the cache doesn't have it
+  val serverRead = get(Source.SERVER)
   // The failure is carried out of the timeout as a value: thrown out of it, it would be a copy
-  val server: Result<DocumentSnapshot>? =
+  val server: Result<DocumentSnapshot> =
       withTimeoutOrNull(wait) {
         try {
-          Result.success(get(Source.SERVER).await())
+          Result.success(serverRead.await())
         } catch (exception: CancellationException) {
           throw exception
         } catch (exception: Exception) {
           Result.failure(exception)
         }
-      }
-  val snapshot = server?.getOrElse { exception ->
-    val unreachable =
-        exception is FirebaseFirestoreException &&
-            exception.code == FirebaseFirestoreException.Code.UNAVAILABLE
-    if (!unreachable) throw exception
-    null
+      } ?: return readCacheOr { serverRead.await() }
+  return server.getOrElse { exception ->
+    if (!exception.isUnavailable()) throw exception
+    get(Source.CACHE).await()
   }
-  return snapshot ?: get(Source.CACHE).await()
 }
+
+/** Reads the phone's cache, or, if it doesn't have the document, [orElse]. */
+private suspend fun DocumentReference.readCacheOr(
+    orElse: suspend () -> DocumentSnapshot
+): DocumentSnapshot =
+    try {
+      get(Source.CACHE).await()
+    } catch (exception: FirebaseFirestoreException) {
+      if (!exception.isUnavailable()) throw exception
+      orElse()
+    }
+
+private fun Throwable.isUnavailable(): Boolean =
+    this is FirebaseFirestoreException && code == FirebaseFirestoreException.Code.UNAVAILABLE

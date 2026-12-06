@@ -54,7 +54,8 @@ interface ProfileRepository {
    * Reads the profile stored at users/{[uid]}.
    *
    * It asks the server first, and reads the phone's cache when the server doesn't answer within a
-   * few seconds or can't be reached. A profile never read on this phone then fails with `Network`.
+   * few seconds or can't be reached. A profile never read on this phone waits for the server
+   * instead, and fails with `Network` once the server can't be reached.
    *
    * Succeeds with `null` when no such profile exists. The returned [Result] fails only with
    * [ProfileReadError]: `InvalidProfile` when the stored document has no role, `PermissionDenied`

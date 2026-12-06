@@ -64,6 +64,24 @@ class FirestoreReadsTest {
   }
 
   @Test
+  fun serverSlowAndNotInTheCache_waitsForTheServer() = runTest {
+    // A slow connection on the first read of a document: only the server has it
+    val serverRead = TaskCompletionSource<DocumentSnapshot>()
+    every { document.get(Source.SERVER) } returns serverRead.task
+    every { document.get(Source.CACHE) } returns Tasks.forException(offline("not in cache"))
+
+    val read = async { document.getFromServerOrCache() }
+    advanceTimeBy(SERVER_READ_WAIT.inWholeMilliseconds + 1)
+    runCurrent()
+    assertFalse(read.isCompleted)
+
+    serverRead.setResult(fromServer)
+    assertSame(fromServer, read.await())
+    // The read that was waiting is used, not a new one
+    verify(exactly = 1) { document.get(Source.SERVER) }
+  }
+
+  @Test
   fun neverReadOnThisPhone_failsAsUnavailable() = runTest {
     every { document.get(Source.SERVER) } returns Tasks.forException(offline("offline"))
     every { document.get(Source.CACHE) } returns Tasks.forException(offline("not in cache"))
