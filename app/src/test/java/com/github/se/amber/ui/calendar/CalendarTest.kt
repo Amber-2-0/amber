@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -241,7 +242,7 @@ class CalendarTest {
   }
 
   @Test
-  fun currentDateIsBoldAndUsesPrimaryColor() {
+  fun currentDateIsBlackUnderlinedAndUsesPrimaryColor() {
     val today = LocalDate.now()
     val otherDay = if (today.dayOfMonth == 1) 2 else 1
     var primaryColor = Color.Unspecified
@@ -269,7 +270,8 @@ class CalendarTest {
             .layoutInput
             .style
 
-    assertEquals(FontWeight.Bold, dayStyle(today.dayOfMonth).fontWeight)
+    assertEquals(FontWeight.Black, dayStyle(today.dayOfMonth).fontWeight)
+    assertEquals(TextDecoration.Underline, dayStyle(today.dayOfMonth).textDecoration)
     assertEquals(primaryColor, dayStyle(today.dayOfMonth).color)
     assertEquals(normalColor, dayStyle(otherDay).color)
   }

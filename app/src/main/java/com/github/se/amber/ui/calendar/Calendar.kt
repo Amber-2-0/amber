@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -285,7 +286,8 @@ internal fun CalendarDays(
  *
  * @param isPatient Boolean indicating if the user viewing the calendar is a Patient.
  * @param hasAppointment whether the day has an appointment, and so is circled.
- * @param isToday whether this is the current date, shown in bold with the primary color.
+ * @param isToday whether this is the current date, shown bold, underlined, and in the primary
+ *   color.
  */
 @Composable
 internal fun CalendarDay(
@@ -322,7 +324,9 @@ internal fun CalendarDay(
         text = day.toString(),
         style =
             calendarBodyTextStyle(isPatient).let {
-              if (isToday) it.copy(fontWeight = FontWeight.Bold) else it
+              if (isToday)
+                  it.copy(fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)
+              else it
             },
         color =
             if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
