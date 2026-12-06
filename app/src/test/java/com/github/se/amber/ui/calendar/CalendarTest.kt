@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from Codex.
 
 package com.github.se.amber.ui.calendar
 
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -235,6 +238,40 @@ class CalendarTest {
     }
     composeTestRule.onNodeWithTag(CalendarTestTags.day(17)).performClick()
     assertTrue(clicked)
+  }
+
+  @Test
+  fun currentDateIsBoldAndUsesPrimaryColor() {
+    val today = LocalDate.now()
+    val otherDay = if (today.dayOfMonth == 1) 2 else 1
+    var primaryColor = Color.Unspecified
+    var normalColor = Color.Unspecified
+    composeTestRule.setContent {
+      AmberAppTheme {
+        primaryColor = MaterialTheme.colorScheme.primary
+        normalColor = MaterialTheme.colorScheme.onSurface
+        CalendarDays(month = YearMonth.from(today))
+      }
+    }
+
+    fun dayStyle(day: Int) =
+        mutableListOf<TextLayoutResult>()
+            .also { results ->
+              composeTestRule
+                  .onNodeWithTag(CalendarTestTags.day(day), useUnmergedTree = true)
+                  .onChild()
+                  .fetchSemanticsNode()
+                  .config[SemanticsActions.GetTextLayoutResult]
+                  .action
+                  ?.invoke(results)
+            }
+            .first()
+            .layoutInput
+            .style
+
+    assertEquals(FontWeight.Bold, dayStyle(today.dayOfMonth).fontWeight)
+    assertEquals(primaryColor, dayStyle(today.dayOfMonth).color)
+    assertEquals(normalColor, dayStyle(otherDay).color)
   }
 
   // ---------- default parameters ----------
