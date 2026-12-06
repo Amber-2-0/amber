@@ -242,8 +242,8 @@ class CalendarTest {
   }
 
   @Test
-  fun currentDateIsBlackUnderlinedAndUsesPrimaryColor() {
-    val today = LocalDate.now()
+  fun currentDateIsHeavyUnderlinedAndInPrimaryColor() {
+    val today = LocalDate.of(2026, 11, 15)
     val otherDay = if (today.dayOfMonth == 1) 2 else 1
     var primaryColor = Color.Unspecified
     var normalColor = Color.Unspecified
@@ -251,7 +251,7 @@ class CalendarTest {
       AmberAppTheme {
         primaryColor = MaterialTheme.colorScheme.primary
         normalColor = MaterialTheme.colorScheme.onSurface
-        CalendarDays(month = YearMonth.from(today))
+        CalendarDays(month = YearMonth.from(today), today = today)
       }
     }
 

@@ -134,6 +134,7 @@ fun Calendar(
         onDayClick = onDayClick,
         isPatient = isPatient,
         appointmentDays = uiState.appointmentDays,
+        today = uiState.today,
     )
     // Under the days: the loading error. It stays as long as the ViewModel reports it, so that a
     // calendar without circles isn't mistaken for a month without appointments.
@@ -238,6 +239,7 @@ internal fun CalendarWeekdays(
  *
  * @param isPatient Boolean indicating if the user viewing the calendar is a Patient.
  * @param appointmentDays the days of [month] that have an appointment. They are circled.
+ * @param today the current date in the same time zone as the appointment days.
  */
 @Composable
 @NonRestartableComposable
@@ -247,9 +249,9 @@ internal fun CalendarDays(
     onDayClick: (LocalDate) -> Unit = {},
     isPatient: Boolean = true,
     appointmentDays: Set<Int> = emptySet(),
+    today: LocalDate = LocalDate.now(),
 ) {
   val firstDayOfWeek = WeekFields.of(locale).firstDayOfWeek
-  val today = LocalDate.now()
   val weeks = calendarCells(month, firstDayOfWeek).chunked(DayOfWeek.entries.size)
 
   Column {
