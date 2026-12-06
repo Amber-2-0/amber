@@ -42,7 +42,7 @@ import com.github.se.amber.data.media.image.mediaPictureKey
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaPicture
-import com.github.se.amber.ui.theme.PADDING_SMALL
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -167,7 +167,8 @@ fun MediaImageRetryButton(modifier: Modifier = Modifier, onClick: () -> Unit = {
 fun MediaImageOfflineMessage(modifier: Modifier = Modifier) {
   Text(
       text = stringResource(R.string.mediaImageOffline),
-      modifier = modifier.padding(PADDING_SMALL).testTag(MediaImageTestTags.OFFLINE_MESSAGE),
+      modifier =
+          modifier.padding(CAREGIVER_PADDING_SMALL).testTag(MediaImageTestTags.OFFLINE_MESSAGE),
       style = MaterialTheme.typography.bodyMedium,
       textAlign = TextAlign.Center,
   )
