@@ -404,6 +404,7 @@
     <!-- MediaImage -->
     <string name="mediaImageFallbackDescription">Photo</string>
     <string name="mediaImageRetryDescription">Load the photo again</string>
+    <string name="mediaImageOffline">This photo isn\'t on your phone yet. It will appear when you\'re back online.</string>
 
     <!-- PersonPhoto -->
     <string name="personPhotoDescription">Photo of %1$s</string>

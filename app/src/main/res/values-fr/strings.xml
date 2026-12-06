@@ -407,6 +407,7 @@
     <!-- MediaImage -->
     <string name="mediaImageFallbackDescription">Photo</string>
     <string name="mediaImageRetryDescription">Charger la photo à nouveau</string>
+    <string name="mediaImageOffline">Cette photo n\'est pas encore sur votre téléphone. Elle apparaîtra quand vous serez de nouveau en ligne.</string>
 
     <!-- PersonPhoto -->
     <string name="personPhotoDescription">Photo de %1$s</string>

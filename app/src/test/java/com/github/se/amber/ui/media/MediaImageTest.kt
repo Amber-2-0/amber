@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from
 // Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 package com.github.se.amber.ui.media
 
 import android.content.Context
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -717,6 +719,39 @@ class MediaImageTest {
 
     waitForImage()
     assertEquals(listOf("m1", "m1", "m1"), repository.requests)
+  }
+
+  @Test
+  fun aPictureThatFailedOfflineSaysSoUntilItLoads() {
+    repository.onGetFile = {
+      if (repository.requests.size == 1) throw UnknownHostException("offline") else photo
+    }
+    setImages(m1)
+    waitForText()
+
+    composeTestRule
+        .onNodeWithTag(MediaImageTestTags.OFFLINE_MESSAGE)
+        .assertIsDisplayed()
+        .assertTextEquals(context.getString(R.string.mediaImageOffline))
+
+    comeBackOnline()
+    waitForImage()
+    composeTestRule.onNodeWithTag(MediaImageTestTags.OFFLINE_MESSAGE).assertDoesNotExist()
+  }
+
+  @Test
+  fun aPictureThatFailedForAnotherReasonDoesNotSayItIsOffline() {
+    val broken = tempFolder.newFile("broken.jpg").apply { writeText(BROKEN) }
+    decoder.broken += BROKEN
+    val diskFull = picture("diskFull")
+    val undecodable = picture("undecodable")
+    repository.onGetFile = {
+      if (it.id == "diskFull") throw IOException("no space left on device") else broken
+    }
+    setImages(diskFull, undecodable)
+
+    waitUntil { composeTestRule.onAllNodesWithText(RETRY).fetchSemanticsNodes().size == 2 }
+    composeTestRule.onNodeWithTag(MediaImageTestTags.OFFLINE_MESSAGE).assertDoesNotExist()
   }
 
   @Test

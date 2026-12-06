@@ -1,16 +1,21 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.media
 
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
 import coil3.compose.ConstraintsSizeResolver
@@ -36,6 +42,7 @@ import com.github.se.amber.data.media.image.mediaPictureKey
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaPicture
+import com.github.se.amber.ui.theme.PADDING_SMALL
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -48,6 +55,8 @@ object MediaImageTestTags {
   const val IMAGE = "media_image"
   /** [MediaImageRetryButton], shown by default when the picture can't be shown. */
   const val RETRY_BUTTON = "media_image_retry_button"
+  /** [MediaImageOfflineMessage], shown by default under the retry button when offline. */
+  const val OFFLINE_MESSAGE = "media_image_offline_message"
 }
 
 /**
@@ -86,6 +95,9 @@ object MediaImageTestTags {
  * @param retryButton shown, centered, when the picture can't be shown; it gets the action loading
  *   it again. [MediaImageRetryButton] by default; pass another one where it fits better (for
  *   example a big button on a full-screen picture).
+ * @param offlineMessage shown under [retryButton] when the picture failed because the phone is
+ *   offline and doesn't have its file, so the user knows it will appear once back online.
+ *   [MediaImageOfflineMessage] by default; pass an empty one where there is no room for text.
  */
 @Composable
 fun MediaImage(
@@ -96,6 +108,7 @@ fun MediaImage(
     contentScale: ContentScale = ContentScale.Crop,
     loading: @Composable () -> Unit = {},
     retryButton: @Composable (retry: () -> Unit) -> Unit = { MediaImageRetryButton(onClick = it) },
+    offlineMessage: @Composable () -> Unit = { MediaImageOfflineMessage() },
 ) {
   // Everything is built again when the file to show changes, so the first frame of a new media
   // shows loading, never the previous one. An edit of the circle's people or of the picture's
@@ -117,7 +130,11 @@ fun MediaImage(
       val shown = state is AsyncImagePainter.State.Success
       val fallbackDescription = stringResource(R.string.mediaImageFallbackDescription)
       when {
-        state is AsyncImagePainter.State.Error -> retryButton(retry::afterAnyFailure)
+        state is AsyncImagePainter.State.Error ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+              retryButton(retry::afterAnyFailure)
+              if ((state as AsyncImagePainter.State.Error).isConnectionFailure()) offlineMessage()
+            }
         !shown -> loading()
       }
       Image(
@@ -143,6 +160,17 @@ fun MediaImageRetryButton(modifier: Modifier = Modifier, onClick: () -> Unit = {
         contentDescription = stringResource(R.string.mediaImageRetryDescription),
     )
   }
+}
+
+/** The default offline message of [MediaImage]: the photo will appear once back online. */
+@Composable
+fun MediaImageOfflineMessage(modifier: Modifier = Modifier) {
+  Text(
+      text = stringResource(R.string.mediaImageOffline),
+      modifier = modifier.padding(PADDING_SMALL).testTag(MediaImageTestTags.OFFLINE_MESSAGE),
+      style = MaterialTheme.typography.bodyMedium,
+      textAlign = TextAlign.Center,
+  )
 }
 
 /**
@@ -210,6 +238,13 @@ private fun rememberMediaPainter(
   )
 }
 
+/** True when the file couldn't be got because the phone is offline and doesn't have it. */
+private fun Throwable.isConnectionFailure(): Boolean =
+    this is MediaPictureUnavailableException && isConnectionFailure
+
+private fun AsyncImagePainter.State.Error.isConnectionFailure(): Boolean =
+    result.throwable.isConnectionFailure()
+
 /** Logs why [picture] can't be shown, unless `MediaPictureFetcher` already did. */
 private fun logFailure(picture: MediaItem.Picture, error: Throwable) {
   if (error !is MediaPictureUnavailableException) {
@@ -235,9 +270,7 @@ private class Retry(private val painter: AsyncImagePainter) {
    * Loads the picture again only if it failed because of the connection: once back online, it may
    * load now, while a picture that can't be decoded, for example, would only fail again.
    */
-  fun afterConnectionFailure() = ifFailed {
-    it is MediaPictureUnavailableException && it.isConnectionFailure
-  }
+  fun afterConnectionFailure() = ifFailed { it.isConnectionFailure() }
 
   /** Loads the picture again if it failed and [shouldRetry] accepts the failure's error. */
   private fun ifFailed(shouldRetry: (Throwable) -> Boolean) {
