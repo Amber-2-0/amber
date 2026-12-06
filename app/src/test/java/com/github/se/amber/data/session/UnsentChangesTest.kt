@@ -18,11 +18,15 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import io.mockk.verify
 import java.io.IOException
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -91,5 +95,29 @@ class UnsentChangesTest {
         Result.success(UserProfile(uid = "u1", circleIds = listOf(circleId)))
     every { media.observeOutbox(circleId) } returns flow { throw IOException("outbox unreadable") }
     assertTrue(unsentChanges.any())
+  }
+
+  @Test
+  fun aUserWithoutProfile_stillChecksFirestore() = runTest {
+    coEvery { profiles.getCurrentProfile() } returns Result.success(null)
+    coEvery { appointments.hasUnsyncedWrites() } returns true
+
+    assertTrue(unsentChanges.any())
+    coVerify(exactly = 0) { media.observeOutbox(any()) }
+  }
+
+  @Test
+  fun aCancelledCheck_isCancelledNotReportedAsUnsent() = runTest {
+    coEvery { appointments.hasUnsyncedWrites() } coAnswers { awaitCancellation() }
+    var answer: Boolean? = null
+
+    val check = launch { answer = unsentChanges.any() }
+    testScheduler.runCurrent()
+    check.cancel()
+    check.join()
+
+    assertTrue(check.isCancelled)
+    assertEquals(null, answer)
+    verify(exactly = 0) { Log.w(any(), any<String>(), any()) }
   }
 }

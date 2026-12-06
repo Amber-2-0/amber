@@ -2,6 +2,8 @@
 
 package com.github.se.amber.data.circle
 
+import android.util.Log
+import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.OccurrencesRead
 import com.github.se.amber.data.profile.ProfileReadError
@@ -14,6 +16,8 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import io.mockk.verify
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -22,6 +26,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -118,5 +123,57 @@ class OfflineCircleCacheTest {
 
     coVerify(exactly = 0) { circles.getCircle(any()) }
     verify(exactly = 0) { media.observeApprovedMedia(any()) }
+  }
+
+  @Test
+  fun load_aCircleWithoutItsPatientYetReadsOnlyItsMembers() = runTest {
+    coEvery { circles.getCircle("c1") } returns Result.success(circle.copy(patientId = ""))
+    coEvery { profiles.getProfile(any()) } returns Result.success(null)
+    every { media.observeApprovedMedia("c1") } returns flowOf(emptyList())
+
+    cacheIn(backgroundScope).load(user).join()
+
+    coVerify(exactly = 0) { profiles.getProfile("") }
+    coVerify(exactly = 2) { profiles.getProfile(any()) }
+  }
+
+  @Test
+  fun load_appointmentsItCannotReadDontStopTheOtherReads() = runTest {
+    coEvery { circles.getCircle("c1") } returns Result.success(circle)
+    coEvery { profiles.getProfile(any()) } returns Result.success(null)
+    every { media.observeApprovedMedia("c1") } returns flowOf(emptyList())
+    coEvery { appointments.getOccurrences(any(), any(), any()) } returns
+        Result.failure(AppointmentError.PermissionDenied())
+
+    val job = cacheIn(backgroundScope).load(user)
+    job.join()
+
+    assertFalse(job.isCancelled)
+    coVerify(exactly = 2) { profiles.getProfile(any()) }
+    verify(exactly = 1) { media.observeApprovedMedia("c1") }
+  }
+
+  @Test
+  fun load_cancelledReadsStopWithoutBeingLoggedAsFailures() = runTest {
+    mockkStatic(Log::class)
+    every { Log.w(any(), any<String>(), any()) } returns 0
+    try {
+      coEvery { circles.getCircle("c1") } returns Result.success(circle)
+      coEvery { profiles.getProfile(any()) } returns Result.success(null)
+      // Reads still waiting for the server when the app stops them
+      every { media.observeApprovedMedia("c1") } returns flow { awaitCancellation() }
+      coEvery { appointments.getOccurrences(any(), any(), any()) } coAnswers { awaitCancellation() }
+
+      val job = cacheIn(backgroundScope).load(user)
+      yield()
+      testScheduler.runCurrent()
+      job.cancel()
+      job.join()
+
+      assertTrue(job.isCancelled)
+      verify(exactly = 0) { Log.w(any(), any<String>(), any()) }
+    } finally {
+      unmockkStatic(Log::class)
+    }
   }
 }
