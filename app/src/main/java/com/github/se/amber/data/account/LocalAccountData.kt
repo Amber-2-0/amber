@@ -1,11 +1,12 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.account
 
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.runEveryStep
-import com.github.se.amber.model.authentication.AuthRepository
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.tasks.await

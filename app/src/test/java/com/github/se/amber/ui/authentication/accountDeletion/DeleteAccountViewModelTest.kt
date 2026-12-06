@@ -1,6 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -14,12 +14,12 @@ import androidx.credentials.exceptions.NoCredentialException
 import com.github.se.amber.R
 import com.github.se.amber.data.account.AccountDeletionError
 import com.github.se.amber.data.account.AccountDeletionRepository
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.ReauthenticationError
 import com.github.se.amber.data.circle.CareCircleError
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.ReauthenticationError
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile

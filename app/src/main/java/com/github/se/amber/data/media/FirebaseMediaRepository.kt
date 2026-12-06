@@ -6,15 +6,14 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circleMedia
 import com.github.se.amber.data.observeSnapshots
 import com.github.se.amber.data.runEveryStep
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.hasStorageBucket
 import com.github.se.amber.model.media.CircleMedia
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MediaStatus
 import com.github.se.amber.model.media.OutboxEntry
 import com.github.se.amber.model.media.SendState
@@ -51,20 +50,27 @@ import kotlinx.coroutines.tasks.await
  * Firebase's security rules refuse to create a document without it. Once created, only its
  * [EDITABLE_MEDIA_FIELDS] can change. Sending is done by [FirebaseMediaSender].
  */
-class MediaRepositoryFirebase(
+class FirebaseMediaRepository
+internal constructor(
     private val fileStorage: MediaFileStorage,
     private val cache: MediaFileCache,
     private val outbox: MediaOutbox,
     private val firestore: FirebaseFirestore,
     private val scheduler: MediaSendScheduler,
-    private val authRepository: AuthRepository,
-) : MediaRepository, MediaSender {
-
-  /** The media sent and not in the Firestore list yet, for [observeCircleMedia]. */
-  private val recentlySent = RecentlySentMedia()
-
-  private val sender =
-      FirebaseMediaSender(fileStorage, cache, outbox, firestore, authRepository, recentlySent)
+    authRepository: AuthRepository,
+    /** The media sent and not in the Firestore list yet, for [observeCircleMedia]. */
+    private val recentlySent: RecentlySentMedia = RecentlySentMedia(),
+) :
+    MediaRepository,
+    // Its sends are made by FirebaseMediaSender; see [MediaSender.send]
+    MediaSender by FirebaseMediaSender(
+        fileStorage,
+        cache,
+        outbox,
+        firestore,
+        authRepository,
+        recentlySent,
+    ) {
 
   override fun newMediaId(circleId: String): String = mediaCollection(circleId).document().id
 
@@ -112,8 +118,10 @@ class MediaRepositoryFirebase(
           // forgetting a recently sent media emits the same list again
           .distinctUntilChanged()
 
-  override suspend fun getMedia(circleId: String, mediaId: String): MediaItem? =
-      mediaDocument(circleId, mediaId).get().await().toMediaItem()
+  override suspend fun getMedia(circleId: String, mediaId: String): Result<MediaItem?> =
+      mediaResultOf {
+        mediaDocument(circleId, mediaId).get().await().toMediaItem()
+      }
 
   /**
    * What the security rules check is checked here first (as far as the phone can: not that the user
@@ -124,29 +132,34 @@ class MediaRepositoryFirebase(
    * If scheduling its send fails once the media is saved, the call still returns normally: the
    * media is saved, and [scheduleWaitingSends] schedules it at the next start of the app.
    */
-  override suspend fun addMedia(circle: CareCircle, item: MediaItem, file: File?) {
-    // when the media is sent, both the Storage and the Firestore rules refuse it unless its
-    // authorId is the signed-in user's uid; a blank one could never be sent
-    require(item.authorId.isNotBlank()) { "Media ${item.id} has no author" }
-    if (item is MediaItem.Text) {
-      require(file == null) { "Media ${item.id} is a text: it has no file" }
-      require(item.storagePath.isEmpty()) {
-        "Text ${item.id} has a storagePath: ${item.storagePath}"
+  override suspend fun addMedia(circle: CareCircle, item: MediaItem, file: File?): Result<Unit> =
+      mediaResultOf {
+        // when the media is sent, both the Storage and the Firestore rules refuse it unless its
+        // authorId is the signed-in user's uid; a blank one could never be sent
+        require(item.authorId.isNotBlank()) { "Media ${item.id} has no author" }
+        if (item is MediaItem.Text) {
+          require(file == null) { "Media ${item.id} is a text: it has no file" }
+          require(item.storagePath.isEmpty()) {
+            "Text ${item.id} has a storagePath: ${item.storagePath}"
+          }
+        } else {
+          requireNotNull(file) { "Media ${item.id} needs its file" }
+          require(file.isFile) { "No file to add at $file" }
+          requireUploadable(circle, item, file)
+          require(circle.hasStorageBucket) { "Storage is not ready for care circle ${circle.id}" }
+        }
+        outbox.add(circle, item, file)
+        try {
+          scheduler.schedule(circle.id, item.id)
+        } catch (e: Exception) {
+          // throwing would tell the caller nothing was saved, and adding it again would be refused
+          Log.w(
+              TAG,
+              "Couldn't schedule the send of media ${item.id}; it waits for the next start",
+              e,
+          )
+        }
       }
-    } else {
-      requireNotNull(file) { "Media ${item.id} needs its file" }
-      require(file.isFile) { "No file to add at $file" }
-      requireUploadable(circle, item, file)
-      require(circle.hasStorageBucket) { "Storage is not ready for care circle ${circle.id}" }
-    }
-    outbox.add(circle, item, file)
-    try {
-      scheduler.schedule(circle.id, item.id)
-    } catch (e: Exception) {
-      // throwing would tell the caller nothing was saved, and adding it again would be refused
-      Log.w(TAG, "Couldn't schedule the send of media ${item.id}; it waits for the next start", e)
-    }
-  }
 
   /**
    * Schedules the send of every [SendState.WAITING] media of the outbox, of every circle; no effect
@@ -154,7 +167,7 @@ class MediaRepositoryFirebase(
    * the app killed between saving a media and scheduling its send, a job ended while its entry
    * could not be updated, or WorkManager's own data lost. [SendState.FAILED] media are left alone:
    * they are sent again only through [retrySend]. Called by
-   * [com.github.se.amber.model.media.MediaRepositoryProvider] once, when it builds the repository.
+   * [com.github.se.amber.data.media.MediaRepositoryProvider] once, when it builds the repository.
    *
    * @throws IOException if the outbox can't be read.
    */
@@ -164,19 +177,16 @@ class MediaRepositoryFirebase(
 
   override fun observeOutbox(circleId: String): Flow<List<OutboxEntry>> = outbox.observe(circleId)
 
-  override suspend fun retrySend(circleId: String, mediaId: String) {
+  override suspend fun retrySend(circleId: String, mediaId: String): Result<Unit> = mediaResultOf {
     // only the call that moved the entry back schedules: a second tap must not replace that send
     if (outbox.retry(circleId, mediaId)) scheduler.reschedule(circleId, mediaId)
   }
 
-  override suspend fun discardUnsent(circleId: String, mediaId: String) {
-    scheduler.cancel(circleId, mediaId)
-    outbox.remove(circleId, mediaId)
-  }
-
-  /** Sent by [FirebaseMediaSender]; see [MediaSender.send]. */
-  override suspend fun send(circleId: String, mediaId: String): SendResult =
-      sender.send(circleId, mediaId)
+  override suspend fun discardUnsent(circleId: String, mediaId: String): Result<Unit> =
+      mediaResultOf {
+        scheduler.cancel(circleId, mediaId)
+        outbox.remove(circleId, mediaId)
+      }
 
   /**
    * Done in a Firestore transaction: a group of reads and writes that Firebase applies together or
@@ -191,20 +201,24 @@ class MediaRepositoryFirebase(
    * left as stored, even if [item] is an older copy, and the security rules refuse any change to
    * them.
    */
-  override suspend fun updateMedia(circleId: String, item: MediaItem) {
-    val document = mediaDocument(circleId, item.id)
-    firestore
-        .runTransaction { transaction ->
-          if (!transaction.get(document).exists()) {
-            throw FirebaseFirestoreException(
-                "Media ${item.id} of care circle $circleId doesn't exist",
-                FirebaseFirestoreException.Code.NOT_FOUND,
-            )
-          }
-          transaction.update(document, item.toDocument().filterKeys { it in EDITABLE_MEDIA_FIELDS })
-        }
-        .await()
-  }
+  override suspend fun updateMedia(circleId: String, item: MediaItem): Result<Unit> =
+      mediaResultOf {
+        val document = mediaDocument(circleId, item.id)
+        firestore
+            .runTransaction { transaction ->
+              if (!transaction.get(document).exists()) {
+                throw FirebaseFirestoreException(
+                    "Media ${item.id} of care circle $circleId doesn't exist",
+                    FirebaseFirestoreException.Code.NOT_FOUND,
+                )
+              }
+              transaction.update(
+                  document,
+                  item.toDocument().filterKeys { it in EDITABLE_MEDIA_FIELDS },
+              )
+            }
+            .await()
+      }
 
   /**
    * Three steps, in this order: the document, the file in Storage, then the copy on this phone.
@@ -222,30 +236,36 @@ class MediaRepositoryFirebase(
    * (Firebase would refuse to delete it: its rules check the document's author, and there is none),
    * and a file already deleted isn't an error ([MediaFileStorage.delete]).
    */
-  override suspend fun deleteMedia(circle: CareCircle, item: MediaItem) {
-    val hasFile = item !is MediaItem.Text
-    if (hasFile) {
-      requireMediaOf(circle, item)
-      // fileStorage.delete checks it too, but only after the document is deleted: too late
-      require(circle.hasStorageBucket) { "Storage is not ready for care circle ${circle.id}" }
-    }
-    val document = mediaDocument(circle.id, item.id)
-    firestore
-        .runTransaction { transaction ->
-          // missing: an earlier call deleted it, and the file is deleted below. Not yet true for a
-          // media still in the outbox (see MediaRepository.deleteMedia): its file may already be
-          // uploaded while its document isn't written yet, so this would delete a send under way
-          if (transaction.get(document).exists()) transaction.delete(document)
+  override suspend fun deleteMedia(circle: CareCircle, item: MediaItem): Result<Unit> =
+      mediaResultOf {
+        val hasFile = item !is MediaItem.Text
+        if (hasFile) {
+          requireMediaOf(circle, item)
+          // fileStorage.delete checks it too, but only after the document is deleted: too late
+          require(circle.hasStorageBucket) { "Storage is not ready for care circle ${circle.id}" }
         }
-        .await()
-    recentlySent.forget(circle.id, listOf(item.id))
-    if (hasFile) {
-      fileStorage.delete(circle, item.storagePath)
-      cache.evict(item.storagePath)
-    }
+        val document = mediaDocument(circle.id, item.id)
+        firestore
+            .runTransaction { transaction ->
+              // missing: an earlier call deleted it, and the file is deleted below. Not yet true
+              // for a media still in the outbox (see MediaRepository.deleteMedia): its file may
+              // already be uploaded while its document isn't written yet, so this would delete a
+              // send under way
+              if (transaction.get(document).exists()) transaction.delete(document)
+            }
+            .await()
+        recentlySent.forget(circle.id, listOf(item.id))
+        if (hasFile) {
+          fileStorage.delete(circle, item.storagePath)
+          cache.evict(item.storagePath)
+        }
+      }
+
+  override suspend fun getFile(circle: CareCircle, item: MediaItem): Result<File> = mediaResultOf {
+    fileOf(circle, item)
   }
 
-  override suspend fun getFile(circle: CareCircle, item: MediaItem): File {
+  private suspend fun fileOf(circle: CareCircle, item: MediaItem): File {
     require(item !is MediaItem.Text) { "Media ${item.id} is a text: it has no file" }
     requireMediaOf(circle, item)
     // null too once its send moved the file into the cache, where the next line finds it
@@ -260,7 +280,7 @@ class MediaRepositoryFirebase(
    * behind is cleared all the same. The outbox is cleared before the cache, so its files are gone
    * before a send could move them there, and the cache refuses a file moved in after its clear.
    */
-  override suspend fun clearLocalMedia(circleId: String) {
+  override suspend fun clearLocalMedia(circleId: String): Result<Unit> = mediaResultOf {
     // checked first, so a bad id clears nothing: the outbox and the cache don't refuse the same ids
     require(
         circleId.isNotBlank() &&
@@ -279,7 +299,7 @@ class MediaRepositoryFirebase(
     )
   }
 
-  override suspend fun clearLocalMedia() {
+  override suspend fun clearLocalMedia(): Result<Unit> = mediaResultOf {
     recentlySent.forgetAll()
     runEveryStep({ scheduler.cancelAll() }, { outbox.clear() }, { cache.clear() })
   }
@@ -307,6 +327,6 @@ class MediaRepositoryFirebase(
   }
 
   private companion object {
-    const val TAG = "MediaRepositoryFirebase"
+    const val TAG = "FirebaseMediaRepository"
   }
 }

@@ -1,17 +1,18 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.seeMedias.audios
 
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.media.audio.FakeAudioPlayer
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -84,7 +85,7 @@ class SeeAudiosViewModelTest {
   fun play_pause_resume_and_restart_loaded_audio() {
     val file = File("audio.m4a")
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(audio))
-    coEvery { mediaRepository.getFile(circle, audio) } returns file
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(file)
     val viewModel = createViewModel()
 
     viewModel.onPlayPause(audio)
@@ -109,7 +110,8 @@ class SeeAudiosViewModelTest {
   @Test
   fun download_failure_does_not_crash_or_replace_content() {
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(audio))
-    coEvery { mediaRepository.getFile(circle, audio) } throws IOException("offline")
+    coEvery { mediaRepository.getFile(circle, audio) } returns
+        Result.failure(IOException("offline"))
     val viewModel = createViewModel()
 
     viewModel.onPlayPause(audio)
@@ -123,7 +125,7 @@ class SeeAudiosViewModelTest {
   fun failed_player_can_retry_the_same_audio() {
     val file = File("audio.m4a")
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(audio))
-    coEvery { mediaRepository.getFile(circle, audio) } returns file
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(file)
     audioPlayer.playError = IOException("broken")
     val viewModel = createViewModel()
     viewModel.onPlayPause(audio)
@@ -203,7 +205,7 @@ class SeeAudiosViewModelTest {
     val media = MutableStateFlow<List<MediaItem>>(listOf(audio))
     val file = File("audio.m4a")
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns media
-    coEvery { mediaRepository.getFile(circle, audio) } returns file
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(file)
     val viewModel = createViewModel()
     viewModel.onPlayPause(audio)
     assertEquals(file, audioPlayer.state.value.file)
@@ -424,7 +426,7 @@ class SeeAudiosViewModelTest {
           started.await()
         }
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(audio))
-    coEvery { mediaRepository.getFile(circle, audio) } returns file
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(file)
     val viewModel = SeeAudiosViewModel(mediaRepository, circleRepository, profileRepository, player)
 
     viewModel.onPlayPause(audio)
@@ -451,7 +453,7 @@ class SeeAudiosViewModelTest {
   fun clearing_view_model_stops_its_loaded_audio() {
     val file = File("audio.m4a")
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(audio))
-    coEvery { mediaRepository.getFile(circle, audio) } returns file
+    coEvery { mediaRepository.getFile(circle, audio) } returns Result.success(file)
     val viewModel = createViewModel()
     viewModel.onPlayPause(audio)
 
@@ -464,7 +466,10 @@ class SeeAudiosViewModelTest {
   fun clearing_view_model_cancels_pending_download() {
     val pendingFile = CompletableDeferred<File>()
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(audio))
-    coEvery { mediaRepository.getFile(circle, audio) } coAnswers { pendingFile.await() }
+    coEvery { mediaRepository.getFile(circle, audio) } coAnswers
+        {
+          Result.success(pendingFile.await())
+        }
     val viewModel = createViewModel()
     viewModel.onPlayPause(audio)
 

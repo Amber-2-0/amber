@@ -6,16 +6,16 @@
 package com.github.se.amber.ui.caregiver.upload.media
 
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
@@ -789,7 +789,7 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadReportsErrorMessage() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
     vm.uploadMedia()
     assertEquals(
@@ -800,7 +800,7 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadWithoutMessageReportsUnknownError() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException()
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException())
     val vm = readyViewModel()
     vm.uploadMedia()
     assertEquals(
@@ -811,7 +811,7 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadClearsUploadingFlag() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
     vm.uploadMedia()
     assertFalse(vm.uiState.value.common.isUploading)
@@ -819,7 +819,7 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadDoesNotEmitUploadedEvent() = runTest {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
 
     vm.uploadMedia()
@@ -1317,7 +1317,10 @@ class MediaViewModelTest {
   @Test
   fun uploadInProgressDisablesFormAndIgnoresSecondSubmission() {
     val uploadReply = CompletableDeferred<Unit>()
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers { uploadReply.await() }
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
+        {
+          Result.success(uploadReply.await())
+        }
     val vm = readyViewModel()
 
     vm.uploadMedia()

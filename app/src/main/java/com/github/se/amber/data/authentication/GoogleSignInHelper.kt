@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.model.authentication
+package com.github.se.amber.data.authentication
 
 import android.os.Bundle
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -21,7 +22,7 @@ fun interface GoogleSignInHelper {
  * Default implementation of GoogleSignInHelper. Extracts a Google ID token from credential data and
  * creates a Firebase credential.
  *
- * This conversion does not sign in the user; [AuthRepositoryFirebase] performs authentication.
+ * This conversion does not sign in the user; [FirebaseAuthRepository] performs authentication.
  * Malformed credential data causes conversion to throw.
  */
 class GoogleSignInHandler : GoogleSignInHelper {

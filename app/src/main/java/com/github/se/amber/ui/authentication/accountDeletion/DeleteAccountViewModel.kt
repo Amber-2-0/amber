@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Grok (xAI) via Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -16,15 +17,15 @@ import com.github.se.amber.R
 import com.github.se.amber.data.account.AccountDeletionError
 import com.github.se.amber.data.account.AccountDeletionRepository
 import com.github.se.amber.data.account.AccountDeletionRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.ReauthenticationError
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
-import com.github.se.amber.model.authentication.ReauthenticationError
 import com.github.se.amber.ui.utils.UiText
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import kotlinx.coroutines.CancellationException
@@ -76,11 +77,12 @@ data class DeleteAccountUIState(
 class DeleteAccountViewModel(
     private val deletionRepository: AccountDeletionRepository =
         AccountDeletionRepositoryProvider.default.repository,
-    private val authRepository: AuthRepository = AuthRepositoryProvider.repository,
+    private val authRepository: AuthRepository = AuthRepositoryProvider.default.repository,
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
     private val circleRepository: CareCircleRepository =
         CareCircleRepositoryProvider.default.repository,
-    private val connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
+    private val connectivityMonitor: ConnectivityMonitor =
+        ConnectivityMonitorProvider.default.monitor,
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(DeleteAccountUIState())
   val uiState: StateFlow<DeleteAccountUIState> = _uiState.asStateFlow()

@@ -1,7 +1,7 @@
 // Written by Alaabrine, with assistance from Cursor.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor Agent.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.account
 
@@ -9,9 +9,9 @@ import coil3.ImageLoader
 import coil3.memory.MemoryCache
 import com.github.se.amber.data.directions.LAST_ROUTE_FILE_NAME
 import com.github.se.amber.data.directions.LAST_ROUTE_TEMPORARY_SUFFIX
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.image.MediaImageMemory
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
-import com.github.se.amber.model.media.MediaRepository
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -51,7 +51,11 @@ class DeviceLocalPhoneTest {
 
   @Before
   fun setUp() {
-    coEvery { mediaRepository.clearLocalMedia() } answers { calls += "clearMedia" }
+    coEvery { mediaRepository.clearLocalMedia() } answers
+        {
+          calls += "clearMedia"
+          Result.success(Unit)
+        }
     coEvery { photoRepository.clearLocalPhotos() } answers { calls += "clearPhotos" }
     every { memoryCache.clear() } answers { calls += "clearMemory" }
     val imageLoader =
@@ -119,7 +123,7 @@ class DeviceLocalPhoneTest {
     val mediaFailure = IOException("Media left")
     val photoFailure = IOException("Photos left")
     val memoryFailure = IllegalStateException("Memory left")
-    coEvery { mediaRepository.clearLocalMedia() } throws mediaFailure
+    coEvery { mediaRepository.clearLocalMedia() } returns Result.failure(mediaFailure)
     coEvery { photoRepository.clearLocalPhotos() } answers
         {
           calls += "clearPhotos"
@@ -176,7 +180,7 @@ class DeviceLocalPhoneTest {
 
   @Test
   fun aCancellationAfterAnEarlierFailureIsRethrown() {
-    coEvery { mediaRepository.clearLocalMedia() } throws IOException("Media left")
+    coEvery { mediaRepository.clearLocalMedia() } returns Result.failure(IOException("Media left"))
     every { memoryCache.clear() } throws CancellationException("stopped")
 
     val error = runCatching { runBlocking { phone.clear() } }.exceptionOrNull()

@@ -1,8 +1,8 @@
 // Written with the aid of AI
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication
 
@@ -16,14 +16,14 @@ import androidx.credentials.exceptions.GetCredentialInterruptedException
 import androidx.credentials.exceptions.GetCredentialUnknownException
 import androidx.credentials.exceptions.NoCredentialException
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthUser
+import com.github.se.amber.data.authentication.ReauthenticationError
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.consent.FakeTermsConsentRepository
 import com.github.se.amber.data.consent.TermsConsentRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
-import com.github.se.amber.model.authentication.AuthUser
-import com.github.se.amber.model.authentication.ReauthenticationError
 import com.github.se.amber.ui.authentication.signIn.EmailSignInUIState
 import com.github.se.amber.ui.authentication.signIn.EmailSignInViewModel
 import io.mockk.coEvery
@@ -109,12 +109,12 @@ class EmailSignInViewModelTest {
     val user = AuthUser("provider-user")
     every { repository.currentUser } returns user
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns repository
+    every { AuthRepositoryProvider.default.repository } returns repository
     mockkObject(TermsConsentRepositoryProvider.Companion)
     every { TermsConsentRepositoryProvider.default } returns
         TermsConsentRepositoryProvider { terms }
     mockkObject(ConnectivityMonitorProvider)
-    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
+    every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
     try {
       assertEquals(user, EmailSignInViewModel().uiState.value.user)
     } finally {

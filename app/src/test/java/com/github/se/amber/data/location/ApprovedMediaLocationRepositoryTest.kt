@@ -2,12 +2,12 @@
 
 package com.github.se.amber.data.location
 
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.TestPlaces.GENEVA
 import com.github.se.amber.model.location.TestPlaces.LAUSANNE
 import com.github.se.amber.model.location.toMediaMarkers
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

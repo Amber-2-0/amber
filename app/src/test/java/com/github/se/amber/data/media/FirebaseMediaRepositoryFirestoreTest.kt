@@ -1,12 +1,12 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor Agent.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media
 
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthUser
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.CircleMedia
 import com.github.se.amber.model.media.MediaItem
@@ -56,18 +56,18 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Checks the methods of [MediaRepositoryFirebase] that use Firestore: ids, the lists (with the
- * outbox for [MediaRepositoryFirebase.observeCircleMedia]), [MediaRepositoryFirebase.getMedia],
- * [MediaRepositoryFirebase.updateMedia], [MediaRepositoryFirebase.deleteMedia] (with its file and
- * copy steps) and the send ([MediaRepositoryFirebase.send]). Firestore is mocked (no network),
+ * Checks the methods of [FirebaseMediaRepository] that use Firestore: ids, the lists (with the
+ * outbox for [FirebaseMediaRepository.observeCircleMedia]), [FirebaseMediaRepository.getMedia],
+ * [FirebaseMediaRepository.updateMedia], [FirebaseMediaRepository.deleteMedia] (with its file and
+ * copy steps) and the send ([FirebaseMediaRepository.send]). Firestore is mocked (no network),
  * files go through a [FakeMediaFileStorage], sends are scheduled on a [FakeMediaSendScheduler], and
  * the outbox and the copies on the phone are real, in a temporary folder (Robolectric gives the
  * outbox Android's org.json). Adding, retrying and discarding unsent media,
- * [MediaRepositoryFirebase.getFile] and the clears are checked in [MediaRepositoryFirebaseTest].
+ * [FirebaseMediaRepository.getFile] and the clears are checked in [FirebaseMediaRepositoryTest].
  */
 @OptIn(ExperimentalCoroutinesApi::class) // UnconfinedTestDispatcher, runCurrent, currentTime
 @RunWith(RobolectricTestRunner::class)
-class MediaRepositoryFirestoreTest {
+class FirebaseMediaRepositoryFirestoreTest {
 
   @get:Rule val tmp = TemporaryFolder()
 
@@ -144,7 +144,7 @@ class MediaRepositoryFirestoreTest {
       outbox: MediaOutbox = newOutbox(),
       authRepository: AuthRepository = signedInAs("u1"),
   ) =
-      MediaRepositoryFirebase(
+      FirebaseMediaRepository(
           fileStorage,
           cache,
           outbox,
@@ -311,7 +311,7 @@ class MediaRepositoryFirestoreTest {
   fun getMediaReadsTheStoredMedia() = runTest {
     stubStoredDocument(documentOf(picture))
 
-    assertEquals(picture, newRepository().getMedia("c1", "m1"))
+    assertEquals(picture, newRepository().getMedia("c1", "m1").getOrThrow())
   }
 
   @Test
@@ -319,10 +319,10 @@ class MediaRepositoryFirestoreTest {
     val repository = newRepository()
 
     stubStoredDocument(documentOf("m1", null))
-    assertNull(repository.getMedia("c1", "m1"))
+    assertNull(repository.getMedia("c1", "m1").getOrThrow())
 
     stubStoredDocument(unreadableDocument("m1"))
-    assertNull(repository.getMedia("c1", "m1"))
+    assertNull(repository.getMedia("c1", "m1").getOrThrow())
   }
 
   @Test
@@ -373,11 +373,12 @@ class MediaRepositoryFirestoreTest {
   fun updateMediaOfAMissingDocumentFailsWithoutWriting() = runTest {
     stubStoredDocument(documentOf("m1", null))
 
-    val error = runCatching { newRepository().updateMedia("c1", picture) }.exceptionOrNull()
+    val error = newRepository().updateMedia("c1", picture).exceptionOrNull()
 
+    assertTrue("failed with $error", error is MediaError.NotFound)
     assertEquals(
         FirebaseFirestoreException.Code.NOT_FOUND,
-        (error as? FirebaseFirestoreException)?.code,
+        (error?.cause as? FirebaseFirestoreException)?.code,
     )
     verify(exactly = 0) { transaction.update(any(), any<Map<String, Any>>()) }
   }
@@ -401,9 +402,9 @@ class MediaRepositoryFirestoreTest {
     cache.putCopy(picture.storagePath)
     fileStorage.deleteError = IOException("offline")
 
-    val error = runCatching { newRepository(cache).deleteMedia(circle, picture) }.exceptionOrNull()
+    val error = newRepository(cache).deleteMedia(circle, picture).exceptionOrNull()
 
-    assertTrue("failed with $error", error is IOException)
+    assertTrue("failed with $error", error?.cause is IOException)
     // the document is gone, the file and the copy are left for a second call
     assertEquals(listOf("delete document"), events)
     assertEquals(listOf("careCircles_c1_media_m1.jpg"), copiesOnPhone())
@@ -419,12 +420,13 @@ class MediaRepositoryFirestoreTest {
     val cache = newCache()
     cache.putCopy(picture.storagePath)
 
-    val error = runCatching { newRepository(cache).deleteMedia(circle, picture) }.exceptionOrNull()
+    val error = newRepository(cache).deleteMedia(circle, picture).exceptionOrNull()
 
     // e.g. not its author: the file and the copy must stay, or the document would point at nothing
+    assertTrue("failed with $error", error is MediaError.PermissionDenied)
     assertEquals(
         FirebaseFirestoreException.Code.PERMISSION_DENIED,
-        (error as? FirebaseFirestoreException)?.code,
+        (error?.cause as? FirebaseFirestoreException)?.code,
     )
     assertEquals(emptyList<String>(), events)
     assertEquals(listOf("careCircles_c1_media_m1.jpg"), copiesOnPhone())
@@ -467,8 +469,8 @@ class MediaRepositoryFirestoreTest {
         )
 
     for ((case, call) in refused) {
-      val error = runCatching { call() }.exceptionOrNull()
-      assertTrue("$case: failed with $error", error is IllegalArgumentException)
+      val error = call().exceptionOrNull()
+      assertTrue("$case: failed with $error", error is MediaError.InvalidMedia)
     }
     verify(exactly = 0) { firestore.runTransaction<Any?>(any()) }
     assertEquals(emptyList<String>(), events)
@@ -494,7 +496,7 @@ class MediaRepositoryFirestoreTest {
     assertEquals(picture.toMap() + ("id" to "m1"), created.captured)
     assertNull(outbox.get("c1", "m1"))
     // the file moved into the cache: it opens without a download
-    assertEquals("photo bytes", repository.getFile(circle, picture).readText())
+    assertEquals("photo bytes", repository.getFile(circle, picture).getOrThrow().readText())
   }
 
   @Test

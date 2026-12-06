@@ -1,8 +1,9 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.navigation
 
-import com.github.se.amber.model.authentication.AuthUser
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.model.user.Role
 import org.junit.Assert.assertEquals
 import org.junit.Test

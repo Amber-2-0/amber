@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -7,26 +8,27 @@ import android.util.Log
 import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
+import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioPlayerProvider
 import com.github.se.amber.data.media.audio.AudioRecorder
 import com.github.se.amber.data.media.audio.AudioRecorderProvider
 import com.github.se.amber.data.media.audio.WAVEFORM_BARS
+import com.github.se.amber.data.media.mediaStoragePath
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.AudioRecordingState
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.media.MediaStatus
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
@@ -111,15 +113,15 @@ data class UploadAudioUIState(
  * @param player The app's audio player, used to listen to the recording before uploading it.
  */
 class UploadAudioViewModel(
-    mediaRepo: MediaRepository = MediaRepositoryProvider.repository,
-    authRepo: AuthRepository = AuthRepositoryProvider.repository,
+    mediaRepo: MediaRepository = MediaRepositoryProvider.default.repository,
+    authRepo: AuthRepository = AuthRepositoryProvider.default.repository,
     profileRepo: ProfileRepository = ProfileRepositoryProvider.default.repository,
     circleRepo: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     activeCircleRepo: ActiveCircleRepository = ActiveCircleRepositoryProvider.default.repository,
     placeRepo: PlaceSearchRepository = PlaceSearchRepositoryProvider.default.repository,
     cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    private val recorder: AudioRecorder = AudioRecorderProvider.recorder,
-    private val player: AudioPlayer = AudioPlayerProvider.player,
+    private val recorder: AudioRecorder = AudioRecorderProvider.default.recorder,
+    private val player: AudioPlayer = AudioPlayerProvider.default.player,
 ) :
     MediaViewModel<UploadAudioUIState>(
         initialState =
@@ -205,7 +207,7 @@ class UploadAudioViewModel(
       MediaItem.Audio(
           id = id,
           authorId = authorId,
-          storagePath = "careCircles/${circle.id}/media/$id.m4a",
+          storagePath = mediaStoragePath(circle.id, id, "m4a"),
           createdAt = System.currentTimeMillis(),
           description = state.common.description,
           date = date,

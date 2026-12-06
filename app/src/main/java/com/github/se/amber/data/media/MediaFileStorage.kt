@@ -18,7 +18,7 @@ import java.io.File
  * Every call needs the circle's bucket and throws [IllegalArgumentException] while it isn't
  * assigned yet: [MediaRepository] passes that error on as its own, so a fake should throw it too.
  *
- * Used by [MediaRepositoryFirebase] (and later person-photo storage) only, never by ViewModels: it
+ * Used by [FirebaseMediaRepository] (and later person-photo storage) only, never by ViewModels: it
  * passes its downloads to [MediaFileCache.getFile], deletes the file of a deleted media, and
  * uploads a media's file when sending it.
  */
@@ -90,7 +90,7 @@ const val PHOTO_CONTENT_TYPE = "image/jpeg"
  * Checks what the Storage security rules check before accepting [file] as [item]'s file in [circle]
  * (except the uploader and the bucket): [item] has a file, its path is in [circle]'s media folder
  * with a .jpg, .png or .m4a extension, and [file] is between 1 byte and 25 MiB. Used by
- * [MediaRepositoryFirebase.addMedia] and its send path, so a media the rules would refuse never
+ * [FirebaseMediaRepository.addMedia] and its send path, so a media the rules would refuse never
  * waits in the outbox or is uploaded.
  *
  * @return the content type the rules expect for that extension.
@@ -109,6 +109,16 @@ internal fun requireUploadable(circle: CareCircle, item: MediaItem, file: File):
   require(file.length() in 1..MAX_FILE_BYTES) { "Media ${item.id}'s file is empty or over 25 MiB" }
   return contentType
 }
+
+/**
+ * Storage path of the file of the media [mediaId] of [circleId]:
+ * `careCircles/{circleId}/media/{mediaId}.{extension}`, the only folder the Storage rules accept it
+ * in (see [isMediaOf]).
+ *
+ * @param extension the file's extension, without the dot: `jpg`, `png` or `m4a`.
+ */
+internal fun mediaStoragePath(circleId: String, mediaId: String, extension: String): String =
+    "${FirestorePaths.CARE_CIRCLES}/$circleId/${FirestorePaths.MEDIA}/$mediaId.$extension"
 
 /**
  * Storage path of the person photo [photoId] for [personId] in [circleId]:

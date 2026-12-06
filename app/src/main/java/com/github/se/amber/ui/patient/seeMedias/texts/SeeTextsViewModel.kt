@@ -1,15 +1,16 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.seeMedias.texts
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasErrors
 import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasViewModel
 
@@ -28,7 +29,7 @@ private val textsErrors =
  * [SeeGeneralMediasViewModel].
  */
 class SeeTextsViewModel(
-    mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
+    mediaRepository: MediaRepository = MediaRepositoryProvider.default.repository,
     circleRepository: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
 ) :

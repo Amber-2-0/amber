@@ -1,15 +1,16 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.seeMedias.medias.specificPerson
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -282,7 +283,7 @@ class SeeMediasSpecificPersonViewModelTest {
   }
 
   private fun viewModelWithAnAudio(): SeeMediasSpecificPersonViewModel {
-    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns audioFile
+    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns Result.success(audioFile)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flowOf(listOf(audioWithPerson))
     return createViewModel()
@@ -321,7 +322,8 @@ class SeeMediasSpecificPersonViewModelTest {
 
   @Test
   fun `a download failure shows an error on the audio card`() {
-    coEvery { mediaRepository.getFile(circle, audioWithPerson) } throws IOException("offline")
+    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns
+        Result.failure(IOException("offline"))
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flowOf(listOf(audioWithPerson))
     val viewModel = createViewModel()
@@ -370,7 +372,7 @@ class SeeMediasSpecificPersonViewModelTest {
   fun `the player is stopped when the playing audio leaves the list`() {
     playerStartsPlayingTheFile()
     val media = MutableStateFlow<List<MediaItem>>(listOf(audioWithPerson, withPerson))
-    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns audioFile
+    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns Result.success(audioFile)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns media
     val viewModel = createViewModel()
     viewModel.onPlayPause(audioWithPerson)
@@ -385,7 +387,7 @@ class SeeMediasSpecificPersonViewModelTest {
   fun `the player keeps playing when only pictures are added to the list`() {
     playerStartsPlayingTheFile()
     val media = MutableStateFlow<List<MediaItem>>(listOf(audioWithPerson))
-    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns audioFile
+    coEvery { mediaRepository.getFile(circle, audioWithPerson) } returns Result.success(audioFile)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns media
     val viewModel = createViewModel()
     viewModel.onPlayPause(audioWithPerson)

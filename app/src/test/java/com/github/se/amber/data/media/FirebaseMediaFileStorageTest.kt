@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media
 
@@ -44,13 +45,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Checks [MediaFileStorageFirebase] against a mocked Firebase Storage: no network. Runs under
+ * Checks [FirebaseMediaFileStorage] against a mocked Firebase Storage: no network. Runs under
  * Robolectric because `upload` builds a real [Uri] for its file.
  */
 @OptIn(ExperimentalCoroutinesApi::class) // runCurrent
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, manifest = Config.NONE)
-class MediaFileStorageFirebaseTest {
+class FirebaseMediaFileStorageTest {
 
   private val circle = CareCircle(id = "c1", storageBucket = "bucket-c1")
 
@@ -151,7 +152,7 @@ class MediaFileStorageFirebaseTest {
   fun byDefaultTheBucketComesFromCircleStorageProvider() = runTest {
     // the app's instance: no mock. CircleStorageProvider refuses a circle whose bucket isn't
     // assigned before touching Firebase, so this needs neither Firebase nor the network
-    val fileStorage = MediaFileStorageFirebase()
+    val fileStorage = FirebaseMediaFileStorage()
     val pending = CareCircle(id = "pending")
     val message = "Storage is not ready for care circle pending"
     val pendingPicture = picture.copy(storagePath = "careCircles/pending/media/m1.jpg")
@@ -184,7 +185,7 @@ class MediaFileStorageFirebaseTest {
         fakeFirebase(upload = mock<UploadTask>().inState(failure = cancelled, cancelled = true))
 
     val error = errorOf {
-      MediaFileStorageFirebase { firebase.storage }
+      FirebaseMediaFileStorage { firebase.storage }
           .upload(circle, picture.storagePath, upload, "image/jpeg", picture.authorId)
     }
 
@@ -199,7 +200,7 @@ class MediaFileStorageFirebaseTest {
     val firebase = fakeFirebase(download = mock<FileDownloadTask>().inState(cancelled = true))
 
     val error = errorOf {
-      MediaFileStorageFirebase { firebase.storage }.download(circle, "a/m1.jpg", destination)
+      FirebaseMediaFileStorage { firebase.storage }.download(circle, "a/m1.jpg", destination)
     }
 
     // an IOException, not a CancellationException that would silently stop the caller
@@ -214,7 +215,7 @@ class MediaFileStorageFirebaseTest {
   fun downloadsTheFileAtStoragePathIntoDestination() = runTest {
     val firebase = fakeFirebase()
 
-    MediaFileStorageFirebase { firebase.storage }
+    FirebaseMediaFileStorage { firebase.storage }
         .download(circle, "careCircles/c1/media/m1.jpg", destination)
 
     verify(firebase.root).child("careCircles/c1/media/m1.jpg")
@@ -226,7 +227,7 @@ class MediaFileStorageFirebaseTest {
     val firebase = fakeFirebase()
     val other = fakeFirebase()
     val buckets = mapOf("c1" to firebase.storage, "c2" to other.storage)
-    val fileStorage = MediaFileStorageFirebase { buckets.getValue(it.id) }
+    val fileStorage = FirebaseMediaFileStorage { buckets.getValue(it.id) }
 
     fileStorage.download(CareCircle(id = "c2"), "careCircles/c2/media/m1.jpg", destination)
 
@@ -238,7 +239,7 @@ class MediaFileStorageFirebaseTest {
   fun downloadsStopRetryingAfterFiveSeconds() = runTest {
     val firebase = fakeFirebase()
 
-    MediaFileStorageFirebase { firebase.storage }.download(circle, "a/m1.jpg", destination)
+    FirebaseMediaFileStorage { firebase.storage }.download(circle, "a/m1.jpg", destination)
 
     // before getFile: the download task reads it when it is created
     inOrder(firebase.storage, firebase.file) {
@@ -253,7 +254,7 @@ class MediaFileStorageFirebaseTest {
     val firebase = fakeFirebase(download = mock<FileDownloadTask>().inState(failure = notFound))
 
     val error = errorOf {
-      MediaFileStorageFirebase { firebase.storage }.download(circle, "a/m1.jpg", destination)
+      FirebaseMediaFileStorage { firebase.storage }.download(circle, "a/m1.jpg", destination)
     }
 
     assertSame(notFound, error)
@@ -262,7 +263,7 @@ class MediaFileStorageFirebaseTest {
   @Test
   fun cancellingTheCallCancelsTheDownloadAndRethrowsTheCancellation() = runTest {
     val task = mock<FileDownloadTask>().inState(complete = false)
-    val fileStorage = MediaFileStorageFirebase { fakeFirebase(download = task).storage }
+    val fileStorage = FirebaseMediaFileStorage { fakeFirebase(download = task).storage }
 
     val thrown = cancelWhileRunning(task) { fileStorage.download(circle, "a/m1.jpg", destination) }
 
@@ -280,7 +281,7 @@ class MediaFileStorageFirebaseTest {
     val other = fakeFirebase()
     val buckets = mapOf("c1" to firebase.storage, "c2" to other.storage)
 
-    MediaFileStorageFirebase { buckets.getValue(it.id) }
+    FirebaseMediaFileStorage { buckets.getValue(it.id) }
         .upload(circle, picture.storagePath, upload, "image/jpeg", picture.authorId)
 
     verify(firebase.root).child("careCircles/c1/media/m1.jpg")
@@ -302,7 +303,7 @@ class MediaFileStorageFirebaseTest {
     for ((item, contentType) in items) {
       val firebase = fakeFirebase()
 
-      MediaFileStorageFirebase { firebase.storage }
+      FirebaseMediaFileStorage { firebase.storage }
           .upload(circle, item.storagePath, upload, contentType, item.authorId)
 
       val metadata = argumentCaptor<StorageMetadata>()
@@ -320,7 +321,7 @@ class MediaFileStorageFirebaseTest {
     // over 25 MiB: requireUploadable would refuse this, and upload must not
     val file = fileOfLength(tmp.root, MAX_FILE_BYTES + 1)
 
-    MediaFileStorageFirebase { firebase.storage }
+    FirebaseMediaFileStorage { firebase.storage }
         .upload(circle, picture.storagePath, file, "image/jpeg", picture.authorId)
 
     verify(firebase.file).putFile(any(), any())
@@ -330,7 +331,7 @@ class MediaFileStorageFirebaseTest {
   fun uploadsStopRetryingAfterOneMinute() = runTest {
     val firebase = fakeFirebase()
 
-    MediaFileStorageFirebase { firebase.storage }
+    FirebaseMediaFileStorage { firebase.storage }
         .upload(circle, picture.storagePath, upload, "image/jpeg", picture.authorId)
 
     // before putFile: the upload task reads it when it is created
@@ -346,7 +347,7 @@ class MediaFileStorageFirebaseTest {
     val firebase = fakeFirebase(upload = mock<UploadTask>().inState(failure = denied))
 
     val error = errorOf {
-      MediaFileStorageFirebase { firebase.storage }
+      FirebaseMediaFileStorage { firebase.storage }
           .upload(circle, picture.storagePath, upload, "image/jpeg", picture.authorId)
     }
 
@@ -357,7 +358,7 @@ class MediaFileStorageFirebaseTest {
   @Test
   fun cancellingTheCallCancelsTheUploadAndRethrowsTheCancellation() = runTest {
     val task = mock<UploadTask>().inState(complete = false)
-    val fileStorage = MediaFileStorageFirebase { fakeFirebase(upload = task).storage }
+    val fileStorage = FirebaseMediaFileStorage { fakeFirebase(upload = task).storage }
 
     val thrown =
         cancelWhileRunning(task) {
@@ -375,7 +376,7 @@ class MediaFileStorageFirebaseTest {
   fun deletesTheFileAtStoragePath() = runTest {
     val firebase = fakeFirebase()
 
-    MediaFileStorageFirebase { firebase.storage }.delete(circle, "careCircles/c1/media/m1.jpg")
+    FirebaseMediaFileStorage { firebase.storage }.delete(circle, "careCircles/c1/media/m1.jpg")
 
     verify(firebase.root).child("careCircles/c1/media/m1.jpg")
     verify(firebase.file).delete()
@@ -385,7 +386,7 @@ class MediaFileStorageFirebaseTest {
   fun deletionsStopRetryingAfterFiveSeconds() = runTest {
     val firebase = fakeFirebase()
 
-    MediaFileStorageFirebase { firebase.storage }.delete(circle, "a/m1.jpg")
+    FirebaseMediaFileStorage { firebase.storage }.delete(circle, "a/m1.jpg")
 
     // Firebase limits a deletion with the download setting, read when the task is created
     inOrder(firebase.storage, firebase.file) {
@@ -399,7 +400,7 @@ class MediaFileStorageFirebaseTest {
     val firebase = fakeFirebase(deletion = mock<Task<Void>>().inState(failure = storageError(404)))
 
     // returns normally: deleting twice, or a file never uploaded, isn't an error
-    MediaFileStorageFirebase { firebase.storage }.delete(circle, "a/m1.jpg")
+    FirebaseMediaFileStorage { firebase.storage }.delete(circle, "a/m1.jpg")
 
     verify(firebase.file).delete()
   }
@@ -409,7 +410,7 @@ class MediaFileStorageFirebaseTest {
     val denied = storageError(403)
     val firebase = fakeFirebase(deletion = mock<Task<Void>>().inState(failure = denied))
 
-    val error = errorOf { MediaFileStorageFirebase { firebase.storage }.delete(circle, "a/m1.jpg") }
+    val error = errorOf { FirebaseMediaFileStorage { firebase.storage }.delete(circle, "a/m1.jpg") }
 
     assertSame(denied, error)
   }

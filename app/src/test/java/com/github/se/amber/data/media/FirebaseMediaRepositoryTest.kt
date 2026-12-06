@@ -4,8 +4,8 @@
 
 package com.github.se.amber.data.media
 
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthUser
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.OutboxEntry
@@ -29,15 +29,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Checks the part of [MediaRepositoryFirebase] that stays on the phone: adding media to the outbox,
- * [MediaRepositoryFirebase.getFile], retrying and discarding unsent media, the clears and the
+ * Checks the part of [FirebaseMediaRepository] that stays on the phone: adding media to the outbox,
+ * [FirebaseMediaRepository.getFile], retrying and discarding unsent media, the clears and the
  * scheduling of waiting sends. Files go through a [FakeMediaFileStorage] (no network), sends
  * through a [FakeMediaSendScheduler] (nothing runs), and the outbox and the cache are real, in a
  * temporary folder. Robolectric gives the outbox Android's org.json. The send itself and the
- * methods using Firestore are checked in [MediaRepositoryFirestoreTest].
+ * methods using Firestore are checked in [FirebaseMediaRepositoryFirestoreTest].
  */
 @RunWith(RobolectricTestRunner::class)
-class MediaRepositoryFirebaseTest {
+class FirebaseMediaRepositoryTest {
 
   @get:Rule val tmp = TemporaryFolder()
 
@@ -68,10 +68,10 @@ class MediaRepositoryFirebaseTest {
   private fun TestScope.newRepository(
       outbox: MediaOutbox = newOutbox(),
       authRepository: AuthRepository = signedInAs("u1"),
-  ): MediaRepositoryFirebase {
+  ): FirebaseMediaRepository {
     val cache = MediaFileCache(cacheDir, ioDispatcher = StandardTestDispatcher(testScheduler))
     val firestore = mockk<FirebaseFirestore>()
-    return MediaRepositoryFirebase(
+    return FirebaseMediaRepository(
         fileStorage,
         cache,
         outbox,
@@ -91,14 +91,14 @@ class MediaRepositoryFirebaseTest {
 
   private fun cachedFileNames() = cacheDir.listFiles().orEmpty().map { it.name }.sorted()
 
-  private suspend fun MediaRepositoryFirebase.unsentIds(circleId: String) =
+  private suspend fun FirebaseMediaRepository.unsentIds(circleId: String) =
       observeOutbox(circleId).first().map { it.item.id }
 
   @Test
   fun getFileDownloadsFromTheGivenCircle() = runTest {
     val repository = newRepository()
 
-    val file = repository.getFile(c1, picture("c1", "m1"))
+    val file = repository.getFile(c1, picture("c1", "m1")).getOrThrow()
 
     assertEquals("content of careCircles/c1/media/m1.jpg", file.readText())
     assertEquals(listOf("download c1:careCircles/c1/media/m1.jpg"), fileStorage.calls)
@@ -110,8 +110,8 @@ class MediaRepositoryFirebaseTest {
 
     // c10's id starts like c1's: still another circle
     for (other in listOf("c2", "c10")) {
-      val error = runCatching { repository.getFile(c1, picture(other, "m1")) }.exceptionOrNull()
-      assertTrue("$other's media was accepted", error is IllegalArgumentException)
+      val error = repository.getFile(c1, picture(other, "m1")).exceptionOrNull()
+      assertTrue("$other's media was accepted", error is MediaError.InvalidMedia)
     }
     assertEquals(emptyList<String>(), fileStorage.calls)
   }
@@ -121,12 +121,15 @@ class MediaRepositoryFirebaseTest {
     val repository = newRepository()
     repository.addMedia(c1, picture("c1", "m1"), source("unsent bytes"))
 
-    assertEquals("unsent bytes", repository.getFile(c1, picture("c1", "m1")).readText())
+    assertEquals(
+        "unsent bytes",
+        repository.getFile(c1, picture("c1", "m1")).getOrThrow().readText(),
+    )
     assertEquals(emptyList<String>(), fileStorage.calls) // nothing downloaded
 
-    val error = runCatching { repository.getFile(c1, text) }.exceptionOrNull()
-    assertTrue("failed with $error", error is IllegalArgumentException)
-    assertTrue("failed with $error", error?.message.orEmpty().contains("is a text"))
+    val error = repository.getFile(c1, text).exceptionOrNull()
+    assertTrue("failed with $error", error is MediaError.InvalidMedia)
+    assertTrue("failed with $error", error?.cause?.message.orEmpty().contains("is a text"))
   }
 
   @Test
@@ -158,7 +161,7 @@ class MediaRepositoryFirebaseTest {
   fun addMediaRefusesWhatFirebaseWouldRefuseBeforeSavingAnything() = runTest {
     val repository = newRepository()
     val item = picture("c1", "m1")
-    val refused: Map<String, suspend () -> Unit> =
+    val refused: Map<String, suspend () -> Result<Unit>> =
         mapOf(
             "no author" to { repository.addMedia(c1, item.copy(authorId = ""), source()) },
             "text with a file" to { repository.addMedia(c1, text, source()) },
@@ -182,8 +185,8 @@ class MediaRepositoryFirebaseTest {
         )
 
     for ((case, call) in refused) {
-      val error = runCatching { call() }.exceptionOrNull()
-      assertTrue("$case: failed with $error", error is IllegalArgumentException)
+      val error = call().exceptionOrNull()
+      assertTrue("$case: failed with $error", error is MediaError.InvalidMedia)
     }
     // refused at once, rather than failing in the background later
     assertEquals(emptyList<String>(), repository.unsentIds("c1"))
@@ -282,8 +285,8 @@ class MediaRepositoryFirebaseTest {
 
     // the outbox accepts '_' and the cache '.': neither may clear anything for such an id
     for (badId in listOf("", "c_1", ".", "..", "c1/..")) {
-      val error = runCatching { repository.clearLocalMedia(badId) }.exceptionOrNull()
-      assertTrue("'$badId': failed with $error", error is IllegalArgumentException)
+      val error = repository.clearLocalMedia(badId).exceptionOrNull()
+      assertTrue("'$badId': failed with $error", error is MediaError.InvalidMedia)
     }
     assertEquals(listOf("careCircles_c1_media_m1.jpg"), cachedFileNames())
     assertEquals(listOf("m2"), repository.unsentIds("c1"))

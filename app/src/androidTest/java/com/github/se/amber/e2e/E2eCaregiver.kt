@@ -1,9 +1,11 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.e2e
 
 import android.util.Log
 import com.github.se.amber.data.circle.FirebaseCareCircleRepository
+import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.onboarding.FirebaseOnboardingRepository
 import com.github.se.amber.data.profile.FirebaseProfileRepository
 import com.github.se.amber.e2e.FirebaseEmulator.Service
@@ -37,7 +39,7 @@ class E2eCaregiver(private val runId: String) {
   val bucket = "demo-amber-e2e-$runId"
 
   /** The app's circle repository, built once [setUp] has pointed Firestore at the emulator. */
-  val circleRepository by lazy { FirebaseCareCircleRepository() }
+  val circleRepository by lazy { FirebaseCareCircleRepository(Firebase.firestore) }
 
   /** The caregiver's uid. */
   lateinit var uid: String
@@ -69,11 +71,14 @@ class E2eCaregiver(private val runId: String) {
 
     runBlocking {
       uid = signIn("ada-$runId@amber.test", NAME)
-      FirebaseProfileRepository()
+      FirebaseProfileRepository(firebaseSignedInUser(Firebase.auth), Firebase.firestore)
           .createProfile(Person(firstName = NAME, lastName = "Lovelace"), Role.CAREGIVER)
           .getOrThrow()
       circleId =
-          FirebaseOnboardingRepository().createInitialCareCircle("E2E family").getOrThrow().id
+          FirebaseOnboardingRepository(firebaseSignedInUser(Firebase.auth), Firebase.firestore)
+              .createInitialCareCircle("E2E family")
+              .getOrThrow()
+              .id
       tom = circleRepository.addPerson(circleId, Person(firstName = PERSON_NAME)).getOrThrow()
       savedPlace = saveFrequentPlace()
     }

@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media
 
@@ -24,10 +25,11 @@ import kotlinx.coroutines.tasks.await
  * deleted.
  *
  * @param storageFor the Firebase Storage instance of a circle's bucket; the app uses
- *   [CircleStorageProvider.forCircle], tests pass a mock.
+ *   [CircleStorageProvider.default.forCircle], tests pass a mock.
  */
-class MediaFileStorageFirebase(
-    private val storageFor: (CareCircle) -> FirebaseStorage = CircleStorageProvider::forCircle,
+class FirebaseMediaFileStorage(
+    private val storageFor: (CareCircle) -> FirebaseStorage =
+        CircleStorageProvider.default::forCircle,
 ) : MediaFileStorage {
 
   override suspend fun download(circle: CareCircle, storagePath: String, destination: File) {

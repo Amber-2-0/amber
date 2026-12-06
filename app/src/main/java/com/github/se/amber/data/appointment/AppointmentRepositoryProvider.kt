@@ -1,9 +1,14 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.appointment
 
 import com.github.se.amber.data.appointment.reminder.ReminderCheckingAppointmentRepository
 import com.github.se.amber.data.appointment.reminder.checkRemindersNow
+import com.github.se.amber.data.firebaseSignedInUser
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.firestore
 
 /**
  * Holds a single [AppointmentRepository], built lazily by `factory` on first access.
@@ -18,7 +23,14 @@ import com.github.se.amber.data.appointment.reminder.checkRemindersNow
  */
 class AppointmentRepositoryProvider(
     factory: () -> AppointmentRepository = {
-      ReminderCheckingAppointmentRepository(FirebaseAppointmentRepository()) { checkRemindersNow() }
+      ReminderCheckingAppointmentRepository(
+          FirebaseAppointmentRepository(
+              firestore = Firebase.firestore,
+              signedInUser = firebaseSignedInUser(Firebase.auth),
+          )
+      ) {
+        checkRemindersNow()
+      }
     },
 ) {
   val repository: AppointmentRepository by lazy(factory)

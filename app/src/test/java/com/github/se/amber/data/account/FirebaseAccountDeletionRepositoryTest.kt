@@ -3,10 +3,10 @@
 
 package com.github.se.amber.data.account
 
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.functionsException
 import com.github.se.amber.data.offlineFunctionsException
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthUser
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException.Code
@@ -229,7 +229,7 @@ class FirebaseAccountDeletionRepositoryTest {
   @Test
   fun anAccountThatMayStillExistKeepsItsDataAndItsMarker() = runBlocking {
     marker.set()
-    // still there, or it couldn't be checked: AuthRepositoryFirebaseTest covers which is which
+    // still there, or it couldn't be checked: FirebaseAuthRepositoryTest covers which is which
     refreshedUser = { AuthUser("uid") }
 
     repository.finishInterruptedDeletion()

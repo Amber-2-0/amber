@@ -16,7 +16,7 @@ import kotlinx.coroutines.tasks.await
 
 /** Firebase Functions-backed implementation of [InvitationRedemptionRepository]. */
 class FirebaseInvitationRedemptionRepository(
-    private val functions: FirebaseFunctions = FirebaseFunctions.getInstance(),
+    private val functions: FirebaseFunctions,
 ) : InvitationRedemptionRepository {
 
   override suspend fun redeemInvitation(code: String): Result<InvitationRedemptionResult> {
@@ -60,9 +60,6 @@ class FirebaseInvitationRedemptionRepository(
       when (code) {
         FirebaseFunctionsException.Code.INVALID_ARGUMENT -> InvitationError.InvalidCode
         FirebaseFunctionsException.Code.FAILED_PRECONDITION -> toPreconditionError()
-        // Kept as before: unlike the other functions, a request that couldn't be sent is Unknown
-        // here, not a network error
-        FirebaseFunctionsException.Code.INTERNAL -> InvitationError.Unknown(this)
         else ->
             when (failure) {
               FirebaseFailure.NOT_FOUND -> InvitationError.InvitationNotFound
