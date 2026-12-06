@@ -6,6 +6,7 @@
 package com.github.se.amber.ui.caregiver.upload.pictures
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
@@ -13,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -33,6 +36,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.os.bundleOf
 import androidx.lifecycle.DEFAULT_ARGS_KEY
@@ -41,9 +45,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel as defaultViewModel
+import androidx.test.core.app.ApplicationProvider
+import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
+import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
@@ -57,6 +64,7 @@ import java.time.Month
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -66,6 +74,8 @@ import org.junit.Test
 class UploadPicturesTest {
 
   @get:Rule val composeTestRule = createComposeRule()
+
+  private val context: Context = ApplicationProvider.getApplicationContext()
 
   private lateinit var viewModel: UploadPictureViewModel
   private var uploadCallbackCount = 0
@@ -252,6 +262,12 @@ class UploadPicturesTest {
         .assertIsDisplayed()
     composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED).assertDoesNotExist()
     composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadPictureTake))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadPictureChoose))
+        .assertIsDisplayed()
+    composeTestRule
         .onNodeWithTag(DisplayWhoIsInvolvedTestTags.SELECT_PERSON_INVOLVED)
         .performScrollTo()
         .assertIsDisplayed()
@@ -300,6 +316,53 @@ class UploadPicturesTest {
 
     fillValidForm()
     uploadButton.assertIsEnabled()
+  }
+
+  @Test
+  fun aPickedPictureIsShownRightOfThePictureButtons() {
+    launchScreen()
+    composeTestRule.runOnIdle {
+      uiStateFlow.value =
+          UploadPictureUIState(
+              pictureFile = File("picture.jpg"),
+              pictureWidth = 640,
+              pictureHeight = 480,
+          )
+    }
+
+    val picture =
+        composeTestRule
+            .onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED)
+            .performScrollTo()
+            .assertIsDisplayed()
+            .getUnclippedBoundsInRoot()
+    listOf(UploadPictureScreenTestTags.TAKE_PICTURE, UploadPictureScreenTestTags.SELECT_PICTURE)
+        .forEach { tag ->
+          val button =
+              composeTestRule.onNodeWithTag(tag).assertIsDisplayed().getUnclippedBoundsInRoot()
+          assertTrue("$tag must be left of the picture", button.right <= picture.left)
+        }
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadPictureTakeAnother))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadPictureChooseAnother))
+        .assertIsDisplayed()
+    // However long they are, the button texts must not be cut to fit beside the picture
+    composeTestRule
+        .onAllNodes(
+            hasTestTag(DisplayBoxWithIconTextTestTags.TEXT) and
+                hasAnyAncestor(
+                    hasTestTag(UploadPictureScreenTestTags.TAKE_PICTURE) or
+                        hasTestTag(UploadPictureScreenTestTags.SELECT_PICTURE)
+                )
+        )
+        .fetchSemanticsNodes()
+        .forEach { node ->
+          val layouts = mutableListOf<TextLayoutResult>()
+          node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+          assertFalse(layouts.single().hasVisualOverflow)
+        }
   }
 
   // ---------- who is involved ----------

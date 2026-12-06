@@ -306,8 +306,10 @@
     <!-- UploadPicture -->
     <string name="uploadPictureTitle">Upload Picture</string>
     <string name="uploadPictureIcon">Photo</string>
-    <string name="uploadPictureTake">Take a new Picture</string>
-    <string name="uploadPictureChoose">Click to choose an existing Picture</string>
+    <string name="uploadPictureTake">Take a picture</string>
+    <string name="uploadPictureTakeAnother">Take another picture</string>
+    <string name="uploadPictureChoose">Choose an existing picture</string>
+    <string name="uploadPictureChooseAnother">Choose another picture</string>
     <string name="uploadPictureSelected">Picture selected</string>
     <string name="uploadPictureDescriptionLabel">Description</string>
     <string name="uploadPictureDescriptionPlaceholder">Enter a description of the picture</string>
