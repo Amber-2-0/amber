@@ -194,7 +194,7 @@ fun UploadPictureScreen(
                           else R.string.uploadPictureTake
                       ),
                   onClick = viewModel::onTakePicture,
-                  paddingTextAndIcon = CAREGIVER_PADDING_REGULAR,
+                  iconTextSpacing = CAREGIVER_PADDING_REGULAR,
               )
 
               // Display the "Choose a picture from the galeri"
@@ -213,7 +213,7 @@ fun UploadPictureScreen(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
                   },
-                  paddingTextAndIcon = CAREGIVER_PADDING_REGULAR,
+                  iconTextSpacing = CAREGIVER_PADDING_REGULAR,
               )
             }
           }

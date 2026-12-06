@@ -408,29 +408,30 @@ class DisplayBoxWithIconTextTest {
         .assertContentDescriptionEquals(iconDescription)
   }
 
-  // ----- Padding -----
+  // ----- Spacing -----
 
   @Test
-  fun paddingTextAndIcon_movesTheContentAwayFromTheBorder() {
-    var padding by mutableStateOf(CAREGIVER_PADDING_SMALL)
+  fun iconTextSpacing_movesTheTextAwayFromTheIcon() {
+    var spacing by mutableStateOf(CAREGIVER_PADDING_SMALL)
     composeTestRule.setContent {
       AmberAppTheme {
         DisplayBoxWithIconText(
-            modifier = Modifier.testTag(containerTag),
             icon = Icons.Default.Add,
             contentDescription = iconDescription,
             text = label,
-            paddingTextAndIcon = padding,
+            iconTextSpacing = spacing,
         )
       }
     }
-    val icon = composeTestRule.onNodeWithTag(ICON, useUnmergedTree = true)
-    val containerLeft = composeTestRule.onNodeWithTag(containerTag).getUnclippedBoundsInRoot().left
-    val smallInset = icon.getUnclippedBoundsInRoot().left - containerLeft
+    val iconCircle = composeTestRule.onNodeWithTag(BOX, useUnmergedTree = true)
+    val text =
+        composeTestRule.onNodeWithTag(DisplayBoxWithIconTextTestTags.TEXT, useUnmergedTree = true)
+    fun gap() = text.getUnclippedBoundsInRoot().left - iconCircle.getUnclippedBoundsInRoot().right
+    val smallGap = gap()
 
-    composeTestRule.runOnIdle { padding = CAREGIVER_PADDING_BIG }
+    composeTestRule.runOnIdle { spacing = CAREGIVER_PADDING_BIG }
 
-    assertTrue(icon.getUnclippedBoundsInRoot().left - containerLeft > smallInset)
+    assertTrue(gap() > smallGap)
   }
 
   // ----- Default values (what the preview renders) -----
