@@ -290,7 +290,7 @@ private fun GuidancePlacesGroup(
       GuidancePlacesCard(
           places,
           onChoose = onChoose,
-          contentModifier = Modifier.testTag(GuidanceTestTags.groupPlaces(kind)),
+          modifier = Modifier.testTag(GuidanceTestTags.groupPlaces(kind)),
       )
     }
   }
@@ -325,8 +325,7 @@ private fun GuidanceMemoriesCard(
   GuidancePlacesCard(
       memories,
       onChoose = onChoose,
-      contentModifier =
-          scroll.testTag(GuidanceTestTags.groupPlaces(GuidanceDestinationKind.MEMORY)),
+      modifier = scroll.testTag(GuidanceTestTags.groupPlaces(GuidanceDestinationKind.MEMORY)),
       onRowHeight = { index, height -> rowHeights[index] = height },
   )
 }
@@ -337,17 +336,17 @@ private fun GuidanceMemoriesCard(
  * they all carry what the patient typed, with no kind: they are all addresses.
  *
  * @param places the places, in the order shown.
+ * @param modifier for the rows inside the card's frame, which stays put when they scroll.
  * @param areSearchResults whether [places] were found by the address search.
  * @param onChoose called with the place the patient tapped.
- * @param contentModifier for the rows inside the card's frame, which stays put when they scroll.
  * @param onRowHeight called with each row's index and height, padding included, as laid out.
  */
 @Composable
 private fun GuidancePlacesCard(
-    places: List<GuidanceDestination> = emptyList(),
+    places: List<GuidanceDestination>,
+    modifier: Modifier = Modifier,
     areSearchResults: Boolean = false,
     onChoose: (GuidanceDestination) -> Unit = {},
-    contentModifier: Modifier = Modifier,
     onRowHeight: (Int, Dp) -> Unit = { _, _ -> },
 ) {
   val density = LocalDensity.current
@@ -357,7 +356,7 @@ private fun GuidancePlacesCard(
       colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
       elevation = CardDefaults.cardElevation(defaultElevation = PATIENT_PADDING_MINI),
   ) {
-    Column(modifier = contentModifier) {
+    Column(modifier = modifier) {
       places.forEachIndexed { index, place ->
         if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
         val (icon, kindRes) = place.kind.iconAndLabel()
