@@ -1,6 +1,7 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Moved by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -14,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -21,6 +25,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -40,6 +48,7 @@ object UploadMediaLocationTestTags {
   const val SECTION = "upload_media_location_section"
   const val SAVED_PLACE = "upload_media_location_saved_place"
   const val SEARCH_FIELD = "upload_media_location_search_field"
+  const val SUGGESTION_LIST = "upload_media_location_suggestion_list"
   const val SUGGESTION = "upload_media_location_suggestion"
   const val SEARCHING = "upload_media_location_searching"
   const val NO_RESULT = "upload_media_location_no_result"
@@ -50,7 +59,9 @@ object UploadMediaLocationTestTags {
 
 /**
  * Displays where the media was captured: chips for the circle's saved places, and a field to search
- * any other real place, with the matching suggestions to pick from.
+ * any other real place. The places found and the search status open in a list floating over the
+ * rest of the form, so they never push the form down: under the field, or above it when there is
+ * more room there (e.g. with the keyboard open).
  *
  * @param savedPlaceNamesById The circle's saved places: each saved place's ID mapped to its display
  *   name ([com.github.se.amber.model.location.Place.name]).
@@ -60,7 +71,7 @@ object UploadMediaLocationTestTags {
  * @param onSuggestionClick The callback used to pick a suggested place.
  * @param onRetrySearch The callback used to search the typed place again after its search failed.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun DisplayLocation(
     savedPlaceNamesById: Map<String, String> = emptyMap(),
@@ -70,6 +81,13 @@ internal fun DisplayLocation(
     onSuggestionClick: (GeoLocation) -> Unit = {},
     onRetrySearch: () -> Unit = {},
 ) {
+  // Whether the user closed the list, by tapping outside it, tapping the field or pressing Back.
+  // Any change to the text reopens it, and so does tapping the field again. A search ending
+  // reopens it too: the places found or its failure must be seen.
+  var isClosed by rememberSaveable(state.query, state.isSearching) { mutableStateOf(false) }
+  // Only open while a typed place is still to be picked and the user hasn't closed it.
+  val isListOpen = state.pickedPlace == null && state.query.isNotBlank() && !isClosed
+
   Column(
       modifier = Modifier.fillMaxWidth().testTag(UploadMediaLocationTestTags.SECTION),
       verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
@@ -92,59 +110,126 @@ internal fun DisplayLocation(
         }
       }
     }
-    Column(modifier = Modifier.testTag(UploadMediaLocationTestTags.SEARCH_FIELD)) {
-      DisplayTextField(
-          value = state.query,
-          onValueChange = onQueryChange,
-          label = stringResource(R.string.locationSearchLabel),
-          placeholder = stringResource(R.string.locationSearchPlaceholder),
-          maxChar = MAX_CHAR_PLACE_SEARCH,
-          singleLine = true,
-      )
+    ExposedDropdownMenuBox(
+        expanded = isListOpen,
+        // Called when the field is tapped, and with false when Back is pressed.
+        onExpandedChange = { open -> isClosed = !open },
+        modifier = Modifier.testTag(UploadMediaLocationTestTags.SEARCH_FIELD),
+    ) {
+      // The box stacks its children, so the field's messages need a column to stay under it.
+      Column {
+        DisplayTextField(
+            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+            value = state.query,
+            onValueChange = onQueryChange,
+            label = stringResource(R.string.locationSearchLabel),
+            placeholder = stringResource(R.string.locationSearchPlaceholder),
+            maxChar = MAX_CHAR_PLACE_SEARCH,
+            singleLine = true,
+            // With the list closed, this is the only sign of why the upload is blocked. A search
+            // still running isn't something to act on yet.
+            error =
+                if (isClosed && !state.hasValidPlace && !state.isSearching) {
+                  searchStatusText(state.searchStatus)
+                } else {
+                  null
+                },
+        )
+      }
+      ExposedDropdownMenu(
+          expanded = isListOpen,
+          onDismissRequest = { isClosed = true },
+          modifier = Modifier.testTag(UploadMediaLocationTestTags.SUGGESTION_LIST),
+      ) {
+        DisplaySearchResults(
+            state = state,
+            onSuggestionClick = onSuggestionClick,
+            onRetrySearch = onRetrySearch,
+        )
+      }
     }
-    // Only shown while a typed place is still to be picked. The hints block the upload until the
-    // user acts: the "search failed" one stays after the error toast is gone.
-    if (state.pickedPlace == null && state.query.isNotBlank()) {
+  }
+}
+
+/**
+ * What the search has for the typed place, checked in this order: a running search first, then a
+ * text too short to search, a failed search, and no places found.
+ *
+ * @property hintTag The test tag of its status line in the list; null for [RESULTS], which shows
+ *   the places found instead.
+ */
+private enum class SearchStatus(val hintTag: String?) {
+  SEARCHING(UploadMediaLocationTestTags.SEARCHING),
+  TOO_SHORT(UploadMediaLocationTestTags.TOO_SHORT),
+  FAILED(UploadMediaLocationTestTags.SEARCH_FAILED),
+  NO_RESULT(UploadMediaLocationTestTags.NO_RESULT),
+  RESULTS(null),
+}
+
+private val MediaLocationUIState.searchStatus: SearchStatus
+  get() =
       when {
-        state.isSearching ->
-            DisplayLocationHint(
-                stringResource(R.string.locationSearching),
-                UploadMediaLocationTestTags.SEARCHING,
-            )
-        !state.isLongEnoughToSearch ->
-            DisplayLocationHint(
-                pluralStringResource(
-                    R.plurals.locationQueryTooShort,
-                    MIN_PLACE_QUERY_LENGTH,
-                    MIN_PLACE_QUERY_LENGTH,
-                ),
-                UploadMediaLocationTestTags.TOO_SHORT,
-            )
-        state.searchFailed ->
-            Column {
-              DisplayLocationHint(
-                  stringResource(R.string.locationSearchFailed),
-                  UploadMediaLocationTestTags.SEARCH_FAILED,
-              )
-              TextButton(
-                  onClick = onRetrySearch,
-                  modifier = Modifier.testTag(UploadMediaLocationTestTags.RETRY_SEARCH),
-              ) {
-                Text(stringResource(R.string.locationTryAgain))
-              }
-            }
-        state.suggestions.isEmpty() ->
-            DisplayLocationHint(
-                stringResource(R.string.locationNoPlaceFound),
-                UploadMediaLocationTestTags.NO_RESULT,
-            )
-        else ->
-            Column {
-              state.suggestions.forEachIndexed { index, place ->
-                if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
-                DisplayPlaceSuggestion(place = place, onClick = { onSuggestionClick(place) })
-              }
-            }
+        isSearching -> SearchStatus.SEARCHING
+        !isLongEnoughToSearch -> SearchStatus.TOO_SHORT
+        searchFailed -> SearchStatus.FAILED
+        suggestions.isEmpty() -> SearchStatus.NO_RESULT
+        else -> SearchStatus.RESULTS
+      }
+
+/**
+ * The text telling the user what to do for [status], shared by the list and the closed field so
+ * both always say the same thing.
+ *
+ * @param status The search status to describe.
+ * @return The status line, or for [SearchStatus.RESULTS] the request to pick one of the places.
+ */
+@Composable
+private fun searchStatusText(status: SearchStatus): String =
+    when (status) {
+      SearchStatus.SEARCHING -> stringResource(R.string.locationSearching)
+      SearchStatus.TOO_SHORT ->
+          pluralStringResource(
+              R.plurals.locationQueryTooShort,
+              MIN_PLACE_QUERY_LENGTH,
+              MIN_PLACE_QUERY_LENGTH,
+          )
+      SearchStatus.FAILED -> stringResource(R.string.locationSearchFailed)
+      SearchStatus.NO_RESULT -> stringResource(R.string.locationNoPlaceFound)
+      SearchStatus.RESULTS -> stringResource(R.string.uploadMediaErrorPickPlace)
+    }
+
+/**
+ * Displays the content of the floating list: the search status, or the places found to pick from.
+ *
+ * @param state The search and its suggestions.
+ * @param onSuggestionClick The callback used to pick a suggested place.
+ * @param onRetrySearch The callback used to search the typed place again after its search failed.
+ */
+@Composable
+private fun DisplaySearchResults(
+    state: MediaLocationUIState,
+    onSuggestionClick: (GeoLocation) -> Unit,
+    onRetrySearch: () -> Unit,
+) {
+  val status = state.searchStatus
+  val hintTag = status.hintTag
+  if (hintTag == null) {
+    Column {
+      state.suggestions.forEachIndexed { index, place ->
+        if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
+        DisplayPlaceSuggestion(place = place, onClick = { onSuggestionClick(place) })
+      }
+    }
+  } else {
+    Column {
+      DisplayLocationHint(searchStatusText(status), hintTag)
+      if (status == SearchStatus.FAILED) {
+        TextButton(
+            onClick = onRetrySearch,
+            modifier = Modifier.testTag(UploadMediaLocationTestTags.RETRY_SEARCH),
+        ) {
+          Text(stringResource(R.string.locationTryAgain))
+        }
       }
     }
   }
@@ -181,7 +266,7 @@ internal fun DisplayPlaceSuggestion(place: GeoLocation = GeoLocation(), onClick:
 }
 
 /**
- * Displays a short status line under the place search.
+ * Displays a short status line in the list of places found.
  *
  * @param text The status shown to the user.
  * @param tag The test tag of this status.
@@ -190,7 +275,7 @@ internal fun DisplayPlaceSuggestion(place: GeoLocation = GeoLocation(), onClick:
 internal fun DisplayLocationHint(text: String = "", tag: String = "") {
   Text(
       text = text,
-      color = MaterialTheme.colorScheme.onBackground,
+      color = MaterialTheme.colorScheme.onSurface,
       style = MaterialTheme.typography.bodySmall,
       modifier = Modifier.padding(CAREGIVER_PADDING_SMALL).testTag(tag),
   )
