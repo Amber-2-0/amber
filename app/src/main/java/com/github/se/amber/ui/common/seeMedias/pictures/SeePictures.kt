@@ -3,7 +3,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.ui.patient.seeMedias.pictures
+package com.github.se.amber.ui.common.seeMedias.pictures
 
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -13,13 +13,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMedias
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasConfig
 import com.github.se.amber.ui.media.MediaImage
 import com.github.se.amber.ui.media.aspectRatioOf
 import com.github.se.amber.ui.media.pinchToZoom
 import com.github.se.amber.ui.media.rememberPictureZoomState
 import com.github.se.amber.ui.navigation.Tab
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMedias
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasConfig
 import com.github.se.amber.ui.theme.AmberAppTheme
 
 object SeePicturesTestTags {

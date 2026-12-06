@@ -2,7 +2,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.patient.seeMedias.medias.specificPerson
+package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -21,6 +21,9 @@ import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMedias
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasConfig
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.media.MediaImage
 import com.github.se.amber.ui.media.aspectRatioOf
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
@@ -28,9 +31,6 @@ import com.github.se.amber.ui.media.audio.DisplayAudioPlayback
 import com.github.se.amber.ui.media.pinchToZoom
 import com.github.se.amber.ui.media.rememberPictureZoomState
 import com.github.se.amber.ui.navigation.Tab
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMedias
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasConfig
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.theme.AmberAppTheme
 
 /** Test tags of [SeeMediasSpecificPersonScreen]. */

@@ -96,7 +96,7 @@ open class NavigationActions(private val navController: NavHostController) {
    *   that same person would only stack a duplicate screen, so nothing happens
    */
   open fun navigateToSeeMediasSpecificPerson(personId: String, shownPersonId: String? = null) {
-    navController.navigate(PatientScreen.SeeMediasSpecificPerson.routeFor(personId))
+    navController.navigate(CommonScreen.SeeMediasSpecificPerson.routeFor(personId))
   }
 
   /**

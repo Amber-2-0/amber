@@ -30,6 +30,10 @@ import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
+import com.github.se.amber.ui.common.seeMedias.pictures.SeePicturesScreen
+import com.github.se.amber.ui.common.seeMedias.pictures.SeePicturesTestTags
+import com.github.se.amber.ui.common.seeMedias.pictures.SeePicturesViewModel
 import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.ui.media.UnconfinedMainDispatcherRule
 import com.github.se.amber.ui.media.clickRelatedPerson
@@ -38,7 +42,6 @@ import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.theme.AmberAppTheme
 import io.mockk.coEvery
 import io.mockk.every

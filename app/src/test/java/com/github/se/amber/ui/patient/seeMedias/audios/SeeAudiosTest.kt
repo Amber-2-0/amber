@@ -32,6 +32,14 @@ import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.common.seeMedias.audios.SeeAudiosContentPreview
+import com.github.se.amber.ui.common.seeMedias.audios.SeeAudiosErrorPreview
+import com.github.se.amber.ui.common.seeMedias.audios.SeeAudiosLoadingPreview
+import com.github.se.amber.ui.common.seeMedias.audios.SeeAudiosScreen
+import com.github.se.amber.ui.common.seeMedias.audios.SeeAudiosScreenPreview
+import com.github.se.amber.ui.common.seeMedias.audios.SeeAudiosTestTags
+import com.github.se.amber.ui.common.seeMedias.audios.SeeAudiosViewModel
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.media.MediaCardTestTags
 import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.ui.media.UnconfinedMainDispatcherRule
@@ -43,7 +51,6 @@ import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.theme.AmberAppTheme
 import io.mockk.coEvery
 import io.mockk.every

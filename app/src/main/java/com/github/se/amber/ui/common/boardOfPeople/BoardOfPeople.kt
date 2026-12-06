@@ -1,6 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.common
+package com.github.se.amber.ui.common.boardOfPeople
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background

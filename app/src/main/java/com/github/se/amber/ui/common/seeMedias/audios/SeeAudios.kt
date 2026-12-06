@@ -2,7 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.patient.seeMedias.audios
+package com.github.se.amber.ui.common.seeMedias.audios
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -10,11 +10,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMedias
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasConfig
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
 import com.github.se.amber.ui.media.audio.DisplayAudioPlayback
 import com.github.se.amber.ui.navigation.Tab
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMedias
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasConfig
 
 /** Test tags for the title, messages, and audio cards on [SeeAudiosScreen]. */
 object SeeAudiosTestTags {

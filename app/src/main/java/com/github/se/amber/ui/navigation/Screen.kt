@@ -187,34 +187,6 @@ sealed class PatientScreen(
           isTopLevelDestination = true,
       )
 
-  data object SeePictures :
-      PatientScreen(
-          route = "patient_see_pictures",
-          title = R.string.screenTitlePatientSeePictures,
-      )
-
-  data object SeeAudios :
-      PatientScreen(
-          route = "patient_see_audios",
-          title = R.string.screenTitlePatientSeeAudios,
-      )
-
-  data object SeeTexts :
-      PatientScreen(
-          route = "patient_see_texts",
-          title = R.string.screenTitlePatientSeeTexts,
-      )
-
-  data object SeeMediasSpecificPerson :
-      PatientScreen(
-          route = "patient_see_medias_specific_person/{${NavArgs.PERSON_ID}}",
-          title = R.string.screenTitlePatientSeeMediasSpecificPerson,
-      ) {
-
-    /** Builds the concrete route for the given person. */
-    fun routeFor(personId: String) = "patient_see_medias_specific_person/$personId"
-  }
-
   data object Parameters :
       PatientScreen(
           route = "patient_parameters",
@@ -263,6 +235,34 @@ sealed class CommonScreen(
           route = "common_board_of_people",
           title = R.string.screenTitleCommonBoardOfPeople,
       )
+
+  data object SeePictures :
+      CommonScreen(
+          route = "common_see_pictures",
+          title = R.string.screenTitlePatientSeePictures,
+      )
+
+  data object SeeAudios :
+      CommonScreen(
+          route = "common_see_audios",
+          title = R.string.screenTitlePatientSeeAudios,
+      )
+
+  data object SeeTexts :
+      CommonScreen(
+          route = "common_see_texts",
+          title = R.string.screenTitlePatientSeeTexts,
+      )
+
+  data object SeeMediasSpecificPerson :
+      CommonScreen(
+          route = "common_see_medias_specific_person/{${NavArgs.PERSON_ID}}",
+          title = R.string.screenTitlePatientSeeMediasSpecificPerson,
+      ) {
+
+    /** Builds the concrete route for the given person. */
+    fun routeFor(personId: String) = "common_see_medias_specific_person/$personId"
+  }
 }
 
 /** Routes of the nested navigation graphs, one per user role. */

@@ -723,7 +723,7 @@ class AmberAppNavigationTest {
   @Test
   fun seePictures_back_navigatesToPatientHome() {
     launch(NavGraphs.PATIENT)
-    goTo(PatientScreen.SeePictures.route)
+    goTo(CommonScreen.SeePictures.route)
 
     click(Tags.SEE_PICTURES_BACK)
 
@@ -737,7 +737,7 @@ class AmberAppNavigationTest {
 
     click(SeeMediasTestTags.AUDIOS_BUTTON)
 
-    waitForRoute(PatientScreen.SeeAudios.route)
+    waitForRoute(CommonScreen.SeeAudios.route)
     composeRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertExists()
   }
 
@@ -759,7 +759,7 @@ class AmberAppNavigationTest {
 
     click(SeeMediasTestTags.TEXTS_BUTTON)
 
-    waitForRoute(PatientScreen.SeeTexts.route)
+    waitForRoute(CommonScreen.SeeTexts.route)
     composeRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertExists()
   }
 
@@ -779,8 +779,8 @@ class AmberAppNavigationTest {
     launch(NavGraphs.PATIENT)
 
     goTo(
-        route = PatientScreen.SeeMediasSpecificPerson.routeFor(PERSON_ID),
-        expectedRoute = PatientScreen.SeeMediasSpecificPerson.route,
+        route = CommonScreen.SeeMediasSpecificPerson.routeFor(PERSON_ID),
+        expectedRoute = CommonScreen.SeeMediasSpecificPerson.route,
     )
 
     assertEquals(
@@ -794,8 +794,8 @@ class AmberAppNavigationTest {
     launch(NavGraphs.PATIENT)
     goTo(PatientScreen.SeeMedias.route)
     goTo(
-        route = PatientScreen.SeeMediasSpecificPerson.routeFor(PERSON_ID),
-        expectedRoute = PatientScreen.SeeMediasSpecificPerson.route,
+        route = CommonScreen.SeeMediasSpecificPerson.routeFor(PERSON_ID),
+        expectedRoute = CommonScreen.SeeMediasSpecificPerson.route,
     )
 
     click(TopNavigationMenuTestTags.BACK_BUTTON)

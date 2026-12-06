@@ -41,6 +41,11 @@ import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
+import com.github.se.amber.ui.common.seeMedias.medias.specificPerson.SeeMediasSpecificPersonPreview
+import com.github.se.amber.ui.common.seeMedias.medias.specificPerson.SeeMediasSpecificPersonScreen
+import com.github.se.amber.ui.common.seeMedias.medias.specificPerson.SeeMediasSpecificPersonTestTags
+import com.github.se.amber.ui.common.seeMedias.medias.specificPerson.SeeMediasSpecificPersonViewModel
 import com.github.se.amber.ui.media.MEDIA_CARD_LOAD_TIMEOUT_MS
 import com.github.se.amber.ui.media.MediaCardTestTags
 import com.github.se.amber.ui.media.MediaCardViewModel
@@ -53,7 +58,6 @@ import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.theme.AmberAppTheme
 import io.mockk.coEvery
 import io.mockk.every

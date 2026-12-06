@@ -1,7 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.patient.seeMedias.audios
+package com.github.se.amber.ui.common.seeMedias.audios
 
 import android.util.Log
 import com.github.se.amber.data.media.audio.AudioPlayer

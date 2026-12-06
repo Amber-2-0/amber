@@ -29,6 +29,9 @@ import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMedias
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasConfig
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.ui.media.UnconfinedMainDispatcherRule
 import com.github.se.amber.ui.media.clickRelatedPerson
@@ -128,8 +131,9 @@ class SeeGeneralMediasTest {
       }
 
   /**
-   * Displays [SeeGeneralMedias] with a test configuration and a simple text for each item, so that
-   * the tests only check what the general screen itself shows.
+   * Displays [com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMedias] with a test
+   * configuration and a simple text for each item, so that the tests only check what the general
+   * screen itself shows.
    *
    * @param state the state the screen starts with; a test can change [uiState] afterwards to check
    *   that the screen follows it.

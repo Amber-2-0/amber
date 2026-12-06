@@ -1,7 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.patient.seeMedias.audios
+package com.github.se.amber.ui.common.seeMedias.audios
 
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
@@ -16,10 +16,10 @@ import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MediaRepositoryProvider
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasErrors
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasViewModel
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasErrors
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasUIState
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasViewModel
 import kotlinx.coroutines.flow.StateFlow
 
 /** Error message resources used by the audio ViewModel, passed to [SeeGeneralMediasViewModel]. */

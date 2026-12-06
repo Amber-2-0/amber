@@ -1,8 +1,7 @@
-// Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Written by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.patient.seeMedias.pictures
+package com.github.se.amber.ui.common.seeMedias.texts
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
@@ -14,22 +13,22 @@ import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MediaRepositoryProvider
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasErrors
-import com.github.se.amber.ui.patient.seeMedias.medias.SeeGeneralMediasViewModel
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasErrors
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasViewModel
 
-/** Error message resources used by the picture ViewModel, passed to [SeeGeneralMediasViewModel]. */
-private val picturesErrors =
+/** Error message resources used by the texts ViewModel, passed to [SeeGeneralMediasViewModel]. */
+private val textsErrors =
     SeeGeneralMediasErrors(
-        loadProfile = R.string.seePicturesErrorLoadProfile,
-        noProfile = R.string.seePicturesErrorNoProfile,
-        noCircle = R.string.seePicturesErrorNoCircle,
-        loadCircle = R.string.seePicturesErrorLoadCircle,
-        loadMedia = R.string.seePicturesErrorLoadMedia,
+        loadProfile = R.string.seeTextsErrorLoadProfile,
+        noProfile = R.string.seeTextsErrorNoProfile,
+        noCircle = R.string.seeTextsErrorNoCircle,
+        loadCircle = R.string.seeTextsErrorLoadCircle,
+        loadMedia = R.string.seeTextsErrorLoadMedia,
     )
 
 /**
- * Loads the approved pictures of the user's active care circle. All the loading logic is in
- * [SeeGeneralMediasViewModel]: this class only keeps the pictures ([filterMedia]) and gives their
+ * Loads the approved text stories of the user's active care circle. All the loading logic is in
+ * [SeeGeneralMediasViewModel]: this class only keeps the texts ([filterMedia]) and gives their
  * error messages.
  *
  * @param mediaRepository observes the approved media of the circle.
@@ -37,25 +36,26 @@ private val picturesErrors =
  * @param profileRepository loads the current user's profile (patient or caregiver).
  * @param activeCircleRepository tells which care circle of the user is currently active.
  */
-class SeePicturesViewModel(
+class SeeTextsViewModel(
     mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
     circleRepository: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
     activeCircleRepository: ActiveCircleRepository =
         ActiveCircleRepositoryProvider.default.repository,
 ) :
-    SeeGeneralMediasViewModel<MediaItem.Picture>(
+    SeeGeneralMediasViewModel<MediaItem.Text>(
         mediaRepository = mediaRepository,
         circleRepository = circleRepository,
         profileRepository = profileRepository,
         activeCircleRepository = activeCircleRepository,
-        errors = picturesErrors,
+        errors = textsErrors,
     ) {
 
   init {
     load()
   }
 
-  override fun filterMedia(media: List<MediaItem>): List<MediaItem.Picture> =
-      media.filterIsInstance<MediaItem.Picture>()
+  /** Keeps only approved [MediaItem.Text] items, in repository order. */
+  override fun filterMedia(media: List<MediaItem>): List<MediaItem.Text> =
+      media.filterIsInstance<MediaItem.Text>()
 }

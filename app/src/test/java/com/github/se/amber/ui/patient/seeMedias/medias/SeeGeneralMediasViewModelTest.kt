@@ -12,6 +12,9 @@ import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasErrors
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
+import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasViewModel
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every

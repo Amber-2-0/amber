@@ -29,6 +29,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.user.Person
+import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleScreen
+import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleScreenPreview
+import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleTestTags
+import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleUIState
+import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleViewModel
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.PatientTab
