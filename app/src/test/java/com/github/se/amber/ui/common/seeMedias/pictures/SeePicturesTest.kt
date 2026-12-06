@@ -3,7 +3,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.patient.seeMedias.pictures
+package com.github.se.amber.ui.common.seeMedias.pictures
 
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
@@ -31,9 +31,6 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
-import com.github.se.amber.ui.common.seeMedias.pictures.SeePicturesScreen
-import com.github.se.amber.ui.common.seeMedias.pictures.SeePicturesTestTags
-import com.github.se.amber.ui.common.seeMedias.pictures.SeePicturesViewModel
 import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.ui.media.UnconfinedMainDispatcherRule
 import com.github.se.amber.ui.media.clickRelatedPerson

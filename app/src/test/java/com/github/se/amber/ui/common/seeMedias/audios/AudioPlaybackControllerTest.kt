@@ -1,6 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.patient.seeMedias.audios
+package com.github.se.amber.ui.common.seeMedias.audios
 
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.media.audio.FakeAudioPlayer

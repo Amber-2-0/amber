@@ -1,6 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.common
+package com.github.se.amber.ui.common.boardOfPeople
 
 import android.content.Context
 import android.content.res.Configuration
@@ -29,11 +29,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.user.Person
-import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleScreen
-import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleScreenPreview
-import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleTestTags
-import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleUIState
-import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleViewModel
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.PatientTab
@@ -52,6 +47,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.collections.iterator
 
 // The screens are tall so that the whole grid is composed: a LazyVerticalGrid only composes the
 // items that fit on the screen, and the others would not exist for the test.

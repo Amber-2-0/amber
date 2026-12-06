@@ -1,6 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.patient.seeMedias.medias
+package com.github.se.amber.ui.common.seeMedias.medias
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
@@ -12,9 +12,6 @@ import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
-import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasErrors
-import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
-import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasViewModel
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every

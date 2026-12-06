@@ -1,6 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.patient.seeMedias.medias
+package com.github.se.amber.ui.common.seeMedias.medias
 
 import android.content.Context
 import androidx.compose.material3.Text
@@ -131,7 +131,7 @@ class SeeGeneralMediasTest {
       }
 
   /**
-   * Displays [com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMedias] with a test
+   * Displays [SeeGeneralMedias] with a test
    * configuration and a simple text for each item, so that the tests only check what the general
    * screen itself shows.
    *

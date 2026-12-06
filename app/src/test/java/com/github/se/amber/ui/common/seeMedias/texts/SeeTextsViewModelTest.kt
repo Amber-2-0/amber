@@ -1,7 +1,7 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.patient.seeMedias.texts
+package com.github.se.amber.ui.common.seeMedias.texts
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository

@@ -1,6 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
-package com.github.se.amber.ui.patient.seeMedias.medias.specificPerson
+package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
 import android.content.Context
 import android.content.res.Configuration
