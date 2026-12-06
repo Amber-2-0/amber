@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
@@ -129,6 +130,11 @@ class PersonPhotoRepositoryFirebase(
       Result.success(Unit)
     }
   }
+
+  override suspend fun pendingPhoto(): File? =
+      withContext(ioDispatcher) { pendingPhoto.takeIf { it.isFile } }
+
+  override suspend fun removePendingPhoto(): Result<Unit> = photoCall { deletePendingPhoto() }
 
   override suspend fun clearLocalPhotos() =
       runEveryStep({ cache.clear() }, { deletePendingPhoto() })

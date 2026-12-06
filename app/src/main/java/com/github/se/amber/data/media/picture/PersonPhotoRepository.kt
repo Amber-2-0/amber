@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
@@ -11,8 +12,8 @@ import java.io.File
  * That early pick is the pending photo. [savePendingPhoto] keeps one JPEG on the phone, for example
  * during onboarding, before the circle has a bucket. It belongs to whoever is signed in when
  * [uploadPendingPhoto] runs. There is only one per phone, and a new [savePendingPhoto] replaces it.
- * It survives an app restart. It is removed after the upload, or by [clearLocalPhotos] on sign-out
- * and account deletion.
+ * It survives an app restart, and [pendingPhoto] returns it then. It is removed after the upload,
+ * by [removePendingPhoto], or by [clearLocalPhotos] on sign-out and account deletion.
  */
 interface PersonPhotoRepository {
 
@@ -52,6 +53,20 @@ interface PersonPhotoRepository {
    * A failed [Result] contains a [PersonPhotoError]. Cancellation is rethrown.
    */
   suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit>
+
+  /**
+   * Returns the pending photo, or null when there is none. Suspends because it reads the disk.
+   * Cancellation is rethrown.
+   */
+  suspend fun pendingPhoto(): File?
+
+  /**
+   * Deletes the pending photo, so nothing is uploaded later. The cached photos stay. Succeeds when
+   * there is no pending photo.
+   *
+   * A failed [Result] contains a [PersonPhotoError]. Cancellation is rethrown.
+   */
+  suspend fun removePendingPhoto(): Result<Unit>
 
   /**
    * Deletes the cached photos and the pending photo. Nothing stored in a bucket is deleted. Every

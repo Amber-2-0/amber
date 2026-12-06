@@ -119,7 +119,8 @@ data class CreateProfileUIState(
  *
  * On start it reads the saved profile, so after a relaunch the form shows the saved name and
  * nickname, and choosing the same role again only navigates. The role buttons stay disabled until
- * that read ends.
+ * that read ends. It also shows the pending photo picked before the relaunch, which is still
+ * uploaded with the circle.
  *
  * @param profileRepository source of profile create/read operations.
  * @param photoRepository pending-photo store that keeps the optional profile photo.
@@ -180,6 +181,24 @@ class CreateProfileViewModel(
 
   init {
     viewModelScope.launch { loadSavedProfile() }
+    viewModelScope.launch { loadPendingPhoto() }
+  }
+
+  /**
+   * Shows the pending photo kept from before a relaunch. Keeps the initial when there is none or
+   * the read fails, and keeps a photo the user picked in the meantime.
+   */
+  private suspend fun loadPendingPhoto() {
+    val file =
+        try {
+          photoRepository.pendingPhoto()
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          Log.e(TAG, "Couldn't read the pending photo", e)
+          null
+        } ?: return
+    if (pendingPhoto.showPending(file)) showPreview()
   }
 
   /**
@@ -520,6 +539,27 @@ class CreateProfileViewModel(
     onCaptureCancelled(uri)
   }
 
+  /**
+   * Removes the chosen photo, so nothing is uploaded with the circle, and shows the initial again.
+   * A failure keeps the photo and shows a toast. Ignored while a picture is being chosen or saved.
+   * A remove button on the screen might come later.
+   */
+  fun onRemovePhoto() {
+    if (!tryStartBusy()) return
+    viewModelScope.launch {
+      try {
+        pendingPhoto
+            .removePending()
+            .fold(
+                onSuccess = { showPreview() },
+                onFailure = { showPhotoError(it, R.string.createProfileErrorRemovePhoto) },
+            )
+      } finally {
+        _uiState.update { it.copy(isPhotoBusy = false) }
+      }
+    }
+  }
+
   /** Clears [CreateProfileUIState.photoErrorMsgRes] once the toast was shown. */
   fun clearPhotoErrorMsg() {
     _uiState.update { it.copy(photoErrorMsgRes = null) }
@@ -536,20 +576,28 @@ class CreateProfileViewModel(
     return true
   }
 
-  /** Copies the preview path onto [uiState] after a photo was saved. */
+  /** Copies the preview path onto [uiState] after a photo was saved, shown or removed. */
   private fun showPreview() {
     _uiState.update {
       it.copy(photoPreviewPath = pendingPhoto.previewPath, photoErrorMsgRes = null)
     }
   }
 
-  /** Shows the toast for [error] and logs it, so a failure on a phone leaves a trace. */
-  private fun showPhotoError(error: Throwable) {
-    Log.e(TAG, "Couldn't save the profile photo", error)
-    _uiState.update { it.copy(photoErrorMsgRes = error.photoErrorMessage()) }
+  /**
+   * Shows the toast [messageRes] for [error] and logs it, so a failure on a phone leaves a trace.
+   */
+  private fun showPhotoError(
+      error: Throwable,
+      @StringRes messageRes: Int = error.photoErrorMessage(),
+  ) {
+    Log.e(TAG, "The profile photo operation failed", error)
+    _uiState.update { it.copy(photoErrorMsgRes = messageRes) }
   }
 
-  /** Deletes the preview and the capture files. The repository's pending copy stays. */
+  /**
+   * Deletes the preview and the capture files. The repository's pending copy stays, also when it is
+   * the preview.
+   */
   override fun onCleared() {
     val inFlight = inFlightCapture
     val saved = pendingPhoto.savedCaptureUri

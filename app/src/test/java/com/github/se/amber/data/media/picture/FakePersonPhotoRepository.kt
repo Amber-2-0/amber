@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
@@ -12,14 +13,15 @@ import kotlinx.coroutines.CompletableDeferred
  * An in-memory [PersonPhotoRepository] for unit tests. No Firebase.
  *
  * [calls] records every call, in order: "setPhoto {circleId}:{personId}", "getPhotoFile
- * {circleId}:{storagePath}", "savePendingPhoto", "uploadPendingPhoto {circleId}", or
- * "clearLocalPhotos". A photo passed to [setPhoto] is kept under the path it records in [photos]
- * and [files], and [getPhotoFile] returns that file. A later [setPhoto] for the same person drops
- * the previous path, because the contract deletes the previous photo. [savePendingPhoto] keeps its
- * file in [pendingPhoto] until [uploadPendingPhoto] stores it (only when the circle has a bucket)
- * or [clearLocalPhotos] drops it. Set [error] to make every call fail with it and change nothing:
- * [clearLocalPhotos] throws it, and the others return it. Set [saveFailure] or [uploadFailure] to
- * make that one call throw instead of returning a failure.
+ * {circleId}:{storagePath}", "savePendingPhoto", "uploadPendingPhoto {circleId}",
+ * "removePendingPhoto", or "clearLocalPhotos". [pendingPhoto] returns the pending file without
+ * recording a call. A photo passed to [setPhoto] is kept under the path it records in [photos] and
+ * [files], and [getPhotoFile] returns that file. A later [setPhoto] for the same person drops the
+ * previous path, because the contract deletes the previous photo. [savePendingPhoto] keeps its file
+ * in [pendingPhoto] until [uploadPendingPhoto] stores it (only when the circle has a bucket), or
+ * [removePendingPhoto] or [clearLocalPhotos] drops it. Set [error] to make every call fail with it
+ * and change nothing: [clearLocalPhotos] throws it, and the others return it. Set [saveFailure] or
+ * [uploadFailure] to make that one call throw instead of returning a failure.
  */
 class FakePersonPhotoRepository : PersonPhotoRepository {
 
@@ -94,6 +96,11 @@ class FakePersonPhotoRepository : PersonPhotoRepository {
       }
     }
   }
+
+  override suspend fun pendingPhoto(): File? = pendingPhoto
+
+  override suspend fun removePendingPhoto(): Result<Unit> =
+      call("removePendingPhoto") { pendingPhoto = null }
 
   override suspend fun clearLocalPhotos() {
     record("clearLocalPhotos")

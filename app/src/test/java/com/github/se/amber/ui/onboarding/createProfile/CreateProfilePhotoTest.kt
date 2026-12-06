@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -11,6 +12,7 @@ import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoError
 import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.media.picture.SelectedPictureReader
+import com.github.se.amber.model.circle.CareCircle
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -400,6 +402,66 @@ class CreateProfilePhotoTest {
     release(vm)
     assertFalse(file.exists())
     assertTrue(camera.discarded.isEmpty())
+  }
+
+  // ---------- Pending photo after a relaunch ----------
+
+  @Test
+  fun aPendingPhotoFromBeforeARelaunchIsShown() = photoTest {
+    val pendingFile = folder.newFile("pending.jpg")
+    photos.pendingPhoto = pendingFile
+
+    val vm = photoViewModel()
+
+    assertEquals(pendingFile.path, vm.uiState.value.photoPreviewPath)
+    assertFalse(vm.uiState.value.isPhotoBusy)
+  }
+
+  @Test
+  fun leavingTheScreenKeepsThePendingPhotoForTheUpload() = photoTest {
+    val pendingFile = folder.newFile("pending.jpg")
+    photos.pendingPhoto = pendingFile
+    val vm = photoViewModel()
+
+    release(vm)
+    photos.uploadPendingPhoto(CareCircle(id = "c1", storageBucket = "bucket-c1"))
+
+    assertTrue(pendingFile.exists())
+    assertEquals(mapOf("pending" to "careCircles/c1/people/pending/1.jpg"), photos.photos["c1"])
+  }
+
+  @Test
+  fun removingThePhotoShowsTheInitialAndNothingIsUploaded() = photoTest {
+    val pendingFile = folder.newFile("pending.jpg")
+    photos.pendingPhoto = pendingFile
+    val vm = photoViewModel()
+
+    vm.onRemovePhoto()
+    assertTrue(vm.uiState.value.isPhotoBusy)
+    advanceUntilIdle()
+    photos.uploadPendingPhoto(CareCircle(id = "c1", storageBucket = "bucket-c1"))
+
+    assertNull(vm.uiState.value.photoPreviewPath)
+    assertFalse(vm.uiState.value.isPhotoBusy)
+    assertNull(photos.pendingPhoto)
+    assertNull(photos.photos["c1"])
+    assertEquals(listOf("removePendingPhoto", "uploadPendingPhoto c1"), photos.calls)
+  }
+
+  @Test
+  fun aFailedRemoveKeepsThePhotoAndShowsTheRemoveMessage() = photoTest {
+    val pendingFile = folder.newFile("pending.jpg")
+    photos.pendingPhoto = pendingFile
+    val vm = photoViewModel()
+    photos.error = PersonPhotoError.Network
+
+    vm.onRemovePhoto()
+    advanceUntilIdle()
+
+    assertEquals(pendingFile.path, vm.uiState.value.photoPreviewPath)
+    assertEquals(R.string.createProfileErrorRemovePhoto, vm.uiState.value.photoErrorMsgRes)
+    assertFalse(vm.uiState.value.isPhotoBusy)
+    assertTrue(pendingFile.exists())
   }
 
   /** Runs [block] with [Dispatchers.Main] on this test's scheduler. */

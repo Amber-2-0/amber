@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
@@ -22,7 +23,8 @@ import kotlinx.coroutines.withContext
  *   or [release] also deletes the path.
  * - The repository's pending copy is written by [PersonPhotoRepository.savePendingPhoto]. It must
  *   stay: [release] does not delete it. The repository uploads it with the profile, or removes it
- *   on sign-out.
+ *   on sign-out. After a relaunch, [showPending] makes that copy the preview. It still belongs to
+ *   the repository, so neither a later photo nor [release] deletes it. Only [removePending] does.
  *
  * Discarding the previous capture is only cleanup. A failure there is logged and does not fail the
  * save: the new photo is already pending and already the preview. Cancellation is rethrown.
@@ -43,6 +45,29 @@ class PendingProfilePhoto(
   /** The capture URI whose picture is the current preview, or null when it is not a capture. */
   var savedCaptureUri: String? = null
     private set
+
+  /** True while the preview is the repository's pending copy, which this class must not delete. */
+  private var previewIsPending = false
+
+  /**
+   * Shows the repository's pending copy [file], read again after a relaunch.
+   *
+   * @return false, changing nothing, when a preview is already shown: a photo picked meanwhile is
+   *   newer than the pending copy that was read.
+   */
+  fun showPending(file: File): Boolean {
+    if (previewPath != null) return false
+    previewPath = file.path
+    previewIsPending = true
+    return true
+  }
+
+  /**
+   * Deletes the repository's pending copy, then discards the saved capture and deletes the preview
+   * file, as [release] does. On failure, the preview stays. A failed [Result] contains the
+   * repository failure.
+   */
+  suspend fun removePending(): Result<Unit> = photos.removePendingPhoto().onSuccess { release() }
 
   /**
    * Saves the gallery copy [file] as the pending photo and shows it.
@@ -105,14 +130,15 @@ class PendingProfilePhoto(
       }
 
   /**
-   * Discards the saved capture and deletes the preview file. The repository's pending copy stays.
-   * Does nothing when there is no preview.
+   * Discards the saved capture and deletes the preview file. The repository's pending copy stays,
+   * also when it is the preview. Does nothing when there is no preview.
    */
   suspend fun release() {
     val capture = savedCaptureUri
-    val path = previewPath
+    val path = previewPath.takeUnless { previewIsPending }
     savedCaptureUri = null
     previewPath = null
+    previewIsPending = false
     if (capture != null) discard(capture)
     if (path != null) delete(path)
   }
@@ -131,10 +157,14 @@ class PendingProfilePhoto(
     }
   }
 
-  /** Makes [file] the preview and deletes the previous preview file when it is another one. */
+  /**
+   * Makes [file] the preview and deletes the previous preview file when it is another one. The
+   * repository's pending copy is never deleted here: it now holds the photo just saved.
+   */
   private suspend fun showPreview(file: File) {
-    val previous = previewPath
+    val previous = previewPath.takeUnless { previewIsPending }
     previewPath = file.path
+    previewIsPending = false
     if (previous != null && previous != file.path) delete(previous)
   }
 

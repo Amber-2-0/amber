@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
@@ -23,7 +24,8 @@ import org.junit.rules.TemporaryFolder
 
 /**
  * Covers the escape paths of [PendingProfilePhoto]: a store that throws, a discard that throws, and
- * cancellation that must leave.
+ * cancellation that must leave. Also covers the pending copy shown after a relaunch, which only
+ * [PendingProfilePhoto.removePending] may delete.
  */
 class PendingProfilePhotoTest {
   @get:Rule val folder = TemporaryFolder()
@@ -129,5 +131,77 @@ class PendingProfilePhotoTest {
     assertEquals("content://capture/1", pending.savedCaptureUri)
     assertTrue(camera.discarded.isEmpty())
     assertTrue(file.exists())
+  }
+
+  @Test
+  fun aShownPendingCopyIsThePreviewAndReleaseKeepsIt() = runTest {
+    val pendingFile = folder.newFile("pending.jpg")
+    val pending = PendingProfilePhoto(photos, camera)
+
+    assertTrue(pending.showPending(pendingFile))
+    assertEquals(pendingFile.path, pending.previewPath)
+    pending.release()
+
+    assertNull(pending.previewPath)
+    assertTrue(pendingFile.exists())
+  }
+
+  @Test
+  fun aPictureSavedAfterThePendingCopyKeepsThatCopy() = runTest {
+    val pendingFile = folder.newFile("pending.jpg")
+    val gallery = folder.newFile("gallery.jpg")
+    val pending = PendingProfilePhoto(photos, camera)
+    pending.showPending(pendingFile)
+
+    assertTrue(pending.saveGalleryFile(gallery).isSuccess)
+    assertEquals(gallery.path, pending.previewPath)
+    assertTrue(pendingFile.exists())
+
+    pending.release()
+    assertFalse(gallery.exists())
+    assertTrue(pendingFile.exists())
+  }
+
+  @Test
+  fun thePendingCopyIsNotShownOverAPictureAlreadyChosen() = runTest {
+    val gallery = folder.newFile("gallery.jpg")
+    val pendingFile = folder.newFile("pending.jpg")
+    val pending = PendingProfilePhoto(photos, camera)
+    assertTrue(pending.saveGalleryFile(gallery).isSuccess)
+
+    assertFalse(pending.showPending(pendingFile))
+
+    assertEquals(gallery.path, pending.previewPath)
+  }
+
+  @Test
+  fun removePendingDeletesItThenDropsTheCaptureAndThePreview() = runTest {
+    val file = folder.newFile("capture.jpg")
+    val pending = PendingProfilePhoto(photos, camera)
+    assertTrue(pending.saveCapture("content://capture/1", file).isSuccess)
+
+    assertTrue(pending.removePending().isSuccess)
+
+    assertEquals(listOf("savePendingPhoto", "removePendingPhoto"), photos.calls)
+    assertNull(photos.pendingPhoto)
+    assertNull(pending.previewPath)
+    assertNull(pending.savedCaptureUri)
+    assertEquals(listOf("content://capture/1"), camera.discarded)
+    assertFalse(file.exists())
+  }
+
+  @Test
+  fun aFailedRemoveKeepsThePreview() = runTest {
+    val gallery = folder.newFile("gallery.jpg")
+    val pending = PendingProfilePhoto(photos, camera)
+    assertTrue(pending.saveGalleryFile(gallery).isSuccess)
+    photos.error = PersonPhotoError.Network
+
+    val result = pending.removePending()
+
+    assertSame(PersonPhotoError.Network, result.exceptionOrNull())
+    assertEquals(gallery.path, pending.previewPath)
+    assertTrue(gallery.exists())
+    assertSame(gallery, photos.pendingPhoto)
   }
 }

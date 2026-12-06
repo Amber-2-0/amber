@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
@@ -42,6 +43,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -709,6 +711,47 @@ class PersonPhotoRepositoryFirebaseTest {
     repository().clearLocalPhotos()
 
     assertFalse(pendingPhoto.exists())
+  }
+
+  @Test
+  fun pendingPhotoReturnsTheSavedFileAfterARelaunch() = runTest {
+    assertTrue(repository().savePendingPhoto(picture()).isSuccess)
+
+    val relaunched = repository().pendingPhoto()
+
+    assertEquals(pendingPhoto, relaunched)
+  }
+
+  @Test
+  fun pendingPhotoIsNullWhenNothingIsPending() = runTest { assertNull(repository().pendingPhoto()) }
+
+  @Test
+  fun removePendingPhotoDeletesOnlyThePendingFile() = runTest {
+    val path = "careCircles/$CIRCLE_ID/people/$PERSON/cached.jpg"
+    val repo = repository()
+    val cached = repo.getPhotoFile(circle, path).getOrThrow()
+    assertTrue(repo.savePendingPhoto(picture()).isSuccess)
+
+    val result = repo.removePendingPhoto()
+
+    assertSucceeded(result)
+    assertFalse(pendingPhoto.exists())
+    assertNull(repo.pendingPhoto())
+    assertTrue(cached.exists())
+    assertTrue(repo.uploadPendingPhoto(circle).isSuccess)
+    assertFalse(events.any { it.startsWith("upload") })
+  }
+
+  @Test
+  fun removePendingPhotoSucceedsWhenNothingIsPendingAndFailsWhenTheFileStays() = runTest {
+    val repo = repository()
+    assertSucceeded(repo.removePendingPhoto())
+
+    pendingPhoto.mkdirs()
+    File(pendingPhoto, "inside").writeText("x")
+
+    assertTrue(repo.removePendingPhoto().exceptionOrNull() is PersonPhotoError.Unknown)
+    assertTrue(pendingPhoto.exists())
   }
 
   private fun TestScope.repository(
