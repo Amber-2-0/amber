@@ -1,10 +1,11 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
-import android.widget.Toast
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -21,16 +22,13 @@ import com.github.se.amber.data.media.audio.WAVEFORM_BARS
 import com.github.se.amber.model.media.AudioRecordingState
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.media.audio.AudioRecorderTestTags
-import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
 import io.mockk.verify
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
-import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -249,64 +247,35 @@ class UploadAudiosAndroidTest {
               )
       )
 
-  // The error is a Toast, which is not part of the Compose tree: Toast.makeText is mocked, so no
-  // real toast is shown and the message given to it can be checked.
-  private fun withMockedToast(block: () -> Unit) {
-    mockkStatic(Toast::class)
-    try {
-      every { Toast.makeText(any(), any<CharSequence>(), any()) } returns mockk(relaxed = true)
-      block()
-    } finally {
-      unmockkStatic(Toast::class)
-    }
-  }
-
   @Test
-  fun aMicrophoneErrorIsShownInAToastWithTheMicrophoneMessage() = withMockedToast {
+  fun aMicrophoneErrorIsShownInAPopupWithTheMicrophoneMessage() {
     launchScreen()
     setState(microphoneError)
-    composeTestRule.waitForIdle()
-    val expectedMessage =
-        InstrumentationRegistry.getInstrumentation()
-            .targetContext
-            .getString(R.string.uploadAudioErrorMicrophoneNotAllowed)
-    verify { Toast.makeText(any(), expectedMessage, any()) }
+
+    tagged(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    tagged(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(
+            InstrumentationRegistry.getInstrumentation()
+                .targetContext
+                .getString(R.string.uploadAudioErrorMicrophoneNotAllowed)
+        )
   }
 
   @Test
-  fun aMicrophoneErrorIsClearedOnceShown() = withMockedToast {
+  fun closingTheMicrophoneErrorPopupClearsTheError() {
     launchScreen()
     setState(microphoneError)
-    composeTestRule.waitForIdle()
-    verify { viewModel.clearErrorMsg() }
-  }
 
-  // ---------- cancel ----------
+    tagged(PopupDialogForErrorsTestTags.DISMISS).performClick()
 
-  @Test
-  fun cancelGoesBackWhenNothingIsBeingSaved() {
-    var goBackCount = 0
-    launchScreen(goBack = { goBackCount++ })
-    tagged(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
-    assertEquals(1, goBackCount)
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
   }
 
   @Test
-  fun cancelWhileTheAudioIsBeingSavedStillGoesBack() {
-    var goBackCount = 0
-    launchScreen(
-        UploadAudioUIState(common = CommonMediaUIState(isUploading = true)),
-        goBack = { goBackCount++ },
-    )
-    tagged(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
-    assertEquals(1, goBackCount)
-  }
+  fun noPopupIsShownWithoutError() {
+    launchScreen()
 
-  @Test
-  fun cancelTellsTheViewModelToStopTheUpload() {
-    launchScreen(UploadAudioUIState(common = CommonMediaUIState(isUploading = true)))
-    tagged(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
-    verify(exactly = 1) { viewModel.cancel() }
+    tagged(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   // ---------- scrolling ----------

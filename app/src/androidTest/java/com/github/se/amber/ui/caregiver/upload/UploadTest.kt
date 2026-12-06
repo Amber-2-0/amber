@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver.upload
 
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -149,12 +151,19 @@ class UploadTest {
 
   // ---------- Upload: error handling ----------
   @Test
-  fun errorMessageIsClearedOnceHandledByTheScreen() {
+  fun errorIsShownInAPopupAndClearedWhenItIsClosed() {
     val viewModel = UploadViewModel()
     setUpload(viewModel = viewModel)
-    assertNull(viewModel.uiState.value.errorMsgRes)
+    node(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+
     composeTestRule.runOnIdle { viewModel.setErrorMsg(R.string.uploadMediaErrorUploadFailed) }
     composeTestRule.waitForIdle()
+    node(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+
+    node(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    composeTestRule.waitForIdle()
+
+    node(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     assertNull(viewModel.uiState.value.errorMsgRes)
   }
 
