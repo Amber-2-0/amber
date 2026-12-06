@@ -114,7 +114,7 @@ class UploadTranslationTest {
         .onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED)
         .assertContentDescriptionEquals("Photo sélectionnée")
     composeTestRule
-        .onNodeWithText("Prendre ou choisir une autre photo remplace celle-ci.")
+        .onNodeWithText("Prendre ou choisir une autre photo remplacera celle-ci.")
         .assertExists()
   }
 
