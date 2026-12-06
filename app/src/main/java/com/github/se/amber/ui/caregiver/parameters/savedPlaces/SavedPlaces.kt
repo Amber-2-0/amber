@@ -68,8 +68,6 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_CHAR_NAME
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
-import com.github.se.amber.ui.theme.PADDING_BIG
-import com.github.se.amber.ui.theme.PADDING_MEDIUM
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
@@ -389,10 +387,10 @@ private fun SavedPlaceRow(
                   shape = RoundedCornerShape(ROUND_CORNER),
               )
               .clip(RoundedCornerShape(ROUND_CORNER))
-              .padding(PADDING_MEDIUM)
+              .padding(CAREGIVER_PADDING_MEDIUM)
               .testTag(SavedPlacesTestTags.placeRow(place.id)),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(PADDING_BIG),
+      horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_BIG),
   ) {
     Box(
         modifier =
