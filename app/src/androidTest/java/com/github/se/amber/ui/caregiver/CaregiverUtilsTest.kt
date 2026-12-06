@@ -26,6 +26,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -41,7 +42,9 @@ import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_LINES_MESSA
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.TEXT
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_HEIGHT_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_LINE_DEFAULT
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -403,6 +406,31 @@ class DisplayBoxWithIconTextTest {
     composeTestRule
         .onNodeWithTag(ICON, useUnmergedTree = true)
         .assertContentDescriptionEquals(iconDescription)
+  }
+
+  // ----- Padding -----
+
+  @Test
+  fun paddingTextAndIcon_movesTheContentAwayFromTheBorder() {
+    var padding by mutableStateOf(CAREGIVER_PADDING_SMALL)
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayBoxWithIconText(
+            modifier = Modifier.testTag(containerTag),
+            icon = Icons.Default.Add,
+            contentDescription = iconDescription,
+            text = label,
+            paddingTextAndIcon = padding,
+        )
+      }
+    }
+    val icon = composeTestRule.onNodeWithTag(ICON, useUnmergedTree = true)
+    val containerLeft = composeTestRule.onNodeWithTag(containerTag).getUnclippedBoundsInRoot().left
+    val smallInset = icon.getUnclippedBoundsInRoot().left - containerLeft
+
+    composeTestRule.runOnIdle { padding = CAREGIVER_PADDING_BIG }
+
+    assertTrue(icon.getUnclippedBoundsInRoot().left - containerLeft > smallInset)
   }
 
   // ----- Default values (what the preview renders) -----

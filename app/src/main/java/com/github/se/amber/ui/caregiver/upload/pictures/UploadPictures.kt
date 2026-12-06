@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -71,12 +72,15 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.HALF
 import com.github.se.amber.ui.theme.MAX_CHAR_DESCRIPTION
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
+import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
+import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.asString
 import java.io.File
 import java.time.LocalDate
@@ -87,6 +91,7 @@ object UploadPictureScreenTestTags {
   const val TAKE_PICTURE = "upload_picture_take"
   const val SELECT_PICTURE = "upload_picture_select"
   const val PICTURE_SELECTED = "upload_picture_selected"
+  const val REPLACE_INFO = "upload_picture_replace_info"
   const val DESCRIPTION = "upload_picture_description"
 
   const val SELECT_DATE = "upload_picture_selected_date"
@@ -166,11 +171,21 @@ fun UploadPictureScreen(
         ) {
           // The picture buttons fill the width until a picture is picked, then share it with the
           // picture so the user sees which one will be uploaded
+          // Once a picture is shown, the buttons grow so the picture beside them is big enough
+          val pictureButtonModifier =
+              if (hasPicture) {
+                Modifier.heightIn(
+                    min = (UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT - CAREGIVER_PADDING_SMALL) * HALF
+                )
+              } else {
+                Modifier
+              }
           DisplayBesidePicture(picture = uiState.pictureFile) {
             Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) {
               // Display the "Take a new Picture with the camera"
               DisplayBoxWithIconText(
-                  modifier = Modifier.testTag(UploadPictureScreenTestTags.TAKE_PICTURE),
+                  modifier =
+                      pictureButtonModifier.testTag(UploadPictureScreenTestTags.TAKE_PICTURE),
                   icon = Icons.Outlined.PhotoCamera,
                   contentDescription = stringResource(R.string.uploadPictureIcon),
                   text =
@@ -179,11 +194,13 @@ fun UploadPictureScreen(
                           else R.string.uploadPictureTake
                       ),
                   onClick = viewModel::onTakePicture,
+                  paddingTextAndIcon = CAREGIVER_PADDING_REGULAR,
               )
 
               // Display the "Choose a picture from the galeri"
               DisplayBoxWithIconText(
-                  modifier = Modifier.testTag(UploadPictureScreenTestTags.SELECT_PICTURE),
+                  modifier =
+                      pictureButtonModifier.testTag(UploadPictureScreenTestTags.SELECT_PICTURE),
                   icon = Icons.Outlined.Photo,
                   contentDescription = stringResource(R.string.uploadPictureIcon),
                   text =
@@ -196,8 +213,16 @@ fun UploadPictureScreen(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
                   },
+                  paddingTextAndIcon = CAREGIVER_PADDING_REGULAR,
               )
             }
+          }
+
+          if (hasPicture) {
+            DisplayInformation(
+                modifier = Modifier.testTag(UploadPictureScreenTestTags.REPLACE_INFO),
+                sentences = listOf(stringResource(R.string.uploadPictureReplaceInfo)),
+            )
           }
 
           // Display the Description field

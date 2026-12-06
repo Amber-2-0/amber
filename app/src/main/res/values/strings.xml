@@ -311,6 +311,7 @@
     <string name="uploadPictureChoose">Choose an existing picture</string>
     <string name="uploadPictureChooseAnother">Choose another picture</string>
     <string name="uploadPictureSelected">Picture selected</string>
+    <string name="uploadPictureReplaceInfo">Taking or choosing another picture will replace this one.</string>
     <string name="uploadPictureDescriptionLabel">Description</string>
     <string name="uploadPictureDescriptionPlaceholder">Enter a description of the picture</string>
     <string name="uploadPictureDescriptionEmpty">Description cannot be empty</string>

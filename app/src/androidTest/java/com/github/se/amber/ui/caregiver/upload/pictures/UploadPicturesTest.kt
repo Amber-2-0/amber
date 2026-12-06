@@ -37,6 +37,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.os.bundleOf
 import androidx.lifecycle.DEFAULT_ARGS_KEY
@@ -55,6 +56,7 @@ import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
 import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.every
 import io.mockk.mockk
@@ -261,6 +263,7 @@ class UploadPicturesTest {
         .performScrollTo()
         .assertIsDisplayed()
     composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.REPLACE_INFO).assertDoesNotExist()
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadPictureTake))
         .assertIsDisplayed()
@@ -342,6 +345,12 @@ class UploadPicturesTest {
               composeTestRule.onNodeWithTag(tag).assertIsDisplayed().getUnclippedBoundsInRoot()
           assertTrue("$tag must be left of the picture", button.right <= picture.left)
         }
+    composeTestRule
+        .onNodeWithTag(UploadPictureScreenTestTags.REPLACE_INFO)
+        .performScrollTo()
+        .assertIsDisplayed()
+    // 1dp of tolerance for the rounding to pixels
+    assertTrue(picture.height + 1.dp >= UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT)
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadPictureTakeAnother))
         .assertIsDisplayed()
