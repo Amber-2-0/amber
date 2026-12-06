@@ -358,21 +358,23 @@ class UploadPicturesTest {
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadPictureChooseAnother))
         .assertIsDisplayed()
-    // However long they are, the button texts must not be cut to fit beside the picture
-    composeTestRule
-        .onAllNodes(
+    // However long they are, the button texts must not be cut to fit beside the picture. The
+    // texts are merged into their clickable box, so they are only found in the unmerged tree.
+    val buttonTexts =
+        composeTestRule.onAllNodes(
             hasTestTag(DisplayBoxWithIconTextTestTags.TEXT) and
                 hasAnyAncestor(
                     hasTestTag(UploadPictureScreenTestTags.TAKE_PICTURE) or
                         hasTestTag(UploadPictureScreenTestTags.SELECT_PICTURE)
-                )
+                ),
+            useUnmergedTree = true,
         )
-        .fetchSemanticsNodes()
-        .forEach { node ->
-          val layouts = mutableListOf<TextLayoutResult>()
-          node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-          assertFalse(layouts.single().hasVisualOverflow)
-        }
+    buttonTexts.assertCountEquals(2)
+    buttonTexts.fetchSemanticsNodes().forEach { node ->
+      val layouts = mutableListOf<TextLayoutResult>()
+      node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+      assertFalse(layouts.single().hasVisualOverflow)
+    }
   }
 
   // ---------- who is involved ----------
