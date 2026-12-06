@@ -162,6 +162,10 @@ const val PICTURE_MAX_ZOOM = 4f
 /** How far a double tap zooms a picture. */
 const val PICTURE_DOUBLE_TAP_ZOOM = 2f
 
+// ------- UPLOAD PICTURE -------
+/** Smallest height of the picture shown beside the upload picture buttons once one is picked. */
+val UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT = 200.dp
+
 // ------- AUDIO PLAYBACK -------
 /** Opacity Material uses for a disabled control. */
 const val DISABLED_ALPHA = 0.38f

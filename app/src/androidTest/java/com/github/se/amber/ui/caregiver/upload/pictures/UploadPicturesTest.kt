@@ -6,13 +6,22 @@
 package com.github.se.amber.ui.caregiver.upload.pictures
 
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.net.Uri
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -22,6 +31,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -33,6 +44,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.os.bundleOf
 import androidx.lifecycle.DEFAULT_ARGS_KEY
@@ -41,13 +56,18 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel as defaultViewModel
+import androidx.test.core.app.ApplicationProvider
+import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
+import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
+import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
 import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.every
 import io.mockk.mockk
@@ -56,7 +76,9 @@ import java.io.File
 import java.time.Month
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -66,6 +88,8 @@ import org.junit.Test
 class UploadPicturesTest {
 
   @get:Rule val composeTestRule = createComposeRule()
+
+  private val context: Context = ApplicationProvider.getApplicationContext()
 
   private lateinit var viewModel: UploadPictureViewModel
   private var uploadCallbackCount = 0
@@ -104,11 +128,15 @@ class UploadPicturesTest {
   }
 
   private val CAPTURE_URI = "content://test/capture.jpg"
+  private val GALLERY_URI = "content://test/gallery.jpg"
+  private val ROOT_TAG = "beside_picture_root"
+  private val CONTENT_TAG = "beside_picture_content"
 
-  /** Answers the camera without leaving the screen. */
-  private inner class FakeResults : ActivityResultRegistry() {
+  /** Answers the camera and the gallery without leaving the screen. */
+  private class FakeResults : ActivityResultRegistry() {
     val launchedContracts = mutableListOf<ActivityResultContract<*, *>>()
     var pictureSaved = true
+    var pickedPicture: Uri? = null
     var launchFailure: RuntimeException? = null
     var answersAtOnce = true
     var pendingRequest: Int? = null
@@ -121,7 +149,9 @@ class UploadPicturesTest {
     ) {
       launchedContracts += contract
       launchFailure?.let { throw it }
-      if (answersAtOnce) dispatchResult(requestCode, pictureSaved) else pendingRequest = requestCode
+      val result: Any? =
+          if (contract is ActivityResultContracts.PickVisualMedia) pickedPicture else pictureSaved
+      if (answersAtOnce) dispatchResult(requestCode, result) else pendingRequest = requestCode
     }
   }
 
@@ -191,6 +221,53 @@ class UploadPicturesTest {
     verify(exactly = 1) { viewModel.onCameraUnavailable("content://test/refused.jpg") }
   }
 
+  // ---------- gallery ----------
+
+  @Test
+  fun galleryButtonOpensThePickerAndOnlyAPickedPictureIsSelected() {
+    val results = FakeResults()
+    composeTestRule.setContent { ScreenWithCamera(results) }
+    val galleryButton = composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.SELECT_PICTURE)
+
+    results.pickedPicture = Uri.parse(GALLERY_URI)
+    galleryButton.performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.selectPicture(GALLERY_URI) }
+
+    // The user closes the picker without picking anything
+    results.pickedPicture = null
+    galleryButton.performClick()
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.selectPicture(any()) }
+    assertTrue(results.launchedContracts.all { it is ActivityResultContracts.PickVisualMedia })
+  }
+
+  // ---------- upload event ----------
+
+  @Test
+  fun theScreenIsLeftOnceTheUploadSucceeded() {
+    every { viewModel.events } returns flowOf(MediaEvent.Uploaded)
+    launchScreen()
+    composeTestRule.waitForIdle()
+    assertEquals(1, uploadCallbackCount)
+  }
+
+  // ---------- picture beside the content ----------
+
+  @Test
+  fun withoutAPictureTheContentTakesTheWholeWidth() {
+    composeTestRule.setContent {
+      Column(Modifier.fillMaxWidth().testTag(ROOT_TAG)) {
+        // Every default: no picture and no content
+        DisplayBesidePicture()
+        DisplayBesidePicture { Box(Modifier.fillMaxWidth().testTag(CONTENT_TAG)) }
+      }
+    }
+    val rootWidth = composeTestRule.onNodeWithTag(ROOT_TAG).getUnclippedBoundsInRoot().width
+    composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(CONTENT_TAG).assertWidthIsEqualTo(rootWidth)
+  }
+
   @Test
   fun theCameraResultReachesTheRightFileAfterTheActivityIsRecreated() {
     val requests = MutableSharedFlow<String>(extraBufferCapacity = 1)
@@ -251,6 +328,13 @@ class UploadPicturesTest {
         .performScrollTo()
         .assertIsDisplayed()
     composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.REPLACE_INFO).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadPictureTake))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadPictureChoose))
+        .assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(DisplayWhoIsInvolvedTestTags.SELECT_PERSON_INVOLVED)
         .performScrollTo()
@@ -300,6 +384,61 @@ class UploadPicturesTest {
 
     fillValidForm()
     uploadButton.assertIsEnabled()
+  }
+
+  @Test
+  fun aPickedPictureIsShownRightOfThePictureButtons() {
+    launchScreen()
+    composeTestRule.runOnIdle {
+      uiStateFlow.value =
+          UploadPictureUIState(
+              pictureFile = File("picture.jpg"),
+              pictureWidth = 640,
+              pictureHeight = 480,
+          )
+    }
+
+    val picture =
+        composeTestRule
+            .onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED)
+            .performScrollTo()
+            .assertIsDisplayed()
+            .getUnclippedBoundsInRoot()
+    listOf(UploadPictureScreenTestTags.TAKE_PICTURE, UploadPictureScreenTestTags.SELECT_PICTURE)
+        .forEach { tag ->
+          val button =
+              composeTestRule.onNodeWithTag(tag).assertIsDisplayed().getUnclippedBoundsInRoot()
+          assertTrue("$tag must be left of the picture", button.right <= picture.left)
+        }
+    composeTestRule
+        .onNodeWithTag(UploadPictureScreenTestTags.REPLACE_INFO)
+        .performScrollTo()
+        .assertIsDisplayed()
+    // 1dp of tolerance for the rounding to pixels
+    assertTrue(picture.height + 1.dp >= UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT)
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadPictureTakeAnother))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadPictureChooseAnother))
+        .assertIsDisplayed()
+    // However long they are, the button texts must not be cut to fit beside the picture. The
+    // texts are merged into their clickable box, so they are only found in the unmerged tree.
+    val buttonTexts =
+        composeTestRule.onAllNodes(
+            hasTestTag(DisplayBoxWithIconTextTestTags.TEXT) and
+                hasAnyAncestor(
+                    hasTestTag(UploadPictureScreenTestTags.TAKE_PICTURE) or
+                        hasTestTag(UploadPictureScreenTestTags.SELECT_PICTURE)
+                ),
+            useUnmergedTree = true,
+        )
+    buttonTexts.assertCountEquals(2)
+    buttonTexts.fetchSemanticsNodes().forEach { node ->
+      val layouts = mutableListOf<TextLayoutResult>()
+      node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+      assertFalse(layouts.single().hasVisualOverflow)
+    }
   }
 
   // ---------- who is involved ----------
