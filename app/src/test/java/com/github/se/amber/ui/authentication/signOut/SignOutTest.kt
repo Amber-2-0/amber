@@ -76,7 +76,7 @@ class SignOutScreenTest {
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.signOutExplanation))
     composeTestRule
-        .onNodeWithTag(SignOutTestTags.MEDIA_WARNING)
+        .onNodeWithTag(SignOutTestTags.UNSENT_WARNING)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.signOutUnsentWarning))
     composeTestRule.onNodeWithTag(SignOutTestTags.BUTTON).assertIsDisplayed()
@@ -88,7 +88,7 @@ class SignOutScreenTest {
     stateFlow.value = SignOutUIState(hasUnsentChanges = false)
     setScreen()
 
-    composeTestRule.onNodeWithTag(SignOutTestTags.MEDIA_WARNING).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(SignOutTestTags.UNSENT_WARNING).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SignOutTestTags.BUTTON).assertIsDisplayed()
   }
 
@@ -119,7 +119,7 @@ class SignOutScreenTest {
         .onNodeWithTag(SignOutTestTags.EXPLANATION)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.signOutExplanation))
-    composeTestRule.onNodeWithTag(SignOutTestTags.MEDIA_WARNING).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(SignOutTestTags.UNSENT_WARNING).assertDoesNotExist()
     // A patient adds nothing that could be unsent
     verify(exactly = 0) { viewModel.checkUnsentChanges() }
   }
@@ -202,7 +202,7 @@ class SignOutScreenTest {
         .onNodeWithTag(SignOutTestTags.EXPLANATION)
         .assertTextEquals(string(R.string.signOutExplanation))
     composeTestRule
-        .onNodeWithTag(SignOutTestTags.MEDIA_WARNING)
+        .onNodeWithTag(SignOutTestTags.UNSENT_WARNING)
         .assertTextEquals(string(R.string.signOutUnsentWarning))
 
     composeTestRule.onNodeWithText("Déconnexion").assertIsDisplayed()
