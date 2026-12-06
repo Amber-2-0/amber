@@ -10,9 +10,11 @@ import com.github.se.amber.R
 import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoError
+import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.model.circle.CareCircle
+import java.io.File
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -464,6 +466,69 @@ class CreateProfilePhotoTest {
     assertTrue(pendingFile.exists())
   }
 
+  @Test
+  fun aPendingPhotoThatCannotBeReadKeepsTheInitial() = photoTest {
+    val failing =
+        object : PersonPhotoRepository by photos {
+          override suspend fun pendingPhoto(): File? = throw IOException("disk")
+        }
+
+    val vm = photoViewModel(repository = failing)
+
+    assertNull(vm.uiState.value.photoPreviewPath)
+    assertNull(vm.uiState.value.photoErrorMsgRes)
+    assertFalse(vm.uiState.value.isPhotoBusy)
+  }
+
+  @Test
+  fun aCancelledPendingReadShowsNothingAndPhotosStillWork() = photoTest {
+    val file = folder.newFile("chosen.jpg")
+    val cancelled =
+        object : PersonPhotoRepository by photos {
+          override suspend fun pendingPhoto(): File? = throw CancellationException("stop")
+        }
+    val vm = photoViewModel(repository = cancelled) { pickedImage(file) }
+    assertNull(vm.uiState.value.photoPreviewPath)
+
+    choose(vm, "content://gallery/1")
+
+    assertEquals(file.path, vm.uiState.value.photoPreviewPath)
+  }
+
+  @Test
+  fun aPhotoPickedBeforeThePendingReadEndsStaysShown() = photoTest {
+    val chosen = folder.newFile("chosen.jpg")
+    val pendingFile = folder.newFile("pending.jpg")
+    val readGate = CompletableDeferred<File?>()
+    val slowRead =
+        object : PersonPhotoRepository by photos {
+          override suspend fun pendingPhoto(): File? = readGate.await()
+        }
+    val vm = photoViewModel(repository = slowRead) { pickedImage(chosen) }
+
+    choose(vm, "content://gallery/1")
+    readGate.complete(pendingFile)
+    advanceUntilIdle()
+
+    assertEquals(chosen.path, vm.uiState.value.photoPreviewPath)
+    assertTrue(pendingFile.exists())
+  }
+
+  @Test
+  fun removeIsIgnoredWhileAPhotoIsBusy() = photoTest {
+    val pendingFile = folder.newFile("pending.jpg")
+    photos.pendingPhoto = pendingFile
+    val vm = photoViewModel()
+    assertTrue(vm.onOpenGallery())
+
+    vm.onRemovePhoto()
+    advanceUntilIdle()
+
+    assertTrue(photos.calls.isEmpty())
+    assertEquals(pendingFile.path, vm.uiState.value.photoPreviewPath)
+    assertTrue(vm.uiState.value.isPhotoBusy)
+  }
+
   /** Runs [block] with [Dispatchers.Main] on this test's scheduler. */
   private fun photoTest(block: suspend TestScope.() -> Unit) = runTest {
     Dispatchers.setMain(StandardTestDispatcher(testScheduler))
@@ -508,15 +573,17 @@ class CreateProfilePhotoTest {
   /**
    * A create-profile ViewModel on this test scheduler. [read] supplies gallery pictures.
    *
+   * @param repository the photo store. Defaults to [photos].
    * @param read reads the gallery URI and returns its picture.
    */
   private fun TestScope.photoViewModel(
-      read: suspend (String) -> PickedImage = { error("No gallery picture") }
+      repository: PersonPhotoRepository = photos,
+      read: suspend (String) -> PickedImage = { error("No gallery picture") },
   ): CreateProfileViewModel {
     val vm =
         createProfileViewModel(
             profileRepository = idleProfiles(),
-            photoRepository = photos,
+            photoRepository = repository,
             pictureReader = SelectedPictureReader { uri -> read(uri) },
             capturedPictureSource = camera,
             cleanupScope = CoroutineScope(StandardTestDispatcher(testScheduler)),
