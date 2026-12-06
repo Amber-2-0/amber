@@ -38,6 +38,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.os.bundleOf
 import androidx.lifecycle.DEFAULT_ARGS_KEY
@@ -118,7 +119,7 @@ class UploadPicturesTest {
   private val CAPTURE_URI = "content://test/capture.jpg"
 
   /** Answers the camera without leaving the screen. */
-  private inner class FakeResults : ActivityResultRegistry() {
+  private class FakeResults : ActivityResultRegistry() {
     val launchedContracts = mutableListOf<ActivityResultContract<*, *>>()
     var pictureSaved = true
     var launchFailure: RuntimeException? = null
