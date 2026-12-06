@@ -9,7 +9,7 @@
 
 **[Figma](https://www.figma.com/design/wHW7M7HObl4S22BM02lFiK/View?node-id=0-1&t=pVwS4cfDWgUvTzio-1)**: Design mockups of the Amber app, showing the screens and navigation for both family members and elderly users.
 
-**[Amber Presentation (PDF)](Amber%20Presentation.pdf)**: document presenting the Amber app, written for the healthcare professionals and families we are in contact with.
+**[Amber Presentation (PDF)](docs/Amber_Presentation_ENG.pdf)**: document presenting the Amber app, written for the healthcare professionals and families we are in contact with.
 
 **Contents:** [App Description](#app-description) · [Research Background](#research-background) · [Architecture](#architecture) · [Using Amber](#using-amber) · [Sensor Use](#sensor-use) · [Offline Mode](#offline-mode) · [Setup](#setup) · [Contribution Guidelines](#contribution-guidelines) · [Team and Contact](#team)
 
