@@ -23,6 +23,7 @@ import com.github.se.amber.data.media.audio.AudioPlayerProvider
 import com.github.se.amber.data.media.audio.AudioRecorder
 import com.github.se.amber.data.media.audio.AudioRecorderProvider
 import com.github.se.amber.data.media.audio.WAVEFORM_BARS
+import com.github.se.amber.data.media.mediaStoragePath
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
@@ -206,7 +207,7 @@ class UploadAudioViewModel(
       MediaItem.Audio(
           id = id,
           authorId = authorId,
-          storagePath = "careCircles/${circle.id}/media/$id.m4a",
+          storagePath = mediaStoragePath(circle.id, id, "m4a"),
           createdAt = System.currentTimeMillis(),
           description = state.common.description,
           date = date,

@@ -111,6 +111,16 @@ internal fun requireUploadable(circle: CareCircle, item: MediaItem, file: File):
 }
 
 /**
+ * Storage path of the file of the media [mediaId] of [circleId]:
+ * `careCircles/{circleId}/media/{mediaId}.{extension}`, the only folder the Storage rules accept it
+ * in (see [isMediaOf]).
+ *
+ * @param extension the file's extension, without the dot: `jpg`, `png` or `m4a`.
+ */
+internal fun mediaStoragePath(circleId: String, mediaId: String, extension: String): String =
+    "${FirestorePaths.CARE_CIRCLES}/$circleId/${FirestorePaths.MEDIA}/$mediaId.$extension"
+
+/**
  * Storage path of the person photo [photoId] for [personId] in [circleId]:
  * `careCircles/{circleId}/people/{personId}/{photoId}.jpg`.
  *
