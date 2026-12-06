@@ -1,10 +1,13 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
 import android.widget.Toast
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -19,6 +22,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.R
 import com.github.se.amber.data.media.audio.WAVEFORM_BARS
 import com.github.se.amber.model.media.AudioRecordingState
+import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.media.audio.AudioRecorderTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
@@ -307,6 +311,27 @@ class UploadAudiosAndroidTest {
     launchScreen(UploadAudioUIState(common = CommonMediaUIState(isUploading = true)))
     tagged(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
     verify(exactly = 1) { viewModel.cancel() }
+  }
+
+  // ---------- adding a person ----------
+
+  @Test
+  fun theAddPersonDialogSavesOnceAValidFirstNameIsTyped() {
+    val open = CommonMediaUIState(isAddPersonOpen = true)
+    launchScreen(UploadAudioUIState(common = open))
+    tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
+
+    // an unfinished name, once submitted, has an error and can't be saved
+    setState(
+        UploadAudioUIState(
+            common = open.copy(personFirstName = "Anne-", isAddPersonSubmitted = true)
+        )
+    )
+    tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
+
+    setState(UploadAudioUIState(common = open.copy(personFirstName = "Lea")))
+    tagged(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
+    verify(exactly = 1) { viewModel.addPerson() }
   }
 
   // ---------- scrolling ----------
