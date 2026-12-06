@@ -7,7 +7,6 @@ import com.github.se.amber.data.media.audio.FakeAudioPlayer
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.ui.common.seeMedias.audios.AudioPlaybackController
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
 import io.mockk.coEvery
 import io.mockk.coVerify

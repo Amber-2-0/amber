@@ -72,8 +72,8 @@ data class SeeGeneralMediasErrors(
 )
 
 /**
- * Loads the patient's profile, their first care circle, then observes the circle's approved media
- * and keeps only the ones of type [T].
+ * Loads the profile of the current user (patient or caregiver), follows their active care circle,
+ * then observes the circle's approved media and keeps only the ones of type [T].
  *
  * A subclass supplies the filter ([filterMedia]) and may react to list changes ([onItemsChanged]).
  * It MUST call [load] at the end of its own `init` block: starting the load from this class's
@@ -81,8 +81,8 @@ data class SeeGeneralMediasErrors(
  *
  * @param T the kind of media displayed.
  * @param mediaRepository observes approved media (and downloads files for subclasses that need it).
- * @param circleRepository loads the patient's care circle.
- * @param profileRepository loads the current patient profile.
+ * @param circleRepository loads the active care circle of the user.
+ * @param profileRepository loads the profile of the current user.
  * @param activeCircleRepository tells which care circle of the user is currently active.
  * @param errors the error messages of this kind of media.
  */
@@ -144,11 +144,6 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
    */
   private fun setBlockingErrorMsg(@StringRes errorMsgRes: Int, isPatient: Boolean? = null) {
     _uiState.value = SeeGeneralMediasUIState.BlockingError(errorMsgRes, isPatient)
-  }
-
-  /** Blocking error: replaces the whole screen with an error message and a Retry button. */
-  private fun setBlockingErrorMsg(@StringRes errorMsgRes: Int) {
-    _uiState.value = SeeGeneralMediasUIState.BlockingError(errorMsgRes)
   }
 
   /** Sequentially loads the profile, then follows the active care circle and observes its media. */

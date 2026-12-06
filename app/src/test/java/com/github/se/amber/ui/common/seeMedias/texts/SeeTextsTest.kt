@@ -34,10 +34,6 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
-import com.github.se.amber.ui.common.seeMedias.texts.SeeTextsScreen
-import com.github.se.amber.ui.common.seeMedias.texts.SeeTextsScreenPreview
-import com.github.se.amber.ui.common.seeMedias.texts.SeeTextsTestTags
-import com.github.se.amber.ui.common.seeMedias.texts.SeeTextsViewModel
 import com.github.se.amber.ui.media.MediaCardTestTags
 import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.ui.media.TextStoryTestTags
