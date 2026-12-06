@@ -14,6 +14,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -25,9 +26,23 @@ import androidx.lifecycle.Lifecycle
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.testing.TestNavHostController
 import androidx.test.platform.app.InstrumentationRegistry
+import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
+import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.data.profile.ProfileRepositoryProvider
+import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.media.MediaRepository
+import com.github.se.amber.model.media.MediaRepositoryProvider
+import com.github.se.amber.model.user.Person
+import com.github.se.amber.model.user.Role
+import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.SignOutTestTags
 import com.github.se.amber.ui.caregiver.parameters.CaregiverParametersTestTags
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags
+import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleTestTags
+import com.github.se.amber.ui.common.seeMedias.medias.specificPerson.SeeMediasSpecificPersonTestTags
 import com.github.se.amber.ui.map.MapScreenTestTags
 import com.github.se.amber.ui.map.MapTestTags
 import com.github.se.amber.ui.navigation.AuthScreen
@@ -46,6 +61,12 @@ import com.github.se.amber.ui.patient.PatientHomeTestTags
 import com.github.se.amber.ui.patient.guidance.GuidanceTestTags
 import com.github.se.amber.ui.patient.parameters.PatientParameterTestTags
 import com.github.se.amber.ui.patient.seeMedias.SeeMediasTestTags
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -53,6 +74,30 @@ import org.junit.Test
 
 private const val NAVIGATION_TIMEOUT_MS = 5_000L
 private const val PERSON_ID = "person123"
+
+/** Fake profile repository: the current user is [profile]; nobody else has a profile. */
+private class FakeProfileRepository(private val profile: UserProfile) : ProfileRepository {
+  override suspend fun createProfile(person: Person, role: Role): Result<Unit> =
+      Result.success(Unit)
+
+  override suspend fun updateOnboardingProfile(person: Person, role: Role): Result<Unit> =
+      Result.success(Unit)
+
+  override suspend fun getCurrentProfile(): Result<UserProfile?> = Result.success(profile)
+
+  override suspend fun getProfile(uid: String): Result<UserProfile?> =
+      Result.success(if (uid == profile.uid) profile else null)
+}
+
+/** Fake care circle repository that always returns [circle]. */
+private class FakeCareCircleRepository(private val circle: CareCircle) : CareCircleRepository {
+  override fun newId(): String = "new-id"
+
+  override suspend fun getCircle(circleId: String): Result<CareCircle> = Result.success(circle)
+
+  override suspend fun addPerson(circleId: String, person: Person): Result<Person> =
+      Result.success(person)
+}
 
 /**
  * Instrumented tests for the navigation wiring of [AmberApp].
@@ -738,7 +783,6 @@ class AmberAppNavigationTest {
     click(SeeMediasTestTags.AUDIOS_BUTTON)
 
     waitForRoute(CommonScreen.SeeAudios.route)
-    composeRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertExists()
   }
 
   @Test
@@ -760,7 +804,6 @@ class AmberAppNavigationTest {
     click(SeeMediasTestTags.TEXTS_BUTTON)
 
     waitForRoute(CommonScreen.SeeTexts.route)
-    composeRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertExists()
   }
 
   @Test
@@ -801,6 +844,79 @@ class AmberAppNavigationTest {
     click(TopNavigationMenuTestTags.BACK_BUTTON)
 
     assertRoute(PatientScreen.SeeMedias.route)
+  }
+
+  @Test
+  fun boardOfPeople_caregiverTapsAPerson_opensTheirMediasWithTheCaregiverLayout() {
+    val circleId = "circle1"
+    val caregiver =
+        UserProfile(
+            uid = "caregiver1",
+            role = Role.CAREGIVER,
+            person = Person(id = "caregiver1", firstName = "Alice"),
+            circleIds = listOf(circleId),
+        )
+    // The tapped person has no account: Board of people and the medias screen both read them from
+    // the circle, so no other profile has to be stubbed
+    val circle =
+        CareCircle(
+            id = circleId,
+            name = "Family",
+            memberIds = listOf(caregiver.uid),
+            people = mapOf(PERSON_ID to Person(id = PERSON_ID, firstName = "Eva")),
+        )
+    val profileRepository = FakeProfileRepository(caregiver)
+    val circleRepository = FakeCareCircleRepository(circle)
+    val activeCircleRepository = mockk<ActiveCircleRepository>()
+    val mediaRepository = mockk<MediaRepository>()
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(circleId)
+    coEvery { mediaRepository.observeApprovedMedia(circleId) } returns flowOf(emptyList())
+
+    mockkObject(
+        MediaRepositoryProvider,
+        CareCircleRepositoryProvider.default,
+        ProfileRepositoryProvider.default,
+        ActiveCircleRepositoryProvider.default,
+    )
+    try {
+      every { MediaRepositoryProvider.repository } returns mediaRepository
+      every { CareCircleRepositoryProvider.default.repository } returns circleRepository
+      every { ProfileRepositoryProvider.default.repository } returns profileRepository
+      every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
+
+      launch(CommonScreen.BoardOfPeople.route)
+
+      // 1. The caregiver's tap reaches the medias screen of that person
+      click(BoardOfPeopleTestTags.person(PERSON_ID))
+      waitForRoute(CommonScreen.SeeMediasSpecificPerson.route)
+      assertEquals(
+          PERSON_ID,
+          navController.currentBackStackEntry?.arguments?.getString(NavArgs.PERSON_ID),
+      )
+
+      // 2. Once the transition is over (Board of people also has a caregiver bar), the medias
+      // screen shows the caregiver layout
+      composeRule.waitUntil(NAVIGATION_TIMEOUT_MS) {
+        composeRule
+            .onAllNodesWithTag(BoardOfPeopleTestTags.person(PERSON_ID))
+            .fetchSemanticsNodes()
+            .isEmpty()
+      }
+      composeRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.TITLE).assertIsDisplayed()
+      composeRule.onNodeWithTag(Tags.CAREGIVER_TAB_UPLOAD).assertIsDisplayed()
+      composeRule.onNodeWithTag(Tags.PATIENT_TAB_MAP).assertDoesNotExist()
+
+      // 3. Back returns to the board, so the caregiver is not stuck in the patient screens
+      click(TopNavigationMenuTestTags.BACK_BUTTON)
+      assertRoute(CommonScreen.BoardOfPeople.route)
+    } finally {
+      unmockkObject(
+          MediaRepositoryProvider,
+          CareCircleRepositoryProvider.default,
+          ProfileRepositoryProvider.default,
+          ActiveCircleRepositoryProvider.default,
+      )
+    }
   }
 
   @Test

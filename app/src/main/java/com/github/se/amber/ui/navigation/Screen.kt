@@ -2,9 +2,9 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.navigation
 
@@ -239,25 +239,25 @@ sealed class CommonScreen(
   data object SeePictures :
       CommonScreen(
           route = "common_see_pictures",
-          title = R.string.screenTitlePatientSeePictures,
+          title = R.string.screenTitleCommonSeePictures,
       )
 
   data object SeeAudios :
       CommonScreen(
           route = "common_see_audios",
-          title = R.string.screenTitlePatientSeeAudios,
+          title = R.string.screenTitleCommonSeeAudios,
       )
 
   data object SeeTexts :
       CommonScreen(
           route = "common_see_texts",
-          title = R.string.screenTitlePatientSeeTexts,
+          title = R.string.screenTitleCommonSeeTexts,
       )
 
   data object SeeMediasSpecificPerson :
       CommonScreen(
           route = "common_see_medias_specific_person/{${NavArgs.PERSON_ID}}",
-          title = R.string.screenTitlePatientSeeMediasSpecificPerson,
+          title = R.string.screenTitleCommonSeeMediasSpecificPerson,
       ) {
 
     /** Builds the concrete route for the given person. */

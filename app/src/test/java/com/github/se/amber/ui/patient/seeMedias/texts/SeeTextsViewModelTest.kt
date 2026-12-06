@@ -129,7 +129,11 @@ class SeeTextsViewModelTest {
     val activeCircleId = MutableStateFlow<String?>("circle2")
     coEvery { profileRepository.getCurrentProfile() } returns
         Result.success(
-            profile.copy(role = Role.CAREGIVER, circleIds = listOf("circle1", "circle2"))
+            profile.copy(
+                uid = "caregiver",
+                role = Role.CAREGIVER,
+                circleIds = listOf("circle1", "circle2"),
+            )
         )
     every { activeCircleRepository.activeCircleId(any(), any()) } returns activeCircleId
     coEvery { circleRepository.getCircle("circle2") } returns Result.success(circle2)
@@ -144,7 +148,7 @@ class SeeTextsViewModelTest {
     assertEquals(circle2, first.careCircle)
     assertEquals(listOf(text2), first.items)
     verify(exactly = 1) {
-      activeCircleRepository.activeCircleId("patient", listOf("circle1", "circle2"))
+      activeCircleRepository.activeCircleId("caregiver", listOf("circle1", "circle2"))
     }
     coVerify(exactly = 0) { circleRepository.getCircle("circle1") }
 

@@ -190,7 +190,11 @@ class SeeMediasSpecificPersonViewModelTest {
         )
     coEvery { profileRepository.getCurrentProfile() } returns
         Result.success(
-            profile.copy(role = Role.CAREGIVER, circleIds = listOf("circle1", "circle2"))
+            profile.copy(
+                uid = "caregiver",
+                role = Role.CAREGIVER,
+                circleIds = listOf("circle1", "circle2"),
+            )
         )
     every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf("circle2")
     coEvery { circleRepository.getCircle("circle2") } returns Result.success(circle2)
