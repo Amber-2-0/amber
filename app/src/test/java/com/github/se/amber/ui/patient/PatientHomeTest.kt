@@ -168,14 +168,21 @@ class PatientHomeScreenTest {
   }
 
   @Test
-  fun greetingWithEmptyFirstNameDoesNotCrash() {
+  fun greetingWithoutAFirstNameLeavesOutTheName() {
+    // The profile isn't loaded yet, or couldn't be: "Hello!" rather than "Hello !"
     stateFlow.value = PatientHomeUIState(patientProfile = profileOf(""))
     setScreen()
 
-    composeTestRule.onNodeWithTag(PatientHomeTestTags.GREETINGS).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(PatientHomeTestTags.GREETINGS)
-        .assertTextEquals(string(R.string.patientHomeGreeting, ""))
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.patientHomeGreetingNoName))
+
+    stateFlow.value = PatientHomeUIState(patientProfile = profileOf("Bob"))
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(PatientHomeTestTags.GREETINGS)
+        .assertTextEquals(string(R.string.patientHomeGreeting, "Bob"))
   }
 
   @Test

@@ -37,6 +37,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.SavedPlacesRepository
 import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.directions.FakeRouteRepository
 import com.github.se.amber.data.directions.RouteError
 import com.github.se.amber.data.directions.RouteRepositoryProvider
@@ -157,6 +159,7 @@ class GuidanceScreenTest {
           appointmentRepository = FakeAppointmentRepository(ZoneOffset.UTC),
           profileRepository = profiles,
           activeCircleRepository = activeCircle,
+          connectivityMonitor = FakeConnectivityMonitor(),
       )
 
   private fun setScreen(onTabSelected: (Tab) -> Unit = {}) {
@@ -196,6 +199,7 @@ class GuidanceScreenTest {
             AppointmentRepositoryProvider.Companion,
             ProfileRepositoryProvider.Companion,
             ActiveCircleRepositoryProvider.Companion,
+            ConnectivityMonitorProvider,
         )
     mockkObject(*providers)
     every { RouteRepositoryProvider.default } returns RouteRepositoryProvider { routes }
@@ -212,6 +216,7 @@ class GuidanceScreenTest {
     every { ProfileRepositoryProvider.default } returns ProfileRepositoryProvider { profiles }
     every { ActiveCircleRepositoryProvider.default } returns
         ActiveCircleRepositoryProvider { activeCircle }
+    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
     try {
       composeTestRule.setContent { AmberAppTheme { GuidanceScreen() } }
 

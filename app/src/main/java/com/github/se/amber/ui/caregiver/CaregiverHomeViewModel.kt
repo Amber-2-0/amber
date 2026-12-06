@@ -3,6 +3,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -34,6 +35,9 @@ import kotlinx.coroutines.launch
  * @param caregiver Caregiver's profile, owner of this Amber account
  * @param careCircle actual careCircle.
  * @param patient Patient of the actual careCircle - whose information is displayed on the screen.
+ * @param hasNoPatient True once the circle has loaded and no patient has joined it yet. False while
+ *   loading, or when loading failed, so the screen doesn't say no patient is linked when it just
+ *   couldn't check.
  * @param errorMsgRes Error to display, as a string resource, or null when there is no error.
  */
 data class CaregiverHomeUIState(
@@ -52,6 +56,7 @@ data class CaregiverHomeUIState(
             person = Person(),
             circleIds = emptyList(),
         ),
+    val hasNoPatient: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
 )
 
@@ -142,6 +147,7 @@ class CaregiverHomeViewModel(
 
         // 4. Patient id (empty until the patient has redeemed their code)
         if (circle.patientId.isBlank()) {
+          _uiState.update { it.copy(hasNoPatient = true) }
           setErrorMsg(R.string.caregiverHomeErrorNoPatient)
           return@collectLatest
         }

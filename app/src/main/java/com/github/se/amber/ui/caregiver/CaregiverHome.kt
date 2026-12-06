@@ -4,6 +4,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -117,8 +118,10 @@ fun CaregiverHomeScreen(
                         R.string.caregiverHomeWelcomePatient,
                         uiState.patient.person.firstName,
                     )
-                  } else {
+                  } else if (uiState.hasNoPatient) {
                     stringResource(R.string.caregiverHomeWelcomeNoPatient)
+                  } else {
+                    stringResource(R.string.caregiverHomeWelcome)
                   },
               modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.WELCOME_TEXT),
               color = MaterialTheme.colorScheme.onBackground,

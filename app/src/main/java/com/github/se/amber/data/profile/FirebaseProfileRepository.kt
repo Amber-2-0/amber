@@ -1,10 +1,11 @@
 // Written by Neha Chakraborty and Copilot
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.profile
 
+import com.github.se.amber.data.getFromServerOrCache
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -103,7 +104,7 @@ class FirebaseProfileRepository(
     if (uid.isBlank()) return Result.success(null)
 
     return try {
-      val snapshot = firestore.collection(USERS_COLLECTION).document(uid).get().await()
+      val snapshot = firestore.collection(USERS_COLLECTION).document(uid).getFromServerOrCache()
       when {
         !snapshot.exists() -> Result.success(null)
         // toObject() would silently fall back to the default role

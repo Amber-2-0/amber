@@ -4,6 +4,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -96,8 +97,8 @@ class CaregiverHomeScreenTest {
   }
 
   @Test
-  fun welcomeText_showsNoPatientMessage_whenPatientUidIsBlank() {
-    uiStateFlow.value = uiStateFlow.value.copy(patient = UserProfile())
+  fun welcomeText_showsNoPatientMessage_whenTheCircleHasNoPatient() {
+    uiStateFlow.value = uiStateFlow.value.copy(patient = UserProfile(), hasNoPatient = true)
     setScreen()
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
