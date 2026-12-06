@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from Codex.
 
 package com.github.se.amber.ui.calendar
 
@@ -31,7 +32,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -246,6 +249,7 @@ internal fun CalendarDays(
     appointmentDays: Set<Int> = emptySet(),
 ) {
   val firstDayOfWeek = WeekFields.of(locale).firstDayOfWeek
+  val today = LocalDate.now()
   val weeks = calendarCells(month, firstDayOfWeek).chunked(DayOfWeek.entries.size)
 
   Column {
@@ -267,6 +271,7 @@ internal fun CalendarDays(
                   onClick = { onDayClick(month.atDay(day)) },
                   isPatient = isPatient,
                   hasAppointment = day in appointmentDays,
+                  isToday = month.atDay(day) == today,
               )
             }
           }
@@ -281,6 +286,8 @@ internal fun CalendarDays(
  *
  * @param isPatient Boolean indicating if the user viewing the calendar is a Patient.
  * @param hasAppointment whether the day has an appointment, and so is circled.
+ * @param isToday whether this is the current date, shown bold, underlined, and in the primary
+ *   color.
  */
 @Composable
 internal fun CalendarDay(
@@ -288,6 +295,7 @@ internal fun CalendarDay(
     onClick: () -> Unit = {},
     isPatient: Boolean = true,
     hasAppointment: Boolean = false,
+    isToday: Boolean = false,
 ) {
   Box(
       modifier =
@@ -314,8 +322,14 @@ internal fun CalendarDay(
     }
     Text(
         text = day.toString(),
-        style = calendarBodyTextStyle(isPatient),
-        color = MaterialTheme.colorScheme.onSurface,
+        style =
+            calendarBodyTextStyle(isPatient).let {
+              if (isToday)
+                  it.copy(fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)
+              else it
+            },
+        color =
+            if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
     )
   }
 }
