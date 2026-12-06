@@ -1,0 +1,105 @@
+// Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+
+package com.github.se.amber.data.circle
+
+import com.github.se.amber.data.profile.ProfileReadError
+import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.media.MediaRepository
+import com.github.se.amber.model.user.Role
+import com.github.se.amber.model.user.UserProfile
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OfflineCircleCacheTest {
+  private val user =
+      UserProfile(uid = "patient", role = Role.PATIENT, circleIds = listOf("c1", "", "c1"))
+  private val circle =
+      CareCircle(
+          id = "c1",
+          memberIds = listOf("patient", "caregiver-a", "caregiver-b"),
+          patientId = "patient",
+      )
+
+  private val circles = mockk<CareCircleRepository>()
+  private val profiles = mockk<ProfileRepository>()
+  private val media = mockk<MediaRepository>()
+
+  private fun cacheIn(scope: CoroutineScope) =
+      OfflineCircleCache({ circles }, { profiles }, { media }, scope)
+
+  @Test
+  fun load_readsTheCircleItsOtherMembersAndItsMediaOnce() = runTest {
+    coEvery { circles.getCircle("c1") } returns Result.success(circle)
+    coEvery { profiles.getProfile(any()) } returns Result.success(null)
+    every { media.observeApprovedMedia("c1") } returns flowOf(emptyList())
+
+    cacheIn(backgroundScope).load(user).join()
+
+    // A blank id is skipped and a repeated one read once
+    coVerify(exactly = 1) { circles.getCircle("c1") }
+    coVerify(exactly = 1) { circles.getCircle(any()) }
+    coVerify(exactly = 1) { profiles.getProfile("caregiver-a") }
+    coVerify(exactly = 1) { profiles.getProfile("caregiver-b") }
+    // The user's own profile was already read to find their circles
+    coVerify(exactly = 0) { profiles.getProfile("patient") }
+    verify(exactly = 1) { media.observeApprovedMedia("c1") }
+  }
+
+  @Test
+  fun load_aCircleItCannotReadStopsThere() = runTest {
+    coEvery { circles.getCircle("c1") } returns Result.failure(CareCircleError.Network)
+
+    cacheIn(backgroundScope).load(user).join()
+
+    coVerify(exactly = 0) { profiles.getProfile(any()) }
+    verify(exactly = 0) { media.observeApprovedMedia(any()) }
+  }
+
+  @Test
+  fun load_failingReadsDontStopTheOthersOrTheCaller() = runTest {
+    coEvery { circles.getCircle("c1") } returns Result.success(circle)
+    coEvery { profiles.getProfile("caregiver-a") } returns Result.failure(ProfileReadError.Network)
+    coEvery { profiles.getProfile("caregiver-b") } returns Result.success(null)
+    every { media.observeApprovedMedia("c1") } returns flow { throw IllegalStateException("x") }
+
+    val job = cacheIn(backgroundScope).load(user)
+    job.join()
+
+    assertFalse(job.isCancelled)
+    coVerify(exactly = 1) { profiles.getProfile("caregiver-b") }
+  }
+
+  @Test
+  fun load_aMediaListThatNeverAnswersIsLeftAfterTheWait() = runTest {
+    coEvery { circles.getCircle("c1") } returns Result.success(circle)
+    coEvery { profiles.getProfile(any()) } returns Result.success(null)
+    // A flow that never emits, like a listener waiting for a server it can't reach
+    every { media.observeApprovedMedia("c1") } returns flow { awaitCancellation() }
+
+    val job = cacheIn(backgroundScope).load(user)
+    testScheduler.advanceTimeBy(OfflineCircleCache.MEDIA_WAIT.inWholeMilliseconds + 1)
+    testScheduler.runCurrent()
+
+    assertTrue(job.isCompleted)
+  }
+
+  @Test
+  fun load_aUserWithoutCirclesReadsNothing() = runTest {
+    cacheIn(backgroundScope).load(user.copy(circleIds = emptyList())).join()
+
+    coVerify(exactly = 0) { circles.getCircle(any()) }
+    verify(exactly = 0) { media.observeApprovedMedia(any()) }
+  }
+}

@@ -1,0 +1,104 @@
+// Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+
+package com.github.se.amber.data.circle
+
+import android.util.Log
+import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.data.profile.ProfileRepositoryProvider
+import com.github.se.amber.model.media.MediaRepository
+import com.github.se.amber.model.media.MediaRepositoryProvider
+import com.github.se.amber.model.user.UserProfile
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * Reads once, in the background, what the screens of a care circle need, so Firestore saves it on
+ * the phone. Without it, a phone that goes offline right after sign-in has never read the circle:
+ * the board of people, the media screens, Go somewhere and the map then have nothing to show.
+ *
+ * For each circle of the user it reads the circle (its people and places), the profiles of its
+ * members, and its approved media (their documents, not their files). Each read that fails is
+ * logged and skipped: the screens then load it themselves, as before.
+ *
+ * The repositories are built on first use, so creating this doesn't build the media layer.
+ *
+ * @param scope runs the reads, for as long as the process lives, so leaving the screen that started
+ *   them doesn't stop them.
+ */
+class OfflineCircleCache(
+    private val circles: () -> CareCircleRepository = {
+      CareCircleRepositoryProvider.default.repository
+    },
+    private val profiles: () -> ProfileRepository = {
+      ProfileRepositoryProvider.default.repository
+    },
+    private val media: () -> MediaRepository = { MediaRepositoryProvider.repository },
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+) {
+
+  /**
+   * Starts reading every circle of [user], without waiting for it.
+   *
+   * @return the reads, which end once each one has answered or failed.
+   */
+  fun load(user: UserProfile): Job = scope.launch {
+    user.circleIds
+        .filter { it.isNotBlank() }
+        .distinct()
+        .forEach { circleId -> launch { loadCircle(user.uid, circleId) } }
+  }
+
+  private suspend fun loadCircle(uid: String, circleId: String) {
+    val circle =
+        circles().getCircle(circleId).getOrElse { e ->
+          Log.w(TAG, "Couldn't read the circle $circleId", e)
+          return
+        }
+    coroutineScope {
+      // The user's own profile was read to find their circles
+      (circle.memberIds + circle.patientId)
+          .filter { it.isNotBlank() && it != uid }
+          .distinct()
+          .forEach { memberId ->
+            launch {
+              profiles().getProfile(memberId).onFailure { e ->
+                Log.w(TAG, "Couldn't read the profile $memberId", e)
+              }
+            }
+          }
+      launch { loadMedia(circleId) }
+    }
+  }
+
+  /**
+   * Reads the first list of approved media. On a phone that has none yet, it comes from the server.
+   */
+  private suspend fun loadMedia(circleId: String) {
+    try {
+      withTimeoutOrNull(MEDIA_WAIT) { media().observeApprovedMedia(circleId).first() }
+    } catch (exception: CancellationException) {
+      throw exception
+    } catch (exception: Exception) {
+      Log.w(TAG, "Couldn't read the media of $circleId", exception)
+    }
+  }
+
+  companion object {
+    private const val TAG = "OfflineCircleCache"
+
+    /** How long the media list may take before it is left to the media screens. */
+    val MEDIA_WAIT: Duration = 10.seconds
+
+    /** The app-wide instance. Don't use it in tests. */
+    val default = OfflineCircleCache()
+  }
+}
