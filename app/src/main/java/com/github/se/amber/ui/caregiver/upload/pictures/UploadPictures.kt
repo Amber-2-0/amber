@@ -84,6 +84,7 @@ import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.asString
 import java.io.File
 import java.time.LocalDate
+import kotlin.math.max
 
 /** Test tags used by the caregiver Upload Picture components. */
 object UploadPictureScreenTestTags {
@@ -329,7 +330,8 @@ internal fun DisplayBesidePicture(
     val contentPlaceables = contentMeasurables.map {
       it.measure(constraints.copy(minWidth = contentWidth, maxWidth = contentWidth, minHeight = 0))
     }
-    val height = contentPlaceables.maxOfOrNull { it.height } ?: 0
+    // The tallest content, or 0 without content
+    val height = contentPlaceables.fold(0) { tallest, placeable -> max(tallest, placeable.height) }
     val picturePlaceables = pictureMeasurables.map {
       it.measure(Constraints.fixed(width - contentWidth - gap, height))
     }
