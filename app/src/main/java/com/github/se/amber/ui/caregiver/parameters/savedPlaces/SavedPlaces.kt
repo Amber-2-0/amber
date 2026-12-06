@@ -68,8 +68,6 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_CHAR_NAME
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
-import com.github.se.amber.ui.theme.PADDING_BIG
-import com.github.se.amber.ui.theme.PADDING_MEDIUM
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
@@ -92,7 +90,6 @@ object SavedPlacesTestTags {
   const val ADD_ADDRESS_HINT = "saved_places_add_address_hint"
   const val ADD_USE_HERE = "saved_places_add_use_here"
   const val ADD_HERE_STATUS = "saved_places_add_here_status"
-  const val ADD_SUGGESTION = "saved_places_add_suggestion"
   const val ADD_SAVE = "saved_places_add_save"
   const val ADD_CLOSE = "saved_places_add_close"
   const val RENAME_DIALOG = "saved_places_rename_dialog"
@@ -389,10 +386,10 @@ private fun SavedPlaceRow(
                   shape = RoundedCornerShape(ROUND_CORNER),
               )
               .clip(RoundedCornerShape(ROUND_CORNER))
-              .padding(PADDING_MEDIUM)
+              .padding(CAREGIVER_PADDING_MEDIUM)
               .testTag(SavedPlacesTestTags.placeRow(place.id)),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(PADDING_BIG),
+      horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_BIG),
   ) {
     Box(
         modifier =
