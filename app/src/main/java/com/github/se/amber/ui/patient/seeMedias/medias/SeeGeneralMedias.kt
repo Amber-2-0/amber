@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.media.MediaCard
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
@@ -118,17 +119,17 @@ fun <T : MediaItem> SeeGeneralMedias(
         is SeeGeneralMediasUIState.BlockingError -> null
       }
 
-  // The role is only known once the profile is loaded: until then, the patient layout is shown
-  val isPatient =
-      when (val state = uiState) {
-        is SeeGeneralMediasUIState.Content -> state.isPatient
-        is SeeGeneralMediasUIState.Empty -> state.isPatient
-        else -> true
+  // The role is known once the profile is loaded, in every state but Loading, and in a blocking
+  // error that happened after it. Until then the patient layout is shown.
+  val roleFromState: Boolean? =
+      when (uiState) {
+        is SeeGeneralMediasUIState.Content -> uiState.isPatient
+        is SeeGeneralMediasUIState.Empty -> uiState.isPatient
+        is SeeGeneralMediasUIState.BlockingError -> uiState.isPatient
+        is SeeGeneralMediasUIState.Loading -> null
       }
-
-  // The role is only known in these two states: the title and the bottom bar wait for it
-  val isRoleKnown =
-      uiState is SeeGeneralMediasUIState.Content || uiState is SeeGeneralMediasUIState.Empty
+  val isRoleKnown = roleFromState != null
+  val isPatient = roleFromState ?: true
 
   LaunchedEffect(errorMsgRes) {
     if (errorMsgRes != null) {
@@ -186,7 +187,11 @@ fun <T : MediaItem> SeeGeneralMedias(
                   color = MaterialTheme.colorScheme.error,
                   style = MaterialTheme.typography.titleLarge,
               )
-              DisplayPatientButton(text = stringResource(config.retryRes), onClick = onRetry)
+              if (isPatient) {
+                DisplayPatientButton(text = stringResource(config.retryRes), onClick = onRetry)
+              } else {
+                DisplayCaregiverButton(text = stringResource(config.retryRes), onClick = onRetry)
+              }
             }
           }
 

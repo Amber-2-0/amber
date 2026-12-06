@@ -33,8 +33,14 @@ import kotlinx.coroutines.launch
 sealed interface SeeGeneralMediasUIState<out T : MediaItem> {
   data object Loading : SeeGeneralMediasUIState<Nothing>
 
-  /** Nothing can be shown: [errorMsgRes] replaces the screen, with a Retry button. */
-  data class BlockingError(@param:StringRes val errorMsgRes: Int) : SeeGeneralMediasUIState<Nothing>
+  /**
+   * Nothing can be shown: [errorMsgRes] replaces the screen, with a Retry button. [isPatient] is
+   * null when the profile itself failed, so the role is unknown.
+   */
+  data class BlockingError(
+      @param:StringRes val errorMsgRes: Int,
+      val isPatient: Boolean? = null,
+  ) : SeeGeneralMediasUIState<Nothing>
 
   /** Everything was loaded but there is no media of this kind to display. */
   data class Empty(
@@ -121,15 +127,23 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
 
   /**
    * Non-blocking error: if something is already displayed we keep it and add a message, otherwise
-   * we fall back to a blocking error.
+   * we fall back to a blocking error for a user whose role is [isPatient].
    */
-  private fun setNonBlockingErrorMsg(@StringRes errorMsgRes: Int) {
+  private fun setNonBlockingErrorMsg(@StringRes errorMsgRes: Int, isPatient: Boolean) {
     when (val state = _uiState.value) {
       is SeeGeneralMediasUIState.Empty -> _uiState.value = state.copy(errorMsgRes = errorMsgRes)
       is SeeGeneralMediasUIState.Content -> _uiState.value = state.copy(errorMsgRes = errorMsgRes)
       is SeeGeneralMediasUIState.Loading,
-      is SeeGeneralMediasUIState.BlockingError -> setBlockingErrorMsg(errorMsgRes)
+      is SeeGeneralMediasUIState.BlockingError -> setBlockingErrorMsg(errorMsgRes, isPatient)
     }
+  }
+
+  /**
+   * Blocking error: replaces the whole screen with an error message and a Retry button. [isPatient]
+   * stays null while the role of the user is unknown (the profile did not load).
+   */
+  private fun setBlockingErrorMsg(@StringRes errorMsgRes: Int, isPatient: Boolean? = null) {
+    _uiState.value = SeeGeneralMediasUIState.BlockingError(errorMsgRes, isPatient)
   }
 
   /** Blocking error: replaces the whole screen with an error message and a Retry button. */
@@ -137,7 +151,7 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
     _uiState.value = SeeGeneralMediasUIState.BlockingError(errorMsgRes)
   }
 
-  /** Sequentially loads profile, circle id, care circle and then observes the media. */
+  /** Sequentially loads the profile, then follows the active care circle and observes its media. */
   protected fun load(showLoading: Boolean = true) {
     loadJob?.cancel()
     if (showLoading) _uiState.value = SeeGeneralMediasUIState.Loading
@@ -165,52 +179,48 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
           _uiState.value = SeeGeneralMediasUIState.Loading
         }
         previousCircleId = circleId
-
-        if (circleId.isNullOrBlank()) {
-          setBlockingErrorMsg(errors.noCircle)
-          return@collectLatest
-        }
-
-        // 3. Care circle
-        val circle =
-            circleRepository.getCircle(circleId).getOrElse { e ->
-              Log.e(tag, "Error fetching care circle", e)
-              setBlockingErrorMsg(errors.loadCircle)
-              return@collectLatest
-            }
-
-        // 4. Media (live flow, already ordered newest first)
-        mediaRepository
-            .observeApprovedMedia(circleId)
-            .retryWhen { e, attempt ->
-              Log.e(tag, "Error observing media", e)
-              // Show the message once, not on every retry
-              if (attempt == 0L) setNonBlockingErrorMsg(errors.loadMedia)
-              // Retry the subscription; the current list stays visible while we wait.
-              delay(mediaRetryDelay)
-              true
-            }
-            .collect { media ->
-              val items = filterMedia(media)
-              onItemsChanged(items)
-              _uiState.value =
-                  if (items.isEmpty()) {
-                    SeeGeneralMediasUIState.Empty(
-                        userProfile = profile,
-                        careCircle = circle,
-                        isPatient = profile.role == Role.PATIENT,
-                    )
-                  } else {
-                    SeeGeneralMediasUIState.Content(
-                        userProfile = profile,
-                        careCircle = circle,
-                        isPatient = profile.role == Role.PATIENT,
-                        items = items,
-                    )
-                  }
-            }
+        observeCircleMedia(profile, circleId)
       }
     }
+  }
+
+  /** Loads the care circle [circleId] and observes its media. Cancelled when the circle changes. */
+  private suspend fun observeCircleMedia(profile: UserProfile, circleId: String?) {
+    val isPatient = profile.role == Role.PATIENT
+    if (circleId.isNullOrBlank()) {
+      setBlockingErrorMsg(errors.noCircle, isPatient)
+      return
+    }
+
+    // 3. Care circle
+    val circle =
+        circleRepository.getCircle(circleId).getOrElse { e ->
+          Log.e(tag, "Error fetching care circle", e)
+          setBlockingErrorMsg(errors.loadCircle, isPatient)
+          return
+        }
+
+    // 4. Media (live flow, already ordered newest first)
+    mediaRepository
+        .observeApprovedMedia(circleId)
+        .retryWhen { e, attempt ->
+          Log.e(tag, "Error observing media", e)
+          // Show the message once, not on every retry
+          if (attempt == 0L) setNonBlockingErrorMsg(errors.loadMedia, isPatient)
+          // Retry the subscription; the current list stays visible while we wait.
+          delay(mediaRetryDelay)
+          true
+        }
+        .collect { media ->
+          val items = filterMedia(media)
+          onItemsChanged(items)
+          _uiState.value =
+              if (items.isEmpty()) {
+                SeeGeneralMediasUIState.Empty(profile, circle, isPatient)
+              } else {
+                SeeGeneralMediasUIState.Content(profile, circle, isPatient, items)
+              }
+        }
   }
 
   private val tag: String

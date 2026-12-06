@@ -253,6 +253,14 @@ class SeeGeneralMediasTest {
         listOf(
             SeeGeneralMediasUIState.Loading to false,
             SeeGeneralMediasUIState.BlockingError(R.string.seeAudiosErrorLoadMedia) to false,
+            SeeGeneralMediasUIState.BlockingError(
+                R.string.seeAudiosErrorLoadMedia,
+                isPatient = true,
+            ) to true,
+            SeeGeneralMediasUIState.BlockingError(
+                R.string.seeAudiosErrorLoadMedia,
+                isPatient = false,
+            ) to true,
             empty(isPatient = true) to true,
             empty(isPatient = false) to true,
             content(first, isPatient = true) to true,
@@ -357,6 +365,31 @@ class SeeGeneralMediasTest {
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
 
+    assertEquals(1, retries)
+  }
+
+  @Test
+  fun blocking_error_of_a_caregiver_shows_the_caregiver_bar_and_retry_still_works() {
+    var retries = 0
+    val selected = mutableListOf<Tab>()
+    setContent(
+        SeeGeneralMediasUIState.BlockingError(R.string.seeAudiosErrorLoadMedia, isPatient = false),
+        onRetry = { retries++ },
+        onTabSelected = { selected.add(it) },
+    )
+
+    composeTestRule.onNodeWithTag(Tags.ERROR).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(CaregiverTab.Upload))
+        .assertIsDisplayed()
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
+        .assertDoesNotExist()
+    // The caregiver button has its own test tag: click it by its text
+    composeTestRule.onNodeWithText(string(R.string.seeAudiosRetry)).performClick()
+
+    assertEquals(listOf<Tab>(CaregiverTab.Upload), selected)
     assertEquals(1, retries)
   }
 

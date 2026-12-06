@@ -375,6 +375,42 @@ class SeeGeneralMediasViewModelTest {
     assertEquals(testErrors.loadMedia, state.errorMsgRes)
   }
 
+  @Test
+  fun `blocking error carries the role of the user once the profile is loaded`() {
+    for (role in listOf(Role.PATIENT, Role.CAREGIVER)) {
+      val expected = role == Role.PATIENT
+      coEvery { profileRepository.getCurrentProfile() } returns
+          Result.success(profile.copy(role = role))
+
+      // No active circle
+      every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(null)
+      val noCircle = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
+      assertEquals("$role (no circle)", expected, noCircle.isPatient)
+
+      // The care circle fails to load
+      every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf("circle1")
+      coEvery { circleRepository.getCircle("circle1") } returns Result.failure(Exception("boom"))
+      val loadCircle = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
+      assertEquals("$role (load circle)", expected, loadCircle.isPatient)
+
+      // The media flow fails before anything is displayed
+      coEvery { circleRepository.getCircle("circle1") } returns Result.success(circle)
+      coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
+          flow { throw RuntimeException("offline") }
+      val loadMedia = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
+      assertEquals("$role (load media)", expected, loadMedia.isPatient)
+    }
+  }
+
+  @Test
+  fun `blocking error has no role when the profile itself failed`() {
+    coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("boom"))
+    assertNull((createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).isPatient)
+
+    coEvery { profileRepository.getCurrentProfile() } returns Result.success(null)
+    assertNull((createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).isPatient)
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Non-blocking errors
   // ---------------------------------------------------------------------------------------------
