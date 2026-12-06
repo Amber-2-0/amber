@@ -1,7 +1,7 @@
 // Written by Neha Chakraborty and Copilot
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.profile
 
@@ -52,6 +52,9 @@ interface ProfileRepository {
 
   /**
    * Reads the profile stored at users/{[uid]}.
+   *
+   * It asks the server first, and reads the phone's cache when the server doesn't answer within a
+   * few seconds or can't be reached. A profile never read on this phone then fails with `Network`.
    *
    * Succeeds with `null` when no such profile exists. The returned [Result] fails only with
    * [ProfileReadError]: `InvalidProfile` when the stored document has no role, `PermissionDenied`
