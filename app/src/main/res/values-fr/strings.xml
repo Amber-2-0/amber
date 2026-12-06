@@ -252,6 +252,7 @@
 
     <!-- CaregiverHome -->
     <string name="caregiverHomeTitle">Accueil</string>
+    <string name="caregiverHomeWelcome">Bienvenue&#160;!</string>
     <string name="caregiverHomeWelcomePatient">Bienvenue&#160;! Vous êtes avec %1$s&#160;!</string>
     <string name="caregiverHomeWelcomeNoPatient">Bienvenue&#160;! Aucun patient n\'est encore lié à ce cercle de soins.</string>
     <string name="caregiverHomeErrorNoProfile">Aucun profil trouvé.</string>
@@ -414,6 +415,7 @@
     <!-- PatientHome -->
     <string name="patientHomeTitle">Accueil</string>
     <string name="patientHomeGreeting">Bonjour %1$s&#160;!</string>
+    <string name="patientHomeGreetingNoName">Bonjour&#160;!</string>
     <string name="patientHomeBoardOfPeopleButton">Voir mes proches</string>
     <string name="patientHomeBoardOfPeopleButtonIcon">recherche personne</string>
     <string name="patientHomeErrorNoProfile">Aucun profil trouvé.</string>

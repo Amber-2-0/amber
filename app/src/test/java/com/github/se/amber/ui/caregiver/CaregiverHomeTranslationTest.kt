@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -71,11 +72,20 @@ class CaregiverHomeTranslationTest {
 
   @Test
   fun welcomeWithoutAPatientIsInFrench() {
-    setScreen(CaregiverHomeUIState())
+    setScreen(CaregiverHomeUIState(hasNoPatient = true))
 
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
         .assertTextEquals("Bienvenue\u00A0! Aucun patient n'est encore lié à ce cercle de soins.")
+  }
+
+  @Test
+  fun welcomeWhileLoadingIsInFrench() {
+    setScreen(CaregiverHomeUIState())
+
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
+        .assertTextEquals("Bienvenue\u00A0!")
   }
 
   @Test
