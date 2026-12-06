@@ -5,6 +5,7 @@ package com.github.se.amber.ui.caregiver.upload.audios
 
 import android.widget.Toast
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -347,6 +348,28 @@ class UploadAudiosAndroidTest {
     setState(UploadAudioUIState(common = open.copy(personFirstName = "Lea")))
     tagged(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
     verify(exactly = 1) { viewModel.addPerson() }
+  }
+
+  @Test
+  fun theAddPersonDialogShowsTheErrorsOfTheLastNameAndTheNickname() {
+    val nameFormatError =
+        InstrumentationRegistry.getInstrumentation()
+            .targetContext
+            .getString(R.string.inputErrorNameFormat)
+    launchScreen(
+        UploadAudioUIState(
+            common =
+                CommonMediaUIState(
+                    isAddPersonOpen = true,
+                    personFirstName = "Lea",
+                    personLastName = "Smith-",
+                    personNickname = "Nan-",
+                    isAddPersonSubmitted = true,
+                )
+        )
+    )
+    composeTestRule.onAllNodes(hasText(nameFormatError)).assertCountEquals(2)
+    tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
   }
 
   @Test
