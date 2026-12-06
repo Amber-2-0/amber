@@ -56,6 +56,14 @@ class MediaRepositoryFirebaseTest {
           storagePath = "careCircles/$circleId/media/$mediaId.jpg",
       )
 
+  private fun audio(circleId: String, mediaId: String) =
+      MediaItem.Audio(
+          id = mediaId,
+          authorId = "u1",
+          storagePath = "careCircles/$circleId/media/$mediaId.m4a",
+          durationMs = 3_000L,
+      )
+
   private val text = MediaItem.Text(id = "t1", authorId = "u1", text = "Hello")
 
   /** A file holding [content], as the camera would give it. */
@@ -152,6 +160,42 @@ class MediaRepositoryFirebaseTest {
     assertEquals(listOf("schedule c1/m1", "schedule c1/t1"), scheduler.calls)
     assertEquals(listOf(true, true), savedWhenScheduled)
     assertFalse(source.exists()) // moved into the outbox
+  }
+
+  @Test
+  fun addMediaSavesAnAudioMemoThenSchedulesItsSend() = runTest {
+    val repository = newRepository()
+    val recording = source("recorded bytes")
+    val savedWhenScheduled = mutableListOf<Boolean>()
+    scheduler.onSchedule = { circleId, mediaId ->
+      savedWhenScheduled += File(outboxDir, "$circleId/$mediaId.json").exists()
+    }
+
+    repository.addMedia(c1, audio("c1", "a1"), recording)
+
+    assertEquals(
+        listOf(OutboxEntry(audio("c1", "a1"), SendState.WAITING)),
+        repository.observeOutbox("c1").first(),
+    )
+    assertEquals(listOf("schedule c1/a1"), scheduler.calls)
+    assertEquals(listOf(true), savedWhenScheduled)
+    assertFalse(recording.exists()) // moved into the outbox
+    // until it is sent, the memo plays from the outbox, without a download
+    assertEquals("recorded bytes", repository.getFile(c1, audio("c1", "a1")).readText())
+    assertEquals(emptyList<String>(), fileStorage.calls)
+  }
+
+  @Test
+  fun getFileOfASentAudioMemoDownloadsItOnceThenUsesTheCache() = runTest {
+    val repository = newRepository()
+
+    val first = repository.getFile(c1, audio("c1", "a1"))
+    val again = repository.getFile(c1, audio("c1", "a1"))
+
+    assertEquals("content of careCircles/c1/media/a1.m4a", again.readText())
+    assertEquals(first, again)
+    assertEquals(listOf("download c1:careCircles/c1/media/a1.m4a"), fileStorage.calls)
+    assertEquals(listOf("careCircles_c1_media_a1.m4a"), cachedFileNames())
   }
 
   @Test
