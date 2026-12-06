@@ -2,10 +2,13 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.utils
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.github.se.amber.R
@@ -40,6 +45,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.DIALOG_WIDTH
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
+import com.github.se.amber.ui.theme.POPUP_DIALOG_FRACTION_FOR_ERRORS
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MAX_HEIGHT_FRACTION
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FRACTION
 import com.github.se.amber.ui.theme.ROUND_CORNER
@@ -166,6 +172,55 @@ fun PopupDialog(
           }
         }
       }
+    }
+  }
+}
+
+object PopupDialogForErrorsTestTags {
+  const val DIALOG = "popup_error_dialog"
+  const val TITLE = "popup_error_title"
+  const val MESSAGE = "popup_error_message"
+  const val DISMISS = "popup_error_dismiss"
+}
+
+/**
+ * Standard error popup: displays [errorMsgRes] centered in a [PopupDialog].
+ *
+ * @param errorMsgRes resource of the error message to display.
+ * @param onDismiss called when the popup is dismissed.
+ * @param isPatient true if the user is a patient (patient styles), caregiver otherwise. Defaults to
+ *   the patient style, which is also used when the role is not known yet (before sign-in).
+ */
+@Composable
+fun PopupDialogForErrors(
+    @StringRes errorMsgRes: Int = R.string.popupDialogErrorTitle,
+    onDismiss: () -> Unit = {},
+    isPatient: Boolean = true,
+) {
+  PopupDialog(
+      isPatient = isPatient,
+      title = stringResource(R.string.popupDialogErrorTitle),
+      onDismiss = onDismiss,
+      dialogTestTag = PopupDialogForErrorsTestTags.DIALOG,
+      titleTestTag = PopupDialogForErrorsTestTags.TITLE,
+      dismissTestTag = PopupDialogForErrorsTestTags.DISMISS,
+  ) {
+    val availableHeight =
+        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = availableHeight * POPUP_DIALOG_FRACTION_FOR_ERRORS),
+        contentAlignment = Alignment.Center,
+    ) {
+      Text(
+          text = stringResource(errorMsgRes),
+          style =
+              if (isPatient) MaterialTheme.typography.titleLarge
+              else MaterialTheme.typography.titleMedium,
+          textAlign = TextAlign.Center,
+          modifier = Modifier.fillMaxWidth().testTag(PopupDialogForErrorsTestTags.MESSAGE),
+      )
     }
   }
 }

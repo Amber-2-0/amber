@@ -1,5 +1,6 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -25,13 +26,13 @@ import com.github.se.amber.ui.caregiver.upload.UploadTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,7 +40,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /** Tests the upload-text entry button and that the screen sends edits to [UploadTextViewModel]. */
 @RunWith(RobolectricTestRunner::class)
@@ -89,6 +89,7 @@ class UploadTextScreenTest {
         .performScrollTo()
         .assertIsDisplayed()
     composeTestRule.onNodeWithTag(UploadTextTestTags.UPLOAD_BUTTON).assertIsNotEnabled()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
 
     assertTrue(wentBack)
@@ -157,8 +158,7 @@ class UploadTextScreenTest {
 
   @Test
   @Config(qualifiers = "fr")
-  fun anErrorToastUsesTheFrenchMessageAndAsksToClearIt() {
-    ShadowToast.reset()
+  fun anErrorPopupUsesTheFrenchMessage() {
     val viewModel =
         viewModel(
             UploadTextUIState(
@@ -168,9 +168,24 @@ class UploadTextScreenTest {
 
     showScreen(viewModel)
 
-    composeTestRule.waitForIdle()
-    assertEquals(string(R.string.uploadTextTitleEmpty), ShadowToast.getTextOfLatestToast())
-    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.uploadTextTitleEmpty))
+  }
+
+  @Test
+  fun closingTheErrorPopupClearsTheError() {
+    val viewModel =
+        viewModel(
+            UploadTextUIState(
+                common = CommonMediaUIState(errorMsgRes = R.string.uploadTextTitleEmpty)
+            )
+        )
+    showScreen(viewModel)
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
     verify(exactly = 1) { viewModel.clearErrorMsg() }
   }
 
