@@ -312,7 +312,7 @@ fun UploadPictureScreen(
  * @param content The content shown on the left.
  */
 @Composable
-private fun DisplayBesidePicture(
+internal fun DisplayBesidePicture(
     modifier: Modifier = Modifier,
     picture: File? = null,
     content: @Composable () -> Unit = {},
