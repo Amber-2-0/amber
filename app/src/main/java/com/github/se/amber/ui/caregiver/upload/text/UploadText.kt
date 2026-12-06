@@ -1,4 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -188,9 +189,21 @@ fun UploadTextScreen(
       firstNameError = uiState.common.personFirstNameError?.asString(resources),
       lastNameError = uiState.common.personLastNameError?.asString(resources),
       nicknameError = uiState.common.personNicknameError?.asString(resources),
+      isPersonPhotoBusy = uiState.common.isPersonPhotoBusy,
+      personPhotoPreviewPath = uiState.common.personPhotoPreviewPath,
+      personPhotoErrorMsgRes = uiState.common.personPhotoErrorMsgRes,
       onFirstNameChange = viewModel::setPersonFirstName,
       onLastNameChange = viewModel::setPersonLastName,
       onNicknameChange = viewModel::setPersonNickname,
+      onTakePersonPhoto = viewModel::onTakePersonPhoto,
+      onOpenPersonGallery = viewModel::onOpenPersonGallery,
+      onPersonGalleryResult = viewModel::onPersonGalleryResult,
+      onPersonGalleryUnavailable = viewModel::onPersonGalleryUnavailable,
+      onPersonPictureCaptured = viewModel::onPersonPictureCaptured,
+      onPersonCaptureCancelled = viewModel::onPersonCaptureCancelled,
+      onPersonCameraUnavailable = viewModel::onPersonCameraUnavailable,
+      onClearPersonPhotoErrorMsg = viewModel::clearPersonPhotoErrorMsg,
+      personCaptureRequests = viewModel.personCaptureRequests,
       onDismiss = viewModel::dismissAddPerson,
       onSave = viewModel::addPerson,
   )

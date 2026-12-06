@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -49,6 +50,10 @@ import java.io.File
  * @param onTake called when the user picks Take a photo.
  * @param onChoose called when the user picks Choose a photo.
  * @param modifier modifier applied to the circle and its caption.
+ * @param previewTestTag test tag for the photo circle.
+ * @param busyTestTag test tag for the busy indicator.
+ * @param takePhotoTestTag test tag for the Take a photo menu item.
+ * @param choosePhotoTestTag test tag for the Choose a photo menu item.
  */
 @Composable
 fun ProfilePhotoPicker(
@@ -59,6 +64,10 @@ fun ProfilePhotoPicker(
     onTake: () -> Unit,
     onChoose: () -> Unit,
     modifier: Modifier = Modifier,
+    previewTestTag: String = CreateProfileTestTags.PHOTO_PREVIEW,
+    busyTestTag: String = CreateProfileTestTags.PHOTO_BUSY,
+    takePhotoTestTag: String = CreateProfileTestTags.TAKE_PHOTO,
+    choosePhotoTestTag: String = CreateProfileTestTags.CHOOSE_PHOTO,
 ) {
   var menuOpen by remember { mutableStateOf(false) }
   val canOpen = enabled && !isBusy
@@ -78,7 +87,7 @@ fun ProfilePhotoPicker(
                   role = Role.Button,
                   onClick = { menuOpen = true },
               )
-              .testTag(CreateProfileTestTags.PHOTO_PREVIEW)
+              .testTag(previewTestTag)
               .semantics { contentDescription = description },
           contentAlignment = Alignment.Center,
       ) {
@@ -104,7 +113,7 @@ fun ProfilePhotoPicker(
         }
       }
       if (isBusy) {
-        CircularProgressIndicator(Modifier.testTag(CreateProfileTestTags.PHOTO_BUSY))
+        CircularProgressIndicator(Modifier.testTag(busyTestTag))
       }
       DropdownMenu(expanded = menuOpen && canOpen, onDismissRequest = { menuOpen = false }) {
         DropdownMenuItem(
@@ -113,7 +122,7 @@ fun ProfilePhotoPicker(
               menuOpen = false
               onTake()
             },
-            modifier = Modifier.testTag(CreateProfileTestTags.TAKE_PHOTO),
+            modifier = Modifier.testTag(takePhotoTestTag),
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.createProfileChoosePhoto)) },
@@ -121,7 +130,7 @@ fun ProfilePhotoPicker(
               menuOpen = false
               onChoose()
             },
-            modifier = Modifier.testTag(CreateProfileTestTags.CHOOSE_PHOTO),
+            modifier = Modifier.testTag(choosePhotoTestTag),
         )
       }
     }

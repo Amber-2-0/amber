@@ -3,6 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -335,12 +336,28 @@ fun UploadAudioScreen(
   AddPersonDialog(
       isOpen = uiState.common.isAddPersonOpen,
       isAddingPerson = uiState.common.isAddingPerson,
+      canAddPerson = uiState.common.canAddPerson,
       firstName = uiState.common.personFirstName,
       lastName = uiState.common.personLastName,
       nickname = uiState.common.personNickname,
+      firstNameError = uiState.common.personFirstNameError?.asString(resources),
+      lastNameError = uiState.common.personLastNameError?.asString(resources),
+      nicknameError = uiState.common.personNicknameError?.asString(resources),
+      isPersonPhotoBusy = uiState.common.isPersonPhotoBusy,
+      personPhotoPreviewPath = uiState.common.personPhotoPreviewPath,
+      personPhotoErrorMsgRes = uiState.common.personPhotoErrorMsgRes,
       onFirstNameChange = viewModel::setPersonFirstName,
       onLastNameChange = viewModel::setPersonLastName,
       onNicknameChange = viewModel::setPersonNickname,
+      onTakePersonPhoto = viewModel::onTakePersonPhoto,
+      onOpenPersonGallery = viewModel::onOpenPersonGallery,
+      onPersonGalleryResult = viewModel::onPersonGalleryResult,
+      onPersonGalleryUnavailable = viewModel::onPersonGalleryUnavailable,
+      onPersonPictureCaptured = viewModel::onPersonPictureCaptured,
+      onPersonCaptureCancelled = viewModel::onPersonCaptureCancelled,
+      onPersonCameraUnavailable = viewModel::onPersonCameraUnavailable,
+      onClearPersonPhotoErrorMsg = viewModel::clearPersonPhotoErrorMsg,
+      personCaptureRequests = viewModel.personCaptureRequests,
       onDismiss = viewModel::dismissAddPerson,
       onSave = viewModel::addPerson,
   )

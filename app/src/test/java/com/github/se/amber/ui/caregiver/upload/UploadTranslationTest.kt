@@ -1,6 +1,7 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload
 
@@ -34,6 +35,7 @@ import com.github.se.amber.ui.utils.asString
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -63,6 +65,7 @@ class UploadTranslationTest {
     every { viewModel.careCircle } returns MutableStateFlow(null)
     every { viewModel.involvedOptions } returns MutableStateFlow(options)
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
+    every { viewModel.personCaptureRequests } returns emptyFlow()
     composeTestRule.setContent { UploadPictureScreen(viewModel = viewModel) }
     composeTestRule.waitForIdle()
   }
@@ -144,14 +147,22 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithTag(AddPersonDialogTestTags.CLOSE)
         .assertContentDescriptionEquals("Fermer")
+    composeTestRule
+        .onNodeWithTag(AddPersonDialogTestTags.PHOTO_PREVIEW)
+        .assertIsDisplayed()
+        .assertContentDescriptionEquals(context.getString(R.string.createProfilePhotoEmpty))
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.createProfileAddPhotoOptional))
+        .assertIsDisplayed()
     composeTestRule.onNodeWithText("Prénom").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Surnom - facultatif").assertIsDisplayed()
+    // Photo circle pushes lower fields; they stay in the tree even if scrolled out.
+    composeTestRule.onNodeWithText("Surnom - facultatif").assertExists()
     composeTestRule
         .onNodeWithText(
             "Utilisez uniquement des lettres, des espaces, des traits d'union (-) et des " +
                 "apostrophes (')"
         )
-        .assertIsDisplayed()
+        .assertExists()
   }
 
   @Test
