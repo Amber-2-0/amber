@@ -6,6 +6,7 @@
 
 package com.github.se.amber.ui.caregiver.upload.media
 
+import android.content.res.Resources
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,7 @@ import com.github.se.amber.ui.onboarding.createProfile.ProfilePhotoField
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_CHAR_NAME
 import com.github.se.amber.ui.utils.PopupDialog
+import com.github.se.amber.ui.utils.asString
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -39,6 +41,50 @@ object AddPersonDialogTestTags {
   const val PHOTO_BUSY = "add_person_dialog_photo_busy"
   const val TAKE_PHOTO = "add_person_dialog_take_photo"
   const val CHOOSE_PHOTO = "add_person_dialog_choose_photo"
+}
+
+/**
+ * Wires [AddPersonDialog] to a [MediaViewModel] from the common fields already collected by the
+ * upload screen. Keeps the three upload screens from repeating the same argument list.
+ *
+ * @param common the shared upload fields that drive the dialog.
+ * @param viewModel the media ViewModel that owns add-person actions and the photo draft.
+ * @param resources resolves name-field error texts in the current app language.
+ */
+@Composable
+fun <S : MediaUIState<S>> AddPersonDialog(
+    common: CommonMediaUIState,
+    viewModel: MediaViewModel<S>,
+    resources: Resources,
+) {
+  AddPersonDialog(
+      isOpen = common.isAddPersonOpen,
+      isAddingPerson = common.isAddingPerson,
+      canAddPerson = common.canAddPerson,
+      firstName = common.personFirstName,
+      lastName = common.personLastName,
+      nickname = common.personNickname,
+      firstNameError = common.personFirstNameError?.asString(resources),
+      lastNameError = common.personLastNameError?.asString(resources),
+      nicknameError = common.personNicknameError?.asString(resources),
+      isPersonPhotoBusy = common.isPersonPhotoBusy,
+      personPhotoPreviewPath = common.personPhotoPreviewPath,
+      personPhotoErrorMsgRes = common.personPhotoErrorMsgRes,
+      onFirstNameChange = viewModel::setPersonFirstName,
+      onLastNameChange = viewModel::setPersonLastName,
+      onNicknameChange = viewModel::setPersonNickname,
+      onTakePersonPhoto = viewModel::onTakePersonPhoto,
+      onOpenPersonGallery = viewModel::onOpenPersonGallery,
+      onPersonGalleryResult = viewModel::onPersonGalleryResult,
+      onPersonGalleryUnavailable = viewModel::onPersonGalleryUnavailable,
+      onPersonPictureCaptured = viewModel::onPersonPictureCaptured,
+      onPersonCaptureCancelled = viewModel::onPersonCaptureCancelled,
+      onPersonCameraUnavailable = viewModel::onPersonCameraUnavailable,
+      onClearPersonPhotoErrorMsg = viewModel::clearPersonPhotoErrorMsg,
+      personCaptureRequests = viewModel.personCaptureRequests,
+      onDismiss = viewModel::dismissAddPerson,
+      onSave = viewModel::addPerson,
+  )
 }
 
 /**

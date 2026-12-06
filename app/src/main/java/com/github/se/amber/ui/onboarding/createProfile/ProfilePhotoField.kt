@@ -77,15 +77,14 @@ fun ProfilePhotoField(
       onTake = onTake,
       onChoose = {
         if (onOpenGallery()) {
-          try {
-            galleryLauncher.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
-          } catch (_: ActivityNotFoundException) {
-            onGalleryUnavailable()
-          } catch (_: SecurityException) {
-            onGalleryUnavailable()
-          }
+          openGalleryPicker(
+              launch = {
+                galleryLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+              },
+              onUnavailable = onGalleryUnavailable,
+          )
         }
       },
       modifier = modifier,
@@ -94,4 +93,18 @@ fun ProfilePhotoField(
       takePhotoTestTag = takePhotoTestTag,
       choosePhotoTestTag = choosePhotoTestTag,
   )
+}
+
+/**
+ * Runs [launch] to open the gallery picker. Calls [onUnavailable] when no gallery app can handle
+ * it.
+ */
+internal fun openGalleryPicker(launch: () -> Unit, onUnavailable: () -> Unit) {
+  try {
+    launch()
+  } catch (_: ActivityNotFoundException) {
+    onUnavailable()
+  } catch (_: SecurityException) {
+    onUnavailable()
+  }
 }

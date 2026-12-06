@@ -1216,7 +1216,6 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   /** Deletes the optional add-person draft when the screen leaves. */
   override fun onCleared() {
     clearPersonPhotoDraft()
-    super.onCleared()
   }
 
   private companion object {

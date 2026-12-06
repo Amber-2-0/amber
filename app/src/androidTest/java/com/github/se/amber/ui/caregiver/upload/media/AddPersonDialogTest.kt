@@ -204,6 +204,22 @@ class AddPersonDialogTest {
   }
 
   @Test
+  fun personPhotoErrorToastClearsTheMessage() {
+    uiStateFlow.value =
+        uiStateFlow.value.copy(
+            common =
+                uiStateFlow.value.common.copy(
+                    isAddPersonOpen = true,
+                    personPhotoErrorMsgRes = R.string.createProfileErrorPhoto,
+                ),
+        )
+    launchScreen()
+    composeTestRule.waitForIdle()
+
+    verify(exactly = 1) { viewModel.clearPersonPhotoErrorMsg() }
+  }
+
+  @Test
   fun addPersonPopupSavesWithInMemoryRepositoriesAndShowsSelectedChip() {
     val userId = "caregiver1"
     val circleId = "circle1"
