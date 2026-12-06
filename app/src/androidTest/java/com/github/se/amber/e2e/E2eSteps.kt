@@ -1,11 +1,13 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.e2e
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
@@ -36,9 +38,19 @@ class E2eSteps(
    *
    * @param tag the test tag of the node to click
    */
-  fun click(tag: String) {
-    waitForNode(hasTestTag(tag) and isEnabled(), "enabled node '$tag'")
-    val node = rule.onNodeWithTag(tag)
+  fun click(tag: String) = click(hasTestTag(tag), "node '$tag'")
+
+  /**
+   * Waits for an enabled node and clicks it.
+   *
+   * @param matcher the semantics condition of the node to click, such as its text when it has no
+   *   test tag
+   * @param description a human-readable description used in timeout diagnostics
+   */
+  fun click(matcher: SemanticsMatcher, description: String) {
+    val enabled = matcher and isEnabled()
+    waitForNode(enabled, "enabled $description")
+    val node = rule.onNode(enabled)
     // A control can sit below the emulator window on a scrolling screen. Touch input misses it
     // there, so bring it into view when the screen scrolls.
     try {
@@ -90,7 +102,8 @@ class E2eSteps(
   ) {
     try {
       rule.waitUntilExactlyOneExists(matcher, timeoutMillis)
-    } catch (e: Exception) {
+    } catch (e: ComposeTimeoutException) {
+      // a Throwable, not an Exception: catching Exception would skip the dump
       rule.onRoot().printToLog("E2E")
       throw AssertionError("Timed out waiting for $description", e)
     }

@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.e2e
 
@@ -90,6 +91,16 @@ class E2eCaregiver(private val runId: String) {
     if (::circleId.isInitialized) runQuietly("the circle") { EmulatorAdmin.deleteCircle(circleId) }
     runQuietly("the profiles") { EmulatorAdmin.deleteProfiles(uids) }
     runQuietly("the accounts") { EmulatorAdmin.deleteAccounts(uids) }
+  }
+
+  /**
+   * Deletes the account and profile of [uid] in [cleanUp] too: for a user the test created on the
+   * app's screens, such as a patient who joined the circle.
+   *
+   * @param uid the user's uid
+   */
+  fun deleteWithTheRun(uid: String) {
+    uids += uid
   }
 
   /**
