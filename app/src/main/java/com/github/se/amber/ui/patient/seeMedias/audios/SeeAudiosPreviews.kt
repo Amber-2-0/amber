@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.patient.seeMedias.audios
 
@@ -178,7 +179,8 @@ private class SeeAudiosPreviewOwner(state: PreviewAudioState) :
 
         override fun stop(file: File) = Unit
       }
-  private val audiosViewModel = SeeAudiosViewModel(media, circles, profiles, previewPlayer)
+  private val audiosViewModel =
+      SeeAudiosViewModel(media, circles, profiles, activeCircles, previewPlayer)
 
   override val defaultViewModelProviderFactory =
       object : ViewModelProvider.Factory {

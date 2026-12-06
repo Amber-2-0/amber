@@ -1,8 +1,11 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.patient.seeMedias.texts
 
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
@@ -24,18 +27,27 @@ private val textsErrors =
     )
 
 /**
- * Loads the patient's approved text stories. All the loading logic is in
- * [SeeGeneralMediasViewModel].
+ * Loads the approved text stories of the user's active care circle. All the loading logic is in
+ * [SeeGeneralMediasViewModel]: this class only keeps the texts ([filterMedia]) and gives their
+ * error messages.
+ *
+ * @param mediaRepository observes the approved media of the circle.
+ * @param circleRepository loads the active care circle.
+ * @param profileRepository loads the current user's profile (patient or caregiver).
+ * @param activeCircleRepository tells which care circle of the user is currently active.
  */
 class SeeTextsViewModel(
     mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
     circleRepository: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
+    activeCircleRepository: ActiveCircleRepository =
+        ActiveCircleRepositoryProvider.default.repository,
 ) :
     SeeGeneralMediasViewModel<MediaItem.Text>(
         mediaRepository = mediaRepository,
         circleRepository = circleRepository,
         profileRepository = profileRepository,
+        activeCircleRepository = activeCircleRepository,
         errors = textsErrors,
     ) {
 

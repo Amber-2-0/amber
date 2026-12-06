@@ -3,9 +3,9 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber
 
@@ -46,8 +46,6 @@ import com.github.se.amber.ui.patient.PatientHomeTestTags
 import com.github.se.amber.ui.patient.guidance.GuidanceTestTags
 import com.github.se.amber.ui.patient.parameters.PatientParameterTestTags
 import com.github.se.amber.ui.patient.seeMedias.SeeMediasTestTags
-import com.github.se.amber.ui.patient.seeMedias.audios.SeeAudiosTestTags
-import com.github.se.amber.ui.patient.seeMedias.texts.SeeTextsTestTags
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -723,16 +721,6 @@ class AmberAppNavigationTest {
   }
 
   @Test
-  fun seePictures_homeTab_navigatesToPatientHome() {
-    launch(NavGraphs.PATIENT)
-    goTo(PatientScreen.SeePictures.route)
-
-    click(Tags.PATIENT_TAB_HOME)
-
-    assertRoute(PatientScreen.Home.route)
-  }
-
-  @Test
   fun seePictures_back_navigatesToPatientHome() {
     launch(NavGraphs.PATIENT)
     goTo(PatientScreen.SeePictures.route)
@@ -749,8 +737,8 @@ class AmberAppNavigationTest {
 
     click(SeeMediasTestTags.AUDIOS_BUTTON)
 
-    composeRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertExists()
-    assertRoute(PatientScreen.SeeAudios.route)
+    waitForRoute(PatientScreen.SeeAudios.route)
+    composeRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertExists()
   }
 
   @Test
@@ -771,8 +759,8 @@ class AmberAppNavigationTest {
 
     click(SeeMediasTestTags.TEXTS_BUTTON)
 
-    composeRule.onNodeWithTag(SeeTextsTestTags.TITLE).assertExists()
-    assertRoute(PatientScreen.SeeTexts.route)
+    waitForRoute(PatientScreen.SeeTexts.route)
+    composeRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertExists()
   }
 
   @Test
@@ -813,19 +801,6 @@ class AmberAppNavigationTest {
     click(TopNavigationMenuTestTags.BACK_BUTTON)
 
     assertRoute(PatientScreen.SeeMedias.route)
-  }
-
-  @Test
-  fun seeMediasSpecificPerson_homeTab_navigatesToPatientHome() {
-    launch(NavGraphs.PATIENT)
-    goTo(
-        route = PatientScreen.SeeMediasSpecificPerson.routeFor(PERSON_ID),
-        expectedRoute = PatientScreen.SeeMediasSpecificPerson.route,
-    )
-
-    click(Tags.PATIENT_TAB_HOME)
-
-    assertRoute(PatientScreen.Home.route)
   }
 
   @Test

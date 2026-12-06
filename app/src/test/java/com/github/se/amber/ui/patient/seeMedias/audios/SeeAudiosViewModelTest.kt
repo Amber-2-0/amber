@@ -1,9 +1,11 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.patient.seeMedias.audios
 
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
@@ -21,6 +23,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
@@ -32,9 +35,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -48,6 +49,7 @@ class SeeAudiosViewModelTest {
   private val mediaRepository = mockk<MediaRepository>()
   private val circleRepository = mockk<CareCircleRepository>()
   private val profileRepository = mockk<ProfileRepository>()
+  private val activeCircleRepository = mockk<ActiveCircleRepository>()
   private val profile =
       UserProfile(
           uid = "patient",
@@ -68,6 +70,7 @@ class SeeAudiosViewModelTest {
     Dispatchers.setMain(testDispatcher)
     audioPlayer = FakeAudioPlayer()
     coEvery { profileRepository.getCurrentProfile() } returns Result.success(profile)
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf("circle1")
     coEvery { circleRepository.getCircle("circle1") } returns Result.success(circle)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(emptyList())
   }
@@ -78,7 +81,13 @@ class SeeAudiosViewModelTest {
   }
 
   private fun createViewModel() =
-      SeeAudiosViewModel(mediaRepository, circleRepository, profileRepository, audioPlayer)
+      SeeAudiosViewModel(
+          mediaRepository,
+          circleRepository,
+          profileRepository,
+          activeCircleRepository,
+          audioPlayer,
+      )
 
   @Test
   fun play_pause_resume_and_restart_loaded_audio() {
@@ -148,7 +157,7 @@ class SeeAudiosViewModelTest {
 
     val state = createViewModel().uiState.value as SeeGeneralMediasUIState.Content
     assertEquals(listOf(audio, MediaItem.Audio(id = "a2")), state.items)
-    assertEquals(profile, state.patientProfile)
+    assertEquals(profile, state.userProfile)
     assertEquals(circle, state.careCircle)
   }
 
@@ -166,7 +175,7 @@ class SeeAudiosViewModelTest {
         flowOf(listOf(picture, text))
 
     val state = createViewModel().uiState.value as SeeGeneralMediasUIState.Empty
-    assertEquals(profile, state.patientProfile)
+    assertEquals(profile, state.userProfile)
     assertEquals(circle, state.careCircle)
     assertNull(state.errorMsgRes)
   }
@@ -236,9 +245,8 @@ class SeeAudiosViewModelTest {
   }
 
   @Test
-  fun missing_circle_id_stops_before_loading_circle_or_media() {
-    coEvery { profileRepository.getCurrentProfile() } returns
-        Result.success(profile.copy(circleIds = listOf("", "  ")))
+  fun no_active_circle_stops_before_loading_circle_or_media() {
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(null)
 
     val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
     assertEquals(R.string.seeAudiosErrorNoCircle, state.errorMsgRes)
@@ -247,13 +255,64 @@ class SeeAudiosViewModelTest {
   }
 
   @Test
-  fun first_nonblank_circle_id_is_used() {
+  fun active_circle_is_used_instead_of_the_first_circle_of_the_profile() {
+    val circle2 = CareCircle(id = "circle2")
     coEvery { profileRepository.getCurrentProfile() } returns
-        Result.success(profile.copy(circleIds = listOf("", "circle1")))
+        Result.success(profile.copy(circleIds = listOf("circle1", "circle2")))
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf("circle2")
+    coEvery { circleRepository.getCircle("circle2") } returns Result.success(circle2)
+    coEvery { mediaRepository.observeApprovedMedia("circle2") } returns flowOf(listOf(secondAudio))
 
-    assertTrue(createViewModel().uiState.value is SeeGeneralMediasUIState.Empty)
-    coVerify(exactly = 1) { circleRepository.getCircle("circle1") }
-    coVerify(exactly = 1) { mediaRepository.observeApprovedMedia("circle1") }
+    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.Content
+
+    assertEquals(circle2, state.careCircle)
+    assertEquals(listOf(secondAudio), state.items)
+    verify(exactly = 1) {
+      activeCircleRepository.activeCircleId("patient", listOf("circle1", "circle2"))
+    }
+    coVerify(exactly = 0) { circleRepository.getCircle("circle1") }
+    coVerify(exactly = 0) { mediaRepository.observeApprovedMedia("circle1") }
+  }
+
+  @Test
+  fun switching_the_active_circle_loads_the_audios_of_the_new_circle() {
+    val activeCircleId = MutableStateFlow<String?>("circle1")
+    val circle2 = CareCircle(id = "circle2")
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns activeCircleId
+    coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(audio))
+    coEvery { circleRepository.getCircle("circle2") } returns Result.success(circle2)
+    coEvery { mediaRepository.observeApprovedMedia("circle2") } returns flowOf(listOf(secondAudio))
+    val viewModel = createViewModel()
+    assertEquals(listOf(audio), (viewModel.uiState.value as SeeGeneralMediasUIState.Content).items)
+
+    activeCircleId.value = "circle2"
+
+    val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
+    assertEquals(circle2, state.careCircle)
+    assertEquals(listOf(secondAudio), state.items)
+  }
+
+  @Test
+  fun switching_the_active_circle_stops_the_audio_of_the_previous_circle() {
+    val file = File("audio.m4a")
+    val activeCircleId = MutableStateFlow<String?>("circle1")
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns activeCircleId
+    coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(audio))
+    coEvery { mediaRepository.getFile(circle, audio) } returns file
+    coEvery { circleRepository.getCircle("circle2") } returns Result.success(CareCircle("circle2"))
+    coEvery { mediaRepository.observeApprovedMedia("circle2") } returns flowOf(listOf(secondAudio))
+    val viewModel = createViewModel()
+    viewModel.onPlayPause(audio)
+    assertEquals(file, audioPlayer.state.value.file)
+
+    activeCircleId.value = "circle2"
+
+    // The playing audio is not in the new circle's list: it is stopped
+    assertEquals(
+        listOf(secondAudio),
+        (viewModel.uiState.value as SeeGeneralMediasUIState.Content).items,
+    )
+    assertNull(audioPlayer.state.value.file)
   }
 
   @Test
@@ -425,7 +484,14 @@ class SeeAudiosViewModelTest {
         }
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(audio))
     coEvery { mediaRepository.getFile(circle, audio) } returns file
-    val viewModel = SeeAudiosViewModel(mediaRepository, circleRepository, profileRepository, player)
+    val viewModel =
+        SeeAudiosViewModel(
+            mediaRepository,
+            circleRepository,
+            profileRepository,
+            activeCircleRepository,
+            player,
+        )
 
     viewModel.onPlayPause(audio)
     assertTrue(viewModel.playbackStates.value[audio.id] is AudioPlaybackState.Loading)
