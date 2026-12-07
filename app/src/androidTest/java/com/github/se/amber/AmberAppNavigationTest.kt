@@ -1,10 +1,10 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber
@@ -17,7 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -39,6 +39,8 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.SignOutTestTags
+import com.github.se.amber.ui.calendar.CalendarTestTags
+import com.github.se.amber.ui.calendar.DayAppointmentsTestTags
 import com.github.se.amber.ui.caregiver.parameters.CaregiverParametersTestTags
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags
 import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleTestTags
@@ -61,6 +63,9 @@ import com.github.se.amber.ui.patient.PatientHomeTestTags
 import com.github.se.amber.ui.patient.guidance.GuidanceTestTags
 import com.github.se.amber.ui.patient.parameters.PatientParameterTestTags
 import com.github.se.amber.ui.patient.seeMedias.SeeMediasTestTags
+import com.github.se.amber.ui.patient.seeMedias.audios.SeeAudiosTestTags
+import com.github.se.amber.ui.patient.seeMedias.texts.SeeTextsTestTags
+import java.time.LocalDate
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -119,17 +124,16 @@ class AmberAppNavigationTest {
    */
   private object Tags {
     // Onboarding
-    val CHOICE_CREATE_CIRCLE_BUTTON = CaregiverChoiceTestTags.CREATE_BUTTON
-    val CHOICE_JOIN_CIRCLE_BUTTON = CaregiverChoiceTestTags.JOIN_BUTTON
-    val CHOICE_BACK = TopNavigationMenuTestTags.BACK_BUTTON
-    val INVITATION_REDEMPTION_BACK = TopNavigationMenuTestTags.BACK_BUTTON
+    const val CHOICE_CREATE_CIRCLE_BUTTON = CaregiverChoiceTestTags.CREATE_BUTTON
+    const val CHOICE_JOIN_CIRCLE_BUTTON = CaregiverChoiceTestTags.JOIN_BUTTON
+    const val CHOICE_BACK = TopNavigationMenuTestTags.BACK_BUTTON
+    const val INVITATION_REDEMPTION_BACK = TopNavigationMenuTestTags.BACK_BUTTON
 
     // Caregiver
     val CAREGIVER_TAB_HOME = tabTag(CaregiverTab.Home)
     val CAREGIVER_TAB_UPLOAD = tabTag(CaregiverTab.Upload)
     val CAREGIVER_TAB_PARAMETERS = tabTag(CaregiverTab.Setting)
     const val UPLOAD_PICTURE_BUTTON = UploadTestTags.PICTURE_BUTTON
-    const val UPLOAD_BACK = TopNavigationMenuTestTags.BACK_BUTTON
     const val UPLOAD_PICTURE_BACK = TopNavigationMenuTestTags.BACK_BUTTON
     const val UPLOAD_AUDIO_BUTTON = UploadTestTags.AUDIO_BUTTON
     const val UPLOAD_AUDIO_BACK = TopNavigationMenuTestTags.BACK_BUTTON
@@ -149,6 +153,7 @@ class AmberAppNavigationTest {
     const val SIGN_OUT_BACK = TopNavigationMenuTestTags.BACK_BUTTON
     const val DELETE_ACCOUNT_CANCEL = TopNavigationMenuTestTags.BACK_BUTTON
     const val BOARD_OF_PEOPLE_BACK = TopNavigationMenuTestTags.BACK_BUTTON
+    const val ADD_APPOINTMENT_CANCEL = TopNavigationMenuTestTags.BACK_BUTTON
 
     // Patient
     val PATIENT_TAB_HOME = tabTag(PatientTab.Home)
@@ -426,6 +431,38 @@ class AmberAppNavigationTest {
     click(Tags.CAREGIVER_TAB_PARAMETERS)
 
     assertRoute(CaregiverScreen.Parameters.route)
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Caregiver graph: AddAppointment
+  // ---------------------------------------------------------------------------------------------
+
+  @Test
+  fun caregiverHome_dayThenAddButton_navigatesToAddAppointment() {
+    launch(NavGraphs.CAREGIVER)
+
+    // Every month has a 1st, and the calendar starts on the current month.
+    click(CalendarTestTags.day(1))
+    click(DayAppointmentsTestTags.ADD_BUTTON)
+
+    waitForRoute(CaregiverScreen.AddAppointment.route)
+    assertEquals(
+        LocalDate.now().withDayOfMonth(1).toString(),
+        navController.currentBackStackEntry?.arguments?.getString(NavArgs.DATE),
+    )
+  }
+
+  @Test
+  fun addAppointment_cancel_returnsToCaregiverHome() {
+    launch(NavGraphs.CAREGIVER)
+    goTo(
+        CaregiverScreen.AddAppointment.routeFor(LocalDate.now()),
+        expectedRoute = CaregiverScreen.AddAppointment.route,
+    )
+
+    click(Tags.ADD_APPOINTMENT_CANCEL)
+
+    waitForRoute(CaregiverScreen.Home.route)
   }
 
   // ---------------------------------------------------------------------------------------------

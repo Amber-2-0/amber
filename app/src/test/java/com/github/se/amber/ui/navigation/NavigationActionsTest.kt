@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.navigation
@@ -18,6 +19,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -265,6 +267,74 @@ class NavigationActionsTest {
 
     every { navController.previousBackStackEntry } returns null
     assertEquals("", actions.previousRoute())
+  }
+
+  // ---- AddAppointment ----
+
+  @Test
+  fun navigateToAddAppointment_navigatesToTheRouteOfTheDay() {
+    actions.navigateToAddAppointment(LocalDate.of(2026, 12, 4))
+
+    verify(exactly = 1) { navController.navigate("caregiver_add_appointment/2026-12-04") }
+  }
+
+  @Test
+  fun navigateToAddAppointment_withoutDate_usesToday() {
+    actions.navigateToAddAppointment()
+
+    verify(exactly = 1) { navController.navigate("caregiver_add_appointment/${LocalDate.now()}") }
+  }
+
+  @Test
+  fun addAppointment_routeHasTheDatePlaceholder() {
+    assertTrue(CaregiverScreen.AddAppointment.route.contains("{${NavArgs.DATE}}"))
+  }
+
+  @Test
+  fun addAppointment_routeFor_replacesThePlaceholderWithTheDate() {
+    assertEquals(
+        "caregiver_add_appointment/2026-12-04",
+        CaregiverScreen.AddAppointment.routeFor(LocalDate.of(2026, 12, 4)),
+    )
+  }
+
+  @Test
+  fun addAppointment_hasItsTitle() {
+    assertEquals(
+        R.string.screenTitleCaregiverAddAppointment,
+        CaregiverScreen.AddAppointment.title,
+    )
+  }
+
+  @Test
+  fun addAppointment_isNotATopLevelDestination() {
+    assertFalse(CaregiverScreen.AddAppointment.isTopLevelDestination)
+  }
+
+  @Test
+  fun dateFrom_readsTheArgument() {
+    val arguments = mockk<Bundle> { every { getString(NavArgs.DATE) } returns "2026-12-04" }
+
+    assertEquals(LocalDate.of(2026, 12, 4), actions.dateFrom(arguments))
+  }
+
+  @Test
+  fun dateFrom_isTodayWhenTheArgumentIsMissing() {
+    val arguments = mockk<Bundle> { every { getString(NavArgs.DATE) } returns null }
+
+    assertEquals(LocalDate.now(), actions.dateFrom(arguments))
+  }
+
+  @Test
+  fun dateFrom_isTodayWhenTheArgumentIsNotADate() {
+    val arguments = mockk<Bundle> { every { getString(NavArgs.DATE) } returns "not a date" }
+
+    assertEquals(LocalDate.now(), actions.dateFrom(arguments))
+  }
+
+  @Test
+  fun dateFrom_isTodayWithoutArguments() {
+    assertEquals(LocalDate.now(), actions.dateFrom(null))
   }
 
   // ---- BoardOfPeople ----

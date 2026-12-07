@@ -2,8 +2,8 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import androidx.test.core.app.ApplicationProvider
@@ -25,12 +26,14 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.CalendarTestTags
+import com.github.se.amber.ui.calendar.DayAppointmentsTestTags
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -81,6 +84,26 @@ class CaregiverHomeScreenTest {
   private fun setScreen() {
     composeTestRule.setContent { CaregiverHomeScreen(viewModel = viewModel) }
     composeTestRule.waitForIdle()
+  }
+
+  @Test
+  fun addButtonOfADayPopup_callsOnAddAppointmentClickWithThatDay() {
+    var added: LocalDate? = null
+    composeTestRule.setContent {
+      CaregiverHomeScreen(viewModel = viewModel, onAddAppointmentClick = { added = it })
+    }
+    // The calendar starts on the current month, and every month has a 1st.
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(1)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    assertEquals(LocalDate.now().withDayOfMonth(1), added)
+  }
+
+  @Test
+  fun addButtonOfADayPopup_withTheDefaultCallback_closesThePopup() {
+    setScreen()
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(1)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test

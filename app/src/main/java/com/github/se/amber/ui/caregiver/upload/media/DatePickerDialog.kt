@@ -1,6 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -65,6 +66,7 @@ internal fun ScrollablePickerDialog(
   val itemHeight = listHeight / MAX_VISIBLE_ITEM
 
   PopupDialog(
+      isPatient = false,
       title = stringResource(field.dialogTitleRes),
       onDismiss = onDismiss,
       actionText = stringResource(R.string.datePickerDone),
