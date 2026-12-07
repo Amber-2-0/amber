@@ -766,6 +766,24 @@ class GuidanceViewModelTest {
   }
 
   @Test
+  fun withoutAPosition_aSearchWaitsForItOnlyAsLongAsSearchPositionWait() {
+    val searchedAt = mutableListOf<Long>()
+    placeSearch = placeSearchNear { _, _ ->
+      searchedAt += dispatcher.scheduler.currentTime
+      Result.success(emptyList())
+    }
+    val viewModel = createViewModel()
+
+    // Searched at once with the keyboard's search key, so only the wait for the position counts
+    viewModel.setSearchQuery("Lausanne")
+    val askedAt = dispatcher.scheduler.currentTime
+    viewModel.retryPlaceSearch()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(listOf(askedAt + SEARCH_POSITION_WAIT.inWholeMilliseconds), searchedAt)
+  }
+
+  @Test
   fun typing_searchesOnceThePatientStops_keepsPlacesWithAPointAndAnAddress_andShowsFailures() {
     var searches = 0
     placeSearch = placeSearchNear { _, _ ->
