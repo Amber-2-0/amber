@@ -48,20 +48,43 @@ import kotlinx.coroutines.tasks.await
  * A media document holds the fields of [toDocument]. Once created, only its [EDITABLE_MEDIA_FIELDS]
  * can change.
  */
-class MediaRepositoryFirebase(
+class MediaRepositoryFirebase
+private constructor(
     private val fileStorage: MediaFileStorage,
     private val cache: MediaFileCache,
     private val outbox: MediaOutbox,
     private val firestore: FirebaseFirestore,
     private val scheduler: MediaSendScheduler,
-    private val authRepository: AuthRepository,
-) : MediaRepository, MediaSender {
+    authRepository: AuthRepository,
+    /** The media sent and not in the Firestore list yet, for [observeCircleMedia]. */
+    private val recentlySent: RecentlySentMedia,
+) :
+    MediaRepository,
+    MediaSender by FirebaseMediaSender(
+        fileStorage,
+        cache,
+        outbox,
+        firestore,
+        authRepository,
+        recentlySent,
+    ) {
 
-  /** The media sent and not in the Firestore list yet, for [observeCircleMedia]. */
-  private val recentlySent = RecentlySentMedia()
-
-  private val sender =
-      FirebaseMediaSender(fileStorage, cache, outbox, firestore, authRepository, recentlySent)
+  constructor(
+      fileStorage: MediaFileStorage,
+      cache: MediaFileCache,
+      outbox: MediaOutbox,
+      firestore: FirebaseFirestore,
+      scheduler: MediaSendScheduler,
+      authRepository: AuthRepository,
+  ) : this(
+      fileStorage,
+      cache,
+      outbox,
+      firestore,
+      scheduler,
+      authRepository,
+      RecentlySentMedia(),
+  )
 
   override fun newMediaId(circleId: String): String = mediaCollection(circleId).document().id
 
@@ -170,10 +193,6 @@ class MediaRepositoryFirebase(
     scheduler.cancel(circleId, mediaId)
     outbox.remove(circleId, mediaId)
   }
-
-  /** Sent by [FirebaseMediaSender]; see [MediaSender.send]. */
-  override suspend fun send(circleId: String, mediaId: String): SendResult =
-      sender.send(circleId, mediaId)
 
   /**
    * Done in a Firestore transaction: a group of reads and writes that Firebase applies together or
