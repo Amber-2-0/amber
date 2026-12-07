@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media
 
@@ -35,9 +36,9 @@ enum class SendResult {
 }
 
 /**
- * Sends one media of the outbox to Firebase. Implemented by [MediaRepositoryFirebase] and called
- * only by the background send job, never by ViewModels, which is why it isn't part of
- * [MediaRepository].
+ * Sends one media of the outbox to Firebase. Implemented by [MediaRepositoryFirebase], which hands
+ * each send to [FirebaseMediaSender], and called only by the background send job, never by
+ * ViewModels, which is why it isn't part of [MediaRepository].
  */
 fun interface MediaSender {
   /**

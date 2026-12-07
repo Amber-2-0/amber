@@ -43,12 +43,10 @@ import kotlinx.coroutines.tasks.await
  *
  * It is also the [MediaSender]: the background job, scheduled through [scheduler] for each media
  * added, calls [send] to move it from the outbox to Firebase. [scheduleWaitingSends] schedules
- * again those whose job was lost. [send] reads [authRepository] on each attempt and uploads a media
- * only when the signed-in user is its [MediaItem.authorId].
+ * again those whose job was lost. Each [send] is handed to [FirebaseMediaSender].
  *
- * A media document holds the fields of [toMap] plus an `id` field, equal to the document's name:
- * Firebase's security rules refuse to create a document without it. Once created, only its
- * [EDITABLE_MEDIA_FIELDS] can change. Sending is done by [FirebaseMediaSender].
+ * A media document holds the fields of [toDocument]. Once created, only its [EDITABLE_MEDIA_FIELDS]
+ * can change.
  */
 class MediaRepositoryFirebase(
     private val fileStorage: MediaFileStorage,
