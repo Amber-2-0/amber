@@ -81,6 +81,9 @@ const val TEXT_STORY_COLLAPSED_MAX_LINES = 4
 val ROUND_CORNER = 12.dp
 val DIVIDER_THICKNESS = 1.dp
 
+/** A thicker divider for the patient, whose screens use larger text and icons. */
+val DIVIDER_THICKNESS_PATIENT = 2.dp
+
 // This constant will be renamed BORDER_THICKNESS_CAREGIVER when less Pr are open.
 // Currently, this would create too much conflicts.
 val BORDER_THICKNESS = 3.dp
