@@ -8,6 +8,7 @@ package com.github.se.amber.ui.caregiver.parameters.createIntivation
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.invitation.InvitationCreationRepository
 import com.github.se.amber.data.invitation.InvitationCreationResult
 import com.github.se.amber.data.invitation.InvitationLookupRepository
@@ -15,9 +16,11 @@ import com.github.se.amber.data.invitation.InvitationStatus
 import com.github.se.amber.data.invitation.InvitationSummary
 import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationUIState
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationViewModel
 import io.mockk.every
 import io.mockk.mockk
@@ -26,6 +29,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -54,6 +58,7 @@ class CreateInvitationViewModelTest {
   private lateinit var profiles: FakeProfileRepository
   private lateinit var lookup: FakeLookupRepository
   private lateinit var creation: FakeCreationRepository
+  private lateinit var circles: FakeCareCircleRepository
   private val activeCircleRepository = mockk<ActiveCircleRepository>()
 
   @Before
@@ -62,6 +67,7 @@ class CreateInvitationViewModelTest {
     profiles = FakeProfileRepository(Result.success(profile("circle-1")))
     lookup = FakeLookupRepository()
     creation = FakeCreationRepository()
+    circles = FakeCareCircleRepository()
     every { activeCircleRepository.activeCircleId(any(), any()) } answers
         {
           flowOf(secondArg<List<String>>().firstOrNull { it.isNotBlank() })
@@ -192,6 +198,104 @@ class CreateInvitationViewModelTest {
       }
 
   @Test
+  fun aMissingOrBlankCircleNameShowsTheLoadError() =
+      runTest(dispatcher) {
+        lookup.results =
+            mapOf(
+                "circle-1" to
+                    Result.success(
+                        listOf(
+                            invitation("STILL123"),
+                            invitation("USED1234", InvitationStatus.USED),
+                        ),
+                    ),
+            )
+        circles.failure = IllegalStateException("denied")
+
+        val failed = viewModel()
+        advanceUntilIdle()
+
+        assertEquals("circle-1", failed.uiState.value.selectedCircleId)
+        assertNull(failed.uiState.value.circleName)
+        assertEquals(
+            R.string.createInvitationErrorLoadCircle,
+            failed.uiState.value.errorMsgRes,
+        )
+        assertEquals(listOf(invitation("STILL123")), failed.uiState.value.invitations)
+
+        circles.failure = null
+        circles.names = mapOf("circle-1" to "   ")
+        val blank = viewModel()
+        advanceUntilIdle()
+
+        assertNull(blank.uiState.value.circleName)
+        assertEquals(R.string.createInvitationErrorLoadCircle, blank.uiState.value.errorMsgRes)
+      }
+
+  @Test
+  fun initialStateIsShownWithoutReadingRepositories() =
+      runTest(dispatcher) {
+        val prepared =
+            CreateInvitationUIState(circleName = "Grandma's circle", generatedCode = "AB12CD34")
+        val viewModel =
+            CreateInvitationViewModel(
+                initialState = prepared,
+                profileRepository = profiles,
+                creationRepository = creation,
+                lookupRepository = lookup,
+                activeCircleRepository = activeCircleRepository,
+                circleRepository = circles,
+            )
+        advanceUntilIdle()
+
+        assertEquals(prepared, viewModel.uiState.value)
+        assertTrue(lookup.requestedCircleIds.isEmpty())
+        assertTrue(creation.requestedCircleIds.isEmpty())
+
+        viewModel.createInvitation()
+        advanceUntilIdle()
+
+        assertEquals(prepared, viewModel.uiState.value)
+        assertTrue(creation.requestedCircleIds.isEmpty())
+      }
+
+  @Test
+  fun usedInvitationsAreLeftOutOfTheList() =
+      runTest(dispatcher) {
+        lookup.results =
+            mapOf(
+                "circle-1" to
+                    Result.success(
+                        listOf(
+                            invitation("STILL123"),
+                            invitation("USED1234", InvitationStatus.USED),
+                            invitation("EXP12345", InvitationStatus.EXPIRED),
+                        ),
+                    ),
+            )
+
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(
+                invitation("STILL123"),
+                invitation("EXP12345", InvitationStatus.EXPIRED),
+            ),
+            viewModel.uiState.value.invitations,
+        )
+
+        lookup.results =
+            mapOf(
+                "circle-1" to Result.success(listOf(invitation("ONLYUSED", InvitationStatus.USED))),
+            )
+        val onlyUsed = viewModel()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<InvitationSummary>(), onlyUsed.uiState.value.invitations)
+      }
+
+  @Test
   fun loadsTheActiveCircleInvitations() =
       runTest(dispatcher) {
         val stored = invitation("OLD12345")
@@ -201,6 +305,7 @@ class CreateInvitationViewModelTest {
         advanceUntilIdle()
 
         assertEquals("circle-1", viewModel.uiState.value.selectedCircleId)
+        assertEquals("Circle circle-1", viewModel.uiState.value.circleName)
         assertEquals(listOf(stored), viewModel.uiState.value.invitations)
         assertNull(viewModel.uiState.value.errorMsgRes)
         assertNull(viewModel.uiState.value.generatedCode)
@@ -219,6 +324,39 @@ class CreateInvitationViewModelTest {
 
         assertEquals("circle-2", viewModel.uiState.value.selectedCircleId)
         assertEquals(listOf("circle-2"), lookup.requestedCircleIds)
+      }
+
+  @Test
+  fun circleNameFollowsTheActiveCircle() =
+      runTest(dispatcher) {
+        profiles.result = Result.success(profile("circle-1", "circle-2"))
+        val active = MutableStateFlow("circle-1")
+        every {
+          activeCircleRepository.activeCircleId("caregiver-1", listOf("circle-1", "circle-2"))
+        } returns active
+        circles.names = mapOf("circle-1" to "Grandma's circle", "circle-2" to "Arthur's family")
+        lookup.results =
+            mapOf(
+                "circle-1" to Result.success(listOf(invitation("OLD12345"))),
+                "circle-2" to Result.success(listOf(invitation("NEW12345"))),
+            )
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        creation.result = InvitationCreationResult.Created("AB12CD34")
+
+        viewModel.createInvitation()
+        advanceUntilIdle()
+
+        assertEquals("Grandma's circle", viewModel.uiState.value.circleName)
+        assertEquals("AB12CD34", viewModel.uiState.value.generatedCode)
+
+        active.value = "circle-2"
+        advanceUntilIdle()
+
+        assertEquals("circle-2", viewModel.uiState.value.selectedCircleId)
+        assertEquals("Arthur's family", viewModel.uiState.value.circleName)
+        assertNull(viewModel.uiState.value.generatedCode)
+        assertEquals(listOf(invitation("NEW12345")), viewModel.uiState.value.invitations)
       }
 
   @Test
@@ -438,6 +576,7 @@ class CreateInvitationViewModelTest {
           creationRepository = creation,
           lookupRepository = lookup,
           activeCircleRepository = activeCircleRepository,
+          circleRepository = circles,
       )
 
   private fun profile(vararg circleIds: String) =
@@ -448,12 +587,12 @@ class CreateInvitationViewModelTest {
           circleIds = circleIds.toList(),
       )
 
-  private fun invitation(code: String) =
+  private fun invitation(code: String, status: InvitationStatus = InvitationStatus.ACTIVE) =
       InvitationSummary(
           code = code,
           createdAt = 1_700_000_000_000L,
           expiresAt = 1_700_000_000_000L + 86_400_000L,
-          status = InvitationStatus.ACTIVE,
+          status = status,
       )
 }
 
@@ -466,6 +605,23 @@ private class FakeProfileRepository(var result: Result<UserProfile?>) : ProfileR
   override suspend fun getCurrentProfile(): Result<UserProfile?> = result
 
   override suspend fun getProfile(uid: String): Result<UserProfile?> = result
+}
+
+private class FakeCareCircleRepository : CareCircleRepository {
+  var names: Map<String, String> = emptyMap()
+  var failure: Throwable? = null
+
+  override fun newId(): String = "new-id"
+
+  override suspend fun getCircle(circleId: String): Result<CareCircle> {
+    failure?.let {
+      return Result.failure(it)
+    }
+    return Result.success(CareCircle(id = circleId, name = names[circleId] ?: "Circle $circleId"))
+  }
+
+  override suspend fun addPerson(circleId: String, person: Person): Result<Person> =
+      error("not used")
 }
 
 private class FakeLookupRepository : InvitationLookupRepository {

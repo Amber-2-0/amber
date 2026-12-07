@@ -226,16 +226,19 @@
     <!-- CreateInvitation -->
     <string name="createInvitationTitle">Create Invitation</string>
     <string name="createInvitationButton">Create invitation</string>
-    <string name="createInvitationPlaceholder">Click the left button to create a code</string>
+    <string name="createInvitationHeroTitle">Invite someone to your circle</string>
+    <string name="createInvitationForCircle">Invitation for: %1$s</string>
+    <string name="createInvitationPlaceholder">Your new code will appear here</string>
     <string name="createInvitationUsage">This code can only be used once.\nIt\'s active 30 days after its creation.</string>
-    <string name="createInvitationListHeader">Code | Creation Time | Status</string>
-    <string name="createInvitationListRow">%1$s | %2$s | %3$s</string>
+    <string name="createInvitationListHeader">Your invitations</string>
+    <string name="createInvitationListEmpty">No invitation yet</string>
+    <string name="createInvitationCreatedAt">Created %1$s</string>
     <string name="createInvitationCopyCode">Copy code %1$s</string>
     <string name="createInvitationClipboardLabel">Invitation code</string>
     <string name="createInvitationCodeCopied">Code copied</string>
-    <string name="createInvitationStatusActive">ACTIVE</string>
-    <string name="createInvitationStatusExpired">EXPIRED</string>
-    <string name="createInvitationStatusUsed">USED</string>
+    <string name="createInvitationStatusActive">Active</string>
+    <string name="createInvitationStatusExpired">Expired</string>
+    <string name="createInvitationStatusUsed">Used</string>
     <string name="createInvitationCreated">Invitation created</string>
     <string name="createInvitationErrorNotAuthenticated">Sign in to create an invitation</string>
     <string name="createInvitationErrorPermissionDenied">You do not have permission to create an invitation</string>
@@ -247,6 +250,7 @@
     <string name="createInvitationErrorLoadInvitations">Could not load invitations</string>
     <string name="createInvitationErrorRefreshAfterCreate">The invitation was created, but the list could not be refreshed</string>
     <string name="createInvitationErrorLoadProfile">Could not load your profile</string>
+    <string name="createInvitationErrorLoadCircle">Could not load the care circle</string>
     <string name="createInvitationErrorProfileNotFound">Your profile was not found</string>
     <string name="createInvitationErrorNoCircle">No care circle</string>
 
