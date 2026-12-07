@@ -29,7 +29,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
-import org.junit.Assert
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -89,8 +91,8 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-    Assert.assertEquals(profile, state.userProfile)
-    Assert.assertNull(state.errorMsgRes)
+    assertEquals(profile, state.userProfile)
+    assertNull(state.errorMsgRes)
   }
 
   @Test
@@ -100,7 +102,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-    Assert.assertEquals(circle, state.careCircle)
+    assertEquals(circle, state.careCircle)
   }
 
   @Test
@@ -111,7 +113,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-    Assert.assertEquals(listOf(picture1, picture2), state.items)
+    assertEquals(listOf(picture1, picture2), state.items)
   }
 
   @Test
@@ -119,9 +121,9 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Empty
-    Assert.assertEquals(profile, state.userProfile)
-    Assert.assertEquals(circle, state.careCircle)
-    Assert.assertNull(state.errorMsgRes)
+    assertEquals(profile, state.userProfile)
+    assertEquals(circle, state.careCircle)
+    assertNull(state.errorMsgRes)
   }
 
   @Test
@@ -130,7 +132,7 @@ class SeePicturesViewModelTest {
 
     val viewModel = createViewModel()
 
-    Assert.assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Empty)
+    assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Empty)
   }
 
   @Test
@@ -139,7 +141,7 @@ class SeePicturesViewModelTest {
 
     val viewModel = createViewModel()
 
-    Assert.assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Loading)
+    assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Loading)
   }
 
   @Test
@@ -147,22 +149,22 @@ class SeePicturesViewModelTest {
     val media = MutableStateFlow<List<MediaItem>>(emptyList())
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns media
     val viewModel = createViewModel()
-    Assert.assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Empty)
+    assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Empty)
 
     media.value = listOf(picture1)
-    Assert.assertEquals(
+    assertEquals(
         listOf(picture1),
         (viewModel.uiState.value as SeeGeneralMediasUIState.Content).items,
     )
 
     media.value = listOf(picture1, picture2)
-    Assert.assertEquals(
+    assertEquals(
         listOf(picture1, picture2),
         (viewModel.uiState.value as SeeGeneralMediasUIState.Content).items,
     )
 
     media.value = emptyList()
-    Assert.assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Empty)
+    assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Empty)
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -181,8 +183,8 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-    Assert.assertEquals(circle2, state.careCircle)
-    Assert.assertEquals(listOf(picture2), state.items)
+    assertEquals(circle2, state.careCircle)
+    assertEquals(listOf(picture2), state.items)
     verify(exactly = 1) {
       activeCircleRepository.activeCircleId("patient", listOf("circle1", "circle2"))
     }
@@ -199,7 +201,7 @@ class SeePicturesViewModelTest {
     coEvery { circleRepository.getCircle("circle2") } returns Result.success(circle2)
     coEvery { mediaRepository.observeApprovedMedia("circle2") } returns flowOf(listOf(picture2))
     val viewModel = createViewModel()
-    Assert.assertEquals(
+    assertEquals(
         listOf(picture1),
         (viewModel.uiState.value as SeeGeneralMediasUIState.Content).items,
     )
@@ -207,8 +209,8 @@ class SeePicturesViewModelTest {
     activeCircleId.value = "circle2"
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-    Assert.assertEquals(circle2, state.careCircle)
-    Assert.assertEquals(listOf(picture2), state.items)
+    assertEquals(circle2, state.careCircle)
+    assertEquals(listOf(picture2), state.items)
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -222,7 +224,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    Assert.assertEquals(R.string.seePicturesErrorNoProfile, state.errorMsgRes)
+    assertEquals(R.string.seePicturesErrorNoProfile, state.errorMsgRes)
   }
 
   @Test
@@ -232,7 +234,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    Assert.assertEquals(R.string.seePicturesErrorLoadProfile, state.errorMsgRes)
+    assertEquals(R.string.seePicturesErrorLoadProfile, state.errorMsgRes)
   }
 
   @Test
@@ -244,7 +246,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    Assert.assertEquals(R.string.seePicturesErrorNoCircle, state.errorMsgRes)
+    assertEquals(R.string.seePicturesErrorNoCircle, state.errorMsgRes)
     coVerify(exactly = 0) { circleRepository.getCircle(any()) }
     coVerify(exactly = 0) { mediaRepository.observeApprovedMedia(any()) }
   }
@@ -256,7 +258,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    Assert.assertEquals(R.string.seePicturesErrorNoCircle, state.errorMsgRes)
+    assertEquals(R.string.seePicturesErrorNoCircle, state.errorMsgRes)
     coVerify(exactly = 0) { circleRepository.getCircle(any()) }
   }
 
@@ -268,7 +270,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    Assert.assertEquals(R.string.seePicturesErrorLoadCircle, state.errorMsgRes)
+    assertEquals(R.string.seePicturesErrorLoadCircle, state.errorMsgRes)
     coVerify(exactly = 0) { mediaRepository.observeApprovedMedia(any()) }
   }
 
@@ -280,7 +282,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    Assert.assertEquals(R.string.seePicturesErrorLoadMedia, state.errorMsgRes)
+    assertEquals(R.string.seePicturesErrorLoadMedia, state.errorMsgRes)
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -298,8 +300,8 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-    Assert.assertEquals(listOf(picture1), state.items)
-    Assert.assertEquals(R.string.seePicturesErrorLoadMedia, state.errorMsgRes)
+    assertEquals(listOf(picture1), state.items)
+    assertEquals(R.string.seePicturesErrorLoadMedia, state.errorMsgRes)
   }
 
   @Test
@@ -313,7 +315,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Empty
-    Assert.assertEquals(R.string.seePicturesErrorLoadMedia, state.errorMsgRes)
+    assertEquals(R.string.seePicturesErrorLoadMedia, state.errorMsgRes)
   }
 
   @Test
@@ -324,7 +326,7 @@ class SeePicturesViewModelTest {
           throw RuntimeException("media error")
         }
     val viewModel = createViewModel()
-    Assert.assertEquals(
+    assertEquals(
         R.string.seePicturesErrorLoadMedia,
         (viewModel.uiState.value as SeeGeneralMediasUIState.Content).errorMsgRes,
     )
@@ -332,8 +334,8 @@ class SeePicturesViewModelTest {
     viewModel.clearErrorMsg()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-    Assert.assertNull(state.errorMsgRes)
-    Assert.assertEquals(listOf(picture1), state.items)
+    assertNull(state.errorMsgRes)
+    assertEquals(listOf(picture1), state.items)
   }
 
   @Test
@@ -344,14 +346,14 @@ class SeePicturesViewModelTest {
           throw RuntimeException("media error")
         }
     val viewModel = createViewModel()
-    Assert.assertEquals(
+    assertEquals(
         R.string.seePicturesErrorLoadMedia,
         (viewModel.uiState.value as SeeGeneralMediasUIState.Empty).errorMsgRes,
     )
 
     viewModel.clearErrorMsg()
 
-    Assert.assertNull((viewModel.uiState.value as SeeGeneralMediasUIState.Empty).errorMsgRes)
+    assertNull((viewModel.uiState.value as SeeGeneralMediasUIState.Empty).errorMsgRes)
   }
 
   @Test
@@ -362,7 +364,7 @@ class SeePicturesViewModelTest {
     viewModel.clearErrorMsg()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    Assert.assertEquals(R.string.seePicturesErrorNoProfile, state.errorMsgRes)
+    assertEquals(R.string.seePicturesErrorNoProfile, state.errorMsgRes)
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -373,40 +375,40 @@ class SeePicturesViewModelTest {
   fun `retry reloads everything after a failure`() {
     coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("boom"))
     val viewModel = createViewModel()
-    Assert.assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.BlockingError)
+    assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.BlockingError)
 
     coEvery { profileRepository.getCurrentProfile() } returns Result.success(profile)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(picture1))
     viewModel.retry()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-    Assert.assertEquals(circle, state.careCircle)
-    Assert.assertEquals(listOf(picture1), state.items)
+    assertEquals(circle, state.careCircle)
+    assertEquals(listOf(picture1), state.items)
   }
 
   @Test
   fun `retry goes back to Loading while reloading`() {
     val viewModel = createViewModel()
-    Assert.assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Empty)
+    assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Empty)
 
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flow { awaitCancellation() }
     viewModel.retry()
 
-    Assert.assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Loading)
+    assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Loading)
   }
 
   @Test
   fun `refreshUIState keeps the current content while reloading`() {
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(picture1))
     val viewModel = createViewModel()
-    Assert.assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Content)
+    assertTrue(viewModel.uiState.value is SeeGeneralMediasUIState.Content)
 
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flow { awaitCancellation() }
     viewModel.refreshUIState()
 
     // no flash of the loading screen: the old content is still displayed
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-    Assert.assertEquals(listOf(picture1), state.items)
+    assertEquals(listOf(picture1), state.items)
   }
 
   @Test
@@ -419,7 +421,7 @@ class SeePicturesViewModelTest {
     viewModel.refreshUIState()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-    Assert.assertEquals(listOf(picture1, picture2), state.items)
+    assertEquals(listOf(picture1, picture2), state.items)
   }
 
   @Test
@@ -434,6 +436,6 @@ class SeePicturesViewModelTest {
 
     oldMedia.value = listOf(picture1, audio) // must be ignored
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-    Assert.assertEquals(listOf(picture2), state.items)
+    assertEquals(listOf(picture2), state.items)
   }
 }

@@ -906,7 +906,7 @@ class AmberAppNavigationTest {
       composeRule.onNodeWithTag(Tags.CAREGIVER_TAB_UPLOAD).assertIsDisplayed()
       composeRule.onNodeWithTag(Tags.PATIENT_TAB_MAP).assertDoesNotExist()
 
-      // 3. Back returns to the board, so the caregiver is not stuck in the patient screens
+      // 3. Back returns to the board: the medias screen is common, it only adapts its layout
       click(TopNavigationMenuTestTags.BACK_BUTTON)
       assertRoute(CommonScreen.BoardOfPeople.route)
     } finally {

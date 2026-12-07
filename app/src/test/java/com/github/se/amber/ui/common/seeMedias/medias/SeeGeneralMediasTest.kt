@@ -29,6 +29,7 @@ import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
 import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.ui.media.UnconfinedMainDispatcherRule
 import com.github.se.amber.ui.media.clickRelatedPerson
@@ -248,7 +249,8 @@ class SeeGeneralMediasTest {
   fun title_and_bottom_bar_are_shown_only_when_the_role_is_known() {
     setContent()
 
-    // The role is only known in Empty and Content: the title and the bottom bar wait for it
+    // The role is known once the profile is loaded (Empty, Content and, when it has the profile,
+    // BlockingError): until then, the title and the bottom bar wait for it
     val statesAndVisibility: List<Pair<SeeGeneralMediasUIState<MediaItem.Audio>, Boolean>> =
         listOf(
             SeeGeneralMediasUIState.Loading to false,
@@ -386,8 +388,7 @@ class SeeGeneralMediasTest {
     composeTestRule
         .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
         .assertDoesNotExist()
-    // The caregiver button has its own test tag: click it by its text
-    composeTestRule.onNodeWithText(string(R.string.seeAudiosRetry)).performClick()
+    composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).performClick()
 
     assertEquals(listOf<Tab>(CaregiverTab.Upload), selected)
     assertEquals(1, retries)

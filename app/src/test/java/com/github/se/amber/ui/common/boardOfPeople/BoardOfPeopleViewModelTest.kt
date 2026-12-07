@@ -31,7 +31,12 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
-import org.junit.Assert
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -148,14 +153,14 @@ class BoardOfPeopleViewModelTest {
 
     val viewModel = createViewModel()
     // Nothing runs before the test scheduler advances.
-    Assert.assertEquals(BoardOfPeopleUIState.Loading, viewModel.uiState.value)
+    assertEquals(BoardOfPeopleUIState.Loading, viewModel.uiState.value)
     advanceUntilIdle()
 
     val state = viewModel.content()
-    Assert.assertEquals(CIRCLE_NAME, state.careCircleName)
-    Assert.assertEquals(patient, state.patient)
-    Assert.assertEquals(listOf(alice, bob), state.caregivers)
-    Assert.assertEquals(listOf(carol), state.others)
+    assertEquals(CIRCLE_NAME, state.careCircleName)
+    assertEquals(patient, state.patient)
+    assertEquals(listOf(alice, bob), state.caregivers)
+    assertEquals(listOf(carol), state.others)
     // The patient is fetched once, and the current user's profile is not fetched again.
     coVerify(exactly = 1) { profileRepository.getCurrentProfile() }
     coVerify(exactly = 1) { profileRepository.getProfile("patient") }
@@ -220,9 +225,9 @@ class BoardOfPeopleViewModelTest {
       advanceUntilIdle()
 
       val state = viewModel.content()
-      Assert.assertEquals(case.name, case.expectedPatient, state.patient)
-      Assert.assertEquals(case.name, case.expectedCaregivers, state.caregivers)
-      Assert.assertEquals(case.name, case.expectedOthers, state.others)
+      assertEquals(case.name, case.expectedPatient, state.patient)
+      assertEquals(case.name, case.expectedCaregivers, state.caregivers)
+      assertEquals(case.name, case.expectedOthers, state.others)
     }
   }
 
@@ -234,7 +239,7 @@ class BoardOfPeopleViewModelTest {
     val viewModel = createViewModel()
     advanceUntilIdle()
 
-    Assert.assertEquals(listOf(alice), viewModel.content().caregivers)
+    assertEquals(listOf(alice), viewModel.content().caregivers)
   }
 
   @Test
@@ -246,8 +251,8 @@ class BoardOfPeopleViewModelTest {
     advanceUntilIdle()
 
     val state = viewModel.content()
-    Assert.assertNull(state.patient)
-    Assert.assertEquals(listOf(alice, bob), state.caregivers)
+    assertNull(state.patient)
+    assertEquals(listOf(alice, bob), state.caregivers)
   }
 
   @Test
@@ -271,7 +276,7 @@ class BoardOfPeopleViewModelTest {
       val viewModel = createViewModel()
       advanceUntilIdle()
 
-      Assert.assertEquals(case.name, case.expectedIsPatient, viewModel.content().isPatient)
+      assertEquals(case.name, case.expectedIsPatient, viewModel.content().isPatient)
     }
   }
 
@@ -340,7 +345,7 @@ class BoardOfPeopleViewModelTest {
       val viewModel = createViewModel()
       advanceUntilIdle()
 
-      Assert.assertEquals(
+      assertEquals(
           name,
           BoardOfPeopleUIState.BlockingError(expectedMessage),
           viewModel.uiState.value,
@@ -363,7 +368,7 @@ class BoardOfPeopleViewModelTest {
       val viewModel = createViewModel()
       advanceUntilIdle()
 
-      Assert.assertEquals(
+      assertEquals(
           name,
           BoardOfPeopleUIState.Empty(isPatient = expectedIsPatient),
           viewModel.uiState.value,
@@ -377,14 +382,14 @@ class BoardOfPeopleViewModelTest {
     coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("boom"))
     val viewModel = createViewModel()
     advanceUntilIdle()
-    Assert.assertTrue(viewModel.uiState.value is BoardOfPeopleUIState.BlockingError)
+    assertTrue(viewModel.uiState.value is BoardOfPeopleUIState.BlockingError)
 
     stubHappyPath()
     viewModel.load()
 
-    Assert.assertEquals(BoardOfPeopleUIState.Loading, viewModel.uiState.value)
+    assertEquals(BoardOfPeopleUIState.Loading, viewModel.uiState.value)
     advanceUntilIdle()
-    Assert.assertEquals(CIRCLE_NAME, viewModel.content().careCircleName)
+    assertEquals(CIRCLE_NAME, viewModel.content().careCircleName)
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -407,22 +412,22 @@ class BoardOfPeopleViewModelTest {
 
     val viewModel = createViewModel()
     advanceUntilIdle()
-    Assert.assertEquals(CIRCLE_NAME, viewModel.content().careCircleName)
+    assertEquals(CIRCLE_NAME, viewModel.content().careCircleName)
 
     // Switching to another circle replaces the whole content.
     activeCircleId.value = OTHER_CIRCLE_ID
     advanceUntilIdle()
     val state = viewModel.content()
-    Assert.assertEquals(OTHER_CIRCLE_NAME, state.careCircleName)
-    Assert.assertNull(state.patient)
-    Assert.assertEquals(listOf(alice), state.caregivers)
-    Assert.assertTrue(state.others.isEmpty())
+    assertEquals(OTHER_CIRCLE_NAME, state.careCircleName)
+    assertNull(state.patient)
+    assertEquals(listOf(alice), state.caregivers)
+    assertTrue(state.others.isEmpty())
 
     // Having no active circle anymore shows the empty state, with the role of the user (a
     // caregiver here).
     activeCircleId.value = null
     advanceUntilIdle()
-    Assert.assertEquals(BoardOfPeopleUIState.Empty(isPatient = false), viewModel.uiState.value)
+    assertEquals(BoardOfPeopleUIState.Empty(isPatient = false), viewModel.uiState.value)
   }
 
   @Test
@@ -441,17 +446,17 @@ class BoardOfPeopleViewModelTest {
 
     val viewModel = createViewModel()
     advanceUntilIdle()
-    Assert.assertEquals(CIRCLE_NAME, viewModel.content().careCircleName)
+    assertEquals(CIRCLE_NAME, viewModel.content().careCircleName)
 
     activeCircleId.value = OTHER_CIRCLE_ID
     runCurrent()
 
     // The previous circle must not stay visible while the new one is loading.
-    Assert.assertEquals(BoardOfPeopleUIState.Loading, viewModel.uiState.value)
+    assertEquals(BoardOfPeopleUIState.Loading, viewModel.uiState.value)
 
     gate.complete(Unit)
     advanceUntilIdle()
-    Assert.assertEquals(OTHER_CIRCLE_NAME, viewModel.content().careCircleName)
+    assertEquals(OTHER_CIRCLE_NAME, viewModel.content().careCircleName)
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -461,11 +466,11 @@ class BoardOfPeopleViewModelTest {
   @Test
   fun content_defaultsCopyAndComponents() {
     val defaults = BoardOfPeopleUIState.Content()
-    Assert.assertEquals("", defaults.careCircleName)
-    Assert.assertNull(defaults.patient)
-    Assert.assertTrue(defaults.caregivers.isEmpty())
-    Assert.assertTrue(defaults.others.isEmpty())
-    Assert.assertTrue(defaults.isPatient)
+    assertEquals("", defaults.careCircleName)
+    assertNull(defaults.patient)
+    assertTrue(defaults.caregivers.isEmpty())
+    assertTrue(defaults.others.isEmpty())
+    assertTrue(defaults.isPatient)
 
     val state =
         BoardOfPeopleUIState.Content(
@@ -475,14 +480,14 @@ class BoardOfPeopleViewModelTest {
             others = listOf(bob),
             isPatient = true,
         )
-    Assert.assertEquals(CIRCLE_NAME, state.component1())
-    Assert.assertEquals(patient, state.component2())
-    Assert.assertEquals(listOf(alice), state.component3())
-    Assert.assertEquals(listOf(bob), state.component4())
-    Assert.assertTrue(state.component5())
+    assertEquals(CIRCLE_NAME, state.component1())
+    assertEquals(patient, state.component2())
+    assertEquals(listOf(alice), state.component3())
+    assertEquals(listOf(bob), state.component4())
+    assertTrue(state.component5())
 
-    Assert.assertEquals(state, state.copy())
-    Assert.assertEquals(
+    assertEquals(state, state.copy())
+    assertEquals(
         defaults,
         state.copy(
             careCircleName = "",
@@ -505,11 +510,11 @@ class BoardOfPeopleViewModelTest {
         )
     val sameState = state.copy()
 
-    Assert.assertTrue(state == state)
-    Assert.assertEquals(state, sameState)
-    Assert.assertEquals(state.hashCode(), sameState.hashCode())
-    Assert.assertFalse(state.equals(null))
-    Assert.assertFalse(state.equals(CIRCLE_NAME))
+    assertTrue(state == state)
+    assertEquals(state, sameState)
+    assertEquals(state.hashCode(), sameState.hashCode())
+    assertFalse(state.equals(null))
+    assertFalse(state.equals(CIRCLE_NAME))
 
     val differentStates =
         listOf(
@@ -522,10 +527,10 @@ class BoardOfPeopleViewModelTest {
             state.copy(others = emptyList()),
             state.copy(isPatient = false),
         )
-    differentStates.forEach { Assert.assertNotEquals(state, it) }
+    differentStates.forEach { assertNotEquals(state, it) }
 
     val text = state.toString()
-    listOf(CIRCLE_NAME, "Arthur", "Alice", "Bob").forEach { Assert.assertTrue(text.contains(it)) }
+    listOf(CIRCLE_NAME, "Arthur", "Alice", "Bob").forEach { assertTrue(text.contains(it)) }
   }
 
   @Test
@@ -533,23 +538,20 @@ class BoardOfPeopleViewModelTest {
     val defaults = BoardOfPeopleUIState.Empty()
     val caregiverState = BoardOfPeopleUIState.Empty(isPatient = false)
 
-    Assert.assertTrue(defaults.isPatient)
-    Assert.assertTrue(defaults.component1())
-    Assert.assertFalse(caregiverState.isPatient)
+    assertTrue(defaults.isPatient)
+    assertTrue(defaults.component1())
+    assertFalse(caregiverState.isPatient)
 
-    Assert.assertTrue(defaults == defaults)
-    Assert.assertEquals(defaults, BoardOfPeopleUIState.Empty(isPatient = true))
-    Assert.assertEquals(
-        defaults.hashCode(),
-        BoardOfPeopleUIState.Empty(isPatient = true).hashCode(),
-    )
-    Assert.assertEquals(defaults, defaults.copy())
-    Assert.assertEquals(caregiverState, defaults.copy(isPatient = false))
-    Assert.assertNotEquals(defaults, caregiverState)
-    Assert.assertFalse(defaults.equals(null))
-    Assert.assertFalse(defaults.equals("Empty"))
-    Assert.assertEquals("Empty(isPatient=true)", defaults.toString())
-    Assert.assertEquals("Empty(isPatient=false)", caregiverState.toString())
+    assertTrue(defaults == defaults)
+    assertEquals(defaults, BoardOfPeopleUIState.Empty(isPatient = true))
+    assertEquals(defaults.hashCode(), BoardOfPeopleUIState.Empty(isPatient = true).hashCode())
+    assertEquals(defaults, defaults.copy())
+    assertEquals(caregiverState, defaults.copy(isPatient = false))
+    assertNotEquals(defaults, caregiverState)
+    assertFalse(defaults.equals(null))
+    assertFalse(defaults.equals("Empty"))
+    assertEquals("Empty(isPatient=true)", defaults.toString())
+    assertEquals("Empty(isPatient=false)", caregiverState.toString())
   }
 
   @Test
@@ -557,29 +559,29 @@ class BoardOfPeopleViewModelTest {
     val state = BoardOfPeopleUIState.BlockingError(errorMsgRes = 42)
     val sameState = BoardOfPeopleUIState.BlockingError(errorMsgRes = 42)
 
-    Assert.assertEquals(42, state.errorMsgRes)
-    Assert.assertEquals(42, state.component1())
-    Assert.assertTrue(state == state)
-    Assert.assertEquals(state, sameState)
-    Assert.assertEquals(state.hashCode(), sameState.hashCode())
-    Assert.assertEquals(state, state.copy())
-    Assert.assertEquals(2, state.copy(errorMsgRes = 2).errorMsgRes)
-    Assert.assertNotEquals(state, state.copy(errorMsgRes = 2))
-    Assert.assertNotEquals(state, BoardOfPeopleUIState.Empty())
-    Assert.assertFalse(state.equals(null))
-    Assert.assertFalse(state.equals("42"))
-    Assert.assertTrue(state.toString().contains("42"))
+    assertEquals(42, state.errorMsgRes)
+    assertEquals(42, state.component1())
+    assertTrue(state == state)
+    assertEquals(state, sameState)
+    assertEquals(state.hashCode(), sameState.hashCode())
+    assertEquals(state, state.copy())
+    assertEquals(2, state.copy(errorMsgRes = 2).errorMsgRes)
+    assertNotEquals(state, state.copy(errorMsgRes = 2))
+    assertNotEquals(state, BoardOfPeopleUIState.Empty())
+    assertFalse(state.equals(null))
+    assertFalse(state.equals("42"))
+    assertTrue(state.toString().contains("42"))
   }
 
   @Test
   fun loading_isASingletonDistinctFromTheOtherStates() {
-    Assert.assertSame(BoardOfPeopleUIState.Loading, BoardOfPeopleUIState.Loading)
-    Assert.assertEquals(
+    assertSame(BoardOfPeopleUIState.Loading, BoardOfPeopleUIState.Loading)
+    assertEquals(
         BoardOfPeopleUIState.Loading.hashCode(),
         BoardOfPeopleUIState.Loading.hashCode(),
     )
-    Assert.assertEquals("Loading", BoardOfPeopleUIState.Loading.toString())
-    Assert.assertFalse(BoardOfPeopleUIState.Loading.equals(null))
+    assertEquals("Loading", BoardOfPeopleUIState.Loading.toString())
+    assertFalse(BoardOfPeopleUIState.Loading.equals(null))
 
     val others =
         listOf(
@@ -587,8 +589,8 @@ class BoardOfPeopleViewModelTest {
             BoardOfPeopleUIState.Content(),
             BoardOfPeopleUIState.BlockingError(1),
         )
-    others.forEach { Assert.assertNotEquals(BoardOfPeopleUIState.Loading, it) }
-    Assert.assertNotEquals(BoardOfPeopleUIState.Empty(), BoardOfPeopleUIState.Content())
+    others.forEach { assertNotEquals(BoardOfPeopleUIState.Loading, it) }
+    assertNotEquals(BoardOfPeopleUIState.Empty(), BoardOfPeopleUIState.Content())
   }
 
   private companion object {

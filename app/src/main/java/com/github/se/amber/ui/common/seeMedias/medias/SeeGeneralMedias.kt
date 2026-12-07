@@ -78,8 +78,8 @@ data class SeeGeneralMediasConfig(
  * followed by its [MediaCard].
  *
  * The bottom bar follows the role of the user. The role is only known once the profile is loaded,
- * * so the bar is hidden in the Loading state, and in a blocking error that happened before the
- * * profile was loaded. Until then the patient layout is used.
+ * so the bar is hidden in the Loading state, and in a blocking error that happened before the
+ * profile was loaded. Until then the patient layout is used.
  *
  * [uiState], [config] and [itemContent] have no default value on purpose: there is no sensible
  * state to show, no texts that fit every kind of media, and the general screen cannot draw a media
