@@ -5,9 +5,9 @@
   <img src="docs/amber_banner_darkMode.png#gh-dark-mode-only" alt="Amber" width="600">
 </p>
 
-> Memories, people and places at hand, to help elderly people stay active and independent, and give their loved ones peace of mind.
+> Memories, people and places at hand, to help older adults stay active and independent, and give their loved ones peace of mind.
 
-**[Figma](https://www.figma.com/design/wHW7M7HObl4S22BM02lFiK/View?node-id=0-1&t=pVwS4cfDWgUvTzio-1)**: design mockups of the Amber app, showing the screens and navigation for both loved ones and elderly users.
+**[Figma](https://www.figma.com/design/wHW7M7HObl4S22BM02lFiK/View?node-id=0-1&t=pVwS4cfDWgUvTzio-1)**: design mockups of the Amber app, showing the screens and navigation for both loved ones and main characters.
 
 **[Amber Presentation (PDF)](docs/Amber_Presentation_ENG.pdf)**: a document presenting the Amber app, written for the healthcare professionals and families we are in contact with.
 
@@ -17,22 +17,22 @@
 
 ## App Description
 
-Memory declines with age, and recent memories are usually the first to fade, while older ones, from childhood, family life or travels, remain accessible much longer. Revisiting these memories with loved ones is a recognised way to stay mentally active and socially connected. **Amber** is an Android app inspired by two established approaches, reminiscence and cognitive stimulation. **Loved ones** (family members, friends and other people close to the person) build a shared collection of memories: they take pictures with the **camera**, record voice memos with the **microphone**, and **location** tagging anchors each memory to where it happened. The elderly person at the centre of this collection, the **main character**, then revisits these memories through simple, interactive photo stories. Beyond memories, Amber supports everyday independence: a calendar with appointment reminders, a board presenting the people around them, a map of memories, and step-by-step walking guidance to familiar places.
+Memory declines with age, and recent memories are usually the first to fade, while older ones, from childhood, family life or travels, remain accessible much longer. Revisiting these memories with loved ones is a recognised way to stay mentally active and socially connected. **Amber** is an Android app inspired by two established approaches, reminiscence and cognitive stimulation. **Loved ones** (family members, friends and other people close to the person) build a shared collection of memories: they take pictures with the **camera**, record voice memos with the **microphone**, and **location** tagging anchors each memory to where it happened. The older adult at the centre of this collection, the **main character**, then revisits these memories through simple, interactive photo stories. Beyond memories, Amber supports everyday independence: a calendar with appointment reminders, a board presenting the people around them, a map of memories, and step-by-step walking guidance to familiar places.
 
-Amber is designed as a **prevention tool**. It targets elderly people, such as grandparents, with no memory troubles or only early signs of dementia, who already own a smartphone and are comfortable using it. Early adoption is essential: as memory troubles progress, learning to use a new tool becomes increasingly difficult. Amber is therefore aimed at today's and future generations of elderly people, who are familiar with smartphones, and is not designed for the moderate or severe stages of dementia.
+Amber is designed as a **prevention tool**. It is primarily intended for older adults who are familiar with smartphones, with no memory difficulties or only early signs of dementia. Early adoption is essential: as memory troubles progress, learning to use a new tool becomes increasingly difficult. Amber can therefore be adopted well before old age, so that it is already part of the main character's life when the first signs of memory loss appear. It is not designed for the moderate or severe stages of dementia.
 
-Together, the main character and their loved ones form a **community**. Amber targets these two user groups, represented by two fictional personas: elderly main characters like **Arthur**, who want an easy and enjoyable way to revisit their memories and stay mentally active, and loved ones like **Priya**, who want a simple way to share pictures and voice memos of the memories they have in common. Amber is meant for all the loved ones rather than a single designated person. It does not replace medical care: it is a tool that helps the main character and their loved ones stay connected.
+Together, the main character and their loved ones form a **community**. Amber targets these two user groups, represented by two fictional personas: main characters like **Arthur**, who want an easy and enjoyable way to revisit their memories and stay mentally active, and loved ones like **Priya**, who want a simple way to share pictures, voice memos and texts about the memories they have in common. Amber is meant for all the loved ones rather than a single designated person. It does not replace medical care: it is a tool that helps the main character and their loved ones stay connected.
 
 ### Personas
 
 *The personas below are fictional examples that represent our target users; they are not real people.*
 
-|                   | Arthur: Main character persona                                                                          | Priya: Loved one persona                                                             |
-|-------------------|---------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
-| **Age**           | 74                                                                                                      | 45                                                                                   |
-| **Situation**     | Retired, no diagnosis, occasional memory lapses; uses his Android phone daily                           | Arthur's daughter, with a busy schedule but close to her father                      |
-| **Needs**         | An easy, frustration-free way to revisit his memories and stay mentally active                          | A simple way to share pictures and voice memos of shared memories with her father    |
-| **Uses Amber to** | Browse photo stories, listen to voice memos, check his appointments and find his way to familiar places | Share pictures, voice memos and texts, and save the places that matter to her father |
+|                   | Arthur: Main character persona                                                                          | Priya: Loved one persona                                                                    |
+|-------------------|---------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| **Age**           | 62                                                                                                      | 45                                                                                          |
+| **Situation**     | Retired, no diagnosis, occasional memory lapses; uses his Android phone daily                           | Arthur's daughter, with a busy schedule but close to her father                             |
+| **Needs**         | An easy, frustration-free way to revisit his memories and stay mentally active                          | A simple way to share pictures, voice memos and texts about shared memories with her father |
+| **Uses Amber to** | Browse photo stories, listen to voice memos, check his appointments and find his way to familiar places | Share pictures, voice memos and texts, and save the places that matter to her father        |
 
 ---
 
@@ -40,11 +40,11 @@ Together, the main character and their loved ones form a **community**. Amber ta
 
 Amber draws on **reminiscence**, which uses personal pictures and voice memos as cues to evoke autobiographical memories. Our design choices are based on the scientific literature summarised below and on discussions with healthcare professionals. Amber is meant to *support* everyday life and family ties, not to diagnose, treat or prevent any disease.
 
-**Target.** Elderly people, such as grandparents, with no memory troubles or only early signs of dementia, who already use an Android smartphone. Most of the evidence below comes from studies of people already living with dementia, mainly Alzheimer's disease (the most common form, roughly 40–60% of cases). Amber applies these findings earlier, as a preventive tool, and makes no claim to prevent dementia.
+**Target.** Older adults who already use an Android smartphone, with no memory difficulties or only early signs of dementia. Most of the research below focuses on people already living with dementia, mainly Alzheimer's disease (the most common form, roughly 40–60% of cases), and its findings do not necessarily translate into the same benefits for older adults without cognitive impairment. Amber draws inspiration from these approaches to support cognitive and social engagement earlier in life, as a preventive tool, but does not claim to diagnose, treat or prevent dementia.
 
 ### What the evidence supports
 
-- **Remote memories are preserved longer.** Old autobiographical memories often remain accessible after recent memory has declined, so reminiscence draws on abilities that still work instead of asking the person to learn something new. Amber therefore favours old memories over recent ones.
+- **Remote memories are preserved longer.** Old autobiographical memories often remain accessible after recent memory has declined, so reminiscence draws on abilities that still work instead of asking the person to learn something new. Amber can therefore be used to favour old memories over recent ones, although what is shared ultimately depends on what loved ones choose to upload.
 - **Recommended, with modest benefits.** Clinical guidelines recommend considering reminiscence for people with early to moderate dementia. Systematic reviews report small positive effects on cognition, mood, communication and quality of life, and no evidence of harm. These effects are modest and do not always last without continued stimulation.
 - **Multisensory, personalised cues work best.** The most effective cues are pictures, voices and places from the person's own life, revisited regularly.
 - **Emotion outlasts memory.** People can stay happier after a pleasant experience even if they forget it.
@@ -83,11 +83,13 @@ Amber has **no separately hosted backend**. It is a fully native Android client 
 ### Code Architecture
 
 The app follows the **MVVM** pattern: composables render the UI, ViewModels hold the UI state and handle events, and repositories manage all external access. ViewModels never depend on Firebase directly; only the data layer communicates with it, which allows each layer to be tested with fakes.
-For detailed architecture documentation, visit our project wiki.
 
-[![Architecture Diagram](docs/architecture_diagram.png)](docs/architecture_diagram.png)
+For detailed architecture documentation, visit our [project wiki](https://github.com/Amber-2-0/amber/wiki).
 
-If the picture isn't displayed correctly on your computer, you can download [the Excalidraw file](docs/architecture_diagram.excalidraw) or open it [directly in Excalidraw](https://excalidraw.com/#json=icTAAedgb0UZSYTP23B_W,TJln0-f40Nlsf8sM5k0l1A).
+[![Architecture Diagram - authentification & onboarding](docs/architectureDiagramPart1.png)](docs/architectureDiagramPart1.png)
+[![Architecture Diagram - user & features](docs/architectureDiagramPart2.png)](docs/architectureDiagramPart2.png)
+
+If the pictures aren't displayed correctly on your computer, you can download [the Excalidraw file](docs/architectureDiagram.excalidraw) or open it [directly in Excalidraw](https://excalidraw.com/#json=Zv9mGZYP9ay-IorK8-h3T,zJbpKcWngplVbL1QLyK5rQ).
 
 ### Multi-User Support
 
@@ -146,11 +148,11 @@ Loved ones use the phone's camera and microphone to add memories to a community.
 
 Amber asks for microphone permission the first time a loved one records a voice memo, and for location permission when the map, the guidance, or **I'm here now** first needs it. Taking a picture opens the phone's own camera app, so Amber needs no camera permission. Searching for places and finding a walking route require a network connection.
 
-Amber reads the position only when it is needed: while the memories map is on screen (it stops a few seconds after the map is closed or the app goes to the background), while locating a saved place, and during guidance, which keeps running when the phone is locked and stops on arrival or when the user ends it. Without location permission, the map still works, without the user's position. To compute a walking route, Amber sends the starting point and the destination to its Cloud Function, which requests the route from Google's Routes API without storing the position. Apart from this, the position stays on the phone and is never shared with the community: loved ones cannot see where the main character is, as Amber has no such feature.
+Amber reads the position only when it is needed: while the memories map is on screen (it stops a few seconds after the map is closed or the app goes to the background), while locating a saved place, and during guidance, which keeps running when the phone is locked and stops on arrival or when the user ends it. Without location permission, the map still works, without the user's position. To compute a walking route, Amber sends the starting point and the destination to its Cloud Function, which requests the route from Google's Routes API without storing the position. The Cloud Function only records in Firestore how many routes each user has requested that day, to enforce a daily limit of 50 routes; this count is deleted with the account. Apart from this, the position stays on the phone and is never shared with the community: loved ones cannot see where the main character is, as Amber has no such feature.
 
 ## Offline Mode
 
-- **Viewing:** story and media metadata are cached by Firestore's built-in offline persistence. pictures and voice memos already opened or added on this phone are kept in an on-device media cache, which removes the least recently used ones first when it is full. This lets the main character keep browsing their memories without a connection. **Coil** only decodes and displays these files; it doesn't download them or keep them on disk.
+- **Viewing:** story and media metadata are cached by Firestore's built-in offline persistence. Pictures and voice memos already opened or added on this phone are kept in an on-device media cache, which removes the least recently used ones first when it is full. This lets the main character keep browsing their memories without a connection. **Coil** only decodes and displays these files; it doesn't download them or keep them on disk.
 - **Adding:** a new photo, voice memo or text is first saved on the phone, in an **outbox** that is never cleared to free space, so it can be added offline. **WorkManager** sends it once connectivity returns, even if the app was closed in the meantime: the file goes to Firebase Storage before its metadata goes to Firestore, so a media item never points at a missing file.
 - **Guidance:** the last walking route found is kept on the phone, so the guidance can continue if the connection drops; finding a new route requires a connection.
 - **Privacy:** signing out or deleting the account erases from the phone the cached media, the outbox, the profile pictures, the last walking route and the appointment reminders. Media not sent yet would be lost, so the app warns first.
@@ -210,12 +212,13 @@ Team members follow the rules below.
 - **Small, focused PRs:** aim for around 500 lines or fewer for UI changes and 200 to 500 lines for logic changes. Keep a feature's code and its tests in the same PR.
 - **Commits:** start messages with their type, e.g. `fix:`, `test:`, `refactor:`, `doc:`.
 - **Architecture:** follow MVVM; ViewModels must never import Firebase, only the data layer does.
-- **Text and translation:** user-visible text goes in `strings.xml` with its French version in `values-fr`, never hardcoded in Kotlin. See `UI_CONVENTIONS_AGENT.md` for the UI conventions.
+- **Text and translation:** user-visible text goes in `strings.xml` with its French version in `values-fr`, never hardcoded in Kotlin.
+- **Design:** reuse the shared UI components and theme resources, follow [`UI_CONVENTIONS_AGENT.md`](UI_CONVENTIONS_AGENT.md), and keep the corresponding [Figma](https://www.figma.com/design/wHW7M7HObl4S22BM02lFiK/View?node-id=0-1&t=pVwS4cfDWgUvTzio-1) designs up to date whenever a screen is modified.
 - **Tests:** add unit tests and UI tests for new behaviour, using fakes or mocks for repositories; tests must never reach the network or live services. UI tests check elements through test tags.
 - **Checks:** format with `ktfmtFormat` and make sure the CI passes (build, lint, tests and coverage) before asking for a review.
 - **Pull requests:** fill in the PR template, with screenshots and a navigation video for UI changes, and get a review from a teammate before merging.
 - **Credits:** add a credit line at the top of each file you write or modify, e.g. `// Written by [author], with assistance from [AI agent, if any]` or `// Modified by [author], with assistance from [AI agent, if any]`, and keep existing credits.
-- **AI agents:** coding agents follow `AGENTS.md`.
+- **AI agents:** coding agents follow [`AGENTS.md`](AGENTS.md).
 
 ---
 
