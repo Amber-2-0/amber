@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from Codex.
 
 package com.github.se.amber.ui.calendar
 
@@ -7,8 +8,11 @@ import com.github.se.amber.R
 import com.github.se.amber.data.appointment.AppointmentWindow
 import com.github.se.amber.data.appointment.FakeUserAppointmentsObserver
 import com.github.se.amber.model.appointment.Appointment
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,6 +54,30 @@ class CalendarViewModelTest {
   @Test
   fun startsOnTheInitialMonth() {
     assertEquals(november, CalendarViewModel(november).uiState.value.month)
+  }
+
+  @Test
+  fun todayUsesTheCalendarZoneAtInitialization() {
+    val zone = ZoneId.of("Asia/Tokyo")
+    val clock = Clock.fixed(Instant.parse("2026-11-30T23:30:00Z"), zone)
+    val viewModel = CalendarViewModel(november, zone, observer, clock)
+
+    assertEquals(LocalDate.of(2026, 12, 1), viewModel.uiState.value.today)
+  }
+
+  @Test
+  fun loadingAgainRefreshesTodayEvenWithoutAppointments() {
+    val clock = MutableClock(Instant.parse("2026-11-30T23:30:00Z"), ZoneOffset.UTC)
+    val viewModel = CalendarViewModel(november, ZoneOffset.UTC, observer, clock)
+    viewModels += viewModel
+    observer.answer = { emptyFlow() }
+
+    viewModel.loadAppointments()
+    assertEquals(LocalDate.of(2026, 11, 30), viewModel.uiState.value.today)
+
+    clock.currentInstant = Instant.parse("2026-12-01T00:30:00Z")
+    viewModel.loadAppointments()
+    assertEquals(LocalDate.of(2026, 12, 1), viewModel.uiState.value.today)
   }
 
   @Test
@@ -224,7 +252,13 @@ class CalendarViewModelTest {
   // ---------- helpers ----------
 
   private fun viewModel() =
-      CalendarViewModel(november, ZoneOffset.UTC, observer).also { viewModels += it }
+      CalendarViewModel(
+              november,
+              ZoneOffset.UTC,
+              observer,
+              Clock.fixed(Instant.parse("2026-11-15T12:00:00Z"), ZoneOffset.UTC),
+          )
+          .also { viewModels += it }
 
   private fun loadedViewModel() = viewModel().also { it.loadAppointments() }
 
@@ -239,5 +273,14 @@ class CalendarViewModelTest {
   private companion object {
     val NOVEMBER_FIRST: LocalDate = LocalDate.of(2026, 11, 1)
     val DECEMBER_FIRST: LocalDate = LocalDate.of(2026, 12, 1)
+  }
+
+  /** A clock whose instant can advance between calendar appearances. */
+  private class MutableClock(var currentInstant: Instant, private val timeZone: ZoneId) : Clock() {
+    override fun getZone(): ZoneId = timeZone
+
+    override fun withZone(zone: ZoneId): Clock = MutableClock(currentInstant, zone)
+
+    override fun instant(): Instant = currentInstant
   }
 }

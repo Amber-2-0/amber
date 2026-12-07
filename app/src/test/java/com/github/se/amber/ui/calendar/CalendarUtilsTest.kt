@@ -33,10 +33,33 @@ import org.robolectric.RobolectricTestRunner
 /**
  * Tests [calendarCells]: the layout of a month in a grid; [calendarIconSize]; the appointment
  * details popup: [appointmentDateText], [appointmentClockText], [appointmentEndText],
- * [appointmentDetailsSpacing] and [appointmentDetailsDividerThickness]; and [appointmentDays]: the
- * days that have an appointment.
+ * [appointmentDetailsSpacing] and [appointmentDetailsDividerThickness]; the day popup:
+ * [dayMonthYearText]; and [appointmentDays]: the days that have an appointment.
  */
 class CalendarUtilsTest {
+  // ---------- dayMonthYearText ----------
+
+  @Test
+  fun dayMonthYearTextIsTheDayMonthAndYearInEnglish() {
+    assertEquals("December 4, 2026", dayMonthYearText(LocalDate.of(2026, 12, 4), Locale.US))
+  }
+
+  @Test
+  fun dayMonthYearTextIsTheDayMonthAndYearInFrench() {
+    assertEquals("4 décembre 2026", dayMonthYearText(LocalDate.of(2026, 12, 4), Locale.FRENCH))
+  }
+
+  @Test
+  fun dayMonthYearTextUsesThePhoneLanguageByDefault() {
+    val day = LocalDate.of(2026, 12, 4)
+    assertEquals(dayMonthYearText(day, Locale.getDefault()), dayMonthYearText(day))
+  }
+
+  @Test
+  fun dayMonthYearTextWithoutParametersIsWritten() {
+    assertTrue(dayMonthYearText().isNotBlank())
+  }
+
   // ---------- appointmentDateText ----------
 
   // Monday 30 November 2026, 10:00.

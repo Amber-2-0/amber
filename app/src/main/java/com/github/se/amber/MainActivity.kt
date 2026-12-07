@@ -1,11 +1,11 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber
 
@@ -40,6 +40,7 @@ import com.github.se.amber.ui.authentication.accountDeletion.DeleteAccountScreen
 import com.github.se.amber.ui.authentication.roleLoading.RoleLoadingScreen
 import com.github.se.amber.ui.authentication.signIn.EmailSignInScreen
 import com.github.se.amber.ui.authentication.signOut.SignOutScreen
+import com.github.se.amber.ui.calendar.AddAppointmentScreen
 import com.github.se.amber.ui.caregiver.CaregiverHomeScreen
 import com.github.se.amber.ui.caregiver.parameters.CaregiverParameterScreen
 import com.github.se.amber.ui.caregiver.parameters.changeCareCircle.ChangeCareCircleScreen
@@ -208,6 +209,17 @@ fun AmberApp(
       composable(route = CaregiverScreen.Home.route) {
         CaregiverHomeScreen(
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+            onAddAppointmentClick = navigationActions::navigateToAddAppointment,
+        )
+      }
+      composable(
+          route = CaregiverScreen.AddAppointment.route,
+          arguments = listOf(navArgument(NavArgs.DATE) { type = NavType.StringType }),
+      ) { backStackEntry ->
+        AddAppointmentScreen(
+            date = navigationActions.dateFrom(backStackEntry.arguments),
+            goBack = navigationActions::goBack,
+            onAddEvent = navigationActions::goBack,
         )
       }
       composable(route = CaregiverScreen.Upload.route) {

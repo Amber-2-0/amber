@@ -28,6 +28,7 @@
     <string name="screenTitleDeleteAccount">Supprimer son compte</string>
     <string name="screenTitleCaregiverChangeCareCircle">Changer de cercle de soins</string>
     <string name="screenTitleCaregiverSavedPlaces">Lieux enregistrés</string>
+    <string name="screenTitleCaregiverAddAppointment">Ajouter un événement</string>
     <string name="screenTitlePatientHome">Accueil</string>
     <string name="screenTitlePatientSeeMedias">Voir les médias</string>
     <string name="screenTitlePatientSeePictures">Voir les photos</string>
@@ -623,6 +624,10 @@
     <string name="boardOfPeopleErrorLoadProfile">Échec du chargement du profil.</string>
     <string name="boardOfPeopleErrorLoadCircle">Échec du chargement du cercle de soins.</string>
     <string name="boardOfPeopleErrorLoadMembers">Échec du chargement des personnes du cercle de soins.</string>
+
+    <!-- DayAppointments -->
+    <string name="dayAppointmentsTitle">Événement le</string>
+    <string name="dayAppointmentsAdd">Ajouter un événement</string>
 
     <!-- AppointmentDetails -->
     <string name="appointmentDetailsDateIcon">Date</string>
