@@ -13,8 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -58,9 +56,6 @@ fun RoleLoadingScreen(
     viewModel: RoleLoadingViewModel = viewModel(),
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
-  // Configuration-aware resources, so the toast follows the app language
-  val resources = LocalResources.current
-  val context = LocalContext.current
 
   LaunchedEffect(Unit) {
     if (state.roleState is RoleState.Loading) {

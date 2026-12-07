@@ -42,8 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -128,8 +126,6 @@ object SavedPlacesTestTags {
 @Composable
 fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick: () -> Unit = {}) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val context = LocalContext.current
-  val resources = LocalResources.current
   var showAddDialog by rememberSaveable { mutableStateOf(false) }
   var addName by rememberSaveable { mutableStateOf("") }
   var addQuery by rememberSaveable { mutableStateOf("") }

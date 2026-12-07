@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,8 +67,6 @@ fun EmailSignInScreen(
     emailSignInViewModel: EmailSignInViewModel = viewModel(),
 ) {
   val uiState by emailSignInViewModel.uiState.collectAsStateWithLifecycle()
-  // Configuration-aware resources, so the toast follows the app language
-  val resources = LocalResources.current
 
   // Always call the latest callback, even if the caller recomposes with a new lambda
   val currentOnGoogleSignIn by rememberUpdatedState(onGoogleSignIn)
