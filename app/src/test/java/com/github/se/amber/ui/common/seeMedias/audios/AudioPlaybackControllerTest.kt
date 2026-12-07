@@ -379,4 +379,99 @@ class AudioPlaybackControllerTest {
     assertEquals(otherFile, audioPlayer.state.value.file)
     assertTrue(audioPlayer.state.value.isPlaying)
   }
+
+  @Test
+  fun list_still_containing_the_downloading_audio_keeps_its_download() {
+    val pendingFile = CompletableDeferred<File>()
+    val file = File("audio.m4a")
+    coEvery { mediaRepository.getFile(circle, audio) } coAnswers { pendingFile.await() }
+    val controller = createController()
+    controller.onPlayPause(audio)
+
+    controller.onItemsChanged(listOf(audio))
+    pendingFile.complete(file)
+
+    assertEquals(listOf(file), audioPlayer.played)
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Playing)
+  }
+
+  @Test
+  fun list_without_the_downloading_audio_cancels_its_download() {
+    val pendingFile = CompletableDeferred<File>()
+    coEvery { mediaRepository.getFile(circle, audio) } coAnswers { pendingFile.await() }
+    val controller = createController()
+    controller.onPlayPause(audio)
+
+    controller.onItemsChanged(listOf(secondAudio))
+    pendingFile.complete(File("late.m4a"))
+
+    assertTrue(audioPlayer.played.isEmpty())
+  }
+
+  @Test
+  fun list_without_the_active_audio_stops_its_file() {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    val controller = createController()
+    controller.onPlayPause(audio)
+
+    controller.onItemsChanged(listOf(secondAudio))
+
+    assertNull(audioPlayer.state.value.file)
+  }
+
+  @Test
+  fun list_change_without_any_playback_does_nothing() {
+    val controller = createController()
+
+    controller.onItemsChanged(listOf(audio))
+
+    assertTrue(controller.playbackStates.value.isEmpty())
+    assertTrue(audioPlayer.played.isEmpty())
+  }
+
+  @Test
+  fun tapping_an_audio_after_another_screen_took_the_player_loads_it_again() {
+    val file = File("audio.m4a")
+    coEvery { mediaRepository.getFile(circle, audio) } returns file
+    val controller = createController()
+    controller.onPlayPause(audio)
+    runBlocking { audioPlayer.play(File("other-screen.m4a")) }
+
+    controller.onPlayPause(audio)
+
+    coVerify(exactly = 2) { mediaRepository.getFile(circle, audio) }
+    assertEquals(file, audioPlayer.state.value.file)
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Playing)
+  }
+
+  @Test
+  fun switching_from_a_paused_audio_plays_the_new_one() {
+    val firstFile = File("first.m4a")
+    val secondFile = File("second.m4a")
+    coEvery { mediaRepository.getFile(circle, audio) } returns firstFile
+    coEvery { mediaRepository.getFile(circle, secondAudio) } returns secondFile
+    val controller = createController()
+    controller.onPlayPause(audio)
+    controller.onPlayPause(audio)
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Paused)
+
+    controller.onPlayPause(secondAudio)
+
+    assertEquals(listOf(firstFile, secondFile), audioPlayer.played)
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Idle)
+    assertTrue(controller.playbackStates.value[secondAudio.id] is AudioPlaybackState.Playing)
+  }
+
+  @Test
+  fun playback_error_is_cleared_when_another_file_takes_the_player() {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("broken.m4a")
+    audioPlayer.playError = IOException("broken")
+    val controller = createController()
+    controller.onPlayPause(audio)
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Error)
+
+    audioPlayer.state.value = AudioState(file = File("other.m4a"))
+
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Idle)
+  }
 }

@@ -99,6 +99,27 @@ class SeePicturesScreenTest {
             }
       }
 
+  // Gives the default viewModel() of the preview a SeePicturesViewModel built with the mocks
+  private val picturesOwner =
+      object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+        override val viewModelStore = ViewModelStore()
+        override val defaultViewModelProviderFactory =
+            object : ViewModelProvider.Factory {
+              @Suppress("UNCHECKED_CAST")
+              override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                  when (modelClass) {
+                    SeePicturesViewModel::class.java -> createViewModel()
+                    else ->
+                        MediaCardViewModel(
+                            profileRepository,
+                            circleRepository,
+                            activeCircleRepository,
+                        )
+                  }
+                      as T
+            }
+      }
+
   @Before
   fun setUp() {
     coEvery { profileRepository.getCurrentProfile() } returns Result.success(profile)
@@ -362,5 +383,17 @@ class SeePicturesScreenTest {
         .onNodeWithTag(SeePicturesTestTags.ERROR)
         .assertTextEquals("Impossible de charger le profil.")
     composeTestRule.onNodeWithText("Réessayer").assertExists()
+  }
+
+  @Test
+  fun preview_displays_the_screen() {
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalViewModelStoreOwner provides picturesOwner) {
+        SeePicturesScreenPreview()
+      }
+    }
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(SeePicturesTestTags.TITLE).assertIsDisplayed()
   }
 }
