@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from Codex.
 
 package com.github.se.amber.ui.calendar
 
@@ -31,7 +32,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -131,6 +134,7 @@ fun Calendar(
         onDayClick = onDayClick,
         isPatient = isPatient,
         appointmentDays = uiState.appointmentDays,
+        today = uiState.today,
     )
     // Under the days: the loading error. It stays as long as the ViewModel reports it, so that a
     // calendar without circles isn't mistaken for a month without appointments.
@@ -235,6 +239,7 @@ internal fun CalendarWeekdays(
  *
  * @param isPatient Boolean indicating if the user viewing the calendar is a Patient.
  * @param appointmentDays the days of [month] that have an appointment. They are circled.
+ * @param today the current date in the same time zone as the appointment days.
  */
 @Composable
 @NonRestartableComposable
@@ -244,6 +249,7 @@ internal fun CalendarDays(
     onDayClick: (LocalDate) -> Unit = {},
     isPatient: Boolean = true,
     appointmentDays: Set<Int> = emptySet(),
+    today: LocalDate = LocalDate.now(),
 ) {
   val firstDayOfWeek = WeekFields.of(locale).firstDayOfWeek
   val weeks = calendarCells(month, firstDayOfWeek).chunked(DayOfWeek.entries.size)
@@ -267,6 +273,7 @@ internal fun CalendarDays(
                   onClick = { onDayClick(month.atDay(day)) },
                   isPatient = isPatient,
                   hasAppointment = day in appointmentDays,
+                  isToday = month.atDay(day) == today,
               )
             }
           }
@@ -281,6 +288,8 @@ internal fun CalendarDays(
  *
  * @param isPatient Boolean indicating if the user viewing the calendar is a Patient.
  * @param hasAppointment whether the day has an appointment, and so is circled.
+ * @param isToday whether this is the current date, shown bold, underlined, and in the primary
+ *   color.
  */
 @Composable
 internal fun CalendarDay(
@@ -288,6 +297,7 @@ internal fun CalendarDay(
     onClick: () -> Unit = {},
     isPatient: Boolean = true,
     hasAppointment: Boolean = false,
+    isToday: Boolean = false,
 ) {
   Box(
       modifier =
@@ -314,8 +324,14 @@ internal fun CalendarDay(
     }
     Text(
         text = day.toString(),
-        style = calendarBodyTextStyle(isPatient),
-        color = MaterialTheme.colorScheme.onSurface,
+        style =
+            calendarBodyTextStyle(isPatient).let {
+              if (isToday)
+                  it.copy(fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)
+              else it
+            },
+        color =
+            if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
     )
   }
 }
