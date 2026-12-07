@@ -22,6 +22,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import com.github.se.amber.AmberApp
 import com.github.se.amber.R
+import com.github.se.amber.model.location.EARTH_RADIUS_METERS
+import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.MAX_LONGITUDE
+import com.github.se.amber.model.location.SAME_PLACE_RADIUS_METERS
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.ui.map.MapMediaPopupTestTags
@@ -32,11 +36,14 @@ import com.github.se.amber.ui.patient.PatientHomeTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import java.io.File
 import java.util.UUID
+import kotlin.math.PI
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -48,11 +55,12 @@ import org.junit.runner.RunWith
  * picker is faked, by [FakeGoogleAccount].
  *
  * Before the app starts, [E2eCaregiver] sets up a caregiver and her circle, with the saved place
- * "Grandma's house". She adds a picture taken there through the app's media repository (picking and
- * uploading one on the screens is [UploadPictureEndToEndTest]'s journey), then invites Rose, who
- * joins as the patient (joining on the screens is [InvitationEndToEndTest]'s journey). The app
- * opens on Rose's home. On her map, the memory shows as a pin at Grandma's house, which opens the
- * picture.
+ * "Grandma's house". She adds a picture taken there, then a second one a few meters away with no
+ * place name, through the app's media repository (picking and uploading one on the screens is
+ * [UploadPictureEndToEndTest]'s journey). She then invites Rose, who joins as the patient (joining
+ * on the screens is [InvitationEndToEndTest]'s journey). The app opens on Rose's home. On her map,
+ * both memories share one pin at Grandma's house, which opens both pictures, newest first. The
+ * grouping rules themselves are unit-tested in `MediaMarkerTest`; this checks them on real data.
  *
  * Google Maps markers aren't Compose nodes, so the pin is opened through the map's accessibility
  * action named after its place, which doesn't need the map to load. The location permission is
@@ -80,16 +88,20 @@ class MediaMapEndToEndTest {
   private val runId = UUID.randomUUID().toString().take(8)
   private val caregiver = E2eCaregiver(runId)
   private lateinit var picture: MediaItem.Picture
+  private lateinit var nearbyPicture: MediaItem.Picture
 
   /**
-   * Sets up the caregiver, her picture at Grandma's house and Rose, then opens the app on Rose's
-   * home.
+   * Sets up the caregiver, her pictures at and near Grandma's house and Rose, then opens the app on
+   * Rose's home.
    */
   @Before
   fun setUp() {
     FirebaseEmulator.requireOrSkip()
     caregiver.setUp()
-    picture = addPictureAtTheSavedPlace()
+    val place = caregiver.savedPlace.location
+    picture = addPicture(place.copy(placeName = E2eCaregiver.PLACE_NAME))
+    // half the same-place radius away, so it joins the same pin; no name, as a search might give
+    nearbyPicture = addPicture(place.movedNorth(SAME_PLACE_RADIUS_METERS / 2))
     E2eJourneys.warmUpFunctions()
     caregiver.addPatient("rose-$runId@amber.test", PATIENT_NAME, PATIENT_LAST_NAME)
     composeTestRule.setContent { AmberAppTheme { AmberApp(credentialManager = googleAccount) } }
@@ -102,34 +114,50 @@ class MediaMapEndToEndTest {
   }
 
   /**
-   * On Rose's map, the pin at Grandma's house opens the caregiver's picture, and closing it goes
-   * back to the map.
+   * On Rose's map, the two pictures make one pin, named Grandma's house. It opens both, the nearby
+   * one first as it is newer, and closing it goes back to the map.
    */
   @OptIn(ExperimentalTestApi::class)
   @Test
-  fun caregiversMemoryShowsAsAPinOnThePatientsMap_andOpensItsPicture() {
+  fun caregiversMemoriesShowAsOnePinOnThePatientsMap_andOpenTheirPictures() {
     steps.waitFor(PatientHomeTestTags.GREETINGS)
     steps.click(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
     val mapWithPin = hasTestTag(MapScreenTestTags.PINS) and hasPinAction(E2eCaregiver.PLACE_NAME)
     // the pins come from the circle's media, read from the emulator once the map opens
     steps.waitForNode(mapWithPin, "the pin of ${E2eCaregiver.PLACE_NAME}", MAP_TIMEOUT_MILLIS)
-    composeTestRule
-        .onNodeWithTag(MapScreenTestTags.PINS)
-        .performCustomAccessibilityActionWithLabel(E2eCaregiver.PLACE_NAME)
+    val map = composeTestRule.onNodeWithTag(MapScreenTestTags.PINS)
+    // one pin for both pictures, named after the only place name they have
+    assertEquals(1, map.fetchSemanticsNode().config[SemanticsActions.CustomActions].size)
+    map.performCustomAccessibilityActionWithLabel(E2eCaregiver.PLACE_NAME)
 
     steps.waitFor(MapMediaPopupTestTags.DIALOG)
     composeTestRule
         .onNodeWithTag(MapMediaPopupTestTags.TITLE)
         .assertTextEquals(E2eCaregiver.PLACE_NAME)
     steps.waitFor(MapMediaPopupTestTags.media(picture.id))
+    steps.waitFor(MapMediaPopupTestTags.media(nearbyPicture.id))
+    assertTrue(
+        "the newer picture comes first",
+        top(MapMediaPopupTestTags.media(nearbyPicture.id)) <
+            top(MapMediaPopupTestTags.media(picture.id)),
+    )
 
     composeTestRule
         .onNodeWithContentDescription(context.getString(R.string.popupDialogClose))
         .performClick()
     composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertDoesNotExist()
     // back on the map screen, still with the pin
-    steps.waitForNode(mapWithPin, "the map with its pin, once the picture is closed")
+    steps.waitFor(MapScreenTestTags.GOOGLE_MAP)
+    steps.waitForNode(mapWithPin, "the map with its pin, once the pictures are closed")
   }
+
+  /**
+   * The top of a node in the window, to compare the order of two nodes.
+   *
+   * @param tag the node's test tag
+   */
+  private fun top(tag: String) =
+      composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top
 
   /**
    * Matches a node with an accessibility action named [label], as the map's area has for each pin.
@@ -142,12 +170,13 @@ class MediaMapEndToEndTest {
       }
 
   /**
-   * Adds a small picture taken at the circle's saved place, as the caregiver, and waits until the
-   * background send has stored it in the emulators.
+   * Adds a small picture, as the caregiver, and waits until the background send has stored it in
+   * the emulators. Each picture is newer than the ones added before.
    *
+   * @param location where the picture was taken
    * @return the stored picture
    */
-  private fun addPictureAtTheSavedPlace(): MediaItem.Picture = runBlocking {
+  private fun addPicture(location: GeoLocation): MediaItem.Picture = runBlocking {
     val repository = MediaRepositoryProvider.repository
     val circle = caregiver.circleRepository.getCircle(caregiver.circleId).getOrThrow()
     val id = repository.newMediaId(caregiver.circleId)
@@ -157,21 +186,27 @@ class MediaMapEndToEndTest {
             authorId = caregiver.uid,
             storagePath = "careCircles/${caregiver.circleId}/media/$id.jpg",
             createdAt = System.currentTimeMillis(),
-            location = caregiver.savedPlace.location.copy(placeName = E2eCaregiver.PLACE_NAME),
+            location = location,
             width = PICTURE_SIZE,
             height = PICTURE_SIZE,
         )
-    repository.addMedia(circle, item, pictureFile())
+    repository.addMedia(circle, item, pictureFile(id))
     withTimeout(SEND_TIMEOUT_MILLIS.milliseconds) {
-      // the approved media are those in Firestore: the send is over once one shows
-      repository.observeApprovedMedia(caregiver.circleId).first { it.isNotEmpty() }
+      // the approved media are those in Firestore: the send is over once this one shows
+      repository.observeApprovedMedia(caregiver.circleId).first { media ->
+        media.any { it.id == id }
+      }
     }
     item
   }
 
-  /** A small one-colour JPEG in the app's cache, for [addPictureAtTheSavedPlace] to move. */
-  private fun pictureFile(): File {
-    val file = File(context.cacheDir, "e2e-map-$runId.jpg")
+  /**
+   * A small one-colour JPEG in the app's cache, for [addPicture] to move.
+   *
+   * @param id the picture's media id, which names the file
+   */
+  private fun pictureFile(id: String): File {
+    val file = File(context.cacheDir, "e2e-map-$id.jpg")
     val bitmap = Bitmap.createBitmap(PICTURE_SIZE, PICTURE_SIZE, Bitmap.Config.ARGB_8888)
     bitmap.eraseColor(Color.rgb(PICTURE_RED, PICTURE_GREEN, PICTURE_BLUE))
     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
@@ -179,7 +214,15 @@ class MediaMapEndToEndTest {
     return file
   }
 
-  /** Holds the journey's names, the picture's look and the timeouts. */
+  /**
+   * This place moved [meters] north, with no place name.
+   *
+   * @param meters how far north
+   */
+  private fun GeoLocation.movedNorth(meters: Double): GeoLocation =
+      GeoLocation(lat = checkNotNull(lat) + meters / METERS_PER_DEGREE_OF_LATITUDE, lng = lng)
+
+  /** Holds the journey's names, the pictures' look and the timeouts. */
   private companion object {
     const val PATIENT_NAME = "Rose"
     const val PATIENT_LAST_NAME = "Dupont"
@@ -193,5 +236,7 @@ class MediaMapEndToEndTest {
     const val SEND_TIMEOUT_MILLIS = 60_000L
     // the map reads the circle and its media from the emulators before showing its pins
     const val MAP_TIMEOUT_MILLIS = 30_000L
+    // the same everywhere on a sphere: half the Earth's circumference over half a turn
+    const val METERS_PER_DEGREE_OF_LATITUDE = PI * EARTH_RADIUS_METERS / MAX_LONGITUDE
   }
 }
