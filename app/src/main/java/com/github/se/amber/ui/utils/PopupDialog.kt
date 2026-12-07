@@ -8,7 +8,6 @@ package com.github.se.amber.ui.utils
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,8 +44,8 @@ import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.DIALOG_WIDTH
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
-import com.github.se.amber.ui.theme.POPUP_DIALOG_FRACTION_FOR_ERRORS
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MAX_HEIGHT_FRACTION
+import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FOR_ERRORS
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FRACTION
 import com.github.se.amber.ui.theme.ROUND_CORNER
 
@@ -68,6 +67,7 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
  * @param actionText label for the bottom action button. Action button is hidden when it is blank.
  * @param onAction called when the enabled action button is pressed.
  * @param actionEnabled whether the bottom action can be pressed.
+ * @param minHeightFraction the min height fraction if it is needed to use another as the default
  * @param properties platform dialog behavior.
  * @param dialogTestTag test tag for the popup surface.
  * @param titleTestTag test tag for the title.
@@ -84,6 +84,7 @@ fun PopupDialog(
     actionText: String = "",
     onAction: () -> Unit = {},
     actionEnabled: Boolean = true,
+    minHeightFraction: Float = POPUP_DIALOG_MIN_HEIGHT_FRACTION,
     properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
     dialogTestTag: String = "",
     titleTestTag: String = "",
@@ -95,7 +96,7 @@ fun PopupDialog(
     // When the content grows, the dialog does not grow beyond the screen
     val availableHeight =
         with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    val minHeight = availableHeight * POPUP_DIALOG_MIN_HEIGHT_FRACTION
+    val minHeight = availableHeight * minHeightFraction
     val maxHeight = availableHeight * POPUP_DIALOG_MAX_HEIGHT_FRACTION
     Surface(
         modifier =
@@ -201,26 +202,18 @@ fun PopupDialogForErrors(
       isPatient = isPatient,
       title = stringResource(R.string.popupDialogErrorTitle),
       onDismiss = onDismiss,
+      minHeightFraction = POPUP_DIALOG_MIN_HEIGHT_FOR_ERRORS,
       dialogTestTag = PopupDialogForErrorsTestTags.DIALOG,
       titleTestTag = PopupDialogForErrorsTestTags.TITLE,
       dismissTestTag = PopupDialogForErrorsTestTags.DISMISS,
   ) {
-    val availableHeight =
-        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    Box(
-        modifier =
-            Modifier.fillMaxWidth()
-                .heightIn(min = availableHeight * POPUP_DIALOG_FRACTION_FOR_ERRORS),
-        contentAlignment = Alignment.Center,
-    ) {
-      Text(
-          text = stringResource(errorMsgRes),
-          style =
-              if (isPatient) MaterialTheme.typography.titleLarge
-              else MaterialTheme.typography.titleMedium,
-          textAlign = TextAlign.Center,
-          modifier = Modifier.fillMaxWidth().testTag(PopupDialogForErrorsTestTags.MESSAGE),
-      )
-    }
+    Text(
+        text = stringResource(errorMsgRes),
+        style =
+            if (isPatient) MaterialTheme.typography.titleLarge
+            else MaterialTheme.typography.titleMedium,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().testTag(PopupDialogForErrorsTestTags.MESSAGE),
+    )
   }
 }

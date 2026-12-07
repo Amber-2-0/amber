@@ -5,6 +5,7 @@
 package com.github.se.amber.ui.caregiver.upload.text
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -30,10 +31,12 @@ import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +51,13 @@ class UploadTextScreenTest {
 
   private fun string(id: Int): String =
       ApplicationProvider.getApplicationContext<Context>().getString(id)
+
+  /** Text of a string resource in English, whatever the locale of the test. */
+  private fun englishString(id: Int): String {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+    return context.createConfigurationContext(english).getString(id)
+  }
 
   @Test
   fun textButtonIsShownAndOnlyThatCallbackRuns() {
@@ -172,6 +182,11 @@ class UploadTextScreenTest {
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
         .assertTextEquals(string(R.string.uploadTextTitleEmpty))
+    // A missing French translation would fall back to English on both sides of the assertion above
+    assertNotEquals(
+        englishString(R.string.uploadTextTitleEmpty),
+        string(R.string.uploadTextTitleEmpty),
+    )
   }
 
   @Test

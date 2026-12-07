@@ -22,6 +22,7 @@ import com.github.se.amber.data.media.audio.WAVEFORM_BARS
 import com.github.se.amber.model.media.AudioRecordingState
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.media.audio.AudioRecorderTestTags
+import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
@@ -29,6 +30,7 @@ import io.mockk.verify
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -276,6 +278,34 @@ class UploadAudiosAndroidTest {
     launchScreen()
 
     tagged(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  // ---------- cancel ----------
+
+  @Test
+  fun cancelGoesBackWhenNothingIsBeingSaved() {
+    var goBackCount = 0
+    launchScreen(goBack = { goBackCount++ })
+    tagged(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    assertEquals(1, goBackCount)
+  }
+
+  @Test
+  fun cancelWhileTheAudioIsBeingSavedStillGoesBack() {
+    var goBackCount = 0
+    launchScreen(
+        UploadAudioUIState(common = CommonMediaUIState(isUploading = true)),
+        goBack = { goBackCount++ },
+    )
+    tagged(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    assertEquals(1, goBackCount)
+  }
+
+  @Test
+  fun cancelTellsTheViewModelToStopTheUpload() {
+    launchScreen(UploadAudioUIState(common = CommonMediaUIState(isUploading = true)))
+    tagged(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    verify(exactly = 1) { viewModel.cancel() }
   }
 
   // ---------- scrolling ----------

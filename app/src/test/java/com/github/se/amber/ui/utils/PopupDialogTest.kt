@@ -10,10 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -218,7 +221,14 @@ class PopupDialogTest {
         .assertIsDisplayed()
         .assertTextEquals(string(ERROR_MESSAGE_RES))
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(ACTION_TAG).assertDoesNotExist()
+    // The only clickable thing in the popup is the close button: no action button, whatever its tag
+    composeTestRule
+        .onAllNodes(
+            hasClickAction() and
+                hasAnyAncestor(hasTestTag(PopupDialogForErrorsTestTags.DIALOG)) and
+                !hasTestTag(PopupDialogForErrorsTestTags.DISMISS)
+        )
+        .assertCountEquals(0)
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     assertEquals(1, dismissCount)
