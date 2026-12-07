@@ -4,6 +4,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver
 
@@ -120,11 +121,23 @@ class CaregiverHomeScreenTest {
 
   @Test
   fun welcomeText_showsNoPatientMessage_whenPatientUidIsBlank() {
-    uiStateFlow.value = uiStateFlow.value.copy(patient = UserProfile())
+    uiStateFlow.value =
+        uiStateFlow.value.copy(
+            careCircle = circle.copy(patientId = ""),
+            patient = UserProfile(),
+        )
     setScreen()
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
         .assertTextEquals(context.getString(R.string.caregiverHomeWelcomeNoPatient))
+  }
+
+  @Test
+  fun welcomeText_staysEmptyWhileLinkedPatientLoads() {
+    uiStateFlow.value = uiStateFlow.value.copy(patient = UserProfile())
+    setScreen()
+
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
   }
 
   @Test

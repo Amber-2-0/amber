@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver
 
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import com.github.se.amber.R
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -71,7 +73,7 @@ class CaregiverHomeTranslationTest {
 
   @Test
   fun welcomeWithoutAPatientIsInFrench() {
-    setScreen(CaregiverHomeUIState())
+    setScreen(CaregiverHomeUIState(careCircle = CareCircle(id = "circle1")))
 
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
