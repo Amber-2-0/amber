@@ -4,14 +4,10 @@ package com.github.se.amber.e2e
 
 import android.content.Context
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
-import com.github.se.amber.model.user.Role
 import com.github.se.amber.ui.authentication.signIn.AuthenticationComponentTestTags
 import com.github.se.amber.ui.authentication.signIn.EmailSignInTestTags
 import com.github.se.amber.ui.authentication.signOut.SignOutTestTags
@@ -49,45 +45,24 @@ class E2eJourneys(
    *
    * @param email the email address of the fake account
    * @param name the display name of the fake account
-   * @param acceptTerms whether the popup with the terms, which the first sign-in on a phone opens,
-   *   is expected and accepted (true), or must not show (false: the phone remembers the terms were
-   *   accepted). Null when it depends on the tests that ran before: accepted only if it shows.
+   * @param acceptTerms whether to accept the terms in the popup the first sign-in on a phone opens
    */
-  fun signInWithGoogle(email: String, name: String, acceptTerms: Boolean?) {
+  fun signInWithGoogle(email: String, name: String, acceptTerms: Boolean) {
     googleAccount.switchTo(email, name)
     steps.click(EmailSignInTestTags.GOOGLE_BUTTON)
-    val consent = AuthenticationComponentTestTags.CONSENT_ACCEPT
-    when (acceptTerms) {
-      true -> steps.click(consent)
-      false -> Unit
-      null -> {
-        // A new user goes on to the profile screen, unless the terms show first
-        steps.waitForNode(
-            hasTestTag(consent) or hasTestTag(CreateProfileTestTags.NAME_INPUT),
-            "the terms or the profile screen",
-        )
-        if (rule.onAllNodesWithTag(consent).fetchSemanticsNodes().isNotEmpty()) steps.click(consent)
-      }
-    }
+    if (acceptTerms) steps.click(AuthenticationComponentTestTags.CONSENT_ACCEPT)
   }
 
   /**
-   * Fills in a profile and chooses its role, which creates it.
+   * Fills in a caregiver profile and chooses the caregiver role, which creates it.
    *
-   * @param firstName the user's first name
-   * @param lastName the user's last name
-   * @param role the role to choose: a caregiver goes on to create or join a circle, a patient to
-   *   enter an invitation code
+   * @param firstName the caregiver's first name
+   * @param lastName the caregiver's last name
    */
-  fun createProfile(firstName: String, lastName: String, role: Role) {
+  fun createCaregiverProfile(firstName: String, lastName: String) {
     steps.typeInto(CreateProfileTestTags.NAME_INPUT, firstName)
     steps.typeInto(CreateProfileTestTags.SURNAME_INPUT, lastName)
-    when (role) {
-      Role.CAREGIVER -> steps.click(CreateProfileTestTags.CAREGIVER_BUTTON)
-      // The patient's button has no test tag: it is found by its text, in the app's language
-      Role.PATIENT ->
-          steps.click(hasText(context.getString(R.string.createProfilePatient)), "patient button")
-    }
+    steps.click(CreateProfileTestTags.CAREGIVER_BUTTON)
   }
 
   /**
@@ -122,8 +97,7 @@ class E2eJourneys(
   }
 
   /**
-   * Enters [code] on the invitation screen and joins its circle, as a caregiver choosing to join or
-   * as a new patient.
+   * Enters [code] on the invitation screen and joins its circle, as a caregiver choosing to join.
    *
    * @param code the invitation code
    */

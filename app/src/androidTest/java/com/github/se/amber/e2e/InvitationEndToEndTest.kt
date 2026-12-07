@@ -9,7 +9,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.AmberApp
-import com.github.se.amber.model.user.Role
 import com.github.se.amber.ui.caregiver.CaregiverHomeTestTags
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
 import com.github.se.amber.ui.onboarding.choice.CaregiverChoiceTestTags
@@ -64,7 +63,7 @@ class InvitationEndToEndTest {
   @Test
   fun caregiverSharesCode_secondCaregiverJoinsTheCircle() {
     journeys.signInWithGoogle("ada-$runId@amber.test", "Ada", acceptTerms = true)
-    journeys.createProfile(firstName = "Ada", lastName = "Lovelace", Role.CAREGIVER)
+    journeys.createCaregiverProfile(firstName = "Ada", lastName = "Lovelace")
     steps.click(CaregiverChoiceTestTags.CREATE_BUTTON)
     steps.typeInto(CreateCareCircleTestTags.NAME_FIELD, "Family")
     steps.click(DisplayCaregiverButtonTestTags.BUTTON)
@@ -75,7 +74,7 @@ class InvitationEndToEndTest {
 
     // the phone remembers that Ada accepted the terms, so Bob isn't asked again
     journeys.signInWithGoogle("bob-$runId@amber.test", "Bob", acceptTerms = false)
-    journeys.createProfile(firstName = "Bob", lastName = "Martin", Role.CAREGIVER)
+    journeys.createCaregiverProfile(firstName = "Bob", lastName = "Martin")
 
     steps.click(CaregiverChoiceTestTags.JOIN_BUTTON)
     journeys.joinWithCode(adasCode)

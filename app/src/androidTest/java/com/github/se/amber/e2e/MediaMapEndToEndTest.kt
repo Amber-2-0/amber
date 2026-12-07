@@ -7,14 +7,16 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -22,16 +24,12 @@ import com.github.se.amber.AmberApp
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepositoryProvider
-import com.github.se.amber.model.user.Role
 import com.github.se.amber.ui.map.MapMediaPopupTestTags
 import com.github.se.amber.ui.map.MapScreenTestTags
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
-import com.github.se.amber.ui.onboarding.createProfile.CreateProfileTestTags
 import com.github.se.amber.ui.patient.PatientHomeTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 import java.io.File
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
@@ -49,15 +47,15 @@ import org.junit.runner.RunWith
  * its screens, against the Firebase emulators (see [FirebaseEmulator]). Only the Google account
  * picker is faked, by [FakeGoogleAccount].
  *
- * [E2eCaregiver] sets up a caregiver and her circle, with the saved place "Grandma's house". Before
- * the app starts, she adds a picture taken there, through the app's media repository: picking and
- * uploading a picture on the screens is [UploadPictureEndToEndTest]'s journey. On the screens, she
- * then shares an invitation code and signs out, and a patient signs up on the same phone and joins
- * with it. On the patient's map, the memory shows as a pin at Grandma's house, which opens the
+ * Before the app starts, [E2eCaregiver] sets up a caregiver and her circle, with the saved place
+ * "Grandma's house". She adds a picture taken there through the app's media repository (picking and
+ * uploading one on the screens is [UploadPictureEndToEndTest]'s journey), then invites Rose, who
+ * joins as the patient (joining on the screens is [InvitationEndToEndTest]'s journey). The app
+ * opens on Rose's home. On her map, the memory shows as a pin at Grandma's house, which opens the
  * picture.
  *
- * Google Maps markers aren't Compose nodes, so the pin is found and tapped through its invisible
- * node ([MapScreenTestTags.PIN]), which doesn't need the map to load. The location permission is
+ * Google Maps markers aren't Compose nodes, so the pin is opened through the map's accessibility
+ * action named after its place, which doesn't need the map to load. The location permission is
  * granted up front, so its system dialog can't block the map.
  *
  * Skipped when the emulators are not running, unless `requireFirebaseEmulators=true` (see
@@ -76,52 +74,48 @@ class MediaMapEndToEndTest {
       )
 
   private val context = ApplicationProvider.getApplicationContext<Context>()
+  /** Never given an account: it stops the app from opening the real account picker. */
   private val googleAccount = FakeGoogleAccount(context)
   private val steps = E2eSteps(composeTestRule)
-  private val journeys = E2eJourneys(composeTestRule, steps, googleAccount)
   private val runId = UUID.randomUUID().toString().take(8)
   private val caregiver = E2eCaregiver(runId)
   private lateinit var picture: MediaItem.Picture
 
-  /** Sets up the caregiver and her picture at Grandma's house, then opens the app on her home. */
+  /**
+   * Sets up the caregiver, her picture at Grandma's house and Rose, then opens the app on Rose's
+   * home.
+   */
   @Before
   fun setUp() {
     FirebaseEmulator.requireOrSkip()
     caregiver.setUp()
     picture = addPictureAtTheSavedPlace()
     E2eJourneys.warmUpFunctions()
+    caregiver.addPatient("rose-$runId@amber.test", PATIENT_NAME, PATIENT_LAST_NAME)
     composeTestRule.setContent { AmberAppTheme { AmberApp(credentialManager = googleAccount) } }
   }
 
-  /** Deletes everything the run created: the caregiver's, the patient's and the circle's. */
+  /** Deletes everything the run created: the caregiver's, Rose's and the circle's. */
   @After
   fun cleanUp() {
     caregiver.cleanUp()
   }
 
   /**
-   * The caregiver shares a code and signs out. Rose signs up as a patient and joins with it. On her
-   * map, the pin at Grandma's house opens the caregiver's picture, and closing it leaves the map.
+   * On Rose's map, the pin at Grandma's house opens the caregiver's picture, and closing it goes
+   * back to the map.
    */
+  @OptIn(ExperimentalTestApi::class)
   @Test
   fun caregiversMemoryShowsAsAPinOnThePatientsMap_andOpensItsPicture() {
-    val code = journeys.createInvitationCode()
-    journeys.signOutCaregiver()
-
-    journeys.signInWithGoogle("rose-$runId@amber.test", PATIENT_NAME, acceptTerms = null)
-    // The profile screen only shows once she is signed in (the terms come before): her account and
-    // profile go with the run from here, even if a later step fails
-    steps.waitFor(CreateProfileTestTags.NAME_INPUT)
-    caregiver.deleteWithTheRun(checkNotNull(Firebase.auth.currentUser).uid)
-    journeys.createProfile(firstName = PATIENT_NAME, lastName = PATIENT_LAST_NAME, Role.PATIENT)
-    journeys.joinWithCode(code)
     steps.waitFor(PatientHomeTestTags.GREETINGS)
-
     steps.click(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
-    val pin = hasTestTag(MapScreenTestTags.PIN) and hasContentDescription(E2eCaregiver.PLACE_NAME)
+    val mapWithPin = hasTestTag(MapScreenTestTags.PINS) and hasPinAction(E2eCaregiver.PLACE_NAME)
     // the pins come from the circle's media, read from the emulator once the map opens
-    steps.waitForNode(pin, "the pin of ${E2eCaregiver.PLACE_NAME}", MAP_TIMEOUT_MILLIS)
-    composeTestRule.onNode(pin).performSemanticsAction(SemanticsActions.OnClick)
+    steps.waitForNode(mapWithPin, "the pin of ${E2eCaregiver.PLACE_NAME}", MAP_TIMEOUT_MILLIS)
+    composeTestRule
+        .onNodeWithTag(MapScreenTestTags.PINS)
+        .performCustomAccessibilityActionWithLabel(E2eCaregiver.PLACE_NAME)
 
     steps.waitFor(MapMediaPopupTestTags.DIALOG)
     composeTestRule
@@ -133,9 +127,19 @@ class MediaMapEndToEndTest {
         .onNodeWithContentDescription(context.getString(R.string.popupDialogClose))
         .performClick()
     composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertDoesNotExist()
-    // the map is still there, with its pin
-    steps.waitForNode(pin, "the pin of ${E2eCaregiver.PLACE_NAME}, once the picture is closed")
+    // back on the map screen, still with the pin
+    steps.waitForNode(mapWithPin, "the map with its pin, once the picture is closed")
   }
+
+  /**
+   * Matches a node with an accessibility action named [label], as the map's area has for each pin.
+   *
+   * @param label the pin's place name
+   */
+  private fun hasPinAction(label: String) =
+      SemanticsMatcher("has the action '$label'") { node ->
+        node.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == label }
+      }
 
   /**
    * Adds a small picture taken at the circle's saved place, as the caregiver, and waits until the

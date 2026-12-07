@@ -38,19 +38,9 @@ class E2eSteps(
    *
    * @param tag the test tag of the node to click
    */
-  fun click(tag: String) = click(hasTestTag(tag), "node '$tag'")
-
-  /**
-   * Waits for an enabled node and clicks it.
-   *
-   * @param matcher the semantics condition of the node to click, such as its text when it has no
-   *   test tag
-   * @param description a human-readable description used in timeout diagnostics
-   */
-  fun click(matcher: SemanticsMatcher, description: String) {
-    val enabled = matcher and isEnabled()
-    waitForNode(enabled, "enabled $description")
-    val node = rule.onNode(enabled)
+  fun click(tag: String) {
+    waitForNode(hasTestTag(tag) and isEnabled(), "enabled node '$tag'")
+    val node = rule.onNodeWithTag(tag)
     // A control can sit below the emulator window on a scrolling screen. Touch input misses it
     // there, so bring it into view when the screen scrolls.
     try {
