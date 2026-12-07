@@ -90,8 +90,7 @@ class DayAppointmentsViewModel(
 
   /**
    * Stops watching the appointments, when the popup is closed. The list and the error are
-   * forgotten, so that the popup of another day doesn't show them while its own appointments
-   * load.
+   * forgotten, so that the popup of another day doesn't show them while its own appointments load.
    */
   fun stopLoading() {
     loadJob?.cancel()
