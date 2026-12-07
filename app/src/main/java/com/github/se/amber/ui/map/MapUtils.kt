@@ -1,5 +1,4 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
@@ -212,10 +211,13 @@ object MapTestTags {
   const val SEARCH = "map_search"
   const val SEARCH_POPUP = "map_search_popup"
   const val SUGGESTION = "map_search_suggestion"
-  const val SUGGESTION_ADDRESS = "map_search_suggestion_address"
   const val POSITION_CARD = "map_position_card"
   const val RECENTER = "map_recenter"
   const val GO_SOMEWHERE = "map_go_somewhere"
+
+  fun suggestionName(index: Int = 0) = "map_search_suggestion_name_$index"
+
+  fun suggestionAddress(index: Int = 0) = "map_search_suggestion_address_$index"
 }
 
 /**
@@ -301,7 +303,11 @@ internal fun MapSearchField(
             else ->
                 state.suggestions.forEachIndexed { index, place ->
                   if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
-                  MapPlaceSuggestion(place = place, onClick = { onSuggestionClick(place.location) })
+                  MapPlaceSuggestion(
+                      place = place,
+                      index = index,
+                      onClick = { onSuggestionClick(place.location) },
+                  )
                 }
           }
         }
@@ -317,12 +323,14 @@ internal fun MapSearchField(
  *
  * @param place Suggestion whose name is shown in the row, with its address under it to tell apart
  *   places of the same name.
+ * @param index the row's place in the list, which tags its name and address for tests.
  * @param onClick Called when the user taps this suggestion.
  */
 @NonRestartableComposable
 @Composable
 internal fun MapPlaceSuggestion(
     place: FoundPlace = FoundPlace(GeoLocation()),
+    index: Int = 0,
     onClick: () -> Unit = {},
 ) {
   Row(
@@ -336,13 +344,17 @@ internal fun MapPlaceSuggestion(
   ) {
     Icon(Icons.Outlined.Place, contentDescription = null)
     Column {
-      Text(place.location.placeName.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+      Text(
+          place.location.placeName.orEmpty(),
+          style = MaterialTheme.typography.bodyMedium,
+          modifier = Modifier.testTag(MapTestTags.suggestionName(index)),
+      )
       place.address?.let {
         Text(
             it,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag(MapTestTags.SUGGESTION_ADDRESS),
+            modifier = Modifier.testTag(MapTestTags.suggestionAddress(index)),
         )
       }
     }

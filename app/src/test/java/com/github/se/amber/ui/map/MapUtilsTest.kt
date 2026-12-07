@@ -171,11 +171,20 @@ class MapUtilsTest {
         .onNodeWithText(context.getString(R.string.locationSearching))
         .assertDoesNotExist()
     composeTestRule.onAllNodesWithTag(MapTestTags.SUGGESTION).assertCountEquals(2)
-    // the address under the name tells places of the same name apart; without one, no empty line
+    // each row's name has its address under it, to tell places of the same name apart; without
+    // one, no empty line
     composeTestRule
-        .onAllNodesWithTag(MapTestTags.SUGGESTION_ADDRESS, useUnmergedTree = true)
-        .assertCountEquals(1)[0]
+        .onNodeWithTag(MapTestTags.suggestionName(0), useUnmergedTree = true)
+        .assertTextEquals(lausanne.placeName.orEmpty())
+    composeTestRule
+        .onNodeWithTag(MapTestTags.suggestionAddress(0), useUnmergedTree = true)
         .assertTextEquals(LAUSANNE_ADDRESS)
+    composeTestRule
+        .onNodeWithTag(MapTestTags.suggestionName(1), useUnmergedTree = true)
+        .assertTextEquals(geneva.placeName.orEmpty())
+    composeTestRule
+        .onNodeWithTag(MapTestTags.suggestionAddress(1), useUnmergedTree = true)
+        .assertDoesNotExist()
     composeTestRule.onAllNodesWithTag(MapTestTags.SUGGESTION)[1].performClick()
     assertEquals(geneva, selected)
 
