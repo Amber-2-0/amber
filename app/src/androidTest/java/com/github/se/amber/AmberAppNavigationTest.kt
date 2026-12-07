@@ -63,8 +63,6 @@ import com.github.se.amber.ui.patient.PatientHomeTestTags
 import com.github.se.amber.ui.patient.guidance.GuidanceTestTags
 import com.github.se.amber.ui.patient.parameters.PatientParameterTestTags
 import com.github.se.amber.ui.patient.seeMedias.SeeMediasTestTags
-import com.github.se.amber.ui.patient.seeMedias.audios.SeeAudiosTestTags
-import com.github.se.amber.ui.patient.seeMedias.texts.SeeTextsTestTags
 import java.time.LocalDate
 import io.mockk.coEvery
 import io.mockk.every
