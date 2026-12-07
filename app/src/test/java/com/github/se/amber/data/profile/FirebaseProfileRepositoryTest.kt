@@ -1,7 +1,7 @@
 // Written by Neha Chakraborty and Copilot
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.data.profile
 
@@ -16,7 +16,6 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import io.mockk.every
 import io.mockk.mockk
@@ -329,14 +328,13 @@ class FirebaseProfileRepositoryTest {
   @Test
   fun getProfile_rethrowsCancellationException() = runTest {
     val cancellation = CancellationException("profile read cancelled")
-    every { document.get(any<Source>()) } returns Tasks.forException(cancellation)
+    every { document.get() } returns Tasks.forException(cancellation)
 
     try {
       repository.getProfile(uid)
       fail("Expected cancellation to be rethrown")
     } catch (thrown: CancellationException) {
-      // Coroutines rethrow a copy of it, with the same message
-      assertEquals(cancellation.message, thrown.message)
+      assertSame(cancellation, thrown)
     }
   }
 
@@ -591,11 +589,11 @@ class FirebaseProfileRepositoryTest {
         every { snapshot.exists() } returns (profile != null)
         every { snapshot.contains("role") } returns (profile != null)
         every { snapshot.toObject(UserProfile::class.java) } returns profile
-        every { reference.get(any<Source>()) } returns Tasks.forResult(snapshot)
+        every { reference.get() } returns Tasks.forResult(snapshot)
       }
 
   private suspend fun getProfileFailingWith(error: Exception): Result<UserProfile?> {
-    every { document.get(any<Source>()) } returns Tasks.forException(error)
+    every { document.get() } returns Tasks.forException(error)
     return repository.getProfile(uid)
   }
 

@@ -19,10 +19,6 @@ interface CareCircleRepository {
   /**
    * Loads the care circle stored at careCircles/[circleId].
    *
-   * It asks the server first, and reads the phone's cache when the server doesn't answer within a
-   * few seconds or can't be reached. A circle never read on this phone waits for the server
-   * instead, and fails with `Network` once the server can't be reached.
-   *
    * The returned [Result] fails only with [CareCircleError]. Security rules only let members read a
    * circle, and they also deny reads of a circle that does not exist, so a missing circle usually
    * surfaces as `PermissionDenied` rather than `NotFound`. Cancellation is rethrown.

@@ -21,7 +21,6 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.Source
 import io.mockk.CapturingSlot
 import io.mockk.every
 import io.mockk.mockk
@@ -156,7 +155,7 @@ class FirebaseCareCircleRepositoryTest {
           every { isCanceled } returns true
           every { exception } returns null
         }
-    every { circleDocument.get(any<Source>()) } returns cancelled
+    every { circleDocument.get() } returns cancelled
 
     try {
       repository.getCircle(circleId)
@@ -628,11 +627,11 @@ class FirebaseCareCircleRepositoryTest {
   }
 
   private fun stubSnapshot(snapshot: DocumentSnapshot) {
-    every { circleDocument.get(any<Source>()) } returns Tasks.forResult(snapshot)
+    every { circleDocument.get() } returns Tasks.forResult(snapshot)
   }
 
   private fun stubFailure(error: Exception) {
-    every { circleDocument.get(any<Source>()) } returns Tasks.forException(error)
+    every { circleDocument.get() } returns Tasks.forException(error)
   }
 
   private fun circleSnapshot(circle: CareCircle?, exists: Boolean = true): DocumentSnapshot =

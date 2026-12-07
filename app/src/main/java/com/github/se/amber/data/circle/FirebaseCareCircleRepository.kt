@@ -6,7 +6,6 @@
 package com.github.se.amber.data.circle
 
 import android.util.Log
-import com.github.se.amber.data.getFromServerOrCache
 import com.github.se.amber.data.isValidDocumentId
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.Place
@@ -31,6 +30,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.tasks.await
 
 /** Firebase-backed implementation of [CareCircleRepository] and [SavedPlacesRepository]. */
 class FirebaseCareCircleRepository(
@@ -56,7 +56,7 @@ class FirebaseCareCircleRepository(
 
     return circleCall {
       val circles = firestore.collection(CARE_CIRCLES_COLLECTION)
-      val snapshot = circles.document(circleId).getFromServerOrCache()
+      val snapshot = circles.document(circleId).get().await()
       val circle =
           snapshot.takeIf { it.exists() }?.toObject(CareCircle::class.java)
               ?: return@circleCall Result.failure(CareCircleError.NotFound)
