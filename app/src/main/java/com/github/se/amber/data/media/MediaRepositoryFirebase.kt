@@ -5,6 +5,8 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.observeSnapshots
 import com.github.se.amber.data.runEveryStep
 import com.github.se.amber.model.authentication.AuthRepository
@@ -57,6 +59,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * A media document holds the fields of [toMap] plus an `id` field, equal to the document's name:
  * Firebase's security rules refuse to create a document without it. Once created, only its
  * [EDITABLE_FIELDS] can change.
+ *
+ * When [connectivityMonitor] says offline, [getMedia] reads the phone's copy only, so it answers at
+ * once (see [read]).
  */
 class MediaRepositoryFirebase(
     private val fileStorage: MediaFileStorage,
@@ -65,6 +70,7 @@ class MediaRepositoryFirebase(
     private val firestore: FirebaseFirestore,
     private val scheduler: MediaSendScheduler,
     private val authRepository: AuthRepository,
+    private val connectivityMonitor: ConnectivityMonitor,
 ) : MediaRepository, MediaSender {
 
   /**
@@ -125,7 +131,7 @@ class MediaRepositoryFirebase(
           .distinctUntilChanged()
 
   override suspend fun getMedia(circleId: String, mediaId: String): MediaItem? =
-      mediaDocument(circleId, mediaId).get().await().toMediaItem()
+      mediaDocument(circleId, mediaId).read(connectivityMonitor).toMediaItem()
 
   /**
    * What the security rules check is checked here first (as far as the phone can: not that the user

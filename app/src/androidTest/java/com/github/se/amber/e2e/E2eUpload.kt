@@ -9,6 +9,7 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
+import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
 import com.github.se.amber.data.media.MediaFileStorageFirebase
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
@@ -133,7 +134,9 @@ class E2eUpload(
   fun downloadFromBucket(media: MediaItem): ByteArray {
     val file = File.createTempFile("e2e-", ".${media.storagePath.substringAfterLast('.')}")
     try {
-      runBlocking { MediaFileStorageFirebase().download(circle(), media.storagePath, file) }
+      runBlocking {
+        MediaFileStorageFirebase(AlwaysOnlineMonitor).download(circle(), media.storagePath, file)
+      }
       return file.readBytes()
     } finally {
       file.delete()
