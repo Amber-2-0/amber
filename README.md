@@ -86,8 +86,35 @@ The app follows the **MVVM** pattern: composables render the UI, ViewModels hold
 
 For detailed architecture documentation, visit our [project wiki](https://github.com/Amber-2-0/amber/wiki).
 
-[![Architecture Diagram - authentification & onboarding](docs/architectureDiagramPart1.png)](docs/architectureDiagramPart1.png)
-[![Architecture Diagram - user & features](docs/architectureDiagramPart2.png)](docs/architectureDiagramPart2.png)
+The diagrams below follow the same layout: the **UI layer** at the top (yellow), the **domain layer** in the middle (repositories and Cloud Functions), and the **data layer** at the bottom (green: Firebase, phone storage and Android services). They still use the names from the code: **Caregiver** for a loved one, **Patient** for the main character and **care circle** for a community. Click a diagram to open it at full size.
+
+#### Authentication and onboarding
+
+[![Architecture diagram: authentication and onboarding](docs/ArchitetureDiagram_Authentication.png)](docs/ArchitetureDiagram_Authentication.png)
+
+On first launch, the user signs in with Google and accepts the Terms of Service. The accepted version is stored on the phone, so the terms are only asked again when they change. Amber then checks the profile: a new user creates one (name checked by `InputValidation.NAME`, optional profile photo, role) and joins a community with an invitation code, which the `redeemInvitation` Cloud Function checks, or creates a new one. From the settings, both roles can sign out: the phone is cleared first through `DeviceLocalPhone`, then the Firebase session ends. They can also delete their account: a deletion marker is set, the `deleteAccount` Cloud Function removes the profile and leaves the communities, and the phone is cleared. If the app is closed midway, the marker lets it finish clearing at the next launch.
+
+#### Communities and invitations
+
+[![Architecture diagram: communities and invitations](docs/ArchitectureDiagram_CareCircle.png)](docs/ArchitectureDiagram_CareCircle.png)
+
+Loved ones create and manage communities. Creating one writes the community and the creator's profile in a single Firestore transaction, which triggers the `provisionCareCircleBucket` Cloud Function to give the community its own Storage bucket. Invitation codes have 8 characters, are generated randomly (a new one is drawn if a code is already taken) and are valid for 30 days. People without an Amber account can be added from the upload screens, with an optional photo (JPEG of at most 2 MiB, cached on the phone). The community shown on screen is remembered for each user on the phone, and every screen of a community uses it.
+
+#### Loved one and main character
+
+[![Architecture diagram: loved one and main character](docs/ArchitectureDiagram_Users.png)](docs/ArchitectureDiagram_Users.png)
+
+**Loved one:** every upload goes through `MediaRepository`, which saves it in the phone's outbox at once, so it works offline; WorkManager sends it once the phone is online, with up to 10 tries. Voice memos are recorded as `.m4a` files (AAC, 44.1 kHz, at most 5 minutes). Saved places are stored in Firestore under the community and found with Android's Geocoder, and switching community first checks that the user belongs to it.
+
+**Main character:** `MediaRepository` lists the approved memories live from Firestore and reads each file from the phone's 500 MB cache first, downloading it otherwise; `AudioPlayer` plays one voice memo at a time. The map and **Go somewhere** combine the places of memories, the saved places and the live GPS position. Walking routes come from the `getWalkingRoute` Cloud Function (at most 50 a day), and the last route is kept on the phone for offline use.
+
+#### Memory sources, phone services and appointments
+
+[![Architecture diagram: memory sources, phone services and appointments](docs/ArchitetureDiagram_Datas.png)](docs/ArchitetureDiagram_Datas.png)
+
+**Memory sources:** a photo is either taken by the phone's camera app into a file prepared by Amber, or picked from the gallery and copied, straightened and stripped of its location. A picked audio file is copied (`.m4a`, at most 25 MiB). A text has no file: its content is stored directly in its Firestore document. `ConnectivityMonitor` reloads pictures once the phone is back online, and `AddressLookupRepository` shows the street of the main character's position on the map.
+
+**Appointments:** appointments are stored in Firestore under the community, and saved on the phone first so they also work offline. `AppointmentReminderCheck` shows the reminders that are due, then sets one exact alarm for the next one, checking again at least every 6 hours. The screens to add and edit appointments exist but are not reachable from the app yet.
 
 If the pictures aren't displayed correctly on your computer, you can download [the Excalidraw file](docs/architectureDiagram.excalidraw) or open it [directly in Excalidraw](https://excalidraw.com/#json=Zv9mGZYP9ay-IorK8-h3T,zJbpKcWngplVbL1QLyK5rQ).
 
@@ -218,8 +245,7 @@ Team members follow the rules below.
 - **Checks:** format with `ktfmtFormat` and make sure the CI passes (build, lint, tests and coverage) before asking for a review.
 - **Pull requests:** fill in the PR template, with screenshots and a navigation video for UI changes, and get a review from a teammate before merging.
 - **Credits:** add a credit line at the top of each file you write or modify, e.g. `// Written by [author], with assistance from [AI agent, if any]` or `// Modified by [author], with assistance from [AI agent, if any]`, and keep existing credits.
-- **AI agents:** coding agents follow [`AGENTS.md`](AGENTS.md).
-
+- **AI agents:** coding agents follow [`AGENTS.md`](AGENTS.md). For more information, see our [Argentic workflow](https://github.com/Amber-2-0/amber/wiki/Agentic-Workflow)
 ---
 
 ## Team
