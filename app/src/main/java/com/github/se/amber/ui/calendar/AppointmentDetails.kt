@@ -231,18 +231,10 @@ private fun rememberPreviewViewModel(): AppointmentDetailsViewModel {
   }
 }
 
-/** Preview of the patient popup with every information filled in. */
+/** Preview of the popup with every information filled in, by default with `isPatient = true`. */
 @Preview(showBackground = true)
 @Composable
 internal fun AppointmentDetailsPopupPreview() {
   val viewModel = rememberPreviewViewModel()
   AmberAppTheme { AppointmentDetailsPopup(isPatient = true, viewModel = viewModel) }
-}
-
-/** Preview of the caregiver popup with every information filled in. */
-@Preview(showBackground = true)
-@Composable
-internal fun AppointmentDetailsCaregiverPopupPreview() {
-  val viewModel = rememberPreviewViewModel()
-  AmberAppTheme { AppointmentDetailsPopup(isPatient = false, viewModel = viewModel) }
 }
