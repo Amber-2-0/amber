@@ -29,7 +29,7 @@ Together, the main character and their loved ones form a **community**. Amber ta
 
 |                   | Arthur: Main character persona                                                                          | Priya: Loved one persona                                                                    |
 |-------------------|---------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
-| **Age**           | 62                                                                                                      | 45                                                                                          |
+| **Age**           | 62                                                                                                      | 34                                                                                          |
 | **Situation**     | Retired, no diagnosis, occasional memory lapses; uses his Android phone daily                           | Arthur's daughter, with a busy schedule but close to her father                             |
 | **Needs**         | An easy, frustration-free way to revisit his memories and stay mentally active                          | A simple way to share pictures, voice memos and texts about shared memories with her father |
 | **Uses Amber to** | Browse photo stories, listen to voice memos, check his appointments and find his way to familiar places | Share pictures, voice memos and texts, and save the places that matter to her father        |
