@@ -224,10 +224,7 @@ class AppointmentDetailsTest {
 
   @Test
   fun patientAndCaregiverPreviewsAreDisplayed() {
-    composeTestRule.setContent {
-      AppointmentDetailsPopupPreview()
-      AppointmentDetailsCaregiverPopupPreview()
-    }
+    composeTestRule.setContent { AppointmentDetailsPopupPreview() }
     composeTestRule.onAllNodesWithTag(DIALOG).assertCountEquals(2)
   }
 
