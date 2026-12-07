@@ -86,7 +86,7 @@ The app follows the **MVVM** pattern: composables render the UI, ViewModels hold
 
 For detailed architecture documentation, visit our [project wiki](https://github.com/Amber-2-0/amber/wiki).
 
-The diagrams below follow the same layout: the **UI layer** at the top (yellow), the **domain layer** in the middle (repositories and Cloud Functions), and the **data layer** at the bottom (green: Firebase, phone storage and Android services). They still use the names from the code: **Caregiver** for a loved one, **Patient** for the main character and **care circle** for a community. Click a diagram to open it at full size.
+The diagrams below follow the same layout: the **UI layer** at the top (yellow), the **domain layer** in the middle (repositories and Cloud Functions), and the **data layer** at the bottom (green: Firebase, phone storage and Android services). They still use the names as the files: **Caregiver** for a **loved one**, **Patient** for the **main character** and **care circle** for a **community**. Click a diagram to open it at full size.
 
 #### Authentication and onboarding
 
@@ -121,8 +121,8 @@ If the pictures aren't displayed correctly on your computer, you can download [t
 ### Multi-User Support
 
 - **Authentication:** Firebase Authentication provides secure sign-in.
-- **Roles:** each account is either a loved one or the main character, each with its own permissions and interface. In the code and the current interface, these roles are still called **Caregiver** and **Patient**.
-- **Communities:** each community gathers a single main character and any number of loved ones. A loved one can belong to several communities and switch between them. In the code and the current interface, a community is still called a **care circle** (`CareCircle`).
+- **Roles:** each account is either a **loved one** or the **main character**, each with its own permissions and interface. 
+- **Communities:** each community gathers a single main character and any number of loved ones. A loved one can belong to several communities and switch between them. 
 - **Isolation:** Firestore and Firebase Storage Security Rules restrict each community's data to its own members, so profiles, pictures and stories are never visible across communities.
 
 ---
@@ -134,19 +134,19 @@ Amber is available in English and French, and follows the language of the phone.
 ### Getting started
 
 1. Open Amber, tap **Sign in with Google**, and accept the Terms of Service and the Privacy Policy.
-2. On the first sign-in, create a profile with a name, a surname, an optional nickname and an optional profile photo, then choose **Caregiver** (loved one) or **Patient** (main character).
+2. On the first sign-in, create a profile with a name, a surname, an optional nickname and an optional profile photo, then choose **Loved one** or **Main character**.
 3. Join a community:
    - A loved one creates a new community or enters an invitation code to join an existing one.
    - The main character enters an invitation code received from a loved one.
-   - To invite someone, a loved one opens **Setting > Create Invitation**, generates a code and shares it. Each code can be used once and expires after 30 days.
+   - To invite someone, a loved one opens **Setting > Create invitation**, generates a code and shares it. Each code can be used once and expires after 30 days.
 
 ### As a loved one
 
 - **Add memories** from the **Upload** tab: **Upload Picture** takes a photo with the phone's camera app or chooses one from the gallery, **Upload Audio** records a voice memo, and **Upload Text** adds a written story with a title. Each memory has a description and, optionally, a date, a place, and the people involved, including people who have no Amber account. Uploads can be queued offline and are sent when the phone reconnects.
 - **Follow appointments** on the calendar of the **Home** screen, which highlights the days with an appointment.
 - **Save places** that matter, such as home, the doctor or the pharmacy, from **Setting > Saved places**, either by searching an address or by using the current position. Saved places can be renamed or deleted.
-- **See the people** of the community from **Setting > All people in my care circle**.
-- **Manage communities** from **Setting**: create a new community, join another one with an invitation code, or switch the active community with **Switch Care Circle**.
+- **See the people** of the community from **Setting > All people in my community**.
+- **Manage communities** from **Setting**: create a new community, join another one with an invitation code, or switch the active community with **Switch community**.
 
 ### As the main character
 
