@@ -223,9 +223,9 @@ class AppointmentDetailsTest {
   }
 
   @Test
-  fun patientAndCaregiverPreviewsAreDisplayed() {
+  fun patientPreviewsIsDisplayed() {
     composeTestRule.setContent { AppointmentDetailsPopupPreview() }
-    composeTestRule.onAllNodesWithTag(DIALOG).assertCountEquals(2)
+    composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
   }
 
   // ---------- French ----------
