@@ -7,6 +7,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -18,13 +19,18 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.caregiver.upload.UploadScreen
 import com.github.se.amber.ui.caregiver.upload.UploadScreenDarkPreview
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
+import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
+import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
+import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
+import com.github.se.amber.ui.utils.UiText
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -120,6 +126,71 @@ class UploadTextScreenTest {
 
     verify { viewModel.uploadMedia() }
     assertFalse(leftTheScreen)
+  }
+
+  @Test
+  fun relatedPeopleAreSelectableAndAChosenPlaceReplacesTheTypedText() {
+    val address = "Rue du Midi 12, 1003 Lausanne"
+    val place = GeoLocation(lat = 46.52, lng = 6.63, placeName = address)
+    val state =
+        MutableStateFlow(
+            UploadTextUIState(
+                common =
+                    CommonMediaUIState(
+                        location =
+                            MediaLocationUIState(query = "Rue du Midi", suggestions = listOf(place))
+                    )
+            )
+        )
+    val viewModel = viewModel(state.value)
+    every { viewModel.uiState } returns state
+    every { viewModel.involvedOptions } returns
+        MutableStateFlow(
+            mapOf(
+                "patient" to UiText.Dynamic("Ada"),
+                "caregiver" to UiText.Dynamic("Bea"),
+                "grandma" to UiText.Dynamic("Grandma"),
+            )
+        )
+    every { viewModel.placeOptions } returns MutableStateFlow(mapOf("home" to "Grandma's house"))
+    every { viewModel.toggleShownId("patient") } answers
+        {
+          state.value =
+              state.value.copy(common = state.value.common.copy(shownIds = setOf("patient")))
+        }
+    every { viewModel.selectPlace(place) } answers
+        {
+          state.value =
+              state.value.copy(
+                  common =
+                      state.value.common.copy(
+                          location = MediaLocationUIState(query = address, pickedPlace = place)
+                      )
+              )
+        }
+
+    showScreen(viewModel)
+
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.personInvolved("patient"))
+        .performScrollTo()
+        .assertIsDisplayed()
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.personInvolved("caregiver"))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.personInvolved("grandma"))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.personInvolved("patient"))
+        .assertIsSelected()
+    verify { viewModel.toggleShownId("patient") }
+
+    composeTestRule.onNodeWithText("Grandma's house").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithText(address).performScrollTo().performClick()
+    verify { viewModel.selectPlace(place) }
+    field(UploadMediaLocationTestTags.SEARCH_FIELD).assertTextEquals(address)
   }
 
   @Test
@@ -229,6 +300,8 @@ class UploadTextScreenTest {
     val viewModel = mockk<UploadTextViewModel>(relaxed = true)
     every { viewModel.uiState } returns MutableStateFlow(state)
     every { viewModel.events } returns emptyFlow()
+    every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
+    every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
     return viewModel
   }
 

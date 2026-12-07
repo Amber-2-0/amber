@@ -68,8 +68,9 @@ object UploadTextTestTags {
  * The form matches the picture upload screen, with a title field in place of the camera and gallery
  * buttons. The title box is [MediaItem.Text.title]. The description box keeps that label, but its
  * text is the story body, [MediaItem.Text.text]. A text story has no shared caption, so
- * [MediaItem.description] stays null. What is typed is sent to [viewModel]. [onUpload] and [goBack]
- * only move between screens.
+ * [MediaItem.description] stays null. The people and the place use the same selectors as the
+ * picture screen. What is typed is sent to [viewModel]. [onUpload] and [goBack] only move between
+ * screens.
  *
  * @param viewModel the view model that owns the story being typed.
  * @param onUpload called after the view model reports that the story was uploaded.
@@ -83,6 +84,8 @@ fun UploadTextScreen(
     goBack: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
+  val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
   val errorMsgRes = uiState.common.errorMsgRes
   val context = LocalContext.current
   val resources = LocalResources.current
@@ -150,11 +153,20 @@ fun UploadTextScreen(
             )
           }
 
-          DisplayWhoIsInvolved(onAddPerson = viewModel::onAddPerson)
+          DisplayWhoIsInvolved(
+              options = options.mapValues { (_, label) -> label.asString(resources) },
+              shownIds = uiState.common.shownIds,
+              toggleShownId = viewModel::toggleShownId,
+              onAddPerson = viewModel::onAddPerson,
+          )
 
           DisplayLocation(
+              savedPlaceNamesById = placeOptions,
               state = uiState.common.location,
+              onSavedPlaceClick = viewModel::selectPlace,
               onQueryChange = viewModel::setPlaceQuery,
+              onSuggestionClick = viewModel::selectPlace,
+              onRetrySearch = viewModel::retryPlaceSearch,
           )
 
           DisplayScrollableDatePicker(
