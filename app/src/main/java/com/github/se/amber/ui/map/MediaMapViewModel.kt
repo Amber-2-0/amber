@@ -39,6 +39,7 @@ import com.github.se.amber.model.location.distanceMeters
 import com.github.se.amber.model.location.isPreciseWithin
 import com.github.se.amber.model.location.nearby
 import com.github.se.amber.model.location.pointOrNull
+import com.github.se.amber.model.location.toGeoLocation
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MediaRepositoryProvider
@@ -514,9 +515,7 @@ class MediaMapViewModel(
 
   /** Where the patient is, or was last, to search around it; null before any position. */
   private fun devicePositionOrNull(): GeoLocation? =
-      (locationState.value as? MediaMapLocationState.Located)?.position?.let {
-        GeoLocation(lat = it.lat, lng = it.lng)
-      }
+      (locationState.value as? MediaMapLocationState.Located)?.position?.toGeoLocation()
 
   /** Marks the camera move to the selected place as handled, so it isn't replayed. */
   fun onCameraTargetHandled() {

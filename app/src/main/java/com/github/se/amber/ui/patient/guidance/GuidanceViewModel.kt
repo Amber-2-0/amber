@@ -44,6 +44,7 @@ import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.centerOrNull
 import com.github.se.amber.model.location.pointOrNull
+import com.github.se.amber.model.location.toGeoLocation
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import java.time.Instant
@@ -396,7 +397,7 @@ class GuidanceViewModel(
                   .first()
                   .position
             }
-            ?.let { GeoLocation(lat = it.lat, lng = it.lng) }
+            ?.toGeoLocation()
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
