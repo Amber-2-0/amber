@@ -1,6 +1,6 @@
 // Written by LaMaier, with the assistance of Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -26,6 +26,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -90,6 +91,20 @@ class DisplayTextFieldTest {
   fun label_isDisplayed() {
     setField()
     composeTestRule.onNodeWithText("Label").assertIsDisplayed()
+  }
+
+  @Test
+  fun floatingLabel_staysInsideTheField() {
+    setField(value = "abc")
+
+    val fieldTop = composeTestRule.onNodeWithTag(TEXT).getUnclippedBoundsInRoot().top
+    val labelTop =
+        composeTestRule
+            .onNodeWithText("Label", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+            .top
+    // a label poking out above the field crosses its outline
+    assertTrue("label top $labelTop is above the field top $fieldTop", labelTop >= fieldTop)
   }
 
   @Test
