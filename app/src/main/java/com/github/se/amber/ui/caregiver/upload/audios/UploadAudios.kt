@@ -76,6 +76,7 @@ object UploadAudioScreenTestTags {
   const val RECORDING = "upload_audio_recording"
   const val AUDIO_RECORDED = "upload_audio_recorded"
   const val LISTENING = "upload_audio_listening"
+  const val DESCRIPTION = "upload_audio_description"
   const val SELECT_DATE = "upload_audio_selected_date"
   const val UPLOAD_BUTTON = "upload_audio_button"
   const val MICROPHONE_CONSENT_DIALOG = "upload_audio_microphone_consent_dialog"
@@ -265,7 +266,8 @@ fun UploadAudioScreen(
 
           // Display the Description field
           DisplayTextField(
-              modifier = Modifier.height(TEXT_FIELD_BIG),
+              modifier =
+                  Modifier.height(TEXT_FIELD_BIG).testTag(UploadAudioScreenTestTags.DESCRIPTION),
               value = uiState.common.description,
               onValueChange = { viewModel.setDescription(it) },
               label = stringResource(R.string.uploadAudioDescriptionLabel),
@@ -335,9 +337,13 @@ fun UploadAudioScreen(
   AddPersonDialog(
       isOpen = uiState.common.isAddPersonOpen,
       isAddingPerson = uiState.common.isAddingPerson,
+      canAddPerson = uiState.common.canAddPerson,
       firstName = uiState.common.personFirstName,
       lastName = uiState.common.personLastName,
       nickname = uiState.common.personNickname,
+      firstNameError = uiState.common.personFirstNameError?.asString(resources),
+      lastNameError = uiState.common.personLastNameError?.asString(resources),
+      nicknameError = uiState.common.personNicknameError?.asString(resources),
       onFirstNameChange = viewModel::setPersonFirstName,
       onLastNameChange = viewModel::setPersonLastName,
       onNicknameChange = viewModel::setPersonNickname,
