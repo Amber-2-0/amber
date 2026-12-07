@@ -308,9 +308,20 @@ private constructor(
     runEveryStep({ scheduler.cancelAll() }, { outbox.clear() }, { cache.clear() })
   }
 
+  /**
+   * The media of a circle in Firestore.
+   *
+   * @param circleId the circle's id
+   */
   private fun mediaCollection(circleId: String): CollectionReference =
       firestore.circleMediaCollection(circleId)
 
+  /**
+   * One media's document in Firestore, whether it exists or not.
+   *
+   * @param circleId the id of the circle the media belongs to
+   * @param mediaId the media's id
+   */
   private fun mediaDocument(circleId: String, mediaId: String): DocumentReference =
       mediaCollection(circleId).document(mediaId)
 
@@ -322,6 +333,13 @@ private constructor(
   private fun Query.observeItems(): Flow<List<MediaItem>> =
       observeSnapshots().map { snapshot -> snapshot.documents.mapNotNull { it.toMediaItem() } }
 
+  /**
+   * Checks the media's file is stored under this circle, before its file is deleted or read.
+   *
+   * @param circle the circle the file is looked for in
+   * @param item the media whose file is wanted
+   * @throws IllegalArgumentException if its file belongs to another circle
+   */
   private fun requireMediaOf(circle: CareCircle, item: MediaItem) {
     // a file of another circle would be looked for in this circle's bucket, where its rules refuse
     // it, and its copy on the phone would be missed by clearLocalMedia(circle.id)
