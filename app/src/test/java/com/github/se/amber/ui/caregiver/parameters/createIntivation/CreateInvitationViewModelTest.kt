@@ -29,6 +29,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -357,6 +358,56 @@ class CreateInvitationViewModelTest {
         assertEquals("Arthur's family", viewModel.uiState.value.circleName)
         assertNull(viewModel.uiState.value.generatedCode)
         assertEquals(listOf(invitation("NEW12345")), viewModel.uiState.value.invitations)
+      }
+
+  @Test
+  fun sameCircleEmittedAgainWhileTheNameIsMissingLoadsTheName() =
+      runTest(dispatcher) {
+        val active = MutableSharedFlow<String?>(replay = 1, extraBufferCapacity = 1)
+        every { activeCircleRepository.activeCircleId(any(), any()) } returns active
+        circles.failure = IllegalStateException("denied")
+        lookup.results = mapOf("circle-1" to Result.success(listOf(invitation("OLD12345"))))
+
+        val viewModel = viewModel()
+        active.emit("circle-1")
+        advanceUntilIdle()
+
+        assertEquals("circle-1", viewModel.uiState.value.selectedCircleId)
+        assertNull(viewModel.uiState.value.circleName)
+        assertEquals(
+            R.string.createInvitationErrorLoadCircle,
+            viewModel.uiState.value.errorMsgRes,
+        )
+
+        circles.failure = null
+        circles.names = mapOf("circle-1" to "Grandma's circle")
+        active.emit("circle-1")
+        advanceUntilIdle()
+
+        assertEquals("Grandma's circle", viewModel.uiState.value.circleName)
+        assertNull(viewModel.uiState.value.errorMsgRes)
+        assertEquals(listOf(invitation("OLD12345")), viewModel.uiState.value.invitations)
+      }
+
+  @Test
+  fun sameCircleEmittedAgainAfterTheNameLoadedDoesNotReload() =
+      runTest(dispatcher) {
+        val active = MutableSharedFlow<String?>(replay = 1, extraBufferCapacity = 1)
+        every { activeCircleRepository.activeCircleId(any(), any()) } returns active
+        circles.names = mapOf("circle-1" to "Grandma's circle")
+        lookup.results = mapOf("circle-1" to Result.success(listOf(invitation("OLD12345"))))
+
+        val viewModel = viewModel()
+        active.emit("circle-1")
+        advanceUntilIdle()
+        val loaded = viewModel.uiState.value
+        lookup.requestedCircleIds.clear()
+
+        active.emit("circle-1")
+        advanceUntilIdle()
+
+        assertEquals(loaded, viewModel.uiState.value)
+        assertTrue(lookup.requestedCircleIds.isEmpty())
       }
 
   @Test

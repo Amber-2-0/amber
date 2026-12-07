@@ -345,6 +345,29 @@ class CreateInvitationScreenTest {
   }
 
   @Test
+  fun aCopyRequestWithoutAMessageIsIgnored() {
+    val state = MutableStateFlow(CreateInvitationUIState(codeToCopy = "SECOND12"))
+    val viewModel = viewModel(state.value)
+    every { viewModel.uiState } returns state
+    setScreen(viewModel)
+    ShadowToast.reset()
+    val clipboard =
+        checkNotNull(
+            ApplicationProvider.getApplicationContext<Context>()
+                .getSystemService(ClipboardManager::class.java)
+        ) {
+          "No clipboard service"
+        }
+    clipboard.setPrimaryClip(ClipData.newPlainText("other", "OTHERCODE"))
+
+    composeTestRule.waitForIdle()
+
+    assertEquals(0, ShadowToast.shownToastCount())
+    assertEquals("OTHERCODE", clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+    verify(exactly = 0) { viewModel.clearCopiedCode() }
+  }
+
+  @Test
   fun defaultNavigationCallbacksLeaveTheScreenOpen() {
     composeTestRule.setContent {
       CreateInvitationScreen(viewModel = viewModel(CreateInvitationUIState()))
