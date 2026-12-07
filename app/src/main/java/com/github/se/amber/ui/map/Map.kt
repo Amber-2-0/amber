@@ -1,7 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.map
 
@@ -94,6 +94,7 @@ private const val SEARCH_ZOOM = 16f
  * @param viewModel Handles location, place search, and recenter actions.
  * @param cameraPositionState Camera state shared with the map; callers can observe camera moves.
  * @param mediaPin Draws one place-group pin and forwards taps to its selection callback.
+ * @param searchedPlacePin Draws the place selected from the location search field.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,6 +118,10 @@ fun MapScreen(
               title = title,
               onClick = { selectMapMarker(select) },
           )
+        },
+    searchedPlacePin: @Composable @GoogleMapComposable (LatLng, String?) -> Unit =
+        { position, title ->
+          Marker(state = rememberUpdatedMarkerState(position = position), title = title)
         },
 ) {
   val mediaState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -247,6 +252,12 @@ fun MapScreen(
                     bottom = cardHeight + recenterButtonHeight + PATIENT_PADDING_SMALL,
                 ),
         ) {
+          // The searched place is independent of the circle's media pins, including an empty circle.
+          placeSearchState.selectedPlace?.let { place ->
+            place.pointOrNull()?.let { (lat, lng) ->
+              key("searched-place") { searchedPlacePin(LatLng(lat, lng), place.placeName) }
+            }
+          }
           // Each place group has one pin and one selection, even when its media have nearby points.
           for (marker in markers) {
             key(marker.id) {

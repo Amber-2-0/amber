@@ -33,6 +33,7 @@ import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -382,13 +383,27 @@ class MapScreenTest {
   @Test
   fun searchImeSelectsOnlyWhenSuggestionsAreAvailable() {
     val viewModel = createViewModel()
-    composeTestRule.setContent { AmberAppTheme { MapScreen(viewModel = viewModel) } }
+    val searchedPins = mutableMapOf<LatLng, String?>()
+    composeTestRule.setContent {
+      AmberAppTheme {
+        MapScreen(
+            viewModel = viewModel,
+            searchedPlacePin = { position, title ->
+              DisposableEffect(position, title) {
+                searchedPins[position] = title
+                onDispose { searchedPins.remove(position) }
+              }
+            },
+        )
+      }
+    }
 
     // Search with no suggestions: the IME action must leave the selection empty.
     val search = composeTestRule.onNodeWithTag(MapTestTags.SEARCH)
     search.performTextInput("La")
     search.performImeAction()
     assertNull(viewModel.placeSearchState.value.selectedPlace)
+    composeTestRule.runOnIdle { assertEquals(emptyMap<LatLng, String?>(), searchedPins) }
 
     // Search with a suggestion: the IME action selects it and dismisses the popup.
     search.performTextInput("usanne")
@@ -396,6 +411,17 @@ class MapScreenTest {
     search.performImeAction()
     composeTestRule.waitUntil(5_000) { viewModel.placeSearchState.value.selectedPlace == place }
     composeTestRule.onNodeWithTag(MapTestTags.SEARCH_POPUP).assertDoesNotExist()
+    val expectedPin = LatLng(requireNotNull(place.lat), requireNotNull(place.lng))
+    composeTestRule.waitUntil(TIME_OUT) {
+      composeTestRule.runOnUiThread { searchedPins == mapOf(expectedPin to place.placeName) }
+    }
+
+    // A new query removes the old selection and its map pin.
+    search.performTextReplacement("Geneva")
+    composeTestRule.waitUntil(TIME_OUT) {
+      composeTestRule.runOnUiThread { searchedPins.isEmpty() }
+    }
+    assertNull(viewModel.placeSearchState.value.selectedPlace)
   }
 
   // ActivityResultRegistry that answers deterministically and counts requests
