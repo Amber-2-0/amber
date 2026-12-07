@@ -122,6 +122,7 @@ fun DisplayRelatedPersonButton(
         buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
         outlined = true,
         fillWidth = false,
+        growWithText = true,
         text = nameToUse,
         textStyle = MaterialTheme.typography.titleMedium,
         textCloseToButton = true,

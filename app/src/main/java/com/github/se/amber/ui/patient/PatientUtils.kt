@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -128,7 +129,7 @@ fun DisplayPatientTitle(
  * Displays a button with a label, an optional icon, and a click action.
  *
  * This button needs to be displayed in Scrollable Screens only ! (because it contains a fixed
- * height)
+ * height, unless [growWithText] is true)
  *
  * @param modifier modifier applied to the button
  * @param buttonHeight height of the button
@@ -138,7 +139,9 @@ fun DisplayPatientTitle(
  *   style. Use it for secondary actions.
  * @param fillWidth if true, the button fills the available width (scaled by [buttonWidth]) and is
  *   centered. If false, the button only wraps its content.
- * @param text label displayed on the button.
+ * @param growWithText if true, [buttonHeight] is only a minimum: the button grows when the label
+ *   wraps on several lines. If false, the height is fixed. * @param text label displayed on the
+ *   button.
  * @param textStyle typography style of the button label
  * @param textCloseToButton boolean that is false if we want to keep the default padding of a button
  *   in Material3, and is true if we want a smaller padding
@@ -158,6 +161,7 @@ fun DisplayPatientButton(
     buttonWidth: Float = PATIENT_BUTTON_WIDTH,
     outlined: Boolean = false,
     fillWidth: Boolean = true,
+    growWithText: Boolean = false,
     text: String = "",
     textStyle: TextStyle = MaterialTheme.typography.headlineMedium,
     textCloseToButton: Boolean = false,
@@ -174,16 +178,22 @@ fun DisplayPatientButton(
             .wrapContentWidth(Alignment.CenterHorizontally)
             .fillMaxWidth(buttonWidth)
       } else Modifier
+  val heightModifier =
+      if (growWithText) Modifier.heightIn(min = buttonHeight) else Modifier.height(buttonHeight)
+
   val resolvedTestTag =
       testTag
           ?: if (icon != null) PatientUtilsTestTags.BUTTON_WITH_ICON
           else PatientUtilsTestTags.BUTTON
   Button(
       onClick = onClick,
-      modifier = modifier.then(sizeModifier).height(buttonHeight).testTag(resolvedTestTag),
+      modifier = modifier.then(sizeModifier).then(heightModifier).testTag(resolvedTestTag),
       contentPadding =
           if (textCloseToButton) {
-            PaddingValues(horizontal = PATIENT_BUTTON_PADDING_BETWEEN)
+            PaddingValues(
+                horizontal = PATIENT_BUTTON_PADDING_BETWEEN,
+                vertical = PATIENT_BUTTON_PADDING_BETWEEN,
+            )
           } else {
             ButtonDefaults.ContentPadding
           },
