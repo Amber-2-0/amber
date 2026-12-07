@@ -16,8 +16,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,6 +62,7 @@ import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.theme.PATIENT_SEARCH_PIN_SIZE
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -66,6 +72,7 @@ import com.google.maps.android.compose.GoogleMapComposable
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlinx.coroutines.launch
@@ -121,7 +128,20 @@ fun MapScreen(
         },
     searchedPlacePin: @Composable @GoogleMapComposable (LatLng, String?) -> Unit =
         { position, title ->
-          Marker(state = rememberUpdatedMarkerState(position = position), title = title)
+          val pinColor = MaterialTheme.colorScheme.secondary
+          MarkerComposable(
+              pinColor,
+              state = rememberUpdatedMarkerState(position = position),
+              title = title,
+              contentDescription = title,
+          ) {
+            Icon(
+                imageVector = Icons.Filled.Place,
+                contentDescription = null,
+                modifier = Modifier.size(PATIENT_SEARCH_PIN_SIZE),
+                tint = pinColor,
+            )
+          }
         },
 ) {
   val mediaState by viewModel.uiState.collectAsStateWithLifecycle()

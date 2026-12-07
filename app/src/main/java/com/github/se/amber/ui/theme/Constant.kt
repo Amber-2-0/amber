@@ -197,6 +197,9 @@ val CAREGIVER_ICON_SIZE = 24.dp
 /** Icon size for patient tabs. */
 val PATIENT_ICON_SIZE = 32.dp
 
+/** Large enough for the searched place to remain visible over map tiles. */
+val PATIENT_SEARCH_PIN_SIZE = 48.dp
+
 // ------- CALENDAR -------
 const val CALENDAR_WIDTH_FRACTION = 1f
 
