@@ -10,14 +10,12 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -64,15 +62,10 @@ import io.mockk.unmockkObject
 import io.mockk.verify
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -209,40 +202,33 @@ class SavedPlacesScreenTest {
       onNode(hasText(text, substring = true), useUnmergedTree = true)
 
   /** Opens Add on a content screen whose location and search fields are the given ones. */
+  /** The add dialog, open over a mocked ViewModel showing [state]. */
+  private data class AddDialog(
+      val state: MutableStateFlow<SavedPlacesUIState>,
+      val viewModel: SavedPlacesViewModel,
+  )
+
+  /**
+   * Opens the add dialog over a mocked ViewModel. The screen only passes the dialog's events to it,
+   * so a test checks each event reaches the ViewModel, then sets the state it would show.
+   */
   private fun openAddDialog(
-      here: HereState = HereState.Idle,
-      isSearching: Boolean = false,
+      addQuery: String = "",
       searchResults: List<GeoLocation> = emptyList(),
-  ): MutableStateFlow<SavedPlacesUIState> {
+  ): AddDialog {
     val viewModel = mockk<SavedPlacesViewModel>(relaxed = true)
     val state =
         MutableStateFlow<SavedPlacesUIState>(
             SavedPlacesUIState.Content(
                 places = samplePlaces,
-                here = here,
-                isSearching = isSearching,
+                addQuery = addQuery,
                 searchResults = searchResults.found(),
             )
         )
-    // The address typed so far, kept in the state shown as the real ViewModel does, whatever state
-    // the test shows next
-    val typed = MutableStateFlow(SavedPlacesUIState.Content(places = emptyList()))
-    every { viewModel.setAddressQuery(any()) } answers
-        {
-          typed.update { it.copy(addQuery = firstArg()) }
-        }
-    every { viewModel.pickSuggestion(any()) } answers
-        {
-          typed.update { it.copy(addQuery = firstArg<FoundPlace>().location.placeName.orEmpty()) }
-        }
-    every { viewModel.uiState } returns
-        combine(state, typed) { shown, text ->
-              (shown as? SavedPlacesUIState.Content)?.copy(addQuery = text.addQuery) ?: shown
-            }
-            .stateIn(CoroutineScope(Dispatchers.Unconfined), SharingStarted.Eagerly, state.value)
+    every { viewModel.uiState } returns state
     setScreen(state.value, viewModel = viewModel)
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
-    return state
+    return AddDialog(state, viewModel)
   }
 
   @Test
@@ -373,7 +359,7 @@ class SavedPlacesScreenTest {
 
   @Test
   fun addDialog_showsEachHereStatusMessage() {
-    val state = openAddDialog()
+    val state = openAddDialog().state
     val cases =
         listOf(
             HereState.Locating to R.string.savedPlacesHereLocating,
@@ -393,22 +379,27 @@ class SavedPlacesScreenTest {
   }
 
   @Test
-  fun addDialog_showsAddressSearchFeedbackAndSuggestions() {
-    val state = openAddDialog()
+  fun addDialog_passesWhatIsTyped_andShowsAddressSearchFeedbackAndSuggestions() {
+    val (state, viewModel) = openAddDialog()
 
     field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("ab")
+    verify { viewModel.setAddressQuery("ab") }
+    composeTestRule.runOnIdle {
+      state.value = SavedPlacesUIState.Content(places = samplePlaces, addQuery = "ab")
+    }
     composeTestRule
         .onNodeWithTextContaining(plural(R.plurals.savedPlacesSearchTooShort, 3))
         .assertIsDisplayed()
 
-    field(SavedPlacesTestTags.ADD_ADDRESS).performTextClearance()
-    field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("abcde")
     composeTestRule.runOnIdle {
-      state.value = SavedPlacesUIState.Content(places = samplePlaces, isSearching = true)
+      state.value =
+          SavedPlacesUIState.Content(places = samplePlaces, addQuery = "abcde", isSearching = true)
     }
     composeTestRule.onNodeWithTextContaining(string(R.string.locationSearching)).assertIsDisplayed()
 
-    composeTestRule.runOnIdle { state.value = SavedPlacesUIState.Content(places = samplePlaces) }
+    composeTestRule.runOnIdle {
+      state.value = SavedPlacesUIState.Content(places = samplePlaces, addQuery = "abcde")
+    }
     composeTestRule
         .onNodeWithTextContaining(string(R.string.savedPlacesSearchNoResults))
         .assertIsDisplayed()
@@ -417,6 +408,7 @@ class SavedPlacesScreenTest {
       state.value =
           SavedPlacesUIState.Content(
               places = samplePlaces,
+              addQuery = "abcde",
               searchResults = listOf(lausanne, GeoLocation(placeName = "Geneva")).found(),
           )
     }
@@ -474,10 +466,10 @@ class SavedPlacesScreenTest {
     waitUntilContent(viewModel) { it.searchResults.isNotEmpty() }
     // the place found shows its own name, and its address under it to tell it apart
     composeTestRule
-        .onNodeWithTag(SavedPlacesTestTags.suggestion(0), useUnmergedTree = true)
-        .assert(hasAnyDescendant(hasText("MIGROS")))
+        .onNodeWithTag(SavedPlacesTestTags.suggestionName(0), useUnmergedTree = true)
+        .assertTextEquals("MIGROS")
     composeTestRule
-        .onNodeWithTag(SavedPlacesTestTags.SUGGESTION_ADDRESS, useUnmergedTree = true)
+        .onNodeWithTag(SavedPlacesTestTags.suggestionAddress(0), useUnmergedTree = true)
         .assertTextEquals(address)
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
     // the field shows the place found, but the saved place keeps its own name: its location keeps
@@ -528,7 +520,7 @@ class SavedPlacesScreenTest {
 
   @Test
   fun addDialog_closesWhenTheListGoesBackToLoading() {
-    val state = openAddDialog()
+    val state = openAddDialog().state
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_DIALOG).assertIsDisplayed()
 
     composeTestRule.runOnIdle { state.value = SavedPlacesUIState.Loading }
@@ -538,10 +530,14 @@ class SavedPlacesScreenTest {
 
   @Test
   fun feedLost_whileAddOrRenameIsOpen_disablesSave() {
-    val state = openAddDialog(searchResults = listOf(lausanne))
+    val (state, viewModel) =
+        openAddDialog(addQuery = "Rue du Midi", searchResults = listOf(lausanne))
     field(SavedPlacesTestTags.ADD_NAME).performTextInput("Pharmacy")
-    field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("Rue")
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
+    verify { viewModel.pickSuggestion(listOf(lausanne).found().single()) }
+    composeTestRule.runOnIdle {
+      state.value = SavedPlacesUIState.Content(places = samplePlaces, pickedLocation = lausanne)
+    }
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsEnabled()
     composeTestRule.runOnIdle {
       state.value = SavedPlacesUIState.Content(places = samplePlaces, feedLost = true)

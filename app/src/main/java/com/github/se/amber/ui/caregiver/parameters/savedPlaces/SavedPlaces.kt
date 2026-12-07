@@ -93,7 +93,6 @@ object SavedPlacesTestTags {
   const val ADD_USE_HERE = "saved_places_add_use_here"
   const val ADD_HERE_STATUS = "saved_places_add_here_status"
   const val ADD_SUGGESTION = "saved_places_add_suggestion"
-  const val SUGGESTION_ADDRESS = "saved_places_suggestion_address"
   const val ADD_SAVE = "saved_places_add_save"
   const val ADD_CLOSE = "saved_places_add_close"
   const val RENAME_DIALOG = "saved_places_rename_dialog"
@@ -111,6 +110,10 @@ object SavedPlacesTestTags {
   fun deleteButton(placeId: String = "") = "saved_places_delete_$placeId"
 
   fun suggestion(index: Int = 0) = "saved_places_suggestion_$index"
+
+  fun suggestionName(index: Int = 0) = "saved_places_suggestion_name_$index"
+
+  fun suggestionAddress(index: Int = 0) = "saved_places_suggestion_address_$index"
 }
 
 /**
@@ -133,7 +136,6 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
   val resources = LocalResources.current
   var showAddDialog by rememberSaveable { mutableStateOf(false) }
   var addName by rememberSaveable { mutableStateOf("") }
-  var pickedLocation by remember { mutableStateOf<GeoLocation?>(null) }
   var renamingPlace by remember { mutableStateOf<Place?>(null) }
   var renameName by rememberSaveable { mutableStateOf("") }
   var deletingPlace by remember { mutableStateOf<Place?>(null) }
@@ -154,7 +156,6 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
   fun closeAddDialog() {
     showAddDialog = false
     addName = ""
-    pickedLocation = null
     viewModel.closeForm()
   }
 
@@ -279,26 +280,13 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
         hereState = content.here,
         // After a suggestion is chosen the field still shows its name, but search results are
         // cleared — hide the search status so it does not look like "nothing was found".
-        suggestionSelected = pickedLocation != null,
-        canSave =
-            canEdit &&
-                addName.trim().isNotBlank() &&
-                selectedLocationToSave(pickedLocation, content.here) != null,
+        suggestionSelected = content.pickedLocation != null,
+        canSave = canEdit && addName.trim().isNotBlank() && content.locationToSave != null,
         onNameChange = { addName = it },
-        onQueryChange = { query ->
-          pickedLocation = null
-          // Typing means the GPS pick is no longer the place to save.
-          viewModel.clearHere()
-          viewModel.setAddressQuery(query)
-        },
-        onSuggestionClick = { place ->
-          // The saved place has its own name: its location keeps the address, shown under it
-          pickedLocation = place.withAddressAsName()
-          viewModel.pickSuggestion(place)
-        },
+        onQueryChange = viewModel::setAddressQuery,
+        onSuggestionClick = viewModel::pickSuggestion,
         onLocateHereClick = {
-          pickedLocation = null
-          viewModel.setAddressQuery("")
+          viewModel.clearAddressSearch()
           if (content.here == HereState.NoPermission) {
             permissionLauncher.launch(
                 arrayOf(
@@ -312,7 +300,7 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
         },
         onDismiss = { closeAddDialog() },
         onSave = {
-          selectedLocationToSave(pickedLocation, content.here)?.let { location ->
+          content.locationToSave?.let { location ->
             viewModel.addPlace(addName.trim(), location)
             closeAddDialog()
           }
@@ -530,7 +518,11 @@ private fun AddSavedPlaceDialog(
               Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) {
                 suggestions.forEachIndexed { index, place ->
                   Box(modifier = Modifier.testTag(SavedPlacesTestTags.suggestion(index))) {
-                    PlaceFoundRow(place = place, onClick = { onSuggestionClick(place) })
+                    PlaceFoundRow(
+                        place = place,
+                        index = index,
+                        onClick = { onSuggestionClick(place) },
+                    )
                   }
                 }
               }
@@ -548,7 +540,7 @@ private fun AddSavedPlaceDialog(
  * @param onClick Called when the user taps it.
  */
 @Composable
-private fun PlaceFoundRow(place: FoundPlace, onClick: () -> Unit) {
+private fun PlaceFoundRow(place: FoundPlace, index: Int, onClick: () -> Unit) {
   Row(
       modifier =
           Modifier.fillMaxWidth().clickable(onClick = onClick).padding(CAREGIVER_PADDING_SMALL),
@@ -565,13 +557,14 @@ private fun PlaceFoundRow(place: FoundPlace, onClick: () -> Unit) {
           text = place.location.placeName.orEmpty(),
           color = MaterialTheme.colorScheme.onSurface,
           style = MaterialTheme.typography.bodyMedium,
+          modifier = Modifier.testTag(SavedPlacesTestTags.suggestionName(index)),
       )
       place.address?.let {
         Text(
             text = it,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.testTag(SavedPlacesTestTags.SUGGESTION_ADDRESS),
+            modifier = Modifier.testTag(SavedPlacesTestTags.suggestionAddress(index)),
         )
       }
     }

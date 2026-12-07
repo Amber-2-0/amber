@@ -30,6 +30,7 @@ import com.github.se.amber.model.location.TestPositions.GPS_ACCURACY_METERS
 import com.github.se.amber.model.location.TestPositions.LAUSANNE_FLON
 import com.github.se.amber.model.location.centerOrNull
 import com.github.se.amber.model.location.found
+import com.github.se.amber.model.location.toGeoLocation
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
@@ -371,6 +372,42 @@ class SavedPlacesViewModelTest {
         assertTrue(viewModel.content.searchResults.isEmpty())
         viewModel.closeForm()
         assertEquals("", viewModel.content.addQuery)
+      }
+
+  @Test
+  fun addForm_savesOnlyTheLastLocationChosen_aPlaceFoundOrWhereTheCaregiverIs() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+        val found = FoundPlace(LAUSANNE, LAUSANNE_ADDRESS)
+        val here = HereState.Found(preciseHere.toGeoLocation())
+
+        // Picking a place found after "I'm here now" saves the place, with its address
+        viewModel.locateHere()
+        location.updates.value = LocationUpdate.Position(preciseHere)
+        assertEquals(here.location, viewModel.content.locationToSave)
+        viewModel.pickSuggestion(found)
+        assertEquals(HereState.Idle, viewModel.content.here)
+        assertEquals(found.withAddressAsName(), viewModel.content.pickedLocation)
+        assertEquals(found.withAddressAsName(), viewModel.content.locationToSave)
+
+        // Typing again leaves nothing to save until a place is picked
+        viewModel.setAddressQuery("Lausanne")
+        assertNull(viewModel.content.pickedLocation)
+        assertNull(viewModel.content.locationToSave)
+
+        // Turning to "I'm here now" empties the field and drops the place picked, not the position
+        viewModel.pickSuggestion(found)
+        viewModel.locateHere()
+        viewModel.clearAddressSearch()
+        assertEquals("", viewModel.content.addQuery)
+        assertNull(viewModel.content.pickedLocation)
+        assertEquals(here, viewModel.content.here)
+        assertEquals(here.location, viewModel.content.locationToSave)
+
+        // Typing drops "I'm here now" too
+        viewModel.setAddressQuery("Lausanne")
+        assertEquals(HereState.Idle, viewModel.content.here)
+        assertNull(viewModel.content.locationToSave)
       }
 
   @Test

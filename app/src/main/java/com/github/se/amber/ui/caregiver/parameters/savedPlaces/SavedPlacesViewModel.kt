@@ -26,6 +26,7 @@ import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.centerOrNull
 import com.github.se.amber.model.location.isPreciseWithin
+import com.github.se.amber.model.location.toGeoLocation
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import kotlin.coroutines.cancellation.CancellationException
@@ -66,8 +67,8 @@ sealed interface SavedPlacesUIState {
   /**
    * The saved [places], by name. While a place is being added: the address search's text
    * [addQuery], cleaned as it is typed, [searchResults] of the search, [isSearching] while it runs,
-   * and [here] for "I'm here now". [errorMsgRes] is a message to show once, then clear with
-   * [SavedPlacesViewModel.clearErrorMsg].
+   * [pickedLocation] once a place found is picked, and [here] for "I'm here now". [errorMsgRes] is
+   * a message to show once, then clear with [SavedPlacesViewModel.clearErrorMsg].
    *
    * [feedLost] means the list stopped updating after an error: [places] are the last ones known.
    * The screen shows it with a Retry button calling [SavedPlacesViewModel.retry], the only way to
@@ -79,10 +80,15 @@ sealed interface SavedPlacesUIState {
       val addQuery: String = "",
       val searchResults: List<FoundPlace> = emptyList(),
       val isSearching: Boolean = false,
+      val pickedLocation: GeoLocation? = null,
       val here: HereState = HereState.Idle,
       @param:StringRes val errorMsgRes: Int? = null,
       val feedLost: Boolean = false,
-  ) : SavedPlacesUIState
+  ) : SavedPlacesUIState {
+    /** The location Save would keep, or null while there is none to save. */
+    val locationToSave: GeoLocation?
+      get() = selectedLocationToSave(pickedLocation, here)
+  }
 }
 
 /** Where "I'm here now" is at. Every way it can end leaves [Locating]. */
@@ -197,6 +203,7 @@ class SavedPlacesViewModel(
       val addQuery: String = "",
       val searchResults: List<FoundPlace> = emptyList(),
       val isSearching: Boolean = false,
+      val pickedLocation: GeoLocation? = null,
       val here: HereState = HereState.Idle,
   )
 
@@ -221,6 +228,7 @@ class SavedPlacesViewModel(
                           addQuery = form.addQuery,
                           searchResults = form.searchResults,
                           isSearching = form.isSearching,
+                          pickedLocation = form.pickedLocation,
                           here = form.here,
                           errorMsgRes = errorMsgRes,
                           feedLost = loaded.feedLost,
@@ -276,21 +284,37 @@ class SavedPlacesViewModel(
 
   /**
    * Sets the address search's text, cleaned by [InputValidation.PLACE_QUERY] as it is typed, and
-   * searches it.
+   * searches it. Typing means neither the place picked nor "I'm here now" is the place to save
+   * anymore.
    */
   fun setAddressQuery(query: String) {
+    clearHere()
     val cleaned = InputValidation.PLACE_QUERY.clean(query)
-    form.value = form.value.copy(addQuery = cleaned)
+    form.value = form.value.copy(addQuery = cleaned, pickedLocation = null)
     searchAddress(cleaned)
   }
 
   /**
-   * Shows [place], picked from the places found, by its name in the address field, and drops the
-   * list. Picking a place means "I'm here now" is no longer the place to save.
+   * Picks [place] from the places found as the place to save, shows it by its name in the address
+   * field, and drops the list. The saved place has its own name, so its location keeps the address.
+   * Picking a place means "I'm here now" is no longer the place to save.
    */
   fun pickSuggestion(place: FoundPlace) {
     clearHere()
-    form.value = form.value.copy(addQuery = place.location.placeName.orEmpty())
+    form.value =
+        form.value.copy(
+            addQuery = place.location.placeName.orEmpty(),
+            pickedLocation = place.withAddressAsName(),
+        )
+    searchAddress("")
+  }
+
+  /**
+   * Empties the address field and drops the place picked, when the caregiver turns to "I'm here
+   * now" instead. "I'm here now" itself is left as it is.
+   */
+  fun clearAddressSearch() {
+    form.value = form.value.copy(addQuery = "", pickedLocation = null)
     searchAddress("")
   }
 
@@ -355,8 +379,8 @@ class SavedPlacesViewModel(
   }
 
   /**
-   * Drops a finished or in-progress "I'm here now" result. Used when the caregiver types an address
-   * or picks a suggestion, so only one selected location stays active.
+   * Drops a finished or in-progress "I'm here now" result, so only one selected location stays
+   * active. [setAddressQuery] and [pickSuggestion] call it.
    */
   fun clearHere() {
     hereJob?.cancel()
@@ -424,7 +448,7 @@ class SavedPlacesViewModel(
               is LocationUpdate.Position ->
                   update.position
                       .takeIf { !it.isLastKnown && it.isPreciseWithin(HERE_MAX_ACCURACY_METERS) }
-                      ?.let { HereState.Found(GeoLocation(lat = it.lat, lng = it.lng)) }
+                      ?.let { HereState.Found(it.toGeoLocation()) }
             }
           }
           .filterNotNull()
