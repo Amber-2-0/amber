@@ -10,8 +10,10 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
 import io.mockk.every
 import io.mockk.mockk
@@ -22,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -213,10 +216,13 @@ class FirebaseInvitationLookupRepositoryTest {
   @Test
   fun getInvitations_offline_readsOnlyThePhonesCopy() = runBlocking {
     monitor.isOnline.value = false
-    val snapshot = mockk<QuerySnapshot>()
-    every { snapshot.documents } returns
-        listOf(invitation(code = "SAVED", createdAt = now - 1_000, expiresAt = now + 1_000))
-    every { circleQuery.get(Source.CACHE) } returns Tasks.forResult(snapshot)
+    every { circleQuery.get(Source.CACHE) } returns
+        Tasks.forResult(
+            queryResult(
+                invitation(code = "SAVED", createdAt = now - 1_000, expiresAt = now + 1_000),
+                fromCache = true,
+            )
+        )
 
     val invitations = repository().getInvitations(circleId).getOrThrow()
 
@@ -224,10 +230,49 @@ class FirebaseInvitationLookupRepositoryTest {
     verify(exactly = 0) { circleQuery.get(Source.DEFAULT) }
   }
 
+  @Test
+  fun getInvitations_offlineWithNothingSavedFailsInsteadOfSayingThereAreNone() = runBlocking {
+    monitor.isOnline.value = false
+    every { circleQuery.get(Source.CACHE) } returns Tasks.forResult(queryResult(fromCache = true))
+
+    val error = repository().getInvitations(circleId).exceptionOrNull()
+
+    assertTrue("expected a Firestore error, got $error", error is FirebaseFirestoreException)
+    assertEquals(
+        FirebaseFirestoreException.Code.UNAVAILABLE,
+        (error as FirebaseFirestoreException).code,
+    )
+  }
+
+  @Test
+  fun getInvitations_unreachableServerWithNothingSavedFailsToo() = runBlocking {
+    // Online, Firestore answers from the phone's copy by itself when the server can't be reached
+    every { circleQuery.get(Source.DEFAULT) } returns Tasks.forResult(queryResult(fromCache = true))
+
+    val error = repository().getInvitations(circleId).exceptionOrNull()
+
+    assertEquals(
+        FirebaseFirestoreException.Code.UNAVAILABLE,
+        (error as? FirebaseFirestoreException)?.code,
+    )
+  }
+
   private fun stubInvitations(vararg documents: DocumentSnapshot) {
+    every { circleQuery.get(Source.DEFAULT) } returns Tasks.forResult(queryResult(*documents))
+  }
+
+  /** A query answer with [documents], from the phone's copy when [fromCache]. */
+  private fun queryResult(
+      vararg documents: DocumentSnapshot,
+      fromCache: Boolean = false,
+  ): QuerySnapshot {
+    val metadata = mockk<SnapshotMetadata>()
+    every { metadata.isFromCache } returns fromCache
     val snapshot = mockk<QuerySnapshot>()
     every { snapshot.documents } returns documents.toList()
-    every { circleQuery.get(Source.DEFAULT) } returns Tasks.forResult(snapshot)
+    every { snapshot.isEmpty } returns documents.isEmpty()
+    every { snapshot.metadata } returns metadata
+    return snapshot
   }
 
   private fun invitation(

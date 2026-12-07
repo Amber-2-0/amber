@@ -226,9 +226,9 @@ class MediaFileStorageFirebaseTest {
           .download(circle, "a/m1.jpg", destination)
     }
 
-    assertTrue(error is ConnectException)
+    assertTrue("expected a ConnectException, got $error", error is ConnectException)
     // A connection error, like a real one: the picture loads again once back online
-    assertTrue(error!!.causedByConnection())
+    assertTrue(checkNotNull(error).causedByConnection())
     assertFalse(firebaseAsked)
   }
 

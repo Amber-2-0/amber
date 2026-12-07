@@ -18,9 +18,15 @@ import kotlinx.coroutines.tasks.await
  *
  * So these reads ask the monitor first:
  * - Online: a plain `get()`, as before.
- * - Offline: the phone's copy only (`Source.CACHE`), which answers at once. Something never read on
- *   this phone fails at once with `UNAVAILABLE`, which repositories already report as a network
- *   error.
+ * - Offline: the phone's copy only (`Source.CACHE`), which answers right away.
+ *
+ * Offline, a document and a query don't behave the same:
+ * - A document never read on this phone fails right away with `UNAVAILABLE`. The repositories
+ *   already report that as a network error.
+ * - A query doesn't fail. Its read from the phone's copy gives the documents saved on the phone,
+ *   which can be an empty list. Empty can mean there are none, or that they were never loaded on
+ *   this phone. A repository that must tell these apart checks for an empty answer from the phone's
+ *   copy itself.
  *
  * The monitor is a hint. If it says online while the phone is offline, the plain `get()` still
  * falls back on the phone's copy, only more slowly.
