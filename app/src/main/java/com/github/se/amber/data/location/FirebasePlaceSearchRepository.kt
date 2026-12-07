@@ -2,9 +2,12 @@
 
 package com.github.se.amber.data.location
 
+import android.content.Context
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.pointOrNull
+import com.google.firebase.Firebase
+import com.google.firebase.app
 import com.google.firebase.functions.FirebaseFunctions
 import java.io.IOException
 import java.util.Locale
@@ -18,13 +21,16 @@ import kotlinx.coroutines.tasks.await
  * function doesn't store them.
  *
  * @param functions the Firebase Functions instance.
- * @param language the app's language, for the names of the places: "fr" in French, "en" otherwise,
- *   the only two the function accepts.
+ * @param context the app's context, whose language names the places: "fr" in French, "en"
+ *   otherwise, the only two the function accepts. Read at each search, so a language change applies
+ *   to the next one; not [Locale.getDefault], which doesn't follow the app's language.
  */
 class FirebasePlaceSearchRepository(
     private val functions: FirebaseFunctions = FirebaseFunctions.getInstance(),
-    private val language: () -> String = { appLanguage(Locale.getDefault()) },
+    context: Context = Firebase.app.applicationContext,
 ) : PlaceSearchRepository {
+
+  private val context = context.applicationContext
 
   /** The places found, each named by its address, for the lists that show one line per place. */
   override suspend fun search(query: String): Result<List<GeoLocation>> =
@@ -38,7 +44,7 @@ class FirebasePlaceSearchRepository(
       val data =
           buildMap<String, Any> {
             put(QUERY, query.trim())
-            put(LANGUAGE, language())
+            put(LANGUAGE, appLanguage(context.resources.configuration.locales[0]))
             near?.pointOrNull()?.let { (lat, lng) -> put(NEAR, mapOf(LAT to lat, LNG to lng)) }
           }
       val response = callable.call(data).await().data as? Map<*, *>

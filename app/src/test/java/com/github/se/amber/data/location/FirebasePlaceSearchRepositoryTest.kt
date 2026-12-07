@@ -2,6 +2,7 @@
 
 package com.github.se.amber.data.location
 
+import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.TestPlaces.LAUSANNE
@@ -32,6 +33,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 /** Robolectric gives the test Android's org.json, to read the function's answer from its file. */
 @RunWith(RobolectricTestRunner::class)
@@ -39,7 +41,6 @@ class FirebasePlaceSearchRepositoryTest {
 
   private val callable = mockk<HttpsCallableReference>(relaxed = true)
   private val sent = slot<Any>()
-  private var language = "fr"
   private lateinit var repository: FirebasePlaceSearchRepository
 
   /** The function's answer, as Firebase decodes it: maps, lists, numbers and nulls. */
@@ -64,7 +65,10 @@ class FirebasePlaceSearchRepositoryTest {
   fun setUp() {
     val functions = mockk<FirebaseFunctions>()
     every { functions.getHttpsCallable("searchPlaces") } returns callable
-    repository = FirebasePlaceSearchRepository(functions, language = { language })
+    // the app in French
+    RuntimeEnvironment.setQualifiers("fr")
+    repository =
+        FirebasePlaceSearchRepository(functions, ApplicationProvider.getApplicationContext())
   }
 
   private fun respondWith(data: Any?) {
@@ -148,7 +152,8 @@ class FirebasePlaceSearchRepositoryTest {
   @Test
   fun sendsNoPointWithoutOne_andTheEnglishNamesOutsideFrench() {
     respondWith(answer)
-    language = "en"
+    // the language changed since the repository was made: a German phone, so English names
+    RuntimeEnvironment.setQualifiers("de")
 
     search("EPFL")
     assertEquals(mapOf("query" to "EPFL", "language" to "en"), sent.captured)
