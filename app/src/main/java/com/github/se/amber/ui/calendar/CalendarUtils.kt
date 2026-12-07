@@ -94,8 +94,8 @@ internal fun appointmentDetailsSpacing(isPatient: Boolean = true): Dp =
     if (isPatient) PATIENT_PADDING_MEDIUM else CAREGIVER_PADDING_MEDIUM
 
 /**
- * Thickness of the line between the location and the note of the appointment details popup.
- * Thicker for a patient, so that it stays visible next to the larger lines.
+ * Thickness of the line between the location and the note of the appointment details popup. Thicker
+ * for a patient, so that it stays visible next to the larger lines.
  *
  * @param isPatient Boolean indicating if the user viewing the popup is a Patient.
  * @return the patient divider thickness for a patient, the caregiver one otherwise.
