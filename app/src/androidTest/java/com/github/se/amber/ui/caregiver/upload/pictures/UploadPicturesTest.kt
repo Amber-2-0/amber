@@ -407,6 +407,8 @@ class UploadPicturesTest {
   }
 
   /** Taps the middle of [node] like a finger would, so a popup over the screen sees the tap. */
+  private val LIST_CLOSE_TIMEOUT_MS = 5_000L
+
   private fun tapOnScreen(node: SemanticsNodeInteraction) {
     val semantics = node.fetchSemanticsNode()
     val middle =
@@ -440,7 +442,14 @@ class UploadPicturesTest {
 
     // tapping outside the list closes it, and typing more opens it again
     tapOnScreen(composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.TITLE))
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST).assertDoesNotExist()
+    // the popup closes a frame or more after the tap, which a slow emulator can take a while to
+    // draw
+    composeTestRule.waitUntil(LIST_CLOSE_TIMEOUT_MS) {
+      composeTestRule
+          .onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST)
+          .fetchSemanticsNodes()
+          .isEmpty()
+    }
     setLocation(MediaLocationUIState(query = "Laus", suggestions = listOf(lausanne)))
     composeTestRule
         .onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION)
