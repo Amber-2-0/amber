@@ -39,6 +39,16 @@ const MAX_RESULTS = 5;
 const NEAR_RADIUS_METERS = 10_000;
 
 /**
+ * Where the search looks first without `near`: a box around Switzerland, where Amber's families
+ * live. Without it, Google looks around the server asking, in the United States, so "Migros" finds
+ * none; a region code alone didn't change that. Places outside can still come, after these.
+ */
+const DEFAULT_AREA = {
+  low: { latitude: 45.8, longitude: 5.9 },
+  high: { latitude: 47.9, longitude: 10.6 },
+};
+
+/**
  * The languages the app is in. Any other would be counted, then refused by Google as unavailable,
  * so it is refused here as invalid instead.
  */
@@ -74,20 +84,22 @@ function isValidRequest(data) {
 }
 
 /**
- * A place of the Places API as the app reads it, or null when it has no name or no location: the
+ * A place of the Places API as the app reads it, or null when it has no name or no coordinate: the
  * app couldn't show it, or couldn't put it on the map. The API leaves out a coordinate that is 0,
- * so a missing one is 0.
+ * so one missing coordinate is 0; with both missing, the place would be at 0° 0°, in the sea, so
+ * it is left out.
  * @param {object} place a place of the Places API's answer
  * @returns {{name: string, address: string | null, lat: number, lng: number} | null}
  */
 function toPlace(place) {
   const name = place.displayName?.text?.trim();
-  if (!name || !place.location) return null;
+  const { latitude, longitude } = place.location ?? {};
+  if (!name || (latitude == null && longitude == null)) return null;
   return {
     name,
     address: place.formattedAddress?.trim() || null,
-    lat: place.location.latitude ?? 0,
-    lng: place.location.longitude ?? 0,
+    lat: latitude ?? 0,
+    lng: longitude ?? 0,
   };
 }
 
@@ -104,6 +116,8 @@ async function fetchPlaces({ query, near, language }) {
     body.locationBias = {
       circle: { center: { latitude: near.lat, longitude: near.lng }, radius: NEAR_RADIUS_METERS },
     };
+  } else {
+    body.locationBias = { rectangle: DEFAULT_AREA };
   }
   let response;
   try {
@@ -164,4 +178,12 @@ const searchPlaces = onCall(options, async (request) => {
   return { places: places.map(toPlace).filter(Boolean) };
 });
 
-module.exports = { DAILY_SEARCH_LIMIT, MAX_QUERY_LENGTH, MAX_RESULTS, searchCallsPath, searchPlaces };
+module.exports = {
+  DAILY_SEARCH_LIMIT,
+  DEFAULT_AREA,
+  MAX_QUERY_LENGTH,
+  MAX_RESULTS,
+  NEAR_RADIUS_METERS,
+  searchCallsPath,
+  searchPlaces,
+};

@@ -13,6 +13,10 @@ const {places: PLACES} = require("./fixtures/placeSearch.json");
 
 /** Where the patient stands: Renens station. */
 const NEAR = {lat: 46.5372, lng: 6.5788};
+/** Towns at Switzerland's edges, which a search without a point must still look around. */
+const GENEVA = {lat: 46.2044, lng: 6.1432};
+const ZURICH = {lat: 47.3769, lng: 8.5417};
+const ST_MORITZ = {lat: 46.4908, lng: 9.8355};
 const REQUEST = {query: "Migros", near: NEAR, language: "fr"};
 const SIGNED_IN = {uid: "caregiver-1"};
 
@@ -58,7 +62,7 @@ function sentBody(fetch, index = 0) {
 test("rejects signed-out and malformed requests without calling the Places API", async (t) => {
   resetState();
   const fetch = placesApiAnswers(t, {places: PLACES.map(apiPlace)});
-  const {searchPlaces, MAX_QUERY_LENGTH, MAX_RESULTS} = placeSearch();
+  const {searchPlaces, MAX_QUERY_LENGTH, MAX_RESULTS, DEFAULT_AREA} = placeSearch();
   const invalid = `A query of 1 to ${MAX_QUERY_LENGTH} characters is required`;
   await t.test("requires sign-in", async () => {
     await expectHttpsError(
@@ -105,7 +109,11 @@ test("rejects signed-out and malformed requests without calling the Places API",
 
   await t.test("takes a point or language that is null as left out, as a Kotlin map sends it", async () => {
     await searchPlaces({auth: SIGNED_IN, data: {query: "Migros", near: null, language: null}});
-    assert.deepEqual(sentBody(fetch, 2), {textQuery: "Migros", pageSize: MAX_RESULTS});
+    assert.deepEqual(sentBody(fetch, 2), {
+      textQuery: "Migros",
+      pageSize: MAX_RESULTS,
+      locationBias: {rectangle: DEFAULT_AREA},
+    });
   });
 });
 
@@ -114,7 +122,7 @@ test("searches near the user with the server's key and returns the places as the
   const fetch = placesApiAnswers(t, {places: PLACES.map(apiPlace)});
   // a spy: the real timeout still runs
   const timeout = t.mock.method(AbortSignal, "timeout");
-  const {searchPlaces, MAX_RESULTS} = placeSearch();
+  const {searchPlaces, MAX_RESULTS, NEAR_RADIUS_METERS, DEFAULT_AREA} = placeSearch();
 
   const answer = await searchPlaces({auth: SIGNED_IN, data: {...REQUEST, query: "  Migros "}});
 
@@ -128,16 +136,25 @@ test("searches near the user with the server's key and returns the places as the
   assert.deepEqual(body, {textQuery: "Migros", pageSize: MAX_RESULTS, languageCode: "fr"});
   // looks around the user first, within a town's reach
   assert.deepEqual(locationBias.circle.center, {latitude: NEAR.lat, longitude: NEAR.lng});
-  assert.ok(locationBias.circle.radius > 0, `radius ${locationBias.circle.radius}`);
+  assert.equal(locationBias.circle.radius, NEAR_RADIUS_METERS);
   assert.equal(timeout.mock.callCount(), 1);
   assert.ok(timeout.mock.calls[0].arguments[0] > 0);
   assert.equal(init.signal, timeout.mock.calls[0].result);
   // the name, the address or null without one, and the point
   assert.deepEqual(answer, {places: PLACES});
 
-  await t.test("without a point nor a language, sends neither", async () => {
+  await t.test("without a point, looks around Switzerland, not the server; without a language, sends none", async () => {
     await searchPlaces({auth: SIGNED_IN, data: {query: "EPFL"}});
-    assert.deepEqual(sentBody(fetch, 1), {textQuery: "EPFL", pageSize: MAX_RESULTS});
+    assert.deepEqual(sentBody(fetch, 1), {
+      textQuery: "EPFL",
+      pageSize: MAX_RESULTS,
+      locationBias: {rectangle: DEFAULT_AREA},
+    });
+    // The box holds Switzerland's towns, from Geneva to the Grisons
+    const inside = ({lat, lng}) =>
+      lat > DEFAULT_AREA.low.latitude && lat < DEFAULT_AREA.high.latitude
+      && lng > DEFAULT_AREA.low.longitude && lng < DEFAULT_AREA.high.longitude;
+    for (const town of [NEAR, GENEVA, ZURICH, ST_MORITZ]) assert.ok(inside(town), JSON.stringify(town));
   });
 });
 
@@ -151,6 +168,8 @@ test("leaves out the places the app couldn't show, and reads the zeros the API l
     {...apiPlace(epfl), displayName: undefined},
     {...apiPlace(epfl), displayName: {text: "  "}},
     {...apiPlace(epfl), location: undefined},
+    // no coordinate at all: not a place at 0° 0°
+    {...apiPlace(epfl), location: {}},
     {...apiPlace(onTheEquator), location: {longitude: onTheEquator.lng}},
     {...apiPlace(onTheMeridian), location: {latitude: onTheMeridian.lat}},
     {...apiPlace(migros), formattedAddress: " "},
