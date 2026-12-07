@@ -32,6 +32,7 @@
     <string name="screenTitleDeleteAccount">Delete account</string>
     <string name="screenTitleCaregiverChangeCareCircle">Switch Care Circle</string>
     <string name="screenTitleCaregiverSavedPlaces">Saved places</string>
+    <string name="screenTitleCaregiverAddAppointment">Add an event</string>
     <string name="screenTitlePatientHome">Home</string>
     <string name="screenTitlePatientSeeMedias">See Medias</string>
     <string name="screenTitlePatientSeePictures">See Pictures</string>
@@ -75,7 +76,7 @@
 
     <!-- SignOut -->
     <string name="signOutTitle">Sign out</string>
-    <string name="signOutExplanation">You will be signed out of Amber on this device. You can sign in again at any time.</string>
+    <string name="signOutExplanation">You will be signed out on this device. You can sign in again at any time.</string>
     <string name="signOutMediaWarning">Unsent media will be lost.</string>
     <string name="signOutButton">Sign out</string>
     <string name="signOutSuccess">Logout successful</string>
@@ -335,11 +336,11 @@
     <string name="uploadAudioErrorPlayRecording">Could not play the recording</string>
     <string name="uploadAudioMicrophoneTitle">Use of the microphone</string>
     <string name="uploadAudioMicrophoneUnderstood">Got it</string>
-    <string name="uploadAudioMicrophoneConsentTextFirst">To record an audio, Amber needs access to your microphone.</string>
+    <string name="uploadAudioMicrophoneConsentTextFirst">Microphone access is needed to record an audio.</string>
     <string name="uploadAudioMicrophoneConsentTextSecond">It is only used while you are recording, after you tap the record button.</string>
-    <string name="uploadAudioMicrophoneSettingsTextFirst">You have declined microphone access twice, so Amber can no longer ask for it.</string>
-    <string name="uploadAudioMicrophoneSettingsTextSecond">To record an audio, turn on the microphone for Amber in your phone\'s settings.</string>
-    <string name="uploadAudioErrorMaxLength">Maximum recording length reached. We were forced to cut your audio, but it has been kept.</string>
+    <string name="uploadAudioMicrophoneSettingsTextFirst">You have declined microphone access twice, so the app can no longer ask for it.</string>
+    <string name="uploadAudioMicrophoneSettingsTextSecond">To record an audio, enable microphone access for this app in your phone\'s settings.</string>
+    <string name="uploadAudioErrorMaxLength">Maximum recording length reached. The app was forced to cut your audio, but it has been kept.</string>
     <string name="uploadAudioInfoIcon">Information</string>
     <string name="uploadAudioRecordingInfoFirst">Your story is being recorded</string>
     <string name="uploadAudioRecordingInfoSecond">Click on the square to finish the record</string>
@@ -517,13 +518,13 @@
     <string name="mediaMapErrorLoadMedia">Failed to load the memories of the map.</string>
 
     <!-- Guidance -->
-    <string name="guidanceProblemNoPermission">Allow location so Amber can guide you</string>
-    <string name="guidanceProblemLocationOff">Turn on location so Amber can guide you</string>
-    <string name="guidanceProblemNoPosition">Amber can\'t find where you are</string>
-    <string name="guidanceProblemImpreciseLocation">Turn on precise location so Amber can guide you</string>
+    <string name="guidanceProblemNoPermission">Allow location to be shown the way</string>
+    <string name="guidanceProblemLocationOff">Turn on location to be shown the way</string>
+    <string name="guidanceProblemNoPosition">Your current location could not be found</string>
+    <string name="guidanceProblemImpreciseLocation">Turn on precise location to use guidance</string>
     <string name="guidanceProblemOffline">No internet. Connect to find the way</string>
     <string name="guidanceProblemNoRoute">There is no walking way to this place</string>
-    <string name="guidanceProblemDailyLimit">Amber can\'t find more ways today. Try again tomorrow</string>
+    <string name="guidanceProblemDailyLimit">No more ways can be found today. Try again tomorrow</string>
     <string name="guidanceProblemUnknown">The way could not be found</string>
     <string name="guidanceSearchError">The search did not work. Try again</string>
     <string name="guidanceGoSomewhere">Go somewhere</string>
@@ -599,9 +600,9 @@
     <string name="addAppointmentErrorInvalidCircle">The care circle is invalid</string>
     <string name="addAppointmentErrorInvalidId">The event identifier is invalid</string>
     <string name="addAppointmentErrorMissingStart">The event needs a start date</string>
-    <string name="addAppointmentErrorInvalidDuration">We couldn\'t add the event: its duration must be between 1 minute and 24 hours.</string>
-    <string name="addAppointmentErrorInvalidReminders">We couldn\'t add the event: its reminders aren\'t valid.</string>
-    <string name="addAppointmentErrorInvalidRecurrence">We couldn\'t add the event: how it repeats isn\'t valid.</string>
+    <string name="addAppointmentErrorInvalidDuration">The event couldn\'t be added: its duration must be between 1 minute and 24 hours.</string>
+    <string name="addAppointmentErrorInvalidReminders">The event couldn\'t be added: its reminders aren\'t valid.</string>
+    <string name="addAppointmentErrorInvalidRecurrence">The event couldn\'t be added: how it repeats isn\'t valid.</string>
     <string name="addAppointmentErrorNoPatient">The patient hasn\'t joined the care circle yet.</string>
     <string name="addAppointmentErrorNotFound">This event no longer exists</string>
     <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
@@ -625,6 +626,10 @@
     <string name="boardOfPeopleErrorLoadProfile">Failed to load the profile.</string>
     <string name="boardOfPeopleErrorLoadCircle">Failed to load the care circle.</string>
     <string name="boardOfPeopleErrorLoadMembers">Failed to load the people of the care circle.</string>
+
+    <!-- DayAppointments -->
+    <string name="dayAppointmentsTitle">Event on</string>
+    <string name="dayAppointmentsAdd">Add an event</string>
 
     <!-- AppointmentDetails -->
     <string name="appointmentDetailsDone">OK</string>
