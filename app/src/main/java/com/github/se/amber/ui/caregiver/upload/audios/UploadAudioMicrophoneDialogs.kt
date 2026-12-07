@@ -106,6 +106,7 @@ internal fun MicrophoneDialog(
   if (!isOpen) return
 
   PopupDialog(
+      isPatient = false,
       title = stringResource(R.string.uploadAudioMicrophoneTitle),
       onDismiss = onDismiss,
       actionText = stringResource(R.string.uploadAudioMicrophoneUnderstood),

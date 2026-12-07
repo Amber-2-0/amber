@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from Codex.
 
 package com.github.se.amber.ui.calendar
 
@@ -10,6 +11,8 @@ import com.github.se.amber.R
 import com.github.se.amber.data.appointment.AppointmentWindow
 import com.github.se.amber.data.appointment.UserAppointmentsObserver
 import com.github.se.amber.model.appointment.Appointment
+import java.time.Clock
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.Job
@@ -25,12 +28,14 @@ import kotlinx.coroutines.launch
  * UI state of the calendar.
  *
  * @property month the month currently displayed.
+ * @property today the current day in the calendar's time zone.
  * @property appointmentDays the days of [month] (1 to 31) on which an appointment starts.
  * @property errorMsgRes the loading error to display, as a string resource, if any. It stays until
  *   the appointments load or another month is displayed.
  */
 data class CalendarUIState(
     val month: YearMonth = YearMonth.now(),
+    val today: LocalDate = LocalDate.now(),
     val appointmentDays: Set<Int> = emptySet(),
     @param:StringRes val errorMsgRes: Int? = null,
 )
@@ -41,15 +46,18 @@ data class CalendarUIState(
  *
  * @param initialMonth the month displayed first. Defaults to the current month.
  * @param zone the time zone the days are counted in. Defaults to the phone's.
+ * @param clock supplies the current day in [zone]. Injectable for deterministic tests.
  * @param appointmentsObserver watches the appointments of the signed-in user.
  */
 class CalendarViewModel(
     initialMonth: YearMonth = YearMonth.now(),
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val appointmentsObserver: UserAppointmentsObserver = UserAppointmentsObserver(),
+    private val clock: Clock = Clock.system(zone),
 ) : ViewModel() {
 
-  private val _uiState = MutableStateFlow(CalendarUIState(month = initialMonth))
+  private val _uiState =
+      MutableStateFlow(CalendarUIState(month = initialMonth, today = LocalDate.now(clock)))
   val uiState: StateFlow<CalendarUIState> = _uiState.asStateFlow()
 
   private var loadJob: Job? = null
@@ -73,6 +81,8 @@ class CalendarViewModel(
    * @param isPatient whether the user viewing the calendar is a patient.
    */
   fun loadAppointments(isPatient: Boolean = true) {
+    // Refresh on each appearance, even if the appointment watch has no new result.
+    _uiState.update { it.copy(today = LocalDate.now(clock)) }
     loadedAsPatient = isPatient
     loadJob?.cancel()
     loadJob = viewModelScope.launch {

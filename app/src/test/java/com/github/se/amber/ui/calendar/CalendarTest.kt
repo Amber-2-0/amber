@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from Codex.
 
 package com.github.se.amber.ui.calendar
 
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -21,6 +23,8 @@ import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -54,7 +58,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Tests [Calendar]: the box, the month navigation, the weekdays, the days and the circles of the
- * days that have an appointment.
+ * days that have an appointment, and the popup a click on a day opens.
  */
 @RunWith(RobolectricTestRunner::class)
 class CalendarTest {
@@ -81,11 +85,20 @@ class CalendarTest {
     ViewModelProvider(composeTestRule.activity, factory)[CalendarViewModel::class.java]
   }
 
-  private fun launch(onDayClick: (LocalDate) -> Unit = {}) {
+  private fun launch(
+      onAddAppointmentClick: (LocalDate) -> Unit = {},
+      isPatient: Boolean = true,
+  ) {
     // Created here, not in setContent: a ViewModel must not be constructed in a composable.
     val viewModel = viewModelWithoutAppointments()
     composeTestRule.setContent {
-      AmberAppTheme { Calendar(onDayClick = onDayClick, viewModel = viewModel) }
+      AmberAppTheme {
+        Calendar(
+            onAddAppointmentClick = onAddAppointmentClick,
+            isPatient = isPatient,
+            viewModel = viewModel,
+        )
+      }
     }
   }
 
@@ -132,21 +145,45 @@ class CalendarTest {
     composeTestRule.onNodeWithTag(CalendarTestTags.day(31)).assertIsDisplayed()
   }
 
+  // The popup gives back the day it was opened on through its add button.
   @Test
-  fun clickingADayCallsOnDayClickWithItsDate() {
-    var clicked: LocalDate? = null
-    launch(onDayClick = { clicked = it })
+  fun clickingAfterChangingMonthOpensThePopupOfThatMonth() {
+    var added: LocalDate? = null
+    launch(onAddAppointmentClick = { added = it }, isPatient = false)
+    composeTestRule.onNodeWithTag(NEXT_MONTH_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(5)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    assertEquals(LocalDate.of(2026, 12, 5), added)
+  }
+
+  // ---------- the popup of a day ----------
+
+  // What a click shows is checked in one test, to launch the calendar only once.
+  @Test
+  fun clickingADayOpensItsPopupWithoutAddButtonForAPatient() {
+    launch(isPatient = true)
     composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
-    assertEquals(LocalDate.of(2026, 11, 12), clicked)
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).assertDoesNotExist()
   }
 
   @Test
-  fun clickingAfterChangingMonthGivesTheDateOfThatMonth() {
-    var clicked: LocalDate? = null
-    launch(onDayClick = { clicked = it })
-    composeTestRule.onNodeWithTag(NEXT_MONTH_BUTTON).performClick()
-    composeTestRule.onNodeWithTag(CalendarTestTags.day(5)).performClick()
-    assertEquals(LocalDate.of(2026, 12, 5), clicked)
+  fun closingThePopupHidesIt() {
+    launch()
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.CLOSE_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  // What the add button does is checked in one test, to launch the calendar only once.
+  @Test
+  fun addButtonOfACaregiverGivesTheDayOfThePopupAndClosesIt() {
+    var added: LocalDate? = null
+    launch(onAddAppointmentClick = { added = it }, isPatient = false)
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    assertEquals(LocalDate.of(2026, 11, 12), added)
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
   }
 
   // The title and the arrows of the header are grouped in one test, to launch the header only once.
@@ -237,18 +274,62 @@ class CalendarTest {
     assertTrue(clicked)
   }
 
+  @Test
+  fun currentDateIsHeavyUnderlinedAndInPrimaryColor() {
+    val today = LocalDate.of(2026, 11, 15)
+    val otherDay = if (today.dayOfMonth == 1) 2 else 1
+    var primaryColor = Color.Unspecified
+    var normalColor = Color.Unspecified
+    composeTestRule.setContent {
+      AmberAppTheme {
+        primaryColor = MaterialTheme.colorScheme.primary
+        normalColor = MaterialTheme.colorScheme.onSurface
+        CalendarDays(month = YearMonth.from(today), today = today)
+      }
+    }
+
+    fun dayStyle(day: Int) =
+        mutableListOf<TextLayoutResult>()
+            .also { results ->
+              composeTestRule
+                  .onNodeWithTag(CalendarTestTags.day(day), useUnmergedTree = true)
+                  .onChild()
+                  .fetchSemanticsNode()
+                  .config[SemanticsActions.GetTextLayoutResult]
+                  .action
+                  ?.invoke(results)
+            }
+            .first()
+            .layoutInput
+            .style
+
+    assertEquals(FontWeight.Black, dayStyle(today.dayOfMonth).fontWeight)
+    assertEquals(TextDecoration.Underline, dayStyle(today.dayOfMonth).textDecoration)
+    assertEquals(primaryColor, dayStyle(today.dayOfMonth).color)
+    assertEquals(normalColor, dayStyle(otherDay).color)
+  }
+
   // ---------- default parameters ----------
 
   @Test
   fun displaysTheCalendarWithTheDefaultParametersAndChangesItsMonth() {
-    // Case for no viewModel and no onDayClick:
-    // the calendar gets its ViewModel from the activity and ignores the clicks.
+    // Case for no viewModel and no callbacks: the calendar gets its ViewModel from the activity.
     storeFakeViewModelInTheActivity()
     composeTestRule.setContent { AmberAppTheme { Calendar() } }
     composeTestRule.onNodeWithTag(CALENDAR).assertIsDisplayed()
     val before = monthTitle()
     composeTestRule.onNodeWithTag(NEXT_MONTH_BUTTON).performClick()
     assertNotEquals(before, monthTitle())
+  }
+
+  @Test
+  fun addButtonWithTheDefaultCallbackClosesThePopup() {
+    storeFakeViewModelInTheActivity()
+    composeTestRule.setContent { AmberAppTheme { Calendar(isPatient = false) } }
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(1)).performClick()
+    // The default onAddAppointmentClick does nothing, but the popup is still closed.
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
   }
 
   // ---------- the parts of the calendar, with their default parameters ----------

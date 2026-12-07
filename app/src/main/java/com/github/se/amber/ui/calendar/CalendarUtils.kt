@@ -13,6 +13,7 @@ import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneId
@@ -126,6 +127,19 @@ internal fun appointmentDateText(
         .format(dateTime)
         // e.g. lowercase in French ("lundi"), which looks wrong at the start of a line.
         .replaceFirstChar { it.titlecase(locale) }
+
+/**
+ * The day, month and year of [date], as the language of [locale] writes them, without the day of
+ * the week ("December 4, 2026" / "4 décembre 2026").
+ *
+ * @param date the day to write.
+ * @param locale the app language.
+ * @return the day, month and year.
+ */
+internal fun dayMonthYearText(
+    date: LocalDate = LocalDate.now(),
+    locale: Locale = Locale.getDefault(),
+): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(date)
 
 /**
  * The clock time of [dateTime], as the language of [locale] writes it ("10:00 AM" / "10:00").
