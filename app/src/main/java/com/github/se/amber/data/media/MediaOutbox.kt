@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media
 
@@ -9,9 +10,6 @@ import com.github.se.amber.model.media.OutboxEntry
 import com.github.se.amber.model.media.SendState
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption.ATOMIC_MOVE
-import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -24,8 +22,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * The media added on this phone and not in Firebase yet, kept on disk until they are sent, across
@@ -65,7 +61,8 @@ import org.json.JSONObject
  * [remove]. Each state change happens only from the state it expects, checked and changed in one
  * step, so a call that comes too late (e.g. from a job that was replaced) changes nothing.
  *
- * Only one instance may use a given [dir]. The constructor doesn't touch the disk.
+ * Only one instance may use a given [dir]. The constructor doesn't touch the disk. The files
+ * themselves are read and written by [OutboxStore].
  *
  * @param dir outbox folder, e.g. `File(context.filesDir, "media-outbox")`; created if missing.
  *   Never a cache folder: the system may empty those.
@@ -75,6 +72,8 @@ class MediaOutbox(
     private val dir: File,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
+
+  private val store = OutboxStore(dir)
 
   /** Every entry with its failed-attempt count, by circleId then mediaId; empty until [loaded]. */
   private val records = MutableStateFlow<Map<String, Map<String, OutboxRecord>>>(emptyMap())
@@ -117,7 +116,7 @@ class MediaOutbox(
     ToSend(
         item = record.entry.item,
         storageBucket = record.storageBucket,
-        file = binFile(circleId, mediaId).takeIf { it.exists() },
+        file = store.binOf(circleId, mediaId),
     )
   }
 
@@ -140,7 +139,7 @@ class MediaOutbox(
    */
   suspend fun fileOf(circleId: String, mediaId: String): File? = locked {
     if (records.value[circleId]?.containsKey(mediaId) != true) return@locked null
-    binFile(circleId, mediaId).takeIf { it.exists() }
+    store.binOf(circleId, mediaId)
   }
 
   /**
@@ -167,31 +166,15 @@ class MediaOutbox(
         "Media ${item.id} is already in the outbox of $circleId"
       }
       require(file == null || file.isFile) { "No file to add at $file" }
-      // mkdirs() doesn't do anything if the directory already exists
-      val folder = File(dir, circleId).apply { mkdirs() }
       val record = OutboxRecord(OutboxEntry(item, SendState.WAITING), circle.storageBucket)
       // before touching file: bad data is refused while the file is still where it was
-      val json = recordJson(record)
+      val json = store.recordJson(record)
       var moved: File? = null // where the caller's file is, once moved into the outbox
       try {
-        if (file != null) {
-          // moved into a temp file first: across storage volumes a move is really a copy, and a
-          // half-copied file must never appear under its name
-          val temp = File.createTempFile("entry", TMP, folder)
-          try {
-            Files.move(file.toPath(), temp.toPath(), REPLACE_EXISTING)
-          } catch (e: Exception) {
-            temp.delete() // NOSONAR: a failed move leaves file where it was; a leftover is removed
-            throw e
-          }
-          moved = temp
-          val bin = binFile(circleId, item.id)
-          Files.move(temp.toPath(), bin.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
-          moved = bin
-        }
-        writeJson(circleId, item.id, json)
+        if (file != null) store.moveIn(circleId, item.id, file) { moved = it }
+        store.writeJson(circleId, item.id, json)
       } catch (e: Exception) {
-        if (moved != null) giveBack(moved, checkNotNull(file), item.id, e)
+        moved?.let { store.giveBack(it, checkNotNull(file), item.id, e) }
         throw e
       }
       remember(circleId, record)
@@ -310,8 +293,7 @@ class MediaOutbox(
   suspend fun remove(circleId: String, mediaId: String): Unit = locked {
     if (records.value[circleId]?.containsKey(mediaId) != true) return@locked
     try {
-      // the .json first: once it is gone, a .bin left alone is no longer an entry
-      deleteFiles(listOf(jsonFile(circleId, mediaId), binFile(circleId, mediaId)))
+      store.delete(circleId, mediaId)
     } finally {
       forgetDeletedEntries()
     }
@@ -326,13 +308,11 @@ class MediaOutbox(
    */
   suspend fun clear(circleId: String) {
     requireValidId(circleId)
-    locked { clearFolders(listOf(File(dir, circleId))) }
+    locked { forgettingDeleted { store.deleteCircle(circleId) } }
   }
 
   /** Removes every entry of every circle, like [clear] for each. */
-  suspend fun clear(): Unit = locked {
-    clearFolders(dir.listFiles { f -> f.isDirectory }.orEmpty().asList())
-  }
+  suspend fun clear(): Unit = locked { forgettingDeleted { store.deleteEveryCircle() } }
 
   /**
    * Runs [block] alone, on [ioDispatcher], after reading the disk once if not done yet. Every call
@@ -342,72 +322,18 @@ class MediaOutbox(
   private suspend fun <T> locked(block: suspend () -> T): T = mutex.withLock {
     withContext(ioDispatcher) {
       if (!loaded) {
-        records.value = readAll()
+        // the process that was sending these entries is gone
+        records.value =
+            store.readAll().mapValues { (circleId, circleRecords) ->
+              circleRecords.mapValues { (_, record) ->
+                if (record.entry.state == SendState.SENDING) resetOnLoad(circleId, record)
+                else record
+              }
+            }
         loaded = true
       }
       block()
     }
-  }
-
-  /**
-   * Reads every entry from disk, and deletes what an interrupted call left behind: `.tmp` files,
-   * and `.bin` files without their `.json`. An entry that can't be read (e.g. written by a newer
-   * app version) is skipped and left on disk. Entries still [SendState.SENDING] are reset
-   * ([resetOnLoad]). Must be called inside [locked].
-   */
-  private fun readAll(): Map<String, Map<String, OutboxRecord>> {
-    dir.mkdirs()
-    val all = mutableMapOf<String, Map<String, OutboxRecord>>()
-    for (folder in dir.listFiles { f -> f.isDirectory }.orEmpty()) {
-      val circleId = folder.name
-      val files = folder.listFiles().orEmpty()
-      val ids = files.filter { it.name.endsWith(JSON) }.map { it.name.removeSuffix(JSON) }.toSet()
-      for (leftover in files) {
-        val orphanBin = leftover.name.endsWith(BIN) && leftover.name.removeSuffix(BIN) !in ids
-        val isLeftover = leftover.name.endsWith(TMP) || orphanBin
-        if (isLeftover && !leftover.delete() && leftover.exists()) {
-          // only wasted space, never an entry: tried again at the next start
-          Log.w(TAG, "Couldn't delete the leftover ${leftover.name} of the outbox")
-        }
-      }
-      val circleRecords =
-          ids.mapNotNull { mediaId ->
-                readRecord(circleId, mediaId)?.let { record ->
-                  mediaId to
-                      if (record.entry.state == SendState.SENDING) resetOnLoad(circleId, record)
-                      else record
-                }
-              }
-              .toMap()
-      if (circleRecords.isNotEmpty()) all[circleId] = circleRecords
-    }
-    return all
-  }
-
-  /**
-   * The record stored in `{mediaId}.json`, or null (logged) if it can't be read. A missing or
-   * invalid failed-attempt count reads as 0, a missing or invalid bucket as blank (entries written
-   * before the bucket was kept). Must be called inside [locked].
-   */
-  private fun readRecord(circleId: String, mediaId: String): OutboxRecord? {
-    val record =
-        try {
-          val json = JSONObject(jsonFile(circleId, mediaId).readText())
-          val state = SendState.entries.find { it.name == json.optString(STATE) }
-          val item = mediaItemFromMap(mediaId, json.getJSONObject(ITEM).toMap())
-          val failedAttempts = json.optInt(FAILED_ATTEMPTS, 0).coerceAtLeast(0)
-          val storageBucket = json.opt(STORAGE_BUCKET) as? String ?: ""
-          if (state != null && item != null) {
-            OutboxRecord(OutboxEntry(item, state), storageBucket, failedAttempts)
-          } else {
-            null
-          }
-        } catch (e: Exception) { // unreadable file or malformed JSON
-          Log.w(TAG, "Couldn't read outbox entry $mediaId", e)
-          return null
-        }
-    if (record == null) Log.w(TAG, "Couldn't read outbox entry $mediaId: unknown type or state")
-    return record
   }
 
   /**
@@ -420,7 +346,7 @@ class MediaOutbox(
   private fun resetOnLoad(circleId: String, record: OutboxRecord): OutboxRecord {
     val waiting = record.withState(SendState.WAITING)
     try {
-      writeRecord(circleId, waiting)
+      store.writeRecord(circleId, waiting)
     } catch (e: Exception) {
       Log.w(TAG, "Couldn't save outbox entry ${record.entry.item.id} as waiting", e)
     }
@@ -453,7 +379,7 @@ class MediaOutbox(
    * @throws IOException if it can't be written.
    */
   private fun save(circleId: String, record: OutboxRecord) {
-    writeRecord(circleId, record)
+    store.writeRecord(circleId, record)
     remember(circleId, record)
   }
 
@@ -464,90 +390,14 @@ class MediaOutbox(
   }
 
   /**
-   * Writes [record] to its `.json`, replacing the previous one at once. Must be called inside
-   * [locked].
+   * Runs [delete], then keeps in [records] only those whose `.json` is still on disk, even if
+   * [delete] failed partway. Must be called inside [locked].
    */
-  private fun writeRecord(circleId: String, record: OutboxRecord) =
-      writeJson(circleId, record.entry.item.id, recordJson(record))
-
-  /**
-   * The `.json` text of [record].
-   *
-   * @throws org.json.JSONException if it can't be written as JSON (e.g. a NaN latitude).
-   */
-  private fun recordJson(record: OutboxRecord): String =
-      JSONObject()
-          .put(STATE, record.entry.state.name)
-          .put(FAILED_ATTEMPTS, record.failedAttempts)
-          .put(STORAGE_BUCKET, record.storageBucket)
-          .put(ITEM, record.entry.item.toMap().toJson())
-          .toString()
-
-  /**
-   * Writes [json] to the `.json` of [mediaId], replacing the previous one at once. Must be called
-   * inside [locked].
-   */
-  private fun writeJson(circleId: String, mediaId: String, json: String) {
-    val folder = File(dir, circleId).apply { mkdirs() }
-    moveIntoPlace(folder, jsonFile(circleId, mediaId)) { it.writeText(json) }
-  }
-
-  /**
-   * Fills a new `.tmp` file of [folder] with [fill], then renames it to [target], replacing it.
-   * Both are in [folder], so the rename is atomic: [target] is either the old file or the new one.
-   * Must be called inside [locked].
-   */
-  private fun moveIntoPlace(folder: File, target: File, fill: (File) -> Unit) {
-    val temp = File.createTempFile("entry", TMP, folder)
+  private fun forgettingDeleted(delete: () -> Unit) {
     try {
-      fill(temp)
-      Files.move(temp.toPath(), target.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+      delete()
     } finally {
-      temp.delete() // NOSONAR: no-op once renamed; a leftover is removed at the next start
-    }
-  }
-
-  /**
-   * Moves the file of a failed [add] back from [moved] to [source], where the caller had it. If
-   * even that fails, the file is lost: it is logged, and the reason is added to [cause]. Must be
-   * called inside [locked].
-   */
-  private fun giveBack(moved: File, source: File, mediaId: String, cause: Exception) {
-    try {
-      Files.move(moved.toPath(), source.toPath(), REPLACE_EXISTING)
-    } catch (e: Exception) {
-      cause.addSuppressed(e)
-      // its copy in the outbox is a leftover now, removed at the next start
-      Log.e(TAG, "Couldn't give back the file of media $mediaId after a failed add: it is lost", e)
-    }
-  }
-
-  /**
-   * Deletes [folders] and everything in them, trying every file, then [forgetDeletedEntries]. Must
-   * be called inside [locked].
-   *
-   * @throws IOException if some files are left.
-   */
-  private fun clearFolders(folders: List<File>) {
-    val files = folders.flatMap { it.listFiles().orEmpty().asList() }
-    try {
-      deleteFiles(files)
-    } finally {
-      folders.forEach { it.delete() } // NOSONAR: an empty folder left behind is harmless
       forgetDeletedEntries()
-    }
-  }
-
-  /**
-   * Deletes each of [files], trying them all even if some fail. Must be called inside [locked].
-   *
-   * @throws IOException if some still exist afterwards.
-   */
-  private fun deleteFiles(files: List<File>) {
-    // File.delete() also returns false when the file was already gone, which is fine
-    val left = files.filter { !it.delete() && it.exists() }
-    if (left.isNotEmpty()) {
-      throw IOException("Could not delete ${left.size} outbox file(s), e.g. ${left.first()}")
     }
   }
 
@@ -558,16 +408,11 @@ class MediaOutbox(
   private fun forgetDeletedEntries() {
     records.update { all ->
       all.mapValues { (circleId, circleRecords) ->
-            circleRecords.filterKeys { jsonFile(circleId, it).exists() }
+            circleRecords.filterKeys { store.exists(circleId, it) }
           }
           .filterValues { it.isNotEmpty() }
     }
   }
-
-  private fun jsonFile(circleId: String, mediaId: String) =
-      File(File(dir, circleId), mediaId + JSON)
-
-  private fun binFile(circleId: String, mediaId: String) = File(File(dir, circleId), mediaId + BIN)
 
   /**
    * What a send of one entry needs ([toSend]).
@@ -579,58 +424,11 @@ class MediaOutbox(
    */
   data class ToSend(val item: MediaItem, val storageBucket: String, val file: File?)
 
-  /**
-   * What the outbox keeps of one media: its [entry], as [observe] and [get] show it, and what only
-   * the outbox and the send see: the [storageBucket] its file goes to, and how many of its send
-   * attempts failed in a row.
-   */
-  private data class OutboxRecord(
-      val entry: OutboxEntry,
-      val storageBucket: String,
-      val failedAttempts: Int = 0,
-  ) {
-    /** This record with its entry in [state], and the same bucket and failed-attempt count. */
-    fun withState(state: SendState) = copy(entry = entry.copy(state = state))
-  }
-
   private companion object {
     const val TAG = "MediaOutbox"
-    const val JSON = ".json"
-    const val BIN = ".bin"
-    const val TMP = ".tmp"
-    const val STATE = "state"
-    const val FAILED_ATTEMPTS = "failedAttempts"
-    const val STORAGE_BUCKET = "storageBucket"
-    const val ITEM = "item"
 
     /** A circle or media id, used as a folder or file name: never a path. */
     fun requireValidId(id: String) =
         require(id.isNotBlank() && id != "." && id != ".." && '/' !in id) { "Invalid id: \"$id\"" }
-
-    /** [toMap]'s values as JSON: nested maps become objects, lists arrays, null is left out. */
-    fun Map<String, Any?>.toJson(): JSONObject =
-        JSONObject().also { json ->
-          for ((key, value) in this) if (value != null) json.put(key, value.toJsonValue())
-        }
-
-    fun Any.toJsonValue(): Any =
-        when (this) {
-          is Map<*, *> -> entries.associate { (k, v) -> k.toString() to v }.toJson()
-          is List<*> ->
-              JSONArray().also { array -> filterNotNull().forEach { array.put(it.toJsonValue()) } }
-          else -> this
-        }
-
-    /** The plain values of this JSON object, the reverse of [toJson]. */
-    fun JSONObject.toMap(): Map<String, Any?> =
-        keys().asSequence().associateWith { fromJsonValue(get(it)) }
-
-    fun fromJsonValue(value: Any?): Any? =
-        when (value) {
-          JSONObject.NULL -> null
-          is JSONObject -> value.toMap()
-          is JSONArray -> (0 until value.length()).map { fromJsonValue(value.get(it)) }
-          else -> value
-        }
   }
 }
