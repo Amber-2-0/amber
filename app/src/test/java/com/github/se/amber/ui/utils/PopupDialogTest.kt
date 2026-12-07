@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.window.DialogProperties
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
@@ -175,6 +176,52 @@ class PopupDialogTest {
   fun caregiverActionIsLockedWhenNotEnabled() {
     setPopup(isPatient = false, actionEnabled = false)
     composeTestRule.onNodeWithTag(ACTION_TAG).assertIsNotEnabled()
+  }
+
+  @Test
+  fun popupWithDefaultParametersIsDisplayedWithoutActionAndCloseDoesNothing() {
+    // Only the tags are given: title, content, action, callbacks, role... use their default value
+    composeTestRule.setContent {
+      AmberAppTheme { PopupDialog(dialogTestTag = DIALOG_TAG, dismissTestTag = DISMISS_TAG) }
+    }
+
+    composeTestRule.onNodeWithTag(DIALOG_TAG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DISMISS_TAG).assertIsDisplayed()
+    // Default actionText is blank: the only clickable thing is the close button
+    composeTestRule
+        .onAllNodes(
+            hasClickAction() and hasAnyAncestor(hasTestTag(DIALOG_TAG)) and !hasTestTag(DISMISS_TAG)
+        )
+        .assertCountEquals(0)
+
+    // The default onDismiss is a no-op: closing must not crash
+    composeTestRule.onNodeWithTag(DISMISS_TAG).performClick()
+    assertEquals(0, dismissCount)
+  }
+
+  @Test
+  fun popupWithCustomPropertiesAndDefaultActionIsDisplayed() {
+    // properties and minHeightFraction are given, onAction keeps its default no-op
+    composeTestRule.setContent {
+      AmberAppTheme {
+        PopupDialog(
+            title = TITLE_TEXT,
+            actionText = ACTION_TEXT,
+            minHeightFraction = 0.2f,
+            properties =
+                DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    dismissOnClickOutside = false,
+                ),
+            dialogTestTag = DIALOG_TAG,
+            actionTestTag = ACTION_TAG,
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithTag(DIALOG_TAG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(ACTION_TAG).assertIsDisplayed().performClick()
+    assertEquals(0, actionCount)
   }
 
   // ---------------------------------------------------------------------------------------------
