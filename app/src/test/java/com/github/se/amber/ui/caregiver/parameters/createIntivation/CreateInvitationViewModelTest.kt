@@ -602,6 +602,43 @@ class CreateInvitationViewModelTest {
       }
 
   @Test
+  fun createFiltersBlankCircleIdsWhenLoadingTheActiveCircle() =
+      runTest(dispatcher) {
+        profiles.result = Result.success(profile())
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        profiles.result = Result.success(profile(" ", "circle-1", ""))
+        lookup.results = mapOf("circle-1" to Result.success(emptyList()))
+        creation.result = InvitationCreationResult.Created("AB12CD34")
+
+        viewModel.createInvitation()
+        advanceUntilIdle()
+
+        assertEquals("circle-1", viewModel.uiState.value.selectedCircleId)
+        assertEquals("AB12CD34", viewModel.uiState.value.generatedCode)
+        assertEquals(listOf("circle-1"), creation.requestedCircleIds)
+      }
+
+  @Test
+  fun createLoadsAnActiveCircleEvenWhenItsNameIsMissing() =
+      runTest(dispatcher) {
+        profiles.result = Result.success(profile())
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        profiles.result = Result.success(profile("circle-1"))
+        circles.failure = IllegalStateException("denied")
+        lookup.results = mapOf("circle-1" to Result.success(emptyList()))
+        creation.result = InvitationCreationResult.Created("AB12CD34")
+
+        viewModel.createInvitation()
+        advanceUntilIdle()
+
+        assertEquals("circle-1", viewModel.uiState.value.selectedCircleId)
+        assertNull(viewModel.uiState.value.circleName)
+        assertEquals("AB12CD34", viewModel.uiState.value.generatedCode)
+      }
+
+  @Test
   fun copyCodeExposesTheCodeAndTheMessageUntilCleared() =
       runTest(dispatcher) {
         val viewModel = viewModel()
