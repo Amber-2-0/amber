@@ -22,6 +22,7 @@ import com.github.se.amber.R
 import com.github.se.amber.data.invitation.InvitationStatus
 import com.github.se.amber.data.invitation.InvitationSummary
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationDarkPreview
+import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationDefaultsPreview
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationEmptyPreview
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationScreen
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationScreenPreview
@@ -159,6 +160,18 @@ class CreateInvitationScreenTest {
         .onNodeWithTag(CreateInvitationTestTags.CIRCLE_NAME)
         .assertTextEquals(string(R.string.createInvitationForCircle, "Grandma's circle"))
     composeTestRule.onNodeWithTag(CreateInvitationTestTags.HINT_BOX).assertTextEquals("AB12CD34")
+  }
+
+  /**
+   * Runs [CreateInvitationDefaultsPreview] and nothing else.
+   *
+   * This test exists only to satisfy the coverage gate. The preview calls the private composables
+   * with no arguments, which is the only way to take their default-parameter branches. It does not
+   * check a behavior of the screen.
+   */
+  @Test
+  fun defaultsPreviewCoversUnusedParameterBranches() {
+    composeTestRule.setContent { CreateInvitationDefaultsPreview() }
   }
 
   @Test

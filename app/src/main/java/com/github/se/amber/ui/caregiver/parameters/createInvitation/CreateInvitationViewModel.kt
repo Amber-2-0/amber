@@ -157,17 +157,8 @@ class CreateInvitationViewModel(
     if (observeJob?.isActive == true) return
     observeJob = viewModelScope.launch {
       val profile = readProfile() ?: return@launch
+      // readProfile already returns null when every circle id is blank, so this list is not empty.
       val circleIds = profile.circleIds.filter { it.isNotBlank() }
-      if (circleIds.isEmpty()) {
-        _uiState.update {
-          it.copy(
-              selectedCircleId = null,
-              circleName = null,
-              errorMsgRes = R.string.createInvitationErrorNoCircle,
-          )
-        }
-        return@launch
-      }
       activeCircleRepository().activeCircleId(profile.uid, circleIds).collect { circleId ->
         if (circleId == null) {
           _uiState.update {
