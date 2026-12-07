@@ -55,14 +55,15 @@ import org.junit.runner.RunWith
  * picker is faked, by [FakeGoogleAccount].
  *
  * Before the app starts, [E2eCaregiver] sets up a caregiver and her circle, with the saved place
- * "Grandma's house". She adds a picture taken there, then a second one a few meters away with no
- * place name, through the app's media repository (picking and uploading one on the screens is
- * [UploadPictureEndToEndTest]'s journey). She then invites Rose, who joins as the patient (joining
- * on the screens is [InvitationEndToEndTest]'s journey). The app opens on Rose's home. On her map,
- * both memories share one pin at Grandma's house, which opens both pictures, newest first. The
+ * "Grandma's house". She adds a picture taken there, a second one a few meters away with no place
+ * name, and a third one by the lake, far from both, through the app's media repository (picking and
+ * uploading one on the screens is [UploadPictureEndToEndTest]'s journey). She then invites Rose,
+ * who joins as the patient (joining on the screens is [InvitationEndToEndTest]'s journey). The app
+ * opens on Rose's home. On her map, the first two memories share one pin at Grandma's house, which
+ * opens both pictures, newest first, and the lake's has a pin of its own, which opens only it. The
  * grouping rules themselves are unit-tested in `MediaMarkerTest`; this checks them on real data.
  *
- * Google Maps markers aren't Compose nodes, so the pin is opened through the map's accessibility
+ * Google Maps markers aren't Compose nodes, so each pin is opened through the map's accessibility
  * action named after its place, which doesn't need the map to load. The location permission is
  * granted up front, so its system dialog can't block the map.
  *
@@ -89,10 +90,11 @@ class MediaMapEndToEndTest {
   private val caregiver = E2eCaregiver(runId)
   private lateinit var picture: MediaItem.Picture
   private lateinit var nearbyPicture: MediaItem.Picture
+  private lateinit var farPicture: MediaItem.Picture
 
   /**
-   * Sets up the caregiver, her pictures at and near Grandma's house and Rose, then opens the app on
-   * Rose's home.
+   * Sets up the caregiver, her pictures at and near Grandma's house and by the lake, and Rose, then
+   * opens the app on Rose's home.
    */
   @Before
   fun setUp() {
@@ -102,6 +104,13 @@ class MediaMapEndToEndTest {
     picture = addPicture(place.copy(placeName = E2eCaregiver.PLACE_NAME))
     // half the same-place radius away, so it joins the same pin; no name, as a search might give
     nearbyPicture = addPicture(place.movedNorth(SAME_PLACE_RADIUS_METERS / 2))
+    // far enough that no pin can reach both, so it only shares one if the places were lost
+    farPicture =
+        addPicture(
+            place
+                .movedNorth(SAME_PLACE_RADIUS_METERS * FAR_PLACE_RADIUS_COUNT)
+                .copy(placeName = LAKE)
+        )
     E2eJourneys.warmUpFunctions()
     caregiver.addPatient("rose-$runId@amber.test", PATIENT_NAME, PATIENT_LAST_NAME)
     composeTestRule.setContent { AmberAppTheme { AmberApp(credentialManager = googleAccount) } }
@@ -114,41 +123,70 @@ class MediaMapEndToEndTest {
   }
 
   /**
-   * On Rose's map, the two pictures make one pin, named Grandma's house. It opens both, the nearby
-   * one first as it is newer, and closing it goes back to the map.
+   * On Rose's map, the pictures make two pins. Grandma's house opens the two taken there, the
+   * nearby one first as it is newer, and the lake opens only its own. Closing a pin goes back to
+   * the map.
    */
-  @OptIn(ExperimentalTestApi::class)
   @Test
-  fun caregiversMemoriesShowAsOnePinOnThePatientsMap_andOpenTheirPictures() {
+  fun caregiversMemoriesShowAsPinsOnThePatientsMap_andEachOpensItsOwnPictures() {
     steps.waitFor(PatientHomeTestTags.GREETINGS)
     steps.click(BottomNavigationMenuTestTags.tabTag(PatientTab.Map))
-    val mapWithPin = hasTestTag(MapScreenTestTags.PINS) and hasPinAction(E2eCaregiver.PLACE_NAME)
+    val mapWithPins =
+        hasTestTag(MapScreenTestTags.PINS) and
+            hasPinAction(E2eCaregiver.PLACE_NAME) and
+            hasPinAction(LAKE)
     // the pins come from the circle's media, read from the emulator once the map opens
-    steps.waitForNode(mapWithPin, "the pin of ${E2eCaregiver.PLACE_NAME}", MAP_TIMEOUT_MILLIS)
+    steps.waitForNode(
+        mapWithPins,
+        "the pins of ${E2eCaregiver.PLACE_NAME} and $LAKE",
+        MAP_TIMEOUT_MILLIS,
+    )
     val map = composeTestRule.onNodeWithTag(MapScreenTestTags.PINS)
-    // one pin for both pictures, named after the only place name they have
-    assertEquals(1, map.fetchSemanticsNode().config[SemanticsActions.CustomActions].size)
-    map.performCustomAccessibilityActionWithLabel(E2eCaregiver.PLACE_NAME)
+    // one pin for the two pictures at Grandma's, named after the only place name they have
+    assertEquals(2, map.fetchSemanticsNode().config[SemanticsActions.CustomActions].size)
 
-    steps.waitFor(MapMediaPopupTestTags.DIALOG)
-    composeTestRule
-        .onNodeWithTag(MapMediaPopupTestTags.TITLE)
-        .assertTextEquals(E2eCaregiver.PLACE_NAME)
+    openPin(E2eCaregiver.PLACE_NAME)
     steps.waitFor(MapMediaPopupTestTags.media(picture.id))
     steps.waitFor(MapMediaPopupTestTags.media(nearbyPicture.id))
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.media(farPicture.id)).assertDoesNotExist()
     assertTrue(
         "the newer picture comes first",
         top(MapMediaPopupTestTags.media(nearbyPicture.id)) <
             top(MapMediaPopupTestTags.media(picture.id)),
     )
+    closePin()
 
+    openPin(LAKE)
+    steps.waitFor(MapMediaPopupTestTags.media(farPicture.id))
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.media(picture.id)).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(MapMediaPopupTestTags.media(nearbyPicture.id))
+        .assertDoesNotExist()
+    closePin()
+    steps.waitForNode(mapWithPins, "the map with its pins, once the pictures are closed")
+  }
+
+  /**
+   * Opens a pin through the map's accessibility action, and checks its popup is titled after it.
+   *
+   * @param name the pin's place name
+   */
+  @OptIn(ExperimentalTestApi::class)
+  private fun openPin(name: String) {
+    composeTestRule
+        .onNodeWithTag(MapScreenTestTags.PINS)
+        .performCustomAccessibilityActionWithLabel(name)
+    steps.waitFor(MapMediaPopupTestTags.DIALOG)
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.TITLE).assertTextEquals(name)
+  }
+
+  /** Closes the open pin's popup, and checks it is back on the map screen. */
+  private fun closePin() {
     composeTestRule
         .onNodeWithContentDescription(context.getString(R.string.popupDialogClose))
         .performClick()
     composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertDoesNotExist()
-    // back on the map screen, still with the pin
     steps.waitFor(MapScreenTestTags.GOOGLE_MAP)
-    steps.waitForNode(mapWithPin, "the map with its pin, once the pictures are closed")
   }
 
   /**
@@ -228,6 +266,10 @@ class MediaMapEndToEndTest {
   private companion object {
     const val PATIENT_NAME = "Rose"
     const val PATIENT_LAST_NAME = "Dupont"
+    /** The far picture's place name. */
+    const val LAKE = "The lake"
+    // about a kilometre: well beyond the radius, so the two pins can't merge
+    const val FAR_PLACE_RADIUS_COUNT = 40
     const val PICTURE_SIZE = 64
     // a warm orange, like a sunset at Grandma's
     const val PICTURE_RED = 230
