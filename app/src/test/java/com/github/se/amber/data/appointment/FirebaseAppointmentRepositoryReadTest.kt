@@ -3,6 +3,7 @@
 package com.github.se.amber.data.appointment
 
 import com.github.se.amber.data.Synced
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.RecurrenceUnit
@@ -99,6 +100,7 @@ class FirebaseAppointmentRepositoryReadTest {
   private lateinit var firestore: FirebaseFirestore
   private lateinit var appointments: CollectionReference
   private lateinit var repository: FirebaseAppointmentRepository
+  private val monitor = FakeConnectivityMonitor()
 
   @Before
   fun setUp() {
@@ -112,6 +114,7 @@ class FirebaseAppointmentRepositoryReadTest {
 
     repository =
         FirebaseAppointmentRepository(
+            monitor,
             firestore,
             auth = mockk(),
             now = { 0L },
@@ -193,7 +196,7 @@ class FirebaseAppointmentRepositoryReadTest {
   @Test
   fun getOccurrencesGivesTheServersAnswerSortedByStart() = runTest {
     val query = windowQuery()
-    every { query.get(Source.SERVER) } returns
+    every { query.get(Source.DEFAULT) } returns
         Tasks.forResult(queryResult(document(physio), unreadableDocument(), document(checkUp)))
 
     val read = repository.getOccurrences(circleId, day, days = 1).getOrThrow()
@@ -205,7 +208,7 @@ class FirebaseAppointmentRepositoryReadTest {
   @Test
   fun getOccurrencesExpandsASeriesFromTheServer() = runTest {
     val query = windowQuery()
-    every { query.get(Source.SERVER) } returns Tasks.forResult(queryResult(document(daily)))
+    every { query.get(Source.DEFAULT) } returns Tasks.forResult(queryResult(document(daily)))
 
     assertEquals(
         OccurrencesRead(listOf(dailyOfTheDay), isFromCache = false),
@@ -229,7 +232,7 @@ class FirebaseAppointmentRepositoryReadTest {
     assertEquals(listOf(expected.map { Synced(it, isSynced = true) }), lists)
     // The one-time read sorts the same way.
     val query = windowQuery()
-    every { query.get(Source.SERVER) } returns
+    every { query.get(Source.DEFAULT) } returns
         Tasks.forResult(queryResult(document(daily), document(sameStart)))
     assertEquals(
         expected,
@@ -240,10 +243,10 @@ class FirebaseAppointmentRepositoryReadTest {
   @Test
   fun getAppointmentGivesTheStoredSeriesOrNullWhenItIsMissing() = runTest {
     val stored = documentReference("daily")
-    every { stored.get() } returns Tasks.forResult(document(daily))
+    every { stored.get(Source.DEFAULT) } returns Tasks.forResult(document(daily))
     val missing = documentReference("gone")
     // A document that doesn't exist maps to null.
-    every { missing.get() } returns Tasks.forResult(document(null))
+    every { missing.get(Source.DEFAULT) } returns Tasks.forResult(document(null))
 
     // The series itself, at its first start, not an occurrence.
     assertEquals(daily, repository.getAppointment(circleId, "daily").getOrThrow())
@@ -253,7 +256,7 @@ class FirebaseAppointmentRepositoryReadTest {
   @Test
   fun getAppointmentFailsOnADocumentThisVersionCantRead() = runTest {
     val stored = documentReference("daily")
-    every { stored.get() } returns Tasks.forResult(unreadableDocument())
+    every { stored.get(Source.DEFAULT) } returns Tasks.forResult(unreadableDocument())
 
     // Not null: the appointment exists, so it must not look deleted.
     assertEquals(
@@ -275,7 +278,7 @@ class FirebaseAppointmentRepositoryReadTest {
     verify(exactly = 0) { firestore.collection(any()) }
 
     val denied = documentReference("daily")
-    every { denied.get() } returns
+    every { denied.get(Source.DEFAULT) } returns
         Tasks.forException(
             FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
         )
@@ -284,7 +287,7 @@ class FirebaseAppointmentRepositoryReadTest {
         repository.getAppointment(circleId, "daily").exceptionOrNull(),
     )
 
-    every { denied.get() } returns Tasks.forCanceled()
+    every { denied.get(Source.DEFAULT) } returns Tasks.forCanceled()
     val stopped = runCatching { repository.getAppointment(circleId, "daily") }
     assertTrue(stopped.exceptionOrNull() is CancellationException)
   }
@@ -293,8 +296,9 @@ class FirebaseAppointmentRepositoryReadTest {
   fun aServerTooSlowGivesTheCacheAfterFiveSeconds() = runTest {
     val query = windowQuery()
     // Never completes, like a server that doesn't answer
-    every { query.get(Source.SERVER) } returns TaskCompletionSource<QuerySnapshot>().task
-    every { query.get(Source.CACHE) } returns Tasks.forResult(queryResult(document(overnight)))
+    every { query.get(Source.DEFAULT) } returns TaskCompletionSource<QuerySnapshot>().task
+    every { query.get(Source.CACHE) } returns
+        Tasks.forResult(queryResult(document(overnight), fromCache = true))
 
     val read = repository.getOccurrences(circleId, day, days = 1)
 
@@ -304,25 +308,48 @@ class FirebaseAppointmentRepositoryReadTest {
   }
 
   @Test
-  fun offlineGivesTheCacheWithItsSeriesExpanded() = runTest {
+  fun aServerThatCantBeReachedGivesFirestoresCacheAnswerMarkedAsSuch() = runTest {
+    // The monitor says online, but Firestore can't reach the server and answers from its cache
     val query = windowQuery()
-    every { query.get(Source.SERVER) } returns
-        Tasks.forException(
-            FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE)
-        )
-    every { query.get(Source.CACHE) } returns
-        Tasks.forResult(queryResult(document(physio), document(daily)))
+    every { query.get(Source.DEFAULT) } returns
+        Tasks.forResult(queryResult(document(physio), document(daily), fromCache = true))
 
     assertEquals(
         OccurrencesRead(listOf(dailyOfTheDay, physio), isFromCache = true),
         repository.getOccurrences(circleId, day, days = 1).getOrThrow(),
     )
+    verify(exactly = 0) { query.get(Source.CACHE) }
+  }
+
+  @Test
+  fun offlineReadsTheCacheAtOnceWithoutAskingTheServer() = runTest {
+    monitor.isOnline.value = false
+    val query = windowQuery()
+    every { query.get(Source.CACHE) } returns
+        Tasks.forResult(queryResult(document(physio), document(daily), fromCache = true))
+
+    val read = repository.getOccurrences(circleId, day, days = 1).getOrThrow()
+
+    assertEquals(OccurrencesRead(listOf(dailyOfTheDay, physio), isFromCache = true), read)
+    verify(exactly = 0) { query.get(Source.DEFAULT) }
+    // No wait for the server
+    assertEquals(0L, currentTime)
+  }
+
+  @Test
+  fun getAppointmentOfflineReadsOnlyThePhonesCopy() = runTest {
+    monitor.isOnline.value = false
+    val stored = documentReference("daily")
+    every { stored.get(Source.CACHE) } returns Tasks.forResult(document(daily))
+
+    assertEquals(daily, repository.getAppointment(circleId, "daily").getOrThrow())
+    verify(exactly = 0) { stored.get(Source.DEFAULT) }
   }
 
   @Test
   fun aStoppedReadIsPassedOnAndNotReportedAsAFailure() = runTest {
     val query = windowQuery()
-    every { query.get(Source.SERVER) } returns Tasks.forCanceled()
+    every { query.get(Source.DEFAULT) } returns Tasks.forCanceled()
 
     val stopped = runCatching { repository.getOccurrences(circleId, day, days = 1) }
 
@@ -338,7 +365,7 @@ class FirebaseAppointmentRepositoryReadTest {
     verify(exactly = 0) { firestore.collection(any()) }
 
     val query = windowQuery()
-    every { query.get(Source.SERVER) } returns
+    every { query.get(Source.DEFAULT) } returns
         Tasks.forException(
             FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
         )
@@ -385,8 +412,13 @@ class FirebaseAppointmentRepositoryReadTest {
     return reference
   }
 
-  private fun queryResult(vararg documents: DocumentSnapshot): QuerySnapshot = mockk {
+  /** @return a query answer holding [documents], from the phone's cache if [fromCache]. */
+  private fun queryResult(
+      vararg documents: DocumentSnapshot,
+      fromCache: Boolean = false,
+  ): QuerySnapshot = mockk {
     every { this@mockk.documents } returns documents.toList()
+    every { metadata.isFromCache } returns fromCache
   }
 
   /**
