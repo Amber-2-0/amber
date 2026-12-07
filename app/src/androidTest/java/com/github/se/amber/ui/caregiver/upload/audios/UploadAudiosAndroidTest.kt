@@ -5,6 +5,9 @@ package com.github.se.amber.ui.caregiver.upload.audios
 
 import android.widget.Toast
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -76,6 +79,25 @@ class UploadAudiosAndroidTest {
       )
 
   private val listening = recorded.copy(recordingState = AudioRecordingState.LISTENING)
+
+  /** The error shown under a name with a character it doesn't allow, in the device language. */
+  private val nameFormatError: String =
+      InstrumentationRegistry.getInstrumentation()
+          .targetContext
+          .getString(R.string.inputErrorNameFormat)
+
+  /** Whether a field is marked as refused, as it is when its error shows under it. */
+  private val hasError = SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
+  private val hasNoError = SemanticsMatcher.keyNotDefined(SemanticsProperties.Error)
+
+  /** The ids of the in-memory caregiver, circle and new person of the add-person test. */
+  private companion object {
+    const val USER_ID = "caregiver1"
+    const val CIRCLE_ID = "circle1"
+    const val NEW_PERSON_ID = "person1"
+    /** How long the real ViewModel may take to load the circle or save the person. */
+    const val WAIT_MILLIS = 10_000L
+  }
 
   @Before
   fun setUp() {
@@ -332,17 +354,36 @@ class UploadAudiosAndroidTest {
   // ---------- adding a person ----------
 
   @Test
-  fun theAddPersonDialogSavesOnceAValidFirstNameIsTyped() {
+  fun theAddPersonDialogShowsTheErrorOfEachNameAndSavesOnlyValidNames() {
     val open = CommonMediaUIState(isAddPersonOpen = true)
     launchScreen(UploadAudioUIState(common = open))
     tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
 
-    // an unfinished name, once submitted, has an error and can't be saved
+    // an unfinished first name, once submitted, has an error and can't be saved
     setState(
         UploadAudioUIState(
             common = open.copy(personFirstName = "Anne-", isAddPersonSubmitted = true)
         )
     )
+    tagged(AddPersonDialogTestTags.FIRST_NAME).assert(hasError)
+    tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
+
+    // a wrong last name and nickname each show the error under their own field
+    setState(
+        UploadAudioUIState(
+            common =
+                open.copy(
+                    personFirstName = "Lea",
+                    personLastName = "Smith-",
+                    personNickname = "Nan-",
+                    isAddPersonSubmitted = true,
+                )
+        )
+    )
+    tagged(AddPersonDialogTestTags.FIRST_NAME).assert(hasNoError)
+    tagged(AddPersonDialogTestTags.SURNAME).assert(hasError)
+    tagged(AddPersonDialogTestTags.NICKNAME).assert(hasError)
+    composeTestRule.onAllNodes(hasText(nameFormatError)).assertCountEquals(2)
     tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
 
     setState(UploadAudioUIState(common = open.copy(personFirstName = "Lea")))
@@ -351,36 +392,12 @@ class UploadAudiosAndroidTest {
   }
 
   @Test
-  fun theAddPersonDialogShowsTheErrorsOfTheLastNameAndTheNickname() {
-    val nameFormatError =
-        InstrumentationRegistry.getInstrumentation()
-            .targetContext
-            .getString(R.string.inputErrorNameFormat)
-    launchScreen(
-        UploadAudioUIState(
-            common =
-                CommonMediaUIState(
-                    isAddPersonOpen = true,
-                    personFirstName = "Lea",
-                    personLastName = "Smith-",
-                    personNickname = "Nan-",
-                    isAddPersonSubmitted = true,
-                )
-        )
-    )
-    composeTestRule.onAllNodes(hasText(nameFormatError)).assertCountEquals(2)
-    tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
-  }
-
-  @Test
   fun aPersonAddedFromTheDialogIsSavedInTheCircleAndShownAsASelectedChip() {
-    val userId = "caregiver1"
-    val circleId = "circle1"
     val circleRepo =
         object : CareCircleRepository {
-          var circle = CareCircle(id = circleId, memberIds = listOf(userId))
+          var circle = CareCircle(id = CIRCLE_ID, memberIds = listOf(USER_ID))
 
-          override fun newId(): String = "person1"
+          override fun newId(): String = NEW_PERSON_ID
 
           override suspend fun getCircle(circleId: String): Result<CareCircle> =
               Result.success(circle)
@@ -395,30 +412,33 @@ class UploadAudiosAndroidTest {
     val realViewModel =
         UploadAudioViewModel(
             mediaRepo = mockk(relaxed = true),
-            authRepo = mockk { every { currentUser } returns AuthUser(userId) },
+            authRepo = mockk { every { currentUser } returns AuthUser(USER_ID) },
             profileRepo =
                 object : ProfileRepository by mockk(relaxed = true) {
                   override suspend fun getProfile(uid: String): Result<UserProfile?> =
-                      Result.success(UserProfile(uid = uid, circleIds = listOf(circleId)))
+                      Result.success(UserProfile(uid = uid, circleIds = listOf(CIRCLE_ID)))
                 },
             circleRepo = circleRepo,
             activeCircleRepo =
                 mockk {
-                  every { activeCircleId(userId, listOf(circleId)) } returns flowOf(circleId)
+                  every { activeCircleId(USER_ID, listOf(CIRCLE_ID)) } returns flowOf(CIRCLE_ID)
                 },
             placeRepo = { Result.success(emptyList()) },
             recorder = mockk(relaxed = true),
             player = mockk(relaxed = true),
         )
     composeTestRule.setContent { UploadAudioScreen(viewModel = realViewModel, goBack = {}) }
-    composeTestRule.waitUntil(10_000) { realViewModel.careCircle.value?.id == circleId }
+    composeTestRule.waitUntil(WAIT_MILLIS) { realViewModel.careCircle.value?.id == CIRCLE_ID }
 
     tagged(DisplayWhoIsInvolvedTestTags.ADD_PERSON).performScrollTo().performClick()
     tagged(AddPersonDialogTestTags.FIRST_NAME).performTextInput("Anne")
     tagged(AddPersonDialogTestTags.SAVE).performClick()
 
-    composeTestRule.waitUntil(10_000) { realViewModel.uiState.value.common.shownIds.isNotEmpty() }
+    composeTestRule.waitUntil(WAIT_MILLIS) {
+      realViewModel.uiState.value.common.shownIds.isNotEmpty()
+    }
     val savedId = realViewModel.uiState.value.common.shownIds.single()
+    assertEquals(NEW_PERSON_ID, savedId)
     assertEquals("Anne", circleRepo.circle.people[savedId]?.firstName)
     composeTestRule.onNode(hasText("Anne") and hasClickAction()).assertIsSelected()
   }

@@ -158,10 +158,12 @@ class UploadAudioEndToEndTest {
     val inBucket = upload.downloadFromBucket(audio)
     assertTrue(
         "the bucket's file is too short to be an MP4: ${inBucket.size} bytes",
-        inBucket.size > 8,
+        inBucket.size > MP4_HEADER_BYTES,
     )
-    // an MP4 file starts with its size on 4 bytes, then its "ftyp" box
-    assertEquals("ftyp", String(inBucket, 4, 4, Charsets.US_ASCII))
+    assertEquals(
+        MP4_FILE_TYPE_BOX,
+        String(inBucket, MP4_BOX_SIZE_BYTES, MP4_FILE_TYPE_BOX.length, Charsets.US_ASCII),
+    )
     val metadata = runBlocking {
       FirebaseStorage.getInstance("gs://${caregiver.bucket}")
           .reference
@@ -185,5 +187,10 @@ class UploadAudioEndToEndTest {
     const val RECORDING_MILLIS = 2_000L
     // the duration is measured from the recorder's start to its stop: about RECORDING_MILLIS
     const val MIN_DURATION_MILLIS = 1_000L
+    // An MP4 file starts with the size of its first box, on 4 bytes. Then comes the type of
+    // that box, "ftyp", which says the file is an MP4.
+    const val MP4_BOX_SIZE_BYTES = 4
+    const val MP4_FILE_TYPE_BOX = "ftyp"
+    const val MP4_HEADER_BYTES = MP4_BOX_SIZE_BYTES + MP4_FILE_TYPE_BOX.length
   }
 }

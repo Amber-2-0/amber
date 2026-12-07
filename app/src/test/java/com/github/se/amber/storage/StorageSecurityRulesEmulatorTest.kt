@@ -5,6 +5,7 @@ package com.github.se.amber.storage
 
 import com.github.se.amber.data.media.MAX_FILE_BYTES
 import com.github.se.amber.data.media.MAX_PHOTO_BYTES
+import com.github.se.amber.data.media.PHOTO_CONTENT_TYPE
 import com.github.se.amber.emulator.EMULATOR_PROJECT_ID
 import com.github.se.amber.emulator.EMULATOR_STORAGE_BUCKET
 import com.github.se.amber.emulator.FirestoreEmulatorClient
@@ -158,7 +159,7 @@ class StorageSecurityRulesEmulatorTest {
     val memo = mediaPath("a1.m4a")
     storage.deleteAsAdmin(memo)
 
-    storage.assertFails(objectPath = memo, contentType = "image/jpeg", bytes = M4A)
+    storage.assertFails(objectPath = memo, contentType = PHOTO_CONTENT_TYPE, bytes = M4A)
   }
 
   @Test
