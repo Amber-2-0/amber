@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -111,6 +112,7 @@ fun MapMediaPopup(
           // Map pins always have both coordinates, so this formatter cannot return null here.
           ?: geoLocationIntoString(GeoLocation(lat = marker.lat, lng = marker.lng))!!
   PopupDialog(
+      isPatient = true,
       title = address,
       onDismiss = onDismiss,
       dialogTestTag = MapMediaPopupTestTags.DIALOG,

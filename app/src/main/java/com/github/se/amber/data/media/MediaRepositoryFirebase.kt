@@ -6,6 +6,8 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.observeSnapshots
 import com.github.se.amber.data.runEveryStep
 import com.github.se.amber.model.authentication.AuthRepository
@@ -47,6 +49,9 @@ import kotlinx.coroutines.tasks.await
  *
  * A media document holds the fields of [toDocument]. Once created, only its [EDITABLE_MEDIA_FIELDS]
  * can change.
+ *
+ * When [connectivityMonitor] says offline, [getMedia] reads the phone's copy only, so it answers at
+ * once (see [read]).
  */
 class MediaRepositoryFirebase
 private constructor(
@@ -56,6 +61,7 @@ private constructor(
     private val firestore: FirebaseFirestore,
     private val scheduler: MediaSendScheduler,
     authRepository: AuthRepository,
+    private val connectivityMonitor: ConnectivityMonitor,
     /** The media sent and not in the Firestore list yet, for [observeCircleMedia]. */
     private val recentlySent: RecentlySentMedia,
 ) :
@@ -76,6 +82,7 @@ private constructor(
       firestore: FirebaseFirestore,
       scheduler: MediaSendScheduler,
       authRepository: AuthRepository,
+      connectivityMonitor: ConnectivityMonitor,
   ) : this(
       fileStorage,
       cache,
@@ -83,6 +90,7 @@ private constructor(
       firestore,
       scheduler,
       authRepository,
+      connectivityMonitor,
       RecentlySentMedia(),
   )
 
@@ -133,7 +141,7 @@ private constructor(
           .distinctUntilChanged()
 
   override suspend fun getMedia(circleId: String, mediaId: String): MediaItem? =
-      mediaDocument(circleId, mediaId).get().await().toMediaItem()
+      mediaDocument(circleId, mediaId).read(connectivityMonitor).toMediaItem()
 
   /**
    * What the security rules check is checked here first (as far as the phone can: not that the user
