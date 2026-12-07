@@ -470,7 +470,7 @@ class SeeGeneralMediasTest {
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Non-blocking errors (Toast)
+  // Non-blocking errors
   // ---------------------------------------------------------------------------------------------
 
   @Test
@@ -529,5 +529,34 @@ class SeeGeneralMediasTest {
 
     composeTestRule.onNodeWithTag(Tags.TITLE).assertTextEquals("Voir les audios")
     composeTestRule.onNodeWithTag(Tags.EMPTY).assertTextEquals("Il n'y a pas encore d'audios.")
+  }
+
+  @Test
+  fun default_callbacks_do_nothing_and_keep_the_screen_displayed() {
+    uiState.value = content(first, errorMsgRes = R.string.seeAudiosErrorLoadMedia)
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalViewModelStoreOwner provides mediaCardOwner) {
+        AmberAppTheme(dynamicColor = false) {
+          // Only the required parameters: every callback keeps its default value
+          SeeGeneralMedias(uiState = uiState.value, config = config) { item, _, modifier ->
+            Text(text = "item ${item.id}", modifier = modifier.testTag(Tags.item(item.id)))
+          }
+        }
+      }
+    }
+    // The error Toast calls the default onErrorShown
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.Home))
+        .performClick()
+    composeTestRule.runOnIdle {
+      uiState.value =
+          SeeGeneralMediasUIState.BlockingError(R.string.seeAudiosErrorLoadMedia, isPatient = true)
+    }
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
+
+    composeTestRule.onNodeWithTag(Tags.ERROR).assertIsDisplayed()
   }
 }
