@@ -103,11 +103,14 @@ internal class OutboxStore(private val dir: File) {
           .put(ITEM, record.entry.item.toMap().toJson())
           .toString()
 
-  /** Writes [record] to its `.json`, replacing the previous one at once. */
+  /** Writes [record], a media of [circleId], to its `.json`, replacing the previous one at once. */
   fun writeRecord(circleId: String, record: OutboxRecord) =
       writeJson(circleId, record.entry.item.id, recordJson(record))
 
-  /** Writes [json] to the `.json` of [mediaId], replacing the previous one at once. */
+  /**
+   * Writes [json] to the `.json` of [mediaId] in the folder of [circleId], created if missing, and
+   * replaces the previous one at once.
+   */
   fun writeJson(circleId: String, mediaId: String, json: String) {
     val folder = File(dir, circleId).apply { mkdirs() }
     moveIntoPlace(folder, jsonFile(circleId, mediaId)) { it.writeText(json) }
@@ -128,8 +131,9 @@ internal class OutboxStore(private val dir: File) {
   }
 
   /**
-   * Moves [file] in as the `.bin` of [mediaId]. Through a temporary file first: across storage
-   * volumes a move is really a copy, and a half-copied file must never appear under its name.
+   * Moves [file] in as the `.bin` of [mediaId], in the folder of [circleId]. Through a temporary
+   * file first: across storage volumes a move is really a copy, and a half-copied file must never
+   * appear under its name.
    *
    * @param onMoved told where [file] is each time it moves, so a failed add can give it back.
    * @throws IOException if it can't be moved; [file] is then where [onMoved] last said, or where it
@@ -151,8 +155,9 @@ internal class OutboxStore(private val dir: File) {
   }
 
   /**
-   * Moves the file of a failed add back from [moved] to [source], where the caller had it. If even
-   * that fails, the file is lost: it is logged, and the reason is added to [cause].
+   * Moves the file of a failed add of [mediaId] back from [moved] to [source], where the caller had
+   * it. If even that fails, the file is lost: it is logged with [mediaId], and the reason is added
+   * to [cause].
    */
   fun giveBack(moved: File, source: File, mediaId: String, cause: Exception) {
     try {
@@ -165,8 +170,8 @@ internal class OutboxStore(private val dir: File) {
   }
 
   /**
-   * Deletes the files of [mediaId]: the `.json` first, since once it is gone a `.bin` left alone is
-   * no longer an entry.
+   * Deletes the files of [mediaId] of [circleId]: the `.json` first, since once it is gone a `.bin`
+   * left alone is no longer an entry.
    *
    * @throws IOException if some are still there.
    */
@@ -183,6 +188,11 @@ internal class OutboxStore(private val dir: File) {
   /** Deletes the folder of every circle, like [deleteCircle] for each. */
   fun deleteEveryCircle() = deleteFolders(dir.listFiles { f -> f.isDirectory }.orEmpty().asList())
 
+  /**
+   * Deletes the files of [folders], then the folders themselves, even if some files fail.
+   *
+   * @throws IOException if some files are left.
+   */
   private fun deleteFolders(folders: List<File>) {
     val files = folders.flatMap { it.listFiles().orEmpty().asList() }
     try {
@@ -205,20 +215,22 @@ internal class OutboxStore(private val dir: File) {
     }
   }
 
-  /** Whether the `.json` of [mediaId] is still on disk. */
+  /** Whether the `.json` of [mediaId] of [circleId] is still on disk. */
   fun exists(circleId: String, mediaId: String): Boolean = jsonFile(circleId, mediaId).exists()
 
-  /** The `.bin` of [mediaId], or null if it has none. */
+  /** The `.bin` of [mediaId] of [circleId], or null if it has none. */
   fun binOf(circleId: String, mediaId: String): File? =
       binFile(circleId, mediaId).takeIf { it.exists() }
 
+  /** Where the `.json` of [mediaId] of [circleId] is, whether or not it exists. */
   private fun jsonFile(circleId: String, mediaId: String) =
       File(File(dir, circleId), mediaId + JSON)
 
+  /** Where the `.bin` of [mediaId] of [circleId] is, whether or not it exists. */
   private fun binFile(circleId: String, mediaId: String) = File(File(dir, circleId), mediaId + BIN)
 
   private companion object {
-    const val TAG = "MediaOutbox"
+    const val TAG = "OutboxStore"
     const val JSON = ".json"
     const val BIN = ".bin"
     const val TMP = ".tmp"
@@ -233,6 +245,7 @@ internal class OutboxStore(private val dir: File) {
           for ((key, value) in this) if (value != null) json.put(key, value.toJsonValue())
         }
 
+    /** This value of [toMap] as JSON, the way [toJson] writes each value. */
     fun Any.toJsonValue(): Any =
         when (this) {
           is Map<*, *> -> entries.associate { (k, v) -> k.toString() to v }.toJson()
@@ -245,6 +258,9 @@ internal class OutboxStore(private val dir: File) {
     fun JSONObject.toMap(): Map<String, Any?> =
         keys().asSequence().associateWith { fromJsonValue(get(it)) }
 
+    /**
+     * The plain value of a JSON [value]: null for `JSONObject.NULL`, maps and lists for the rest.
+     */
     fun fromJsonValue(value: Any?): Any? =
         when (value) {
           JSONObject.NULL -> null
