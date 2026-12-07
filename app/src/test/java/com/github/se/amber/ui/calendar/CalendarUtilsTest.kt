@@ -10,7 +10,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS_PATIENT
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -28,8 +32,9 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * Tests [calendarCells]: the layout of a month in a grid; [calendarIconSize]; the appointment
- * details popup: [appointmentDateText], [appointmentClockText] and [appointmentEndText]; and
- * [appointmentDays]: the days that have an appointment.
+ * details popup: [appointmentDateText], [appointmentClockText], [appointmentEndText],
+ * [appointmentDetailsSpacing] and [appointmentDetailsDividerThickness]; and [appointmentDays]: the
+ * days that have an appointment.
  */
 class CalendarUtilsTest {
   // ---------- appointmentDateText ----------
@@ -225,6 +230,40 @@ class CalendarUtilsTest {
     assertEquals(CAREGIVER_ICON_SIZE, calendarIconSize(isPatient = false))
   }
 
+  // ---------- appointmentDetailsSpacing ----------
+
+  @Test
+  fun detailsSpacingIsThePatientOneByDefault() {
+    assertEquals(PATIENT_PADDING_MEDIUM, appointmentDetailsSpacing())
+  }
+
+  @Test
+  fun detailsSpacingOfAPatientIsThePatientMediumPadding() {
+    assertEquals(PATIENT_PADDING_MEDIUM, appointmentDetailsSpacing(isPatient = true))
+  }
+
+  @Test
+  fun detailsSpacingOfACaregiverIsTheCaregiverMediumPadding() {
+    assertEquals(CAREGIVER_PADDING_MEDIUM, appointmentDetailsSpacing(isPatient = false))
+  }
+
+  // ---------- appointmentDetailsDividerThickness ----------
+
+  @Test
+  fun dividerThicknessIsThePatientOneByDefault() {
+    assertEquals(DIVIDER_THICKNESS_PATIENT, appointmentDetailsDividerThickness())
+  }
+
+  @Test
+  fun dividerThicknessOfAPatientIsThePatientDividerThickness() {
+    assertEquals(DIVIDER_THICKNESS_PATIENT, appointmentDetailsDividerThickness(isPatient = true))
+  }
+
+  @Test
+  fun dividerThicknessOfACaregiverIsTheDividerThickness() {
+    assertEquals(DIVIDER_THICKNESS, appointmentDetailsDividerThickness(isPatient = false))
+  }
+
   // ---------- appointmentDays ----------
 
   private fun appointmentAt(start: LocalDateTime, minutes: Int = 60) =
@@ -312,7 +351,8 @@ class CalendarUtilsTest {
   }
 
   /**
-   * Tests [calendarTitleTextStyle] and [calendarBodyTextStyle].
+   * Tests [calendarTitleTextStyle], [calendarBodyTextStyle], [appointmentDetailsDateTextStyle] and
+   * [appointmentDetailsTextStyle].
    *
    * The theme used here gives a different size to every style. A helper that returns the wrong
    * style therefore always fails, which would not be the case with the default sizes if two of them
@@ -330,6 +370,8 @@ class CalendarUtilsTest {
             headlineMedium = TextStyle(fontSize = 22.sp),
             bodyMedium = TextStyle(fontSize = 23.sp),
             bodyLarge = TextStyle(fontSize = 24.sp),
+            headlineSmall = TextStyle(fontSize = 25.sp),
+            titleMedium = TextStyle(fontSize = 26.sp),
         )
 
     /**
@@ -384,6 +426,40 @@ class CalendarUtilsTest {
     @Test
     fun bodyStyleIsThePatientOneByDefault() {
       assertStyle({ bodyLarge }) { calendarBodyTextStyle() }
+    }
+
+    // ---------- appointmentDetailsDateTextStyle ----------
+
+    @Test
+    fun detailsDateStyleOfAPatientIsHeadlineSmall() {
+      assertStyle({ headlineSmall }) { appointmentDetailsDateTextStyle(isPatient = true) }
+    }
+
+    @Test
+    fun detailsDateStyleOfACaregiverIsTitleMedium() {
+      assertStyle({ titleMedium }) { appointmentDetailsDateTextStyle(isPatient = false) }
+    }
+
+    @Test
+    fun detailsDateStyleIsThePatientOneByDefault() {
+      assertStyle({ headlineSmall }) { appointmentDetailsDateTextStyle() }
+    }
+
+    // ---------- appointmentDetailsTextStyle ----------
+
+    @Test
+    fun detailsStyleOfAPatientIsTitleLarge() {
+      assertStyle({ titleLarge }) { appointmentDetailsTextStyle(isPatient = true) }
+    }
+
+    @Test
+    fun detailsStyleOfACaregiverIsBodyLarge() {
+      assertStyle({ bodyLarge }) { appointmentDetailsTextStyle(isPatient = false) }
+    }
+
+    @Test
+    fun detailsStyleIsThePatientOneByDefault() {
+      assertStyle({ titleLarge }) { appointmentDetailsTextStyle() }
     }
   }
 }

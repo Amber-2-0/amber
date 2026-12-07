@@ -7,13 +7,17 @@ import android.content.res.Resources
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.github.se.amber.R
@@ -28,6 +32,10 @@ import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.REMINDERS
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.TIME
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.TITLE
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS_PATIENT
+import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.utils.UiText
 import java.time.LocalDateTime
 import java.util.Locale
@@ -40,8 +48,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Tests [AppointmentDetailsPopup]: the lines it shows, the texts used when an information is
- * missing, the buttons that close it, and the French version.
+ * Tests [AppointmentDetailsPopup]: the lines it shows for a patient and for a caregiver, the texts
+ * used when an information is missing, the buttons that close it, and the French version.
  *
  * The popup is given a ViewModel that starts from a filled state, so these tests don't depend on
  * how an appointment is turned into that state.
@@ -71,13 +79,41 @@ class AppointmentDetailsTest {
   private val resources
     get() = composeTestRule.activity.resources
 
-  private fun setPopup(state: AppointmentDetailsUIState = filledState, onDismiss: () -> Unit = {}) {
+  // Every part of the popup, in the order they are shown, except the OK button: only the
+  // caregiver has it.
+  private val allParts =
+      listOf(
+          DIALOG,
+          TITLE,
+          CLOSE_BUTTON,
+          DATE,
+          TIME,
+          LOCATION,
+          DIVIDER,
+          NOTES,
+          REMINDERS,
+      )
+
+  private fun setPopup(
+      state: AppointmentDetailsUIState = filledState,
+      isPatient: Boolean = true,
+      onDismiss: () -> Unit = {},
+  ) {
     // Built outside the composable: lint forbids constructing a ViewModel inside one.
     val viewModel = AppointmentDetailsViewModel(initialState = state)
     composeTestRule.setContent {
-      AmberAppTheme { AppointmentDetailsPopup(onDismiss = onDismiss, viewModel = viewModel) }
+      AmberAppTheme {
+        AppointmentDetailsPopup(isPatient = isPatient, onDismiss = onDismiss, viewModel = viewModel)
+      }
     }
   }
+
+  /** The date icon of the popup, whose size tells whether the patient or caregiver one is used. */
+  private fun dateIcon(): SemanticsNodeInteraction =
+      composeTestRule.onNodeWithContentDescription(
+          resources.getString(R.string.appointmentDetailsDateIcon),
+          useUnmergedTree = true,
+      )
 
   /** The text [text] inside the line tagged [lineTag]. */
   private fun textInLine(lineTag: String, text: String): SemanticsNodeInteraction =
@@ -89,22 +125,15 @@ class AppointmentDetailsTest {
   // ---------- Filled popup ----------
 
   @Test
-  fun filledPopupShowsEveryPartAndItsButtonsDismissIt() {
+  fun filledPatientPopupShowsEveryPartWithPatientIconsWithoutOkButton() {
     var dismissed = 0
-    setPopup(onDismiss = { dismissed++ })
-    listOf(
-            DIALOG,
-            TITLE,
-            CLOSE_BUTTON,
-            DATE,
-            TIME,
-            LOCATION,
-            DIVIDER,
-            NOTES,
-            REMINDERS,
-            DONE_BUTTON,
-        )
-        .forEach { composeTestRule.onNodeWithTag(it).assertIsDisplayed() }
+    setPopup(isPatient = true, onDismiss = { dismissed++ })
+    allParts.forEach { composeTestRule.onNodeWithTag(it).assertIsDisplayed() }
+    // A patient gets the larger icons and the thicker divider.
+    dateIcon().assertWidthIsEqualTo(PATIENT_ICON_SIZE)
+    composeTestRule.onNodeWithTag(DIVIDER).assertHeightIsEqualTo(DIVIDER_THICKNESS_PATIENT)
+    // A patient closes the popup with the close icon only.
+    composeTestRule.onNodeWithTag(DONE_BUTTON).assertDoesNotExist()
     // One text per reminder.
     listOf(
             resources.getQuantityString(R.plurals.appointmentDetailsReminderDays, 1, 1),
@@ -127,6 +156,18 @@ class AppointmentDetailsTest {
     textInLine(LOCATION, resources.getString(R.string.appointmentDetailsNoLocation))
         .assertDoesNotExist()
     textInLine(NOTES, resources.getString(R.string.appointmentDetailsNoNote)).assertDoesNotExist()
+    // The close button dismisses the popup.
+    composeTestRule.onNodeWithTag(CLOSE_BUTTON).performClick()
+    assertEquals(1, dismissed)
+  }
+
+  @Test
+  fun filledCaregiverPopupShowsEveryPartWithCaregiverIconsAndItsButtonsDismissIt() {
+    var dismissed = 0
+    setPopup(isPatient = false, onDismiss = { dismissed++ })
+    (allParts + DONE_BUTTON).forEach { composeTestRule.onNodeWithTag(it).assertIsDisplayed() }
+    dateIcon().assertWidthIsEqualTo(CAREGIVER_ICON_SIZE)
+    composeTestRule.onNodeWithTag(DIVIDER).assertHeightIsEqualTo(DIVIDER_THICKNESS)
     // The close button and the OK button both dismiss the popup.
     composeTestRule.onNodeWithTag(CLOSE_BUTTON).performClick()
     composeTestRule.onNodeWithTag(DONE_BUTTON).performClick()
@@ -187,9 +228,12 @@ class AppointmentDetailsTest {
   }
 
   @Test
-  fun previewIsDisplayed() {
-    composeTestRule.setContent { AppointmentDetailsPopupPreview() }
-    composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
+  fun patientAndCaregiverPreviewsAreDisplayed() {
+    composeTestRule.setContent {
+      AppointmentDetailsPopupPreview()
+      AppointmentDetailsCaregiverPopupPreview()
+    }
+    composeTestRule.onAllNodesWithTag(DIALOG).assertCountEquals(2)
   }
 
   // ---------- French ----------
