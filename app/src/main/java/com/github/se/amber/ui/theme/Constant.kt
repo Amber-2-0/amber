@@ -212,3 +212,8 @@ const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
  * cells at least this wide.
  */
 val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp
+
+// ------- RelatedPersonButton -------
+
+/** Maximum width of the button of a related person: the name wraps beyond it. */
+val RELATED_PERSON_BUTTON_MAX_WIDTH = 120.dp
