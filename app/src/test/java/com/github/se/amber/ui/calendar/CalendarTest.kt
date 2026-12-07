@@ -41,6 +41,8 @@ import com.github.se.amber.ui.calendar.CalendarTestTags.PREVIOUS_MONTH_ICON
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
+import io.mockk.every
+import io.mockk.mockk
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
@@ -58,7 +60,8 @@ import org.robolectric.annotation.Config
 
 /**
  * Tests [Calendar]: the box, the month navigation, the weekdays, the days and the circles of the
- * days that have an appointment, and the popup a click on a day opens.
+ * days that have an appointment, the popup a click on a day opens, and the details a click on an
+ * appointment of that popup opens.
  */
 @RunWith(RobolectricTestRunner::class)
 class CalendarTest {
@@ -83,23 +86,69 @@ class CalendarTest {
   private fun storeFakeViewModelInTheActivity() {
     val factory = viewModelFactory { initializer { viewModelWithoutAppointments(YearMonth.now()) } }
     ViewModelProvider(composeTestRule.activity, factory)[CalendarViewModel::class.java]
+    storeFakeDayAppointmentsViewModelInTheActivity()
+  }
+
+  /**
+   * Puts a mock [DayAppointmentsViewModel] in the activity, so that the popup of a day, which gets
+   * its ViewModel with `viewModel()`, doesn't use the Firebase repositories.
+   *
+   * The mock holds [dayAppointments] as loaded, so the popup lists them however the ViewModel loads
+   * them.
+   *
+   * @param dayAppointments what the popup of any day lists.
+   */
+  private fun storeFakeDayAppointmentsViewModelInTheActivity(
+      dayAppointments: List<Appointment> = emptyList()
+  ) {
+    val state =
+        DayAppointmentsUIState(
+            appointments = dayAppointments.map { dayAppointmentItem(it) },
+            isLoading = false,
+        )
+    val factory = viewModelFactory {
+      initializer {
+        mockk<DayAppointmentsViewModel>(relaxed = true) {
+          every { uiState } returns MutableStateFlow(state)
+        }
+      }
+    }
+    ViewModelProvider(composeTestRule.activity, factory)[DayAppointmentsViewModel::class.java]
   }
 
   private fun launch(
       onAddAppointmentClick: (LocalDate) -> Unit = {},
       isPatient: Boolean = true,
+      dayAppointments: List<Appointment> = emptyList(),
+      appointmentDetailsViewModel: AppointmentDetailsViewModel = AppointmentDetailsViewModel(),
   ) {
     // Created here, not in setContent: a ViewModel must not be constructed in a composable.
     val viewModel = viewModelWithoutAppointments()
+    storeFakeDayAppointmentsViewModelInTheActivity(dayAppointments)
     composeTestRule.setContent {
       AmberAppTheme {
         Calendar(
             onAddAppointmentClick = onAddAppointmentClick,
             isPatient = isPatient,
             viewModel = viewModel,
+            appointmentDetailsViewModel = appointmentDetailsViewModel,
         )
       }
     }
+  }
+
+  // An appointment listed by the popup of any day, at 10:00 UTC on 12 November 2026.
+  private val dentist =
+      Appointment(
+          id = "dentist",
+          title = "Dentist",
+          startAt = november.atDay(12).atTime(10, 0).toInstant(ZoneOffset.UTC).toEpochMilli(),
+      )
+
+  /** Opens the popup of the 12th, then the details of its first appointment. */
+  private fun openTheDetailsOfTheFirstAppointment() {
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(0)).performClick()
   }
 
   /** The text shown by the node tagged [tag], to compare it without writing its exact value. */
@@ -165,6 +214,8 @@ class CalendarTest {
     composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).assertDoesNotExist()
+    // The details only open once an appointment is clicked.
+    composeTestRule.onNodeWithTag(AppointmentDetailsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test
@@ -307,6 +358,33 @@ class CalendarTest {
     assertEquals(TextDecoration.Underline, dayStyle(today.dayOfMonth).textDecoration)
     assertEquals(primaryColor, dayStyle(today.dayOfMonth).color)
     assertEquals(normalColor, dayStyle(otherDay).color)
+  }
+
+  // ---------- the details of an appointment of the day ----------
+
+  @Test
+  fun clickingAnAppointmentOfTheDayOpensItsDetails() {
+    launch(dayAppointments = listOf(dentist))
+    openTheDetailsOfTheFirstAppointment()
+    composeTestRule.onNodeWithTag(AppointmentDetailsTestTags.DIALOG).assertIsDisplayed()
+  }
+
+  @Test
+  fun clickingAnAppointmentOfTheDayShowsThatAppointmentInTheDetails() {
+    val details = AppointmentDetailsViewModel()
+    launch(dayAppointments = listOf(dentist), appointmentDetailsViewModel = details)
+    openTheDetailsOfTheFirstAppointment()
+    assertEquals(appointmentDetailsState(dentist), details.uiState.value)
+  }
+
+  // The details are shown over the popup of the day: closing them shows its list again.
+  @Test
+  fun closingTheDetailsGoesBackToTheListOfTheDay() {
+    launch(dayAppointments = listOf(dentist))
+    openTheDetailsOfTheFirstAppointment()
+    composeTestRule.onNodeWithTag(AppointmentDetailsTestTags.CLOSE_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(AppointmentDetailsTestTags.DIALOG).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(0)).assertIsDisplayed()
   }
 
   // ---------- default parameters ----------
