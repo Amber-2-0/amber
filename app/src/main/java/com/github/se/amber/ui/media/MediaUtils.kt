@@ -120,13 +120,18 @@ fun DisplayRelatedPersonButton(
         buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
         outlined = true,
         fillWidth = false,
-        text = nameToUse,
+        text = transformNameIntoSeveralLines(nameToUse),
         textStyle = MaterialTheme.typography.titleMedium,
         textCloseToButton = true,
         onClick = { onClick(person.id) },
         testTag = testTag,
     )
   }
+}
+
+private fun transformNameIntoSeveralLines(nameToUse : String) : String{
+
+    return nameToUse
 }
 
 @Preview(showBackground = true)
