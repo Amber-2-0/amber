@@ -2078,6 +2078,41 @@ class MediaViewModelTest {
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
   }
 
+  @Test
+  fun personPhotoCancelAndDiscardFailuresStayQuiet() {
+    val camera = FakeCapturedPictureSource()
+    val vm = createViewModel(capturedPictureSource = camera)
+    vm.capturePersonPhoto(camera, saved = true)
+    vm.dismissAddPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    vm.onAddPerson()
+    camera.failCreate = CancellationException("stop")
+    vm.onTakePersonPhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    camera.failCreate = null
+    camera.failReadWith = CancellationException("stop")
+    vm.onTakePersonPhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onPersonPictureCaptured("content://capture/2")
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    camera.failReadWith = null
+    camera.failDiscard = CancellationException("stop")
+    vm.onTakePersonPhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onPersonCaptureCancelled("content://capture/3")
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    camera.failDiscard = IOException("busy")
+    vm.onTakePersonPhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onPersonCaptureCancelled("content://capture/4")
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+  }
+
   // ---------- hooks supplied by the subclass ----------
 
   // NEW TEST

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
+import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialog
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DateField
@@ -217,6 +218,12 @@ class UploadTranslationTest {
         "Votre cercle de soins est encore en cours de chargement, réessayez",
         context.getString(MediaViewModelErrorMessage.STILL_LOADING.messageRes),
     )
+  }
+
+  @Test
+  fun addPersonDialogUsesItsDefaultPhotoArguments() {
+    composeTestRule.setContent { AddPersonDialog() }
+    composeTestRule.waitForIdle()
   }
 
   @Test
