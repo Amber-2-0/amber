@@ -44,7 +44,7 @@ class DayAppointmentsViewModelTest {
   private val visit =
       Appointment(
           id = "visit",
-          title = "Visit",
+          title = "Visite",
           startAt = LocalDateTime.of(2026, 11, 12, 10, 0).toInstant(zone).toEpochMilli(),
           durationMinutes = 30,
       )
