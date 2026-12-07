@@ -17,6 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
@@ -77,6 +80,8 @@ class DisplayTextFieldTest {
     }
   }
 
+  private val ERROR_TEXT = "Wrong format"
+
   private fun focusField() {
     composeTestRule.onNodeWithTag(TEXT).performClick()
   }
@@ -105,6 +110,20 @@ class DisplayTextFieldTest {
             .top
     // a label poking out above the field crosses its outline
     assertTrue("label top $labelTop is above the field top $fieldTop", labelTop >= fieldTop)
+  }
+
+  @Test
+  fun error_isAnnouncedOnTheFieldOnlyWhileThereIsOne() {
+    var error by mutableStateOf<String?>(ERROR_TEXT)
+    composeTestRule.setContent { DisplayTextField(label = "Label", error = error) }
+
+    composeTestRule
+        .onNodeWithTag(TEXT)
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, ERROR_TEXT))
+    composeTestRule.runOnIdle { error = null }
+    composeTestRule
+        .onNodeWithTag(TEXT)
+        .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
   }
 
   @Test

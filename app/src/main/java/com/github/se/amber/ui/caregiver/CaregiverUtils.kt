@@ -55,6 +55,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
@@ -351,7 +352,8 @@ fun DisplayTextField(
                 .fillMaxWidth()
                 .onFocusChanged { focusState -> if (focusState.isFocused) hasBeenFocused = true }
                 .testTag(TEXT)
-                .semantics(mergeDescendants = true) {}
+                // Like OutlinedTextField, so accessibility services say the field has an error
+                .semantics(mergeDescendants = true) { if (error != null) error(error) }
                 .padding(top = floatingLabelRoom),
         textStyle = LocalTextStyle.current.copy(color = textColor),
         cursorBrush = SolidColor(if (isError) colors.errorCursorColor else colors.cursorColor),
