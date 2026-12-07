@@ -418,10 +418,46 @@ class MapScreenTest {
 
     // A new query removes the old selection and its map pin.
     search.performTextReplacement("Geneva")
-    composeTestRule.waitUntil(TIME_OUT) {
-      composeTestRule.runOnUiThread { searchedPins.isEmpty() }
-    }
+    composeTestRule.waitUntil(TIME_OUT) { composeTestRule.runOnUiThread { searchedPins.isEmpty() } }
     assertNull(viewModel.placeSearchState.value.selectedPlace)
+  }
+
+  @Test
+  fun clearingSearchedPlaceRemovesItsPinAndEmptiesTheField() {
+    val viewModel = createViewModel()
+    val searchedPins = mutableMapOf<LatLng, String?>()
+    composeTestRule.setContent {
+      AmberAppTheme {
+        MapScreen(
+            viewModel = viewModel,
+            searchedPlacePin = { position, title ->
+              DisposableEffect(position, title) {
+                searchedPins[position] = title
+                onDispose { searchedPins.remove(position) }
+              }
+            },
+        )
+      }
+    }
+
+    val search = composeTestRule.onNodeWithTag(MapTestTags.SEARCH)
+    composeTestRule.onNodeWithTag(MapTestTags.CLEAR_SEARCH).assertDoesNotExist()
+    search.performTextInput("Lausanne")
+    waitForSuggestion()
+    composeTestRule.onNodeWithTag(MapTestTags.SUGGESTION).performClick()
+
+    val expectedPin = LatLng(requireNotNull(place.lat), requireNotNull(place.lng))
+    composeTestRule.waitUntil(TIME_OUT) {
+      composeTestRule.runOnUiThread { searchedPins == mapOf(expectedPin to place.placeName) }
+    }
+    search.assertTextEquals(place.placeName.orEmpty())
+
+    composeTestRule.onNodeWithTag(MapTestTags.CLEAR_SEARCH).assertIsDisplayed().performClick()
+    composeTestRule.waitUntil(TIME_OUT) { composeTestRule.runOnUiThread { searchedPins.isEmpty() } }
+    assertEquals("", viewModel.placeSearchState.value.query)
+    composeTestRule.onNodeWithText(text(R.string.patientMapSearchHint)).assertIsDisplayed()
+    assertNull(viewModel.placeSearchState.value.selectedPlace)
+    composeTestRule.onNodeWithTag(MapTestTags.CLEAR_SEARCH).assertDoesNotExist()
   }
 
   // ActivityResultRegistry that answers deterministically and counts requests

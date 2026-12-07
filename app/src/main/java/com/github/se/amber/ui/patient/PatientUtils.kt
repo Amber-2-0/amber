@@ -315,6 +315,7 @@ fun DisplayPatientIconButton(
  * @param singleLine Whether the keyboard should keep the input on one line.
  * @param error Validation message shown instead of [emptyErrorMessage] when present.
  * @param leadingIcon Optional icon before the input text.
+ * @param trailingIcon Optional control after the input text.
  * @param keyboardOptions Keyboard type and IME action for the field.
  * @param keyboardActions Callbacks for IME actions such as Search.
  * @param testTag Tag used to find this field in UI tests.
@@ -333,6 +334,7 @@ fun DisplayPatientTextField(
     singleLine: Boolean = false,
     error: String? = null,
     leadingIcon: ImageVector? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     testTag: String = PatientUtilsTestTags.TEXT_FIELD,
@@ -370,6 +372,7 @@ fun DisplayPatientTextField(
               }
             },
         leadingIcon = leadingIcon?.let { { Icon(it, contentDescription = null) } },
+        trailingIcon = trailingIcon,
         modifier =
             Modifier.fillMaxWidth()
                 .border(

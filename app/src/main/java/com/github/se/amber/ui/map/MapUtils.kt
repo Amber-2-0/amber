@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Search
@@ -30,6 +31,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -209,6 +211,7 @@ internal fun autoCenterStep(position: DevicePosition?, centeredOnFresh: Boolean)
 /** Stable identifiers for the search controls and position card in UI tests. */
 object MapTestTags {
   const val SEARCH = "map_search"
+  const val CLEAR_SEARCH = "map_clear_search"
   const val SEARCH_POPUP = "map_search_popup"
   const val SUGGESTION = "map_search_suggestion"
   const val POSITION_CARD = "map_position_card"
@@ -254,6 +257,22 @@ internal fun MapSearchField(
             ),
         placeholder = stringResource(R.string.patientMapSearchHint),
         leadingIcon = Icons.Outlined.Search,
+        // Patient can click on the Close icon to clear the search field
+        trailingIcon =
+            if (state.query.isNotEmpty()) {
+              {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.testTag(MapTestTags.CLEAR_SEARCH),
+                ) {
+                  Icon(
+                      imageVector = Icons.Filled.Close,
+                      contentDescription = stringResource(R.string.patientMapClearSearch),
+                      tint = MaterialTheme.colorScheme.onSurface,
+                  )
+                }
+              }
+            } else null,
         maxChar = MAX_CHAR_PLACE_SEARCH,
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
