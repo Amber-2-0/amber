@@ -1,5 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.seeMedias.medias.specificPerson
 
@@ -20,6 +21,7 @@ import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.media.DisplayTextStory
 import com.github.se.amber.ui.media.MediaImage
 import com.github.se.amber.ui.media.aspectRatioOf
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
@@ -58,7 +60,8 @@ private val specificPersonScreenConfig =
     )
 
 /**
- * Displays the approved pictures and audios in which the given person is credited.
+ * Displays the approved pictures, audios, and texts in which the given person is credited. A text
+ * is shown with [DisplayTextStory].
  *
  * @param personId id of the person whose medias are displayed.
  * @param viewModel provides the list and the playback state of each audio.
@@ -116,8 +119,11 @@ fun SeeMediasSpecificPersonScreen(
                       .testTag(SeeMediasSpecificPersonTestTags.media(item.id)),
               loading = { CircularProgressIndicator() },
           )
-      // TODO: display the text medias once their screen exists
-      else -> Unit
+      is MediaItem.Text ->
+          DisplayTextStory(
+              modifier = modifier.testTag(SeeMediasSpecificPersonTestTags.media(item.id)),
+              text = item,
+          )
     }
   }
 }
