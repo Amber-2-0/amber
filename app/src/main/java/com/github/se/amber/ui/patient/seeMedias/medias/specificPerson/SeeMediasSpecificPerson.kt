@@ -108,6 +108,13 @@ fun SeeMediasSpecificPersonScreen(
               onRestart = @DontMemoize { viewModel.onRestart(item) },
               onRetry = @DontMemoize { viewModel.onPlayPause(item) },
           )
+      // Ahead of Picture. The last branch of this exhaustive when keeps an else nothing
+      // can reach, so that else stays on the picture branch that was already here.
+      is MediaItem.Text ->
+          DisplayTextStory(
+              modifier = modifier.testTag(SeeMediasSpecificPersonTestTags.media(item.id)),
+              text = item,
+          )
       is MediaItem.Picture ->
           MediaImage(
               circle = circle,
@@ -118,11 +125,6 @@ fun SeeMediasSpecificPersonScreen(
                       .pinchToZoom(rememberPictureZoomState())
                       .testTag(SeeMediasSpecificPersonTestTags.media(item.id)),
               loading = { CircularProgressIndicator() },
-          )
-      is MediaItem.Text ->
-          DisplayTextStory(
-              modifier = modifier.testTag(SeeMediasSpecificPersonTestTags.media(item.id)),
-              text = item,
           )
     }
   }
