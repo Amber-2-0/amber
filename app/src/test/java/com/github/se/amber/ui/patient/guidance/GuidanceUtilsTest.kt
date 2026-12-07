@@ -48,8 +48,9 @@ import com.github.se.amber.model.directions.TestRoutes.OFF_FIRST_LEG
 import com.github.se.amber.model.directions.TestRoutes.START
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
-import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
-import com.github.se.amber.ui.theme.SURFACE_MEDIUM
+import com.github.se.amber.ui.theme.GUIDANCE_PLACE_ICON_SIZE
+import com.github.se.amber.ui.theme.GUIDANCE_PLACE_ROW_PADDING
+import com.github.se.amber.ui.theme.MEMORY_ROWS_SHOWN
 import kotlin.math.ceil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -79,6 +80,10 @@ class GuidanceUtilsTest {
   private val doctor =
       pharmacy.copy(id = "doctor", name = "Doctor", kind = GuidanceDestinationKind.APPOINTMENT)
   private val meters = LEG_METERS.toInt()
+
+  /** [place] with its name on two lines, so its row is taller than the one-line guess. */
+  private fun onTwoLines(place: GuidanceDestination) =
+      place.copy(name = "${place.name}\n${place.name}")
 
   /** [count] memory places, named in order. */
   private fun memoryPlaces(count: Int) =
@@ -293,8 +298,14 @@ class GuidanceUtilsTest {
   @Test
   fun choosing_hasTheSearchOnTop_thenEachKindUnderItsHeading_withTheMemoriesScrollingLast() {
     val saved = listOf(pharmacy, baker)
-    val fewMemories = memoryPlaces(MEMORY_ROWS_SHOWN.toInt())
-    val memories = memoryPlaces(MANY_MEMORIES)
+    val wholeRows = MEMORY_ROWS_SHOWN.toInt()
+    val fewMemories = memoryPlaces(wholeRows)
+    // The first row and the part-shown one wrap: the box must follow their measured heights, not
+    // the one-line guess
+    val memories =
+        memoryPlaces(MANY_MEMORIES).mapIndexed { index, memory ->
+          if (index == 0 || index == wholeRows) onTwoLines(memory) else memory
+        }
     var state by mutableStateOf(GuidanceUIState(destinations = saved + fewMemories))
     composeTestRule.setContent {
       AmberAppTheme {
@@ -311,13 +322,26 @@ class GuidanceUtilsTest {
     composeTestRule
         .onNodeWithTag(GuidanceTestTags.groupPlaces(GuidanceDestinationKind.MEMORY))
         .assert(hasScrollAction().not())
-    state = state.copy(destinations = saved + doctor + memories)
+    state =
+        state.copy(
+            destinations = saved + doctor + memories,
+            searchQuery = found.name,
+            searchResults = listOf(found),
+        )
 
-    // The search first, then saved places, today's appointment and the memories, each with its
-    // heading
-    val groups = LISTED_DESTINATION_KINDS.map { GuidanceTestTags.group(it) }
-    val tops = listOf(top(GuidanceTestTags.SEARCH_FIELD)) + groups.map { top(it) }
-    assertEquals("search on top, then the groups in order", tops.sorted(), tops)
+    // The search and its results first, then saved places, today's appointment and the memories,
+    // each with its heading. Written out, so the order is checked and not just copied
+    val groups =
+        listOf(
+                GuidanceDestinationKind.SAVED_PLACE,
+                GuidanceDestinationKind.APPOINTMENT,
+                GuidanceDestinationKind.MEMORY,
+            )
+            .map { GuidanceTestTags.group(it) }
+    val tops =
+        listOf(top(GuidanceTestTags.SEARCH_FIELD), top(GuidanceTestTags.destination(found))) +
+            groups.map { top(it) }
+    assertEquals("search and its results on top, then the groups in order", tops.sorted(), tops)
     mapOf(
             GuidanceDestinationKind.SAVED_PLACE to R.string.guidanceGroupSavedPlaces,
             GuidanceDestinationKind.APPOINTMENT to R.string.guidanceGroupAppointment,
@@ -345,18 +369,19 @@ class GuidanceUtilsTest {
     val memoryBox =
         composeTestRule.onNodeWithTag(GuidanceTestTags.groupPlaces(GuidanceDestinationKind.MEMORY))
     memoryBox.assert(hasScrollAction())
-    composeTestRule
-        .onNodeWithTag(GuidanceTestTags.groupPlaces(GuidanceDestinationKind.SAVED_PLACE))
-        .assert(hasScrollAction().not())
+    listOf(GuidanceDestinationKind.SAVED_PLACE, GuidanceDestinationKind.APPOINTMENT).forEach {
+      composeTestRule
+          .onNodeWithTag(GuidanceTestTags.groupPlaces(it))
+          .assert(hasScrollAction().not())
+    }
     // The box ends partway through the row after the whole ones, so the patient sees there are
     // more. The tagged row is inside its padding, so the padding is added back on both sides
-    val wholeRows = MEMORY_ROWS_SHOWN.toInt()
     val partRow =
         composeTestRule
             .onNodeWithTag(GuidanceTestTags.destination(memories[wholeRows]))
             .getUnclippedBoundsInRoot()
-    val partRowTop = partRow.top - PATIENT_PADDING_SMALL
-    val partRowHeight = partRow.bottom - partRow.top + PATIENT_PADDING_SMALL * 2
+    val partRowTop = partRow.top - GUIDANCE_PLACE_ROW_PADDING
+    val partRowHeight = partRow.bottom - partRow.top + GUIDANCE_PLACE_ROW_PADDING * 2
     assertEquals(
         "the box cuts the row after the whole ones as MEMORY_ROWS_SHOWN says",
         (partRowTop + partRowHeight * (MEMORY_ROWS_SHOWN - wholeRows)).value,
@@ -373,8 +398,8 @@ class GuidanceUtilsTest {
   @Test
   fun shownRowsHeight_addsTheWholeRows_theirDividers_andPartOfTheNext_orNullWhenAllFit() {
     // Uneven rows, as when a name takes two lines: each row counts with its own height
-    val oneLine = SURFACE_MEDIUM
-    val twoLines = SURFACE_MEDIUM * 2
+    val oneLine = GUIDANCE_PLACE_ICON_SIZE
+    val twoLines = GUIDANCE_PLACE_ICON_SIZE * 2
     val rows = listOf(twoLines, oneLine, oneLine, twoLines, oneLine)
     val wholeRows = MEMORY_ROWS_SHOWN.toInt()
     val expected =
