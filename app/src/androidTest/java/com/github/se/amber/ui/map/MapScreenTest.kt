@@ -16,16 +16,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -33,11 +29,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -60,6 +55,7 @@ import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.media.geoLocationIntoString
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
@@ -95,6 +91,8 @@ class MapScreenTest {
       )
 
   private val place = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
+  // far enough from place to get a pin of its own
+  private val unnamedPlace = GeoLocation(lat = 47.37, lng = 8.54)
 
   /**
    * Supplies local map dependencies without starting location or media services.
@@ -208,30 +206,33 @@ class MapScreenTest {
         .assertIsDisplayed()
   }
 
+  @OptIn(ExperimentalTestApi::class)
   @Test
-  fun eachPinHasAnInvisibleNodeNamedAfterItsPlace_thatSelectsIt() {
+  fun eachPinIsAnActionOfTheMapNamedAfterItsPlaceOrCoordinates_thatOpensIt() {
     val markers =
-        listOf(MediaItem.Text(id = "first", location = place, text = "First memory"))
+        listOf(
+                MediaItem.Text(id = "named", location = place, text = "First memory"),
+                MediaItem.Text(id = "unnamed", location = unnamedPlace, text = "Second memory"),
+            )
             .toMediaMarkers()
     val viewModel = createViewModel(markers = markers)
-    // no Google marker at all: the node alone must select the pin
+    // no Google marker at all: the map's actions alone must open the pins
     composeTestRule.setContent { MapScreen(viewModel = viewModel, mediaPin = { _, _, _ -> }) }
 
-    val pin = hasTestTag(MapScreenTestTags.PIN) and hasContentDescription("Lausanne")
+    val unnamedTitle = checkNotNull(geoLocationIntoString(unnamedPlace))
+    val map = composeTestRule.onNodeWithTag(MapScreenTestTags.PINS)
     composeTestRule.waitUntil(TIME_OUT) {
-      composeTestRule.onAllNodes(pin).fetchSemanticsNodes().size == 1
+      map.fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions)?.size == 2
     }
-    // it takes no space, and screen readers skip it: the real marker is the pin people use
-    composeTestRule
-        .onNode(pin)
-        .assertWidthIsEqualTo(0.dp)
-        .assertHeightIsEqualTo(0.dp)
-        .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
-    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertDoesNotExist()
-    composeTestRule.onNode(pin).performSemanticsAction(SemanticsActions.OnClick)
+    val labels = map.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+    assertEquals(setOf("Lausanne", unnamedTitle), labels.toSet())
+    // a description, so screen readers can focus the area and offer its actions
+    map.assertContentDescriptionEquals(text(R.string.patientMapMemories))
 
-    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.TITLE).assertTextEquals("Lausanne")
-    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.media("first")).assertExists()
+    map.performCustomAccessibilityActionWithLabel(unnamedTitle)
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.TITLE).assertTextEquals(unnamedTitle)
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.media("unnamed")).assertExists()
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.media("named")).assertDoesNotExist()
   }
 
   @Test
