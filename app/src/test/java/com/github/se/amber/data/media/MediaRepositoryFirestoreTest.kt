@@ -535,19 +535,41 @@ class MediaRepositoryFirestoreTest {
   }
 
   @Test
-  fun sendPassesTheContentTypeOfTheFileExtension() = runTest {
+  fun sendUploadsAnAudioMemoAsAudioMp4ThenCreatesItsDocumentThenKeepsItOnThePhone() = runTest {
     stubStoredDocument(noDocument())
     val audio =
         MediaItem.Audio(
             id = "m1",
             authorId = picture.authorId,
             storagePath = "careCircles/c1/media/m1.m4a",
+            createdAt = 1L,
+            description = "Grandma's song",
+            durationMs = 3_000L,
+            waveform = listOf(0.2f, 0.8f, 0.5f),
         )
-    val repository = newRepository(outbox = newOutbox())
-    repository.addMedia(circle, audio, source())
+    val outbox = newOutbox()
+    val repository = newRepository(outbox = outbox)
+    repository.addMedia(circle, audio, source("audio bytes"))
 
     assertEquals(SendResult.DONE, repository.send("c1", "m1"))
+
+    // the .m4a first, so the document never points at a missing file
+    assertEquals(
+        listOf("upload bucket-c1:careCircles/c1/media/m1.m4a", "create document"),
+        events,
+    )
+    assertEquals("audio bytes", fileStorage.lastUploadedContent)
+    // the content type comes from the extension, as the Storage rules require
     assertEquals("audio/mp4", fileStorage.lastUploadedContentType)
+    assertEquals(audio.authorId, fileStorage.lastUploadedAuthorId)
+    assertEquals(audio.toMap() + ("id" to "m1"), created.captured)
+    assertNull(outbox.get("c1", "m1"))
+    // the .m4a moved into the cache: it opens without a download
+    assertEquals("audio bytes", repository.getFile(circle, audio).readText())
+    assertEquals(
+        listOf("upload bucket-c1:careCircles/c1/media/m1.m4a", "create document"),
+        events,
+    )
   }
 
   @Test
