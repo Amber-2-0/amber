@@ -40,7 +40,6 @@ internal object AppointmentDetailsTestTags {
   const val DIALOG = "appointment_details_dialog"
   const val TITLE = "appointment_details_title"
   const val CLOSE_BUTTON = "appointment_details_close_button"
-  const val DONE_BUTTON = "appointment_details_done_button"
   const val DATE = "appointment_details_date"
   const val TIME = "appointment_details_time"
   const val DIVIDER = "appointment_details_divider"
@@ -61,13 +60,13 @@ internal object AppointmentDetailsTestTags {
  * The popup shows what [viewModel] holds, so whoever opens it calls
  * [AppointmentDetailsViewModel.showAppointment] first, before showing the popup.
  *
- * A patient gets the patient popup frame, larger text, larger icons, more space between the lines,
- * a thicker divider, and no OK button at the bottom: the close icon is enough. The
- * patient/caregiver choices come from the helpers of `CalendarUtils.kt`.
+ * There is no button at the bottom: the close icon is enough, for the patient and the caregiver.
+ *
+ * A patient gets the patient popup frame, larger text, larger icons, more space between the lines
+ * and a thicker divider. The patient/caregiver choices come from the helpers of `CalendarUtils.kt`.
  *
  * @param isPatient Boolean indicating if the user viewing the popup is a Patient.
- * @param onDismiss called by the close button, the bottom button (caregiver only) and the system
- *   dismissal.
+ * @param onDismiss called by the close button and the system dismissal.
  * @param viewModel the ViewModel holding what is shown.
  */
 @Composable
@@ -86,13 +85,9 @@ fun AppointmentDetailsPopup(
       // A blank title would leave the header empty, so a generic one is shown instead.
       title = uiState.title.ifBlank { stringResource(R.string.appointmentDetailsNoTitle) },
       onDismiss = onDismiss,
-      // A patient closes the popup with the close icon only: PopupDialog hides a blank action.
-      actionText = if (isPatient) "" else stringResource(R.string.appointmentDetailsDone),
-      onAction = onDismiss,
       dialogTestTag = AppointmentDetailsTestTags.DIALOG,
       titleTestTag = AppointmentDetailsTestTags.TITLE,
       dismissTestTag = AppointmentDetailsTestTags.CLOSE_BUTTON,
-      actionTestTag = AppointmentDetailsTestTags.DONE_BUTTON,
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(appointmentDetailsSpacing(isPatient))) {
       val start = uiState.start

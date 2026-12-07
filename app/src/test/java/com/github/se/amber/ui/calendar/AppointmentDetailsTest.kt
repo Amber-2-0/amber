@@ -25,7 +25,6 @@ import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.CLOSE_BUTTON
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DATE
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DIALOG
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DIVIDER
-import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DONE_BUTTON
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.LOCATION
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.NOTES
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.REMINDERS
@@ -79,8 +78,7 @@ class AppointmentDetailsTest {
   private val resources
     get() = composeTestRule.activity.resources
 
-  // Every part of the popup, in the order they are shown, except the OK button: only the
-  // caregiver has it.
+  // Every part of the popup, in the order they are shown.
   private val allParts =
       listOf(
           DIALOG,
@@ -125,15 +123,13 @@ class AppointmentDetailsTest {
   // ---------- Filled popup ----------
 
   @Test
-  fun filledPatientPopupShowsEveryPartWithPatientIconsWithoutOkButton() {
+  fun filledPatientPopupShowsEveryPartWithPatientIconsAndTheCloseButtonDismissesIt() {
     var dismissed = 0
     setPopup(isPatient = true, onDismiss = { dismissed++ })
     allParts.forEach { composeTestRule.onNodeWithTag(it).assertIsDisplayed() }
     // A patient gets the larger icons and the thicker divider.
     dateIcon().assertWidthIsEqualTo(PATIENT_ICON_SIZE)
     composeTestRule.onNodeWithTag(DIVIDER).assertHeightIsEqualTo(DIVIDER_THICKNESS_PATIENT)
-    // A patient closes the popup with the close icon only.
-    composeTestRule.onNodeWithTag(DONE_BUTTON).assertDoesNotExist()
     // One text per reminder.
     listOf(
             resources.getQuantityString(R.plurals.appointmentDetailsReminderDays, 1, 1),
@@ -162,16 +158,15 @@ class AppointmentDetailsTest {
   }
 
   @Test
-  fun filledCaregiverPopupShowsEveryPartWithCaregiverIconsAndItsButtonsDismissIt() {
+  fun filledCaregiverPopupShowsEveryPartWithCaregiverIconsAndTheCloseButtonDismissesIt() {
     var dismissed = 0
     setPopup(isPatient = false, onDismiss = { dismissed++ })
-    (allParts + DONE_BUTTON).forEach { composeTestRule.onNodeWithTag(it).assertIsDisplayed() }
+    allParts.forEach { composeTestRule.onNodeWithTag(it).assertIsDisplayed() }
     dateIcon().assertWidthIsEqualTo(CAREGIVER_ICON_SIZE)
     composeTestRule.onNodeWithTag(DIVIDER).assertHeightIsEqualTo(DIVIDER_THICKNESS)
-    // The close button and the OK button both dismiss the popup.
+    // The close button dismisses the popup.
     composeTestRule.onNodeWithTag(CLOSE_BUTTON).performClick()
-    composeTestRule.onNodeWithTag(DONE_BUTTON).performClick()
-    assertEquals(2, dismissed)
+    assertEquals(1, dismissed)
   }
 
   // ---------- Missing information ----------

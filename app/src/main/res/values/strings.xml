@@ -626,7 +626,6 @@
     <string name="boardOfPeopleErrorLoadMembers">Failed to load the people of the care circle.</string>
 
     <!-- AppointmentDetails -->
-    <string name="appointmentDetailsDone">OK</string>
     <string name="appointmentDetailsDateIcon">Date</string>
     <string name="appointmentDetailsTimeIcon">Time</string>
     <string name="appointmentDetailsTime">%1$s – %2$s</string>
