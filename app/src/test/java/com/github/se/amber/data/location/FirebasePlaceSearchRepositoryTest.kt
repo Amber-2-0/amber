@@ -21,6 +21,8 @@ import java.io.File
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -142,10 +144,10 @@ class FirebasePlaceSearchRepositoryTest {
 
     search("Migros")
 
-    verify { callable.setTimeout(PLACE_SEARCH_TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+    verify { callable.setTimeout(PLACE_SEARCH_TIMEOUT.inWholeMilliseconds, TimeUnit.MILLISECONDS) }
     assertTrue(
-        "app $PLACE_SEARCH_TIMEOUT_SECONDS s, function $FUNCTION_TIMEOUT_SECONDS s",
-        PLACE_SEARCH_TIMEOUT_SECONDS > FUNCTION_TIMEOUT_SECONDS,
+        "app $PLACE_SEARCH_TIMEOUT, function $FUNCTION_TIMEOUT",
+        PLACE_SEARCH_TIMEOUT > FUNCTION_TIMEOUT,
     )
   }
 
@@ -257,8 +259,6 @@ class FirebasePlaceSearchRepositoryTest {
     }
 
     /** How long the function waits for the Places API, in seconds: its PLACES_TIMEOUT_MS. */
-    val FUNCTION_TIMEOUT_SECONDS: Long by lazy {
-      TimeUnit.MILLISECONDS.toSeconds(functionConstant("PLACES_TIMEOUT_MS"))
-    }
+    val FUNCTION_TIMEOUT: Duration by lazy { functionConstant("PLACES_TIMEOUT_MS").milliseconds }
   }
 }
