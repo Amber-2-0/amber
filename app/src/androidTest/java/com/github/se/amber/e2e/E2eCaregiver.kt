@@ -1,10 +1,14 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.e2e
 
 import android.util.Log
 import com.github.se.amber.data.circle.FirebaseCareCircleRepository
 import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
+import com.github.se.amber.data.invitation.FirebaseInvitationCreationRepository
+import com.github.se.amber.data.invitation.FirebaseInvitationRedemptionRepository
+import com.github.se.amber.data.invitation.InvitationCreationResult
 import com.github.se.amber.data.onboarding.FirebaseOnboardingRepository
 import com.github.se.amber.data.profile.FirebaseProfileRepository
 import com.github.se.amber.e2e.FirebaseEmulator.Service
@@ -22,6 +26,7 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * A signed-in caregiver with a care circle, ready for an upload test, on the Firebase emulators.
+ * [addPatient] can then add a patient to the circle.
  *
  * [setUp] signs the caregiver in straight through Firebase Auth, with no sign-in screens. It then
  * creates her profile and circle through the app's repositories, as onboarding does. The circle
@@ -91,6 +96,31 @@ class E2eCaregiver(private val runId: String) {
     if (::circleId.isInitialized) runQuietly("the circle") { EmulatorAdmin.deleteCircle(circleId) }
     runQuietly("the profiles") { EmulatorAdmin.deleteProfiles(uids) }
     runQuietly("the accounts") { EmulatorAdmin.deleteAccounts(uids) }
+  }
+
+  /**
+   * Adds a patient to the circle and leaves her signed in, so the app opens on her home: the
+   * caregiver creates an invitation, then the patient signs in, creates her profile and redeems it,
+   * as the onboarding screens do. Joining on the screens is [InvitationEndToEndTest]'s journey.
+   *
+   * Call it after [setUp] and after whatever the caregiver must add while signed in, since it signs
+   * her out. [cleanUp] deletes the patient's account and profile too.
+   *
+   * @param email the patient's email address
+   * @param firstName the patient's first name, also her display name
+   * @param lastName the patient's last name
+   * @return the patient's uid
+   */
+  fun addPatient(email: String, firstName: String, lastName: String): String = runBlocking {
+    val invitation = FirebaseInvitationCreationRepository().createInvitation(circleId)
+    val code =
+        checkNotNull((invitation as? InvitationCreationResult.Created)?.code) { "$invitation" }
+    val patientUid = signIn(email, firstName)
+    FirebaseProfileRepository(AlwaysOnlineMonitor)
+        .createProfile(Person(firstName = firstName, lastName = lastName), Role.PATIENT)
+        .getOrThrow()
+    FirebaseInvitationRedemptionRepository().redeemInvitation(code).getOrThrow()
+    patientUid
   }
 
   /**

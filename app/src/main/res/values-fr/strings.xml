@@ -501,6 +501,7 @@
     <string name="audioPlaybackError">Cet audio n\'a pas pu être lu.</string>
     <!-- MediaMap -->
     <string name="patientMapSearchHint">Rechercher un lieu</string>
+    <string name="patientMapMemories">Souvenirs sur la carte</string>
     <string name="patientMapOverview">VUE D\'ENSEMBLE</string>
     <string name="patientMapYourPosition">Votre position</string>
     <string name="patientMapPermissionNeeded">Autorisez la localisation pour voir votre position</string>
