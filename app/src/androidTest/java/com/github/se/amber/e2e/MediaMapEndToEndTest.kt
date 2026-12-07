@@ -152,12 +152,14 @@ class MediaMapEndToEndTest {
   }
 
   /**
-   * The top of a node in the window, to compare the order of two nodes.
+   * The top of a node in the window, to compare the order of two nodes. Its laid-out position, not
+   * its visible bounds: on a small screen, a picture below the popup's scroll area is clipped to
+   * the area's edge, so two such pictures would seem to be at the same place.
    *
    * @param tag the node's test tag
    */
   private fun top(tag: String) =
-      composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top
+      composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y
 
   /**
    * Matches a node with an accessibility action named [label], as the map's area has for each pin.
