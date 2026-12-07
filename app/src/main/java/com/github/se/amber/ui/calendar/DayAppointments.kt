@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -174,8 +175,8 @@ fun DayAppointmentsPopup(
 }
 
 /**
- * One appointment of the popup, clickable on the whole width of the popup: its title, then its
- * start and end times. A time that isn't on [day] is written with its day, for an appointment
+ * One appointment of the popup, clickable on the whole width of the popup: its title in bold, then
+ * its start and end times. A time that isn't on [day] is written with its day, for an appointment
  * starting the day before or ending the day after.
  *
  * @param item the appointment to show.
@@ -204,7 +205,8 @@ internal fun DayAppointmentLine(
   ) {
     Text(
         text = item.appointment.title,
-        style = calendarBodyTextStyle(isPatient),
+        // Bold, so that the title stands out from the times under it.
+        style = calendarBodyTextStyle(isPatient).copy(fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.onSurface,
     )
     Text(
