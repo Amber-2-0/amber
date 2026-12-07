@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -17,6 +18,7 @@ import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
+import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.user.UserProfile
@@ -26,6 +28,7 @@ import io.mockk.every
 import io.mockk.mockk
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -192,6 +195,46 @@ class AddAppointmentViewModelTest {
   fun savedAppointmentHasTheDefaultDuration() {
     addWithTitle(TITLE)
     assertEquals(DEFAULT_DURATION_MINUTES, saved().durationMinutes)
+  }
+
+  @Test
+  fun savedAppointmentStartsAtTheChosenTimeOnTheGivenDay() {
+    val start = LocalTime.of(14, 30)
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setStartTime(start)
+    viewModel.addAppointment(day)
+    val zoned = Instant.ofEpochMilli(saved().startAt).atZone(ZoneId.systemDefault())
+    assertEquals(day, zoned.toLocalDate())
+    assertEquals(start, zoned.toLocalTime())
+  }
+
+  @Test
+  fun savedAppointmentHasTheChosenDuration() {
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setDurationMinutes(90)
+    viewModel.addAppointment(day)
+    assertEquals(90, saved().durationMinutes)
+  }
+
+  @Test
+  fun durationOutsideTheAllowedRangeIsIgnored() {
+    val viewModel = viewModel()
+    viewModel.setDurationMinutes(90)
+    viewModel.setDurationMinutes(0)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
+    viewModel.setDurationMinutes(MAX_DURATION_MINUTES + 1)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
+    viewModel.setDurationMinutes(-1)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
+  }
+
+  @Test
+  fun leavingTimeAndDurationUnsetSavesDefaultDurationAndAStartOnTheGivenDay() {
+    addWithTitle(TITLE)
+    assertEquals(DEFAULT_DURATION_MINUTES, saved().durationMinutes)
+    assertEquals(day, dayOf(saved().startAt))
   }
 
   @Test

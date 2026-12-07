@@ -14,6 +14,9 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
+import com.github.se.amber.ui.picker.DateField
+import com.github.se.amber.ui.picker.DatePickerTestTags
+import com.github.se.amber.ui.picker.DisplayScrollableDatePicker
 import com.github.se.amber.ui.theme.AmberAppTheme
 import java.time.Month
 import java.time.format.TextStyle
@@ -32,9 +35,9 @@ private class FakeDateSelectionListener {
 }
 
 /**
- * UI tests for [com.github.se.amber.ui.caregiver.upload.media.DisplayScrollableDatePicker].
- * Everything is located through test tags, and expected values are derived from the date under test
- * (never from displayed strings).
+ * UI tests for [com.github.se.amber.ui.picker.DisplayScrollableDatePicker]. Everything is located
+ * through test tags, and expected values are derived from the date under test (never from displayed
+ * strings).
  */
 class CaregiverUtilsAndroidTest {
 
