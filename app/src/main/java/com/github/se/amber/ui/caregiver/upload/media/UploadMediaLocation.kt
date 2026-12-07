@@ -123,7 +123,12 @@ internal fun DisplayLocation(
             value = state.query,
             onValueChange = onQueryChange,
             label = stringResource(R.string.locationSearchLabel),
-            placeholder = stringResource(R.string.locationSearchPlaceholder),
+            placeholder =
+                pluralStringResource(
+                    R.plurals.locationSearchPlaceholder,
+                    MIN_PLACE_QUERY_LENGTH,
+                    MIN_PLACE_QUERY_LENGTH,
+                ),
             maxChar = MAX_CHAR_PLACE_SEARCH,
             singleLine = true,
             // With the list closed, this is the only sign of why the upload is blocked. A search

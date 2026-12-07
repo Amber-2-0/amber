@@ -28,6 +28,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -138,6 +139,17 @@ class UploadMediaLocationTest {
   }
 
   @Test
+  fun emptyFieldTappedSaysHowManyLettersToType() {
+    composeTestRule.setContent { DisplayLocation() }
+
+    composeTestRule.onNode(searchField).performClick()
+
+    composeTestRule
+        .onNode(searchField)
+        .assert(hasText("City or street, at least $MIN_PLACE_QUERY_LENGTH letters"))
+  }
+
+  @Test
   fun withDefaultCallbacksTappingAndTypingChangeNothing() {
     composeTestRule.setContent {
       DisplayLocation(
@@ -168,6 +180,8 @@ class UploadMediaLocationTest {
 
     val suggestions = composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION)
     suggestions.assertCountEquals(2)
+    suggestions[0].assert(hasOnlyText(lausanne.placeName.orEmpty()))
+    suggestions[1].assert(hasOnlyText(unnamed.placeName.orEmpty()))
     suggestions[1].performClick()
     suggestions[0].performClick()
 
@@ -278,11 +292,16 @@ class UploadMediaLocationTest {
       state = MediaLocationUIState(query = "Lau", suggestions = listOf(lausanne, unnamed))
     }
 
-    composeTestRule
-        .onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST)
-        .assert(hasAnyAncestor(isPopup()))
+    val list = composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST)
+    list.assert(hasAnyAncestor(isPopup()))
     composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION).assertCountEquals(2)
     assertEquals(belowTop, composeTestRule.onNodeWithTag(BELOW_TAG).getUnclippedBoundsInRoot().top)
+    // with room below, the list opens right under the field
+    val field = composeTestRule.onNode(searchField).fetchSemanticsNode()
+    assertEquals(
+        field.positionOnScreen.y + field.size.height,
+        list.fetchSemanticsNode().positionOnScreen.y,
+    )
   }
 
   @Test
