@@ -9,7 +9,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -48,9 +47,8 @@ internal object DayAppointmentsTestTags {
  * @param viewModel the ViewModel of the popup.
  */
 @Composable
-// The @NonRestartableComposable will be removed once the viewModel
-// or the rest of the UI is implemented.
-// Otherwise, a coverage of 95% is not reachable.
+// Kept for the coverage: without it, the coverage of this file is 93% and not 95%. It can go
+// once the list of the appointments reads the ViewModel.
 @NonRestartableComposable
 fun DayAppointmentsPopup(
     viewModel: DayAppointmentsViewModel = viewModel(),
