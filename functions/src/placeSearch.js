@@ -84,20 +84,22 @@ function isValidRequest(data) {
 }
 
 /**
- * A place of the Places API as the app reads it, or null when it has no name or no location: the
+ * A place of the Places API as the app reads it, or null when it has no name or no coordinate: the
  * app couldn't show it, or couldn't put it on the map. The API leaves out a coordinate that is 0,
- * so a missing one is 0.
+ * so one missing coordinate is 0; with both missing, the place would be at 0° 0°, in the sea, so
+ * it is left out.
  * @param {object} place a place of the Places API's answer
  * @returns {{name: string, address: string | null, lat: number, lng: number} | null}
  */
 function toPlace(place) {
   const name = place.displayName?.text?.trim();
-  if (!name || !place.location) return null;
+  const { latitude, longitude } = place.location ?? {};
+  if (!name || (latitude == null && longitude == null)) return null;
   return {
     name,
     address: place.formattedAddress?.trim() || null,
-    lat: place.location.latitude ?? 0,
-    lng: place.location.longitude ?? 0,
+    lat: latitude ?? 0,
+    lng: longitude ?? 0,
   };
 }
 
@@ -181,6 +183,7 @@ module.exports = {
   DEFAULT_AREA,
   MAX_QUERY_LENGTH,
   MAX_RESULTS,
+  NEAR_RADIUS_METERS,
   searchCallsPath,
   searchPlaces,
 };

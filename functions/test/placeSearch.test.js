@@ -122,7 +122,7 @@ test("searches near the user with the server's key and returns the places as the
   const fetch = placesApiAnswers(t, {places: PLACES.map(apiPlace)});
   // a spy: the real timeout still runs
   const timeout = t.mock.method(AbortSignal, "timeout");
-  const {searchPlaces, MAX_RESULTS, DEFAULT_AREA} = placeSearch();
+  const {searchPlaces, MAX_RESULTS, NEAR_RADIUS_METERS, DEFAULT_AREA} = placeSearch();
 
   const answer = await searchPlaces({auth: SIGNED_IN, data: {...REQUEST, query: "  Migros "}});
 
@@ -136,7 +136,7 @@ test("searches near the user with the server's key and returns the places as the
   assert.deepEqual(body, {textQuery: "Migros", pageSize: MAX_RESULTS, languageCode: "fr"});
   // looks around the user first, within a town's reach
   assert.deepEqual(locationBias.circle.center, {latitude: NEAR.lat, longitude: NEAR.lng});
-  assert.ok(locationBias.circle.radius > 0, `radius ${locationBias.circle.radius}`);
+  assert.equal(locationBias.circle.radius, NEAR_RADIUS_METERS);
   assert.equal(timeout.mock.callCount(), 1);
   assert.ok(timeout.mock.calls[0].arguments[0] > 0);
   assert.equal(init.signal, timeout.mock.calls[0].result);
@@ -168,6 +168,8 @@ test("leaves out the places the app couldn't show, and reads the zeros the API l
     {...apiPlace(epfl), displayName: undefined},
     {...apiPlace(epfl), displayName: {text: "  "}},
     {...apiPlace(epfl), location: undefined},
+    // no coordinate at all: not a place at 0° 0°
+    {...apiPlace(epfl), location: {}},
     {...apiPlace(onTheEquator), location: {longitude: onTheEquator.lng}},
     {...apiPlace(onTheMeridian), location: {latitude: onTheMeridian.lat}},
     {...apiPlace(migros), formattedAddress: " "},
