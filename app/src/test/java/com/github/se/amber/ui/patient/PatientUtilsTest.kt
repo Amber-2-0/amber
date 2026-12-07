@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
@@ -436,6 +438,42 @@ class PatientUtilsTest {
         .assertIsDisplayed()
         .assertTextEquals("Add")
         .assertHeightIsEqualTo(80.dp)
+  }
+
+  // ---------- Height that grows with the text (growWithText) ----------
+
+  @Composable
+  private fun WrappingButton(tag: String, text: String, growWithText: Boolean) {
+    DisplayPatientButton(
+        text = text,
+        fillWidth = false,
+        growWithText = growWithText,
+        buttonHeight = 80.dp,
+        modifier = Modifier.width(100.dp),
+        testTag = tag,
+    )
+  }
+
+  @Test
+  fun button_growWithText_makesTheHeightAMinimumInsteadOfFixed() {
+    val longText = "Alexandro Esmeralda Donna"
+    composeTestRule.setContent {
+      AmberAppTheme {
+        Column {
+          WrappingButton("fixed_short", "Go", growWithText = false)
+          WrappingButton("fixed_long", longText, growWithText = false)
+          WrappingButton("grow_short", "Go", growWithText = true)
+          WrappingButton("grow_long", longText, growWithText = true)
+        }
+      }
+    }
+
+    // Fixed: the height never changes, even when the label wraps (default behavior).
+    composeTestRule.onNodeWithTag("fixed_short").assertHeightIsEqualTo(80.dp)
+    composeTestRule.onNodeWithTag("fixed_long").assertHeightIsEqualTo(80.dp)
+    // Minimum: a short label keeps buttonHeight, a wrapped label makes the button taller.
+    composeTestRule.onNodeWithTag("grow_short").assertHeightIsEqualTo(80.dp)
+    assertTrue(composeTestRule.onNodeWithTag("grow_long").getUnclippedBoundsInRoot().height > 80.dp)
   }
 
   // ---------- Padding between the text and the border (textCloseToButton) ----------

@@ -140,8 +140,8 @@ fun DisplayPatientTitle(
  * @param fillWidth if true, the button fills the available width (scaled by [buttonWidth]) and is
  *   centered. If false, the button only wraps its content.
  * @param growWithText if true, [buttonHeight] is only a minimum: the button grows when the label
- *   wraps on several lines. If false, the height is fixed. * @param text label displayed on the
- *   button.
+ *   wraps on several lines. If false, the height is fixed.
+ * @param text label displayed on the button.
  * @param textStyle typography style of the button label
  * @param textCloseToButton boolean that is false if we want to keep the default padding of a button
  *   in Material3, and is true if we want a smaller padding

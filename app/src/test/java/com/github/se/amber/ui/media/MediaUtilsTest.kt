@@ -3,6 +3,7 @@
 
 package com.github.se.amber.ui.media
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
@@ -10,18 +11,24 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.RELATED_PERSON_BUTTON_MAX_WIDTH
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 class MediaUtilsTest {
@@ -96,6 +103,30 @@ class MediaUtilsTest {
     )
 
     composeTestRule.onNodeWithTag("cell").assertWidthIsEqualTo(150.dp)
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun longName_wrapsWithinMaxWidth_andMakesTheButtonTaller() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        Column {
+          DisplayRelatedPersonButton(
+              person = Person(id = "1", firstName = "Tom"),
+              testTag = "short",
+          )
+          DisplayRelatedPersonButton(
+              person = Person(id = "2", firstName = "Jean Baptiste Emmanuel Durand"),
+              testTag = "long",
+          )
+        }
+      }
+    }
+
+    val short = composeTestRule.onNodeWithTag("short").getUnclippedBoundsInRoot()
+    val long = composeTestRule.onNodeWithTag("long").getUnclippedBoundsInRoot()
+    assertTrue(long.width <= RELATED_PERSON_BUTTON_MAX_WIDTH)
+    assertTrue(long.height > short.height)
   }
 
   @Test
