@@ -2,27 +2,41 @@
 
 package com.github.se.amber.ui.calendar
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
+import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialog
 import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
 
 internal object DayAppointmentsTestTags {
   const val DIALOG = "day_appointments_dialog"
@@ -30,35 +44,53 @@ internal object DayAppointmentsTestTags {
   const val DATE = "day_appointments_date"
   const val CLOSE_BUTTON = "day_appointments_close_button"
   const val ADD_BUTTON = "day_appointments_add_button"
+  const val EMPTY_MESSAGE = "day_appointments_empty_message"
+  const val ADD_HINT = "day_appointments_add_hint"
+  const val ERROR_MESSAGE = "day_appointments_error_message"
+
+  fun appointment(index: Int = 0) = "day_appointments_appointment_$index"
+
+  /** The divider above the appointment at [index]: the first appointment has none. */
+  fun divider(index: Int = 1) = "day_appointments_divider_$index"
 }
 
 /**
  * A popup for one day of the calendar: "Event on" as its title, the day, month and year on the next
- * line. A caregiver gets a button to add an appointment on that day, as wide as the popup. A
- * patient can't add an appointment, so the patient's popup has no button.
+ * line, then every appointment of that day, one under the other with a thin line between them,
+ * sorted by start. Each appointment shows its title and its start and end times. A caregiver gets a
+ * button to add an appointment on that day, as wide as the popup. A patient can't add an
+ * appointment, so the patient's popup has no button.
  *
- * Its content is empty for now: it will show all the appointments of [date].
+ * The appointments are watched while the popup is shown, so a change made by another member shows
+ * up live. Nothing is listed while they load. A day without appointments says so, and a caregiver
+ * is told that the button adds one. A loading error replaces the list.
  *
+ * @param viewModel the ViewModel watching the appointments of [date].
  * @param date the day clicked on the calendar.
  * @param onDismiss called by the close icon and the system dismissal.
  * @param onAddAppointmentClick called by the add button, to add an appointment on [date].
+ * @param onAppointmentClick called with the appointment that is clicked.
  * @param isPatient Boolean indicating if the user viewing the popup is a Patient. A patient can't
- *   add an appointment, so the add button is hidden.
- * @param viewModel the ViewModel of the popup.
+ *   add an appointment, so the add button is hidden, and the texts are larger.
  */
 @Composable
-// Kept for the coverage: without it, the coverage of this file is 93% and not 95%. It can go
-// once the list of the appointments reads the ViewModel.
-@NonRestartableComposable
 fun DayAppointmentsPopup(
     viewModel: DayAppointmentsViewModel = viewModel(),
     date: LocalDate = LocalDate.now(),
     onDismiss: () -> Unit = {},
     onAddAppointmentClick: () -> Unit = {},
+    onAppointmentClick: (Appointment) -> Unit = {},
     isPatient: Boolean = true,
 ) {
-  // The app language decides how the day is written.
+  val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  // The app language decides how the day and the times are written.
   val locale = LocalConfiguration.current.locales[0]
+
+  // Watched while the popup is shown, and watched again when it shows another day.
+  DisposableEffect(viewModel, date, isPatient) {
+    viewModel.loadAppointments(date, isPatient)
+    onDispose { viewModel.stopLoading() }
+  }
 
   PopupDialog(
       isPatient = isPatient,
@@ -78,7 +110,56 @@ fun DayAppointmentsPopup(
           // Larger for a patient, like the month title of the calendar.
           style = calendarTitleTextStyle(isPatient),
       )
-      // The appointments of the day will be shown here.
+
+      val errorMsgRes = uiState.errorMsgRes
+      when {
+        // Nothing yet: a day still loading must not be read as a day without appointments.
+        uiState.isLoading -> {}
+        errorMsgRes != null ->
+            DayAppointmentsMessage(
+                text = stringResource(errorMsgRes),
+                color = MaterialTheme.colorScheme.error,
+                isPatient = isPatient,
+                testTag = DayAppointmentsTestTags.ERROR_MESSAGE,
+            )
+        uiState.appointments.isEmpty() -> {
+          DayAppointmentsMessage(
+              text = stringResource(R.string.dayAppointmentsEmpty),
+              color = MaterialTheme.colorScheme.onSurface,
+              isPatient = isPatient,
+              testTag = DayAppointmentsTestTags.EMPTY_MESSAGE,
+          )
+          // Only a caregiver has the add button that the hint is about.
+          if (!isPatient) {
+            DisplayInformation(
+                modifier = Modifier.testTag(DayAppointmentsTestTags.ADD_HINT),
+                sentences = listOf(stringResource(R.string.dayAppointmentsAddHint)),
+                style = calendarBodyTextStyle(isPatient),
+            )
+          }
+        }
+        else ->
+            Column {
+              uiState.appointments.forEachIndexed { index, item ->
+                // A thin line between two appointments, none above the first one.
+                if (index > 0) {
+                  HorizontalDivider(
+                      modifier = Modifier.testTag(DayAppointmentsTestTags.divider(index)),
+                      thickness = DIVIDER_THICKNESS,
+                      color = MaterialTheme.colorScheme.tertiary,
+                  )
+                }
+                DayAppointmentLine(
+                    item = item,
+                    day = date,
+                    locale = locale,
+                    onClick = { onAppointmentClick(item.appointment) },
+                    isPatient = isPatient,
+                    testTag = DayAppointmentsTestTags.appointment(index),
+                )
+              }
+            }
+      }
 
       if (!isPatient) {
         DisplayCaregiverButton(
@@ -92,11 +173,107 @@ fun DayAppointmentsPopup(
   }
 }
 
-private val previewDayAppointmentsViewModel = DayAppointmentsViewModel()
+/**
+ * One appointment of the popup, clickable on the whole width of the popup: its title, then its
+ * start and end times. A time that isn't on [day] is written with its day, for an appointment
+ * starting the day before or ending the day after.
+ *
+ * @param item the appointment to show.
+ * @param day the day of the popup.
+ * @param locale the app language.
+ * @param onClick called when the appointment is clicked.
+ * @param isPatient Boolean indicating if the user viewing the popup is a Patient. A patient gets
+ *   larger texts and more space around them.
+ * @param testTag the test tag of the appointment.
+ */
+@Composable
+internal fun DayAppointmentLine(
+    item: DayAppointmentItem = DayAppointmentItem(),
+    day: LocalDate = item.start.toLocalDate(),
+    locale: Locale = Locale.getDefault(),
+    onClick: () -> Unit = {},
+    isPatient: Boolean = true,
+    testTag: String = "",
+) {
+  Column(
+      modifier =
+          Modifier.testTag(testTag)
+              .fillMaxWidth()
+              .clickable(role = Role.Button, onClick = onClick)
+              .padding(vertical = if (isPatient) PATIENT_PADDING_SMALL else CAREGIVER_PADDING_SMALL)
+  ) {
+    Text(
+        text = item.appointment.title,
+        style = calendarBodyTextStyle(isPatient),
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    Text(
+        text =
+            stringResource(
+                R.string.dayAppointmentsTime,
+                appointmentTimeOnDayText(item.start, day, locale),
+                appointmentTimeOnDayText(item.end, day, locale),
+            ),
+        style = calendarBodyTextStyle(isPatient),
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+  }
+}
 
-/** Preview of the popup on today. */
+/**
+ * A centered sentence in place of the list: the day has no appointment, or they can't be loaded.
+ *
+ * @param text the sentence.
+ * @param color the color of the sentence.
+ * @param isPatient Boolean indicating if the user viewing the popup is a Patient. A patient gets a
+ *   larger text.
+ * @param testTag the test tag of the sentence.
+ */
+@Composable
+private fun DayAppointmentsMessage(
+    text: String = "",
+    color: Color = MaterialTheme.colorScheme.outline,
+    isPatient: Boolean = true,
+    testTag: String = "",
+) {
+  Text(
+      text = text,
+      style = calendarBodyTextStyle(isPatient),
+      color = color,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.fillMaxWidth().testTag(testTag),
+  )
+}
+
+/** Two appointments of today for the preview, at 10:00 and 14:30, in the phone's time zone. */
+private fun previewAppointments(): List<Appointment> {
+  fun todayAt(hour: Int = 0, minute: Int = 0): Long =
+      LocalDate.now().atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+  return listOf(
+      Appointment(
+          id = "dentist",
+          title = "Dentist",
+          startAt = todayAt(10, 0),
+          durationMinutes = 45,
+      ),
+      Appointment(id = "physio", title = "Physio", startAt = todayAt(14, 30)),
+  )
+}
+
+private val previewDayAppointmentsViewModel =
+    DayAppointmentsViewModel(
+        initialState =
+            DayAppointmentsUIState(
+                appointments = previewAppointments().map { dayAppointmentItem(it) },
+                isLoading = false,
+            )
+    )
+
+/** Preview of the popup of a caregiver on today, with two appointments. */
 @Preview(showBackground = true)
 @Composable
 internal fun DayAppointmentsPopupPreview() {
-  AmberAppTheme { DayAppointmentsPopup(viewModel = previewDayAppointmentsViewModel) }
+  AmberAppTheme {
+    DayAppointmentsPopup(viewModel = previewDayAppointmentsViewModel, isPatient = false)
+  }
 }

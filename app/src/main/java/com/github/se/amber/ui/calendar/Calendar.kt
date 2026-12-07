@@ -84,8 +84,9 @@ private const val MONTH_TITLE_PATTERN = "LLLL yyyy"
  *
  * The month names, the weekday names and the first day of the week follow the app language. A day
  * with an appointment is circled with the tertiary color. A click on a day opens the popup of that
- * day ([DayAppointmentsPopup]). When the appointments can't be loaded, an error is shown under the
- * days.
+ * day ([DayAppointmentsPopup]). A click on an appointment of that popup opens its details
+ * ([AppointmentDetailsPopup]) over it; closing them goes back to the list of the day. When the
+ * appointments can't be loaded, an error is shown under the days.
  *
  * @param modifier modifier applied to the calendar box.
  * @param onAddAppointmentClick called with the day of the popup when its add chip is clicked. The
@@ -94,6 +95,8 @@ private const val MONTH_TITLE_PATTERN = "LLLL yyyy"
  *   larger texts (month, year, weekdays, day numbers) and larger icons.
  * @param viewModel the ViewModel owning the displayed month and the days with an appointment. It
  *   starts on the current month.
+ * @param appointmentDetailsViewModel the ViewModel holding the appointment shown in the details
+ *   popup.
  */
 @Composable
 fun Calendar(
@@ -101,11 +104,14 @@ fun Calendar(
     onAddAppointmentClick: (LocalDate) -> Unit = {},
     isPatient: Boolean = true,
     viewModel: CalendarViewModel = viewModel(),
+    appointmentDetailsViewModel: AppointmentDetailsViewModel = viewModel(),
 ) {
   // State: the displayed month, owned by the ViewModel.
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   // The day whose popup is open, or null when none is.
   var selectedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+  // Whether the details of the appointment clicked in the popup of the day are shown.
+  var isDetailsShown by rememberSaveable { mutableStateOf(false) }
   // The app language decides the month and weekday names and the first day of the week.
   val locale = LocalConfiguration.current.locales[0]
 
@@ -164,8 +170,19 @@ fun Calendar(
           selectedDay = null
           onAddAppointmentClick(day)
         },
+        onAppointmentClick = { appointment ->
+          appointmentDetailsViewModel.showAppointment(appointment)
+          isDetailsShown = true
+        },
         isPatient = isPatient,
     )
+    // Shown over the popup of the day, so that closing it goes back to the list.
+    if (isDetailsShown) {
+      AppointmentDetailsPopup(
+          onDismiss = { isDetailsShown = false },
+          viewModel = appointmentDetailsViewModel,
+      )
+    }
   }
 }
 
