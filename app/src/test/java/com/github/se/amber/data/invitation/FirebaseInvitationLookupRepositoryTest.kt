@@ -1,7 +1,9 @@
 // Written by Neha Chakraborty and Copilot
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -10,6 +12,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -26,6 +29,7 @@ class FirebaseInvitationLookupRepositoryTest {
   private val uid = "caregiver-123"
   private val circleId = "circle-456"
   private val now = 1_700_000_000_000L
+  private val monitor = FakeConnectivityMonitor()
 
   private lateinit var auth: FirebaseAuth
   private lateinit var firestore: FirebaseFirestore
@@ -190,7 +194,7 @@ class FirebaseInvitationLookupRepositoryTest {
   @Test
   fun getInvitations_propagatesFirestoreFailure() = runBlocking {
     val source = IllegalStateException("Firestore unavailable")
-    every { circleQuery.get() } returns Tasks.forException(source)
+    every { circleQuery.get(Source.DEFAULT) } returns Tasks.forException(source)
 
     val error = repository().getInvitations(circleId).exceptionOrNull()
 
@@ -199,17 +203,31 @@ class FirebaseInvitationLookupRepositoryTest {
 
   @Test
   fun getInvitations_rethrowsCancellation() {
-    every { circleQuery.get() } returns Tasks.forCanceled()
+    every { circleQuery.get(Source.DEFAULT) } returns Tasks.forCanceled()
 
     assertThrows(CancellationException::class.java) {
       runBlocking { repository().getInvitations(circleId) }
     }
   }
 
+  @Test
+  fun getInvitations_offline_readsOnlyThePhonesCopy() = runBlocking {
+    monitor.isOnline.value = false
+    val snapshot = mockk<QuerySnapshot>()
+    every { snapshot.documents } returns
+        listOf(invitation(code = "SAVED", createdAt = now - 1_000, expiresAt = now + 1_000))
+    every { circleQuery.get(Source.CACHE) } returns Tasks.forResult(snapshot)
+
+    val invitations = repository().getInvitations(circleId).getOrThrow()
+
+    assertEquals(listOf("SAVED"), invitations.map { it.code })
+    verify(exactly = 0) { circleQuery.get(Source.DEFAULT) }
+  }
+
   private fun stubInvitations(vararg documents: DocumentSnapshot) {
     val snapshot = mockk<QuerySnapshot>()
     every { snapshot.documents } returns documents.toList()
-    every { circleQuery.get() } returns Tasks.forResult(snapshot)
+    every { circleQuery.get(Source.DEFAULT) } returns Tasks.forResult(snapshot)
   }
 
   private fun invitation(
@@ -228,6 +246,7 @@ class FirebaseInvitationLookupRepositoryTest {
 
   private fun repository() =
       FirebaseInvitationLookupRepository(
+          connectivityMonitor = monitor,
           auth = auth,
           firestore = firestore,
           timeProvider = { now },

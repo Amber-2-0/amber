@@ -4,6 +4,7 @@
 
 package com.github.se.amber.data.media
 
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
@@ -78,6 +79,7 @@ class MediaRepositoryFirebaseTest {
         firestore,
         scheduler,
         authRepository,
+        FakeConnectivityMonitor(),
     )
   }
 

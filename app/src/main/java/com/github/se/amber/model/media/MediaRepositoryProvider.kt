@@ -5,6 +5,7 @@ package com.github.se.amber.model.media
 
 import android.util.Log
 import androidx.work.WorkerFactory
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.media.MediaFileCache
 import com.github.se.amber.data.media.MediaFileStorageFirebase
 import com.github.se.amber.data.media.MediaOutbox
@@ -55,12 +56,13 @@ object MediaRepositoryProvider {
   private val firebaseRepository: MediaRepositoryFirebase by lazy {
     val context = Firebase.app.applicationContext
     MediaRepositoryFirebase(
-            fileStorage = MediaFileStorageFirebase(),
+            fileStorage = MediaFileStorageFirebase(ConnectivityMonitorProvider.monitor),
             cache = MediaFileCache(File(context.cacheDir, CACHE_DIR)),
             outbox = MediaOutbox(File(context.filesDir, OUTBOX_DIR)),
             firestore = Firebase.firestore,
             scheduler = MediaSendWorkerScheduler(context),
             authRepository = AuthRepositoryProvider.repository,
+            connectivityMonitor = ConnectivityMonitorProvider.monitor,
         )
         .also { repository ->
           scope.launch {

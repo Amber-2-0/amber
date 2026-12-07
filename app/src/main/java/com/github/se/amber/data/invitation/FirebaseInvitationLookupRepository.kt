@@ -1,7 +1,10 @@
 // Written by Neha Chakraborty and Copilot
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.read
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -9,14 +12,17 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.tasks.await
 
 /**
  * Firebase-backed implementation that retrieves a caregiver's invitations for one care circle.
  *
  * A malformed invitation makes the complete lookup fail rather than silently omitting it.
+ *
+ * @param connectivityMonitor when it says offline, the invitations are read from the phone's copy
+ *   only, so the call answers at once (see [read]).
  */
 class FirebaseInvitationLookupRepository(
+    private val connectivityMonitor: ConnectivityMonitor,
     private val auth: FirebaseAuth = Firebase.auth,
     private val firestore: FirebaseFirestore = Firebase.firestore,
     private val timeProvider: () -> Long = System::currentTimeMillis,
@@ -33,8 +39,7 @@ class FirebaseInvitationLookupRepository(
               .collection(INVITATIONS_COLLECTION)
               .whereEqualTo(CREATED_BY_FIELD, creatorUid)
               .whereEqualTo(CIRCLE_ID_FIELD, selectedCircleId)
-              .get()
-              .await()
+              .read(connectivityMonitor)
               .documents
       val currentTimeMillis = timeProvider()
       val invitations =
