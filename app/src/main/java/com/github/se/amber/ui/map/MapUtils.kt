@@ -1,7 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -46,6 +46,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.DevicePosition
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.media.MediaItem
@@ -85,6 +86,12 @@ object MapMediaPopupTestTags {
   fun card(id: String = "") = "map_media_popup_card_$id"
 }
 
+/** The pin's place name, or its coordinates when it has none: the title of its popup. */
+internal fun MediaMarker.title(): String =
+    placeName?.takeIf { it.isNotBlank() }
+        // Map pins always have both coordinates, so this formatter cannot return null here.
+        ?: geoLocationIntoString(GeoLocation(lat = lat, lng = lng))!!
+
 /**
  * Renders every memory of one place and its matching information card. [PopupDialog] provides the
  * bounded scroll area; picture height follows its aspect ratio inside that area, so tall pictures
@@ -107,13 +114,9 @@ fun MapMediaPopup(
     onRestart: (MediaItem.Audio) -> Unit = {},
     onDismiss: () -> Unit = {},
 ) {
-  val address =
-      marker.placeName?.takeIf { it.isNotBlank() }
-          // Map pins always have both coordinates, so this formatter cannot return null here.
-          ?: geoLocationIntoString(GeoLocation(lat = marker.lat, lng = marker.lng))!!
   PopupDialog(
       isPatient = true,
-      title = address,
+      title = marker.title(),
       onDismiss = onDismiss,
       dialogTestTag = MapMediaPopupTestTags.DIALOG,
       titleTestTag = MapMediaPopupTestTags.TITLE,
@@ -215,6 +218,10 @@ object MapTestTags {
   const val POSITION_CARD = "map_position_card"
   const val RECENTER = "map_recenter"
   const val GO_SOMEWHERE = "map_go_somewhere"
+
+  fun suggestionName(index: Int = 0) = "map_search_suggestion_name_$index"
+
+  fun suggestionAddress(index: Int = 0) = "map_search_suggestion_address_$index"
 }
 
 /**
@@ -300,7 +307,11 @@ internal fun MapSearchField(
             else ->
                 state.suggestions.forEachIndexed { index, place ->
                   if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
-                  MapPlaceSuggestion(place = place, onClick = { onSuggestionClick(place) })
+                  MapPlaceSuggestion(
+                      place = place,
+                      index = index,
+                      onClick = { onSuggestionClick(place.location) },
+                  )
                 }
           }
         }
@@ -314,12 +325,18 @@ internal fun MapSearchField(
  *
  * [onClick] leaves selection and camera movement to the parent screen.
  *
- * @param place Suggestion whose name is shown in the row.
+ * @param place Suggestion whose name is shown in the row, with its address under it to tell apart
+ *   places of the same name.
+ * @param index the row's place in the list, which tags its name and address for tests.
  * @param onClick Called when the user taps this suggestion.
  */
 @NonRestartableComposable
 @Composable
-internal fun MapPlaceSuggestion(place: GeoLocation = GeoLocation(), onClick: () -> Unit = {}) {
+internal fun MapPlaceSuggestion(
+    place: FoundPlace = FoundPlace(GeoLocation()),
+    index: Int = 0,
+    onClick: () -> Unit = {},
+) {
   Row(
       modifier =
           Modifier.fillMaxWidth()
@@ -330,7 +347,21 @@ internal fun MapPlaceSuggestion(place: GeoLocation = GeoLocation(), onClick: () 
       verticalAlignment = Alignment.CenterVertically,
   ) {
     Icon(Icons.Outlined.Place, contentDescription = null)
-    Text(place.placeName.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+    Column {
+      Text(
+          place.location.placeName.orEmpty(),
+          style = MaterialTheme.typography.bodyMedium,
+          modifier = Modifier.testTag(MapTestTags.suggestionName(index)),
+      )
+      place.address?.let {
+        Text(
+            it,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag(MapTestTags.suggestionAddress(index)),
+        )
+      }
+    }
   }
 }
 

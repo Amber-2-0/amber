@@ -1,4 +1,6 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -39,16 +41,21 @@ import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.LAUSANNE_ADDRESS
 import com.github.se.amber.model.location.Place
+import com.github.se.amber.model.location.TestPlaces
 import com.github.se.amber.model.location.TestPositions.GPS_ACCURACY_METERS
 import com.github.se.amber.model.location.TestPositions.LAUSANNE_FLON
+import com.github.se.amber.model.location.found
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -74,7 +81,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /** Compose tests for [SavedPlacesScreen]: its states, add / rename / delete dialogs and wiring. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -140,7 +146,7 @@ class SavedPlacesScreenTest {
   private fun createViewModel(
       places: FakePlacesRepository = FakePlacesRepository(),
       location: FakeLocationUpdatesRepository = FakeLocationUpdatesRepository(permission = true),
-      searchResults: List<GeoLocation> = listOf(lausanne),
+      searchResults: List<FoundPlace> = listOf(lausanne).found(),
   ): SavedPlacesViewModel {
     val profile =
         UserProfile(
@@ -157,7 +163,7 @@ class SavedPlacesScreenTest {
     every { active.activeCircleId(any(), any()) } returns flowOf("c1")
 
     val search = mockk<PlaceSearchRepository>()
-    coEvery { search.search(any()) } coAnswers
+    coEvery { search.searchNear(any(), any()) } coAnswers
         {
           Result.success(if ((args[0] as String).isBlank()) emptyList() else searchResults)
         }
@@ -197,25 +203,33 @@ class SavedPlacesScreenTest {
       onNode(hasText(text, substring = true), useUnmergedTree = true)
 
   /** Opens Add on a content screen whose location and search fields are the given ones. */
+  /** The add dialog, open over a mocked ViewModel showing [state]. */
+  private data class AddDialog(
+      val state: MutableStateFlow<SavedPlacesUIState>,
+      val viewModel: SavedPlacesViewModel,
+  )
+
+  /**
+   * Opens the add dialog over a mocked ViewModel. The screen only passes the dialog's events to it,
+   * so a test checks each event reaches the ViewModel, then sets the state it would show.
+   */
   private fun openAddDialog(
-      here: HereState = HereState.Idle,
-      isSearching: Boolean = false,
+      addQuery: String = "",
       searchResults: List<GeoLocation> = emptyList(),
-  ): MutableStateFlow<SavedPlacesUIState> {
+  ): AddDialog {
     val viewModel = mockk<SavedPlacesViewModel>(relaxed = true)
     val state =
         MutableStateFlow<SavedPlacesUIState>(
             SavedPlacesUIState.Content(
                 places = samplePlaces,
-                here = here,
-                isSearching = isSearching,
-                searchResults = searchResults,
+                addQuery = addQuery,
+                searchResults = searchResults.found(),
             )
         )
     every { viewModel.uiState } returns state
     setScreen(state.value, viewModel = viewModel)
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
-    return state
+    return AddDialog(state, viewModel)
   }
 
   @Test
@@ -283,6 +297,7 @@ class SavedPlacesScreenTest {
     }
     composeTestRule.onNodeWithText(noAddress.name).assertIsDisplayed()
     composeTestRule.onAllNodesWithText(sameAsName.name).assertCountEquals(1)
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test
@@ -330,7 +345,22 @@ class SavedPlacesScreenTest {
   }
 
   @Test
-  fun contentErrorToastIsCleared() {
+  fun contentErrorIsShownInAPopup() {
+    setScreen(
+        SavedPlacesUIState.Content(
+            places = samplePlaces,
+            errorMsgRes = R.string.savedPlacesErrorSave,
+        )
+    )
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.savedPlacesErrorSave))
+  }
+
+  @Test
+  fun closingTheErrorPopupClearsTheError() {
     val initial =
         SavedPlacesUIState.Content(
             places = samplePlaces,
@@ -339,14 +369,23 @@ class SavedPlacesScreenTest {
     val viewModel = SavedPlacesViewModel(initialState = initial)
     setScreen(state = initial, viewModel = viewModel)
 
-    composeTestRule.waitForIdle()
-    assertEquals(string(R.string.savedPlacesErrorSave), ShadowToast.getTextOfLatestToast())
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     assertNull((viewModel.uiState.value as SavedPlacesUIState.Content).errorMsgRes)
   }
 
   @Test
+  fun blockingErrorDoesNotShowThePopup() {
+    setScreen(SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad))
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ERROR).assertIsDisplayed()
+  }
+
+  @Test
   fun addDialog_showsEachHereStatusMessage() {
-    val state = openAddDialog()
+    val state = openAddDialog().state
     val cases =
         listOf(
             HereState.Locating to R.string.savedPlacesHereLocating,
@@ -366,22 +405,27 @@ class SavedPlacesScreenTest {
   }
 
   @Test
-  fun addDialog_showsAddressSearchFeedbackAndSuggestions() {
-    val state = openAddDialog()
+  fun addDialog_passesWhatIsTyped_andShowsAddressSearchFeedbackAndSuggestions() {
+    val (state, viewModel) = openAddDialog()
 
     field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("ab")
+    verify { viewModel.setAddressQuery("ab") }
+    composeTestRule.runOnIdle {
+      state.value = SavedPlacesUIState.Content(places = samplePlaces, addQuery = "ab")
+    }
     composeTestRule
         .onNodeWithTextContaining(plural(R.plurals.savedPlacesSearchTooShort, 3))
         .assertIsDisplayed()
 
-    field(SavedPlacesTestTags.ADD_ADDRESS).performTextClearance()
-    field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("abcde")
     composeTestRule.runOnIdle {
-      state.value = SavedPlacesUIState.Content(places = samplePlaces, isSearching = true)
+      state.value =
+          SavedPlacesUIState.Content(places = samplePlaces, addQuery = "abcde", isSearching = true)
     }
     composeTestRule.onNodeWithTextContaining(string(R.string.locationSearching)).assertIsDisplayed()
 
-    composeTestRule.runOnIdle { state.value = SavedPlacesUIState.Content(places = samplePlaces) }
+    composeTestRule.runOnIdle {
+      state.value = SavedPlacesUIState.Content(places = samplePlaces, addQuery = "abcde")
+    }
     composeTestRule
         .onNodeWithTextContaining(string(R.string.savedPlacesSearchNoResults))
         .assertIsDisplayed()
@@ -390,7 +434,8 @@ class SavedPlacesScreenTest {
       state.value =
           SavedPlacesUIState.Content(
               places = samplePlaces,
-              searchResults = listOf(lausanne, GeoLocation(placeName = "Geneva")),
+              addQuery = "abcde",
+              searchResults = listOf(lausanne, GeoLocation(placeName = "Geneva")).found(),
           )
     }
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).assertIsDisplayed()
@@ -432,9 +477,12 @@ class SavedPlacesScreenTest {
   }
 
   @Test
-  fun add_chosenSuggestionIsSaved() {
+  fun add_chosenSuggestionShowsItsName_andSavesItsAddressUnderTheFamilysName() {
+    val migros = TestPlaces.LAUSANNE.copy(placeName = "MIGROS")
+    val address = LAUSANNE_ADDRESS
     val repo = FakePlacesRepository(listOf(samplePlaces.first()))
-    val viewModel = createViewModel(places = repo)
+    val viewModel =
+        createViewModel(places = repo, searchResults = listOf(FoundPlace(migros, address)))
     setScreen(state = SavedPlacesUIState.Loading, viewModel = viewModel)
     waitUntilContent(viewModel)
 
@@ -442,11 +490,24 @@ class SavedPlacesScreenTest {
     field(SavedPlacesTestTags.ADD_NAME).performTextInput("Pharmacy")
     field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("Rue du Midi")
     waitUntilContent(viewModel) { it.searchResults.isNotEmpty() }
+    // the place found shows its own name, and its address under it to tell it apart
+    composeTestRule
+        .onNodeWithTag(SavedPlacesTestTags.suggestionName(0), useUnmergedTree = true)
+        .assertTextEquals("MIGROS")
+    composeTestRule
+        .onNodeWithTag(SavedPlacesTestTags.suggestionAddress(0), useUnmergedTree = true)
+        .assertTextEquals(address)
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
+    // the field shows the place found, but the saved place keeps its own name: its location keeps
+    // the address, which the list of saved places shows under that name
+    field(SavedPlacesTestTags.ADD_ADDRESS).assertTextEquals("MIGROS")
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).performClick()
     composeTestRule.waitForIdle()
 
-    assertEquals(lausanne, repo.saved().single { it.name == "Pharmacy" }.location)
+    assertEquals(
+        migros.copy(placeName = address),
+        repo.saved().single { it.name == "Pharmacy" }.location,
+    )
   }
 
   @Test
@@ -485,7 +546,7 @@ class SavedPlacesScreenTest {
 
   @Test
   fun addDialog_closesWhenTheListGoesBackToLoading() {
-    val state = openAddDialog()
+    val state = openAddDialog().state
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_DIALOG).assertIsDisplayed()
 
     composeTestRule.runOnIdle { state.value = SavedPlacesUIState.Loading }
@@ -495,10 +556,14 @@ class SavedPlacesScreenTest {
 
   @Test
   fun feedLost_whileAddOrRenameIsOpen_disablesSave() {
-    val state = openAddDialog(searchResults = listOf(lausanne))
+    val (state, viewModel) =
+        openAddDialog(addQuery = "Rue du Midi", searchResults = listOf(lausanne))
     field(SavedPlacesTestTags.ADD_NAME).performTextInput("Pharmacy")
-    field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("Rue")
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
+    verify { viewModel.pickSuggestion(listOf(lausanne).found().single()) }
+    composeTestRule.runOnIdle {
+      state.value = SavedPlacesUIState.Content(places = samplePlaces, pickedLocation = lausanne)
+    }
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsEnabled()
     composeTestRule.runOnIdle {
       state.value = SavedPlacesUIState.Content(places = samplePlaces, feedLost = true)
@@ -522,7 +587,7 @@ class SavedPlacesScreenTest {
   fun suggestionWithoutPlaceName_savesItsCoordinates() {
     val unnamed = GeoLocation(lat = 46.5, lng = 6.6, placeName = null)
     val repo = FakePlacesRepository(listOf(samplePlaces.first()))
-    val viewModel = createViewModel(places = repo, searchResults = listOf(unnamed))
+    val viewModel = createViewModel(places = repo, searchResults = listOf(unnamed).found())
     setScreen(state = SavedPlacesUIState.Loading, viewModel = viewModel)
     waitUntilContent(viewModel)
 

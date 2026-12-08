@@ -3,14 +3,12 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
 import android.util.Log
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
-import com.github.se.amber.data.circle.CareCircleError
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
@@ -31,9 +29,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -159,24 +155,22 @@ class CaregiverHomeViewModelTest {
   }
 
   @Test
-  fun load_circleFailure_setsErrorWithoutSayingThereIsNoPatient() {
+  fun load_circleFailure_setsError() {
     coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
-    coEvery { circleRepo.getCircle("circle1") } returns Result.failure(CareCircleError.Network)
+    coEvery { circleRepo.getCircle("circle1") } returns Result.failure(Exception("nope"))
 
-    val state = createVm().uiState.value
-    assertEquals(R.string.caregiverHomeErrorLoadCircle, state.errorMsgRes)
-    // Offline, the circle may well have a patient
-    assertFalse(state.hasNoPatient)
+    assertEquals(R.string.caregiverHomeErrorLoadCircle, createVm().uiState.value.errorMsgRes)
   }
 
   @Test
-  fun load_blankPatientId_setsErrorAndSaysThereIsNoPatient() {
+  fun load_blankPatientId_setsError() {
     coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
     coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle.copy(patientId = ""))
 
-    val state = createVm().uiState.value
-    assertEquals(R.string.caregiverHomeErrorNoPatient, state.errorMsgRes)
-    assertTrue(state.hasNoPatient)
+    assertEquals(
+        R.string.caregiverHomeErrorNoPatient,
+        createVm().uiState.value.errorMsgRes,
+    )
   }
 
   @Test

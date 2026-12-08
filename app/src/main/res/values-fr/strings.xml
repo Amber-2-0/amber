@@ -31,14 +31,14 @@
     <string name="screenTitleCaregiverAddAppointment">Ajouter un événement</string>
     <string name="screenTitlePatientHome">Accueil</string>
     <string name="screenTitlePatientSeeMedias">Voir les médias</string>
-    <string name="screenTitlePatientSeePictures">Voir les photos</string>
-    <string name="screenTitlePatientSeeAudios">Voir les audios</string>
-    <string name="screenTitlePatientSeeTexts">Voir les textes</string>
-    <string name="screenTitlePatientSeeMediasSpecificPerson">Voir les médias avec une personne</string>
     <string name="screenTitlePatientMap">Carte</string>
     <string name="screenTitlePatientGuidance">Aller quelque part</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
     <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soins</string>
+    <string name="screenTitleCommonSeePictures">Voir les photos</string>
+    <string name="screenTitleCommonSeeAudios">Voir les audios</string>
+    <string name="screenTitleCommonSeeTexts">Voir les textes</string>
+    <string name="screenTitleCommonSeeMediasSpecificPerson">Voir les médias avec une personne</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Vos souvenirs, à portée de main</string>
@@ -253,7 +253,6 @@
 
     <!-- CaregiverHome -->
     <string name="caregiverHomeTitle">Accueil</string>
-    <string name="caregiverHomeWelcome">Bienvenue&#160;!</string>
     <string name="caregiverHomeWelcomePatient">Bienvenue&#160;! Vous êtes avec %1$s&#160;!</string>
     <string name="caregiverHomeWelcomeNoPatient">Bienvenue&#160;! Aucun patient n\'est encore lié à ce cercle de soins.</string>
     <string name="caregiverHomeErrorNoProfile">Aucun profil trouvé.</string>
@@ -310,9 +309,12 @@
     <!-- UploadPicture -->
     <string name="uploadPictureTitle">Ajouter une photo</string>
     <string name="uploadPictureIcon">Photo</string>
-    <string name="uploadPictureTake">Prendre une nouvelle photo</string>
-    <string name="uploadPictureChoose">Appuyez pour choisir une photo existante</string>
+    <string name="uploadPictureTake">Prendre une photo</string>
+    <string name="uploadPictureTakeAnother">Prendre une autre photo</string>
+    <string name="uploadPictureChoose">Choisir une photo existante</string>
+    <string name="uploadPictureChooseAnother">Choisir une autre photo</string>
     <string name="uploadPictureSelected">Photo sélectionnée</string>
+    <string name="uploadPictureReplaceInfo">Prendre ou choisir une autre photo remplacera celle-ci.</string>
     <string name="uploadPictureDescriptionLabel">Description</string>
     <string name="uploadPictureDescriptionPlaceholder">Saisissez une description de la photo</string>
     <string name="uploadPictureDescriptionEmpty">La description ne peut pas être vide</string>
@@ -361,6 +363,7 @@
 
     <!-- PopupDialog: shared by the add-person and date picker dialogs (ui/utils/PopupDialog.kt) -->
     <string name="popupDialogClose">Fermer</string>
+    <string name="popupDialogErrorTitle">Erreur</string>
 
     <!-- AddPersonDialog -->
     <string name="addPersonTitle">Ajouter une personne</string>
@@ -376,8 +379,12 @@
 
     <!-- UploadMediaLocation -->
     <string name="locationTitle">Lieu - facultatif</string>
-    <string name="locationSearchLabel">Autre lieu</string>
-    <string name="locationSearchPlaceholder">Rechercher une ville, une adresse…</string>
+    <string name="locationSearchLabel">Saisir une adresse</string>
+    <plurals name="locationSearchPlaceholder">
+        <item quantity="one">Ville ou rue, au moins %1$d lettre</item>
+        <item quantity="many">Ville ou rue, au moins %1$d lettres</item>
+        <item quantity="other">Ville ou rue, au moins %1$d lettres</item>
+    </plurals>
     <string name="locationSearching">Recherche…</string>
     <plurals name="locationQueryTooShort">
         <item quantity="one">Saisissez au moins %1$d lettre pour rechercher, ou videz le champ.</item>
@@ -504,6 +511,7 @@
     <string name="audioPlaybackError">Cet audio n\'a pas pu être lu.</string>
     <!-- MediaMap -->
     <string name="patientMapSearchHint">Rechercher un lieu</string>
+    <string name="patientMapMemories">Souvenirs sur la carte</string>
     <string name="patientMapOverview">VUE D\'ENSEMBLE</string>
     <string name="patientMapYourPosition">Votre position</string>
     <string name="patientMapPermissionNeeded">Autorisez la localisation pour voir votre position</string>
@@ -533,7 +541,7 @@
     <string name="guidanceSearchError">La recherche n\'a pas marché. Réessayez</string>
     <string name="guidanceGoSomewhere">Aller quelque part</string>
     <string name="guidanceDestinationsError">Certains de vos lieux n\'ont pas pu être chargés</string>
-    <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessous.</string>
+    <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessus.</string>
     <string name="guidanceSearchHint">Chercher une adresse</string>
     <string name="guidanceSearching">Recherche des lieux…</string>
     <string name="guidanceNoSearchResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
@@ -542,6 +550,9 @@
     <string name="guidanceKindSavedPlace">Lieu enregistré</string>
     <string name="guidanceKindMemory">Souvenir</string>
     <string name="guidanceKindSearch">Adresse</string>
+    <string name="guidanceGroupSavedPlaces">Lieux enregistrés</string>
+    <string name="guidanceGroupAppointment">Rendez-vous d\'aujourd\'hui</string>
+    <string name="guidanceGroupMemories">Souvenirs</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Recherche du chemin vers %1$s…</string>
     <string name="guidanceConfirmTitle">Aller à %1$s&#160;?</string>
@@ -670,9 +681,8 @@
     <string name="savedPlacesAddButton">Ajouter un lieu</string>
     <string name="savedPlacesAddTitle">Ajouter un lieu enregistré</string>
     <string name="savedPlacesNameLabel">Nom</string>
-    <string name="savedPlacesAddressLabel">Recherche d\'adresse</string>
-    <string name="savedPlacesAddressPlaceholder">Rechercher une adresse</string>
-    <string name="savedPlacesAddressHint">Pour trouver un lieu, saisissez un nom de rue et un numéro (par exemple&#160;: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesAddressLabel">Lieu ou adresse</string>
+    <string name="savedPlacesAddressPlaceholder">ex. Rue du Midi 12</string>
     <string name="savedPlacesUseHere">Je suis ici</string>
     <string name="savedPlacesHereLocating">Localisation en cours…</string>
     <string name="savedPlacesHereFound">Position actuelle sélectionnée.</string>

@@ -5,6 +5,7 @@
 package com.github.se.amber.data.circle
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
 import com.github.se.amber.data.onboarding.FirebaseOnboardingRepository
 import com.github.se.amber.data.profile.FirebaseProfileRepository
 import com.github.se.amber.e2e.FirebaseEmulator
@@ -44,7 +45,8 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
     assertTrue(before.people.isEmpty())
     assertTrue(person.id.isBlank())
 
-    val saved = FirebaseCareCircleRepository().addPerson(circle.id, person).getOrThrow()
+    val saved =
+        FirebaseCareCircleRepository(AlwaysOnlineMonitor).addPerson(circle.id, person).getOrThrow()
     // addPerson returns before the server has the write
     Firebase.firestore.waitForPendingWrites().await()
     val after =
@@ -62,7 +64,7 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
   @Test
   fun addPerson_preservesPeopleAlreadyInCircle() = runBlocking {
     val circle = createCaregiverCircle("Ada")
-    val repository = FirebaseCareCircleRepository()
+    val repository = FirebaseCareCircleRepository(AlwaysOnlineMonitor)
 
     val first = repository.addPerson(circle.id, Person(firstName = "Anne")).getOrThrow()
     val second = repository.addPerson(circle.id, Person(firstName = "Bob")).getOrThrow()
@@ -90,7 +92,9 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
     val outsiderId = checkNotNull(Firebase.auth.currentUser).uid
     assertTrue(outsiderId !in circle.memberIds)
 
-    val result = FirebaseCareCircleRepository().addPerson(circle.id, Person(firstName = "Anne"))
+    val result =
+        FirebaseCareCircleRepository(AlwaysOnlineMonitor)
+            .addPerson(circle.id, Person(firstName = "Anne"))
     // Resolves once the server has refused the write
     Firebase.firestore.waitForPendingWrites().await()
 
@@ -108,7 +112,7 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
   ): CareCircle {
     val uniqueId = UUID.randomUUID().toString()
     Firebase.auth.createUserWithEmailAndPassword(email, PASSWORD).await()
-    FirebaseProfileRepository()
+    FirebaseProfileRepository(AlwaysOnlineMonitor)
         .createProfile(Person(firstName = firstName), Role.CAREGIVER)
         .getOrThrow()
     return FirebaseOnboardingRepository().createInitialCareCircle("Family $uniqueId").getOrThrow()

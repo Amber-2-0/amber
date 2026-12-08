@@ -1,9 +1,10 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
 import android.content.res.Configuration
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -50,6 +50,7 @@ import com.github.se.amber.ui.theme.MAX_CHAR_TEXT
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.TEXT_FIELD_DEFAULT
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 import java.time.LocalDate
 
@@ -68,8 +69,9 @@ object UploadTextTestTags {
  * The form matches the picture upload screen, with a title field in place of the camera and gallery
  * buttons. The title box is [MediaItem.Text.title]. The description box keeps that label, but its
  * text is the story body, [MediaItem.Text.text]. A text story has no shared caption, so
- * [MediaItem.description] stays null. What is typed is sent to [viewModel]. [onUpload] and [goBack]
- * only move between screens.
+ * [MediaItem.description] stays null. The people and the place use the same selectors as the
+ * picture screen. What is typed is sent to [viewModel]. [onUpload] and [goBack] only move between
+ * screens.
  *
  * @param viewModel the view model that owns the story being typed.
  * @param onUpload called after the view model reports that the story was uploaded.
@@ -83,15 +85,16 @@ fun UploadTextScreen(
     goBack: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val errorMsgRes = uiState.common.errorMsgRes
-  val context = LocalContext.current
+  val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
+  val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
   val resources = LocalResources.current
 
-  LaunchedEffect(errorMsgRes) {
-    if (errorMsgRes != null) {
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  uiState.common.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
   }
 
   val currentOnUpload by rememberUpdatedState(onUpload)
@@ -150,11 +153,20 @@ fun UploadTextScreen(
             )
           }
 
-          DisplayWhoIsInvolved(onAddPerson = viewModel::onAddPerson)
+          DisplayWhoIsInvolved(
+              options = options.mapValues { (_, label) -> label.asString(resources) },
+              shownIds = uiState.common.shownIds,
+              toggleShownId = viewModel::toggleShownId,
+              onAddPerson = viewModel::onAddPerson,
+          )
 
           DisplayLocation(
+              savedPlaceNamesById = placeOptions,
               state = uiState.common.location,
+              onSavedPlaceClick = viewModel::selectPlace,
               onQueryChange = viewModel::setPlaceQuery,
+              onSuggestionClick = viewModel::selectPlace,
+              onRetrySearch = viewModel::retryPlaceSearch,
           )
 
           DisplayScrollableDatePicker(

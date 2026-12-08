@@ -1,9 +1,11 @@
 // Written by Neha Chakraborty and Claude Code
 // Modified by MeiliV, with assistance from OpenAI Codex
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.circle
 
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
@@ -21,6 +23,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.Source
 import io.mockk.CapturingSlot
 import io.mockk.every
 import io.mockk.mockk
@@ -57,6 +60,7 @@ class FirebaseCareCircleRepositoryTest {
   private lateinit var circles: CollectionReference
   private lateinit var circleDocument: DocumentReference
   private lateinit var repository: FirebaseCareCircleRepository
+  private val monitor = FakeConnectivityMonitor()
 
   @Before
   fun setUp() {
@@ -67,7 +71,7 @@ class FirebaseCareCircleRepositoryTest {
     every { firestore.collection("careCircles") } returns circles
     every { circles.document(circleId) } returns circleDocument
 
-    repository = FirebaseCareCircleRepository(firestore)
+    repository = FirebaseCareCircleRepository(monitor, firestore)
   }
 
   @Test
@@ -78,6 +82,29 @@ class FirebaseCareCircleRepositoryTest {
 
     assertEquals(circle, result.getOrThrow())
     verify(exactly = 1) { circles.document(circleId) }
+  }
+
+  @Test
+  fun getCircle_offline_readsOnlyThePhonesCopy() = runTest {
+    monitor.isOnline.value = false
+    every { circleDocument.get(Source.CACHE) } returns Tasks.forResult(circleSnapshot(circle))
+
+    assertEquals(circle, repository.getCircle(circleId).getOrThrow())
+    verify(exactly = 0) { circleDocument.get(Source.DEFAULT) }
+  }
+
+  @Test
+  fun getCircle_offline_aCircleNeverReadOnThisPhoneFailsAsNetwork() = runTest {
+    monitor.isOnline.value = false
+    every { circleDocument.get(Source.CACHE) } returns
+        Tasks.forException(
+            FirebaseFirestoreException(
+                "not on the phone",
+                FirebaseFirestoreException.Code.UNAVAILABLE,
+            )
+        )
+
+    assertFailure<CareCircleError.Network>(repository.getCircle(circleId))
   }
 
   @Test
@@ -155,7 +182,7 @@ class FirebaseCareCircleRepositoryTest {
           every { isCanceled } returns true
           every { exception } returns null
         }
-    every { circleDocument.get() } returns cancelled
+    every { circleDocument.get(Source.DEFAULT) } returns cancelled
 
     try {
       repository.getCircle(circleId)
@@ -627,11 +654,11 @@ class FirebaseCareCircleRepositoryTest {
   }
 
   private fun stubSnapshot(snapshot: DocumentSnapshot) {
-    every { circleDocument.get() } returns Tasks.forResult(snapshot)
+    every { circleDocument.get(Source.DEFAULT) } returns Tasks.forResult(snapshot)
   }
 
   private fun stubFailure(error: Exception) {
-    every { circleDocument.get() } returns Tasks.forException(error)
+    every { circleDocument.get(Source.DEFAULT) } returns Tasks.forException(error)
   }
 
   private fun circleSnapshot(circle: CareCircle?, exists: Boolean = true): DocumentSnapshot =

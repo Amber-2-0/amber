@@ -1,14 +1,13 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,12 +21,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +40,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import java.time.LocalDate
 
 object CaregiverHomeTestTags {
@@ -72,18 +69,17 @@ fun CaregiverHomeScreen(
     onTabSelected: (Tab) -> Unit = {},
     onAddAppointmentClick: (LocalDate) -> Unit = {},
 ) {
-  val context = LocalContext.current
 
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val shouldShowNoPatient =
+      uiState.careCircle.id.isNotBlank() && uiState.careCircle.patientId.isBlank()
 
-  // Configuration-aware resources, so the toast follows the app language
-  val resources = LocalResources.current
-
-  LaunchedEffect(uiState.errorMsgRes) {
-    uiState.errorMsgRes?.let { errorMsgRes ->
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  uiState.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
   }
 
   Scaffold(
@@ -125,10 +121,11 @@ fun CaregiverHomeScreen(
                         R.string.caregiverHomeWelcomePatient,
                         uiState.patient.person.firstName,
                     )
-                  } else if (uiState.hasNoPatient) {
+                  } else if (shouldShowNoPatient) {
                     stringResource(R.string.caregiverHomeWelcomeNoPatient)
                   } else {
-                    stringResource(R.string.caregiverHomeWelcome)
+                    // Keep the welcome area empty until a linked patient's profile has loaded.
+                    ""
                   },
               modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.WELCOME_TEXT),
               color = MaterialTheme.colorScheme.onBackground,
