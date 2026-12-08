@@ -1,9 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -342,56 +342,56 @@ fun DisplayTextField(
   val floatingLabelRoom =
       with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() / 2 }
 
-  // OutlinedTextField can't take a border thickness, so this is its body with a thicker outline.
-  CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .onFocusChanged { focusState -> if (focusState.isFocused) hasBeenFocused = true }
-                .testTag(TEXT)
-                // Like OutlinedTextField, so accessibility services say the field has an error
-                .semantics(mergeDescendants = true) { if (error != null) error(error) }
-                .padding(top = floatingLabelRoom),
-        textStyle = LocalTextStyle.current.copy(color = textColor),
-        cursorBrush = SolidColor(if (isError) colors.errorCursorColor else colors.cursorColor),
-        interactionSource = interactionSource,
-        singleLine = singleLine,
-        minLines = minLines,
-        maxLines = if (singleLine) 1 else maxLines,
-        decorationBox = { innerTextField ->
-          OutlinedTextFieldDefaults.DecorationBox(
-              value = value,
-              visualTransformation = VisualTransformation.None,
-              innerTextField = innerTextField,
-              // No fixed text style, so the label shrinks when it floats and fits in the gap
-              label = { Text(text = label, color = MaterialTheme.colorScheme.onSurface) },
-              placeholder =
-                  placeholder?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
-              singleLine = singleLine,
-              enabled = true,
-              isError = isError,
-              interactionSource = interactionSource,
-              colors = colors,
-              container = {
-                OutlinedTextFieldDefaults.Container(
-                    enabled = true,
-                    isError = isError,
-                    interactionSource = interactionSource,
-                    colors = colors,
-                    shape = shape,
-                    focusedBorderThickness = BORDER_THICKNESS,
-                    unfocusedBorderThickness = BORDER_THICKNESS,
-                )
-              },
-          )
-        },
-    )
-  }
+  // One Column so a parent Box cannot stack the field and its error on top of each other.
+  Column(modifier = modifier.fillMaxWidth()) {
+    // OutlinedTextField can't take a border thickness, so this is its body with a thicker outline.
+    CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
+      BasicTextField(
+          value = value,
+          onValueChange = onValueChange,
+          modifier =
+              Modifier.fillMaxWidth()
+                  .onFocusChanged { focusState -> if (focusState.isFocused) hasBeenFocused = true }
+                  .testTag(TEXT)
+                  // Like OutlinedTextField, so accessibility services say the field has an error
+                  .semantics(mergeDescendants = true) { if (error != null) error(error) }
+                  .padding(top = floatingLabelRoom),
+          textStyle = LocalTextStyle.current.copy(color = textColor),
+          cursorBrush = SolidColor(if (isError) colors.errorCursorColor else colors.cursorColor),
+          interactionSource = interactionSource,
+          singleLine = singleLine,
+          minLines = minLines,
+          maxLines = if (singleLine) 1 else maxLines,
+          decorationBox = { innerTextField ->
+            OutlinedTextFieldDefaults.DecorationBox(
+                value = value,
+                visualTransformation = VisualTransformation.None,
+                innerTextField = innerTextField,
+                // No fixed text style, so the label shrinks when it floats and fits in the gap
+                label = { Text(text = label, color = MaterialTheme.colorScheme.onSurface) },
+                placeholder =
+                    placeholder?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
+                singleLine = singleLine,
+                enabled = true,
+                isError = isError,
+                interactionSource = interactionSource,
+                colors = colors,
+                container = {
+                  OutlinedTextFieldDefaults.Container(
+                      enabled = true,
+                      isError = isError,
+                      interactionSource = interactionSource,
+                      colors = colors,
+                      shape = shape,
+                      focusedBorderThickness = BORDER_THICKNESS,
+                      unfocusedBorderThickness = BORDER_THICKNESS,
+                  )
+                },
+            )
+          },
+      )
+    }
 
-  Column {
     if (value.length >= maxChar && hasBeenFocused) {
       Text(
           modifier = Modifier.testTag(MAX_CHAR_MESSAGE),

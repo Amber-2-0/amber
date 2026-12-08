@@ -460,7 +460,7 @@ private fun AddSavedPlaceDialog(
       actionTestTag = SavedPlacesTestTags.ADD_SAVE,
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) {
-      Box(modifier = Modifier.testTag(SavedPlacesTestTags.ADD_NAME)) {
+      Column(modifier = Modifier.testTag(SavedPlacesTestTags.ADD_NAME)) {
         DisplayTextField(
             value = name,
             onValueChange = onNameChange,
@@ -598,7 +598,7 @@ private fun RenameSavedPlaceDialog(
       dismissTestTag = SavedPlacesTestTags.RENAME_CLOSE,
       actionTestTag = SavedPlacesTestTags.RENAME_SAVE,
   ) {
-    Box(modifier = Modifier.testTag(SavedPlacesTestTags.RENAME_NAME)) {
+    Column(modifier = Modifier.testTag(SavedPlacesTestTags.RENAME_NAME)) {
       DisplayTextField(
           value = value,
           onValueChange = onValueChange,

@@ -790,4 +790,45 @@ class SavedPlacesViewModelTest {
         viewModel.saveAddPlace(GENEVA)
         assertEquals(before, viewModel.content.places.map { it.name })
       }
+
+  @Test
+  fun previewState_setAddAndRenameNamesUpdateContentAndIgnoreNonContent() =
+      runTest(dispatcher) {
+        val viewModel =
+            SavedPlacesViewModel(
+                initialState = SavedPlacesUIState.Content(places = listOf(home)),
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+            )
+
+        viewModel.setAddName("Fam\u200Bily")
+        assertEquals("Family", viewModel.content.addName)
+        assertNull(viewModel.content.addNameError)
+        assertTrue(viewModel.content.canSaveAdd(GENEVA))
+
+        viewModel.beginRename(home)
+        assertEquals(home.name, viewModel.content.renameName)
+        assertFalse(viewModel.content.canSaveRename(home.name))
+        viewModel.setRenameName("My home")
+        assertTrue(viewModel.content.canSaveRename(home.name))
+        viewModel.clearRenameName()
+        assertEquals("", viewModel.content.renameName)
+        assertEquals(UiText.Resource(R.string.inputErrorBlank), viewModel.content.renameNameError)
+
+        val blocked =
+            SavedPlacesViewModel(
+                initialState = SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad),
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+            )
+        blocked.setAddName("Pharmacy")
+        blocked.setRenameName("Pharmacy")
+        assertTrue(blocked.uiState.value is SavedPlacesUIState.BlockingError)
+      }
 }
