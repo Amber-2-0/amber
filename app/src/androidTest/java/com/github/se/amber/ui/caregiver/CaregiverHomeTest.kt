@@ -138,6 +138,11 @@ class CaregiverHomeScreenTest {
     setScreen()
 
     composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
+
+    // Before the care circle loads, its blank ID must not show the no-patient message either.
+    uiStateFlow.value = CaregiverHomeUIState()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
   }
 
   @Test
