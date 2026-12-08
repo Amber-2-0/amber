@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.media
 
@@ -39,6 +40,7 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -504,19 +506,50 @@ class MediaCardTest {
   // ---------- errors ----------
 
   @Test
-  fun authorNotFound_showsToast() {
+  fun authorNotFound_showsErrorPopup() {
     coEvery { profileRepository.getProfile("author") } returns Result.success(null)
 
     setCard(picture())
     toggle()
 
-    assertEquals(string(R.string.mediaCardErrorAuthorNotFound), ShadowToast.getTextOfLatestToast())
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.mediaCardErrorAuthorNotFound))
   }
 
   @Test
-  fun noError_showsNoToast() {
+  fun closingTheErrorPopup_removesIt() {
+    coEvery { profileRepository.getProfile("author") } returns Result.success(null)
     setCard(picture())
-    assertEquals(0, ShadowToast.shownToastCount())
+    toggle()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  fun noError_showsNoPopup() {
+    setCard(picture())
+    toggle()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun errorPopupIsShownInFrench() {
+    coEvery { profileRepository.getProfile("author") } returns Result.success(null)
+
+    setCard(picture())
+    toggle()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.TITLE).assertTextEquals("Erreur")
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.mediaCardErrorAuthorNotFound))
   }
 
   @Test
@@ -527,17 +560,6 @@ class MediaCardTest {
     toggle()
 
     composeTestRule.onNodeWithTag(MediaCardTestTags.loading("m1")).assertDoesNotExist()
-  }
-
-  @Test
-  fun errorToast_isShownOnlyOnce() {
-    coEvery { profileRepository.getProfile("author") } returns Result.success(null)
-
-    setCard(picture())
-    toggle()
-    composeTestRule.waitForIdle()
-
-    assertEquals(1, ShadowToast.shownToastCount())
   }
 
   @Test
