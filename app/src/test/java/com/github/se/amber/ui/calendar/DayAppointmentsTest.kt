@@ -3,9 +3,12 @@
 package com.github.se.amber.ui.calendar
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -78,6 +81,11 @@ internal fun mockDayAppointmentsViewModel(
 class DayAppointmentsTest {
 
   @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+  private companion object {
+    // The tag of the parent of a helper shown without its own test tag.
+    const val PARENT = "day_appointments_test_parent"
+  }
 
   private val day = LocalDate.of(2026, 12, 4)
 
@@ -338,11 +346,22 @@ class DayAppointmentsTest {
     composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
   }
 
+  // Without any parameter the helpers have no test tag: they are found under a tagged parent.
+
   @Test
   fun appointmentLineWithTheDefaultParametersIsDisplayed() {
-    val tag = DayAppointmentsTestTags.appointment(0)
-    composeTestRule.setContent { AmberAppTheme { DayAppointmentLine(testTag = tag) } }
-    composeTestRule.onNodeWithTag(tag).assertIsDisplayed()
+    composeTestRule.setContent {
+      AmberAppTheme { Box(Modifier.testTag(PARENT)) { DayAppointmentLine() } }
+    }
+    composeTestRule.onNodeWithTag(PARENT).onChild().assertIsDisplayed()
+  }
+
+  @Test
+  fun messageWithTheDefaultParametersIsDisplayed() {
+    composeTestRule.setContent {
+      AmberAppTheme { Box(Modifier.testTag(PARENT)) { DayAppointmentsMessage() } }
+    }
+    composeTestRule.onNodeWithTag(PARENT).onChild().assertIsDisplayed()
   }
 
   @Test

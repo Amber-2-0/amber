@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -188,6 +189,8 @@ fun DayAppointmentsPopup(
  * @param testTag the test tag of the appointment.
  */
 @Composable
+// Like the other helpers of the calendar: without it, the coverage of its parameters is too low.
+@NonRestartableComposable
 internal fun DayAppointmentLine(
     item: DayAppointmentItem = DayAppointmentItem(),
     day: LocalDate = item.start.toLocalDate(),
@@ -232,7 +235,9 @@ internal fun DayAppointmentLine(
  * @param testTag the test tag of the sentence.
  */
 @Composable
-private fun DayAppointmentsMessage(
+// Like the other helpers of the calendar: without it, the coverage of its parameters is too low.
+@NonRestartableComposable
+internal fun DayAppointmentsMessage(
     text: String = "",
     color: Color = MaterialTheme.colorScheme.outline,
     isPatient: Boolean = true,
@@ -249,16 +254,19 @@ private fun DayAppointmentsMessage(
 
 /** Two appointments of today for the preview, at 10:00 and 14:30, in the phone's time zone. */
 private fun previewAppointments(): List<Appointment> {
-  fun todayAt(hour: Int = 0, minute: Int = 0): Long =
-      LocalDate.now().atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+  val today = LocalDate.now().atStartOfDay(ZoneId.systemDefault())
   return listOf(
       Appointment(
           id = "dentist",
           title = "Dentist",
-          startAt = todayAt(10, 0),
+          startAt = today.plusHours(10).toInstant().toEpochMilli(),
           durationMinutes = 45,
       ),
-      Appointment(id = "physio", title = "Physio", startAt = todayAt(14, 30)),
+      Appointment(
+          id = "physio",
+          title = "Physio",
+          startAt = today.plusHours(14).plusMinutes(30).toInstant().toEpochMilli(),
+      ),
   )
 }
 
