@@ -1,4 +1,5 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
@@ -114,6 +115,9 @@ class SeeMediasSpecificPersonViewModel(
    * @param audio the memory whose restart button was pressed.
    */
   fun onRestart(audio: MediaItem.Audio) = playback.onRestart(audio)
+
+  /** Pauses the audio and cancels the pending download when the screen is no longer shown. */
+  fun onScreenHidden() = playback.onScreenHidden()
 
   /**
    * Nickname of the person if there is one, otherwise their first name. A person without an account

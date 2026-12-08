@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import com.github.se.amber.R
@@ -68,6 +70,7 @@ import com.google.maps.android.compose.CameraPositionState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
+import io.mockk.verify
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.Flow
@@ -334,6 +337,20 @@ class MapScreenTest {
     close.assertIsDisplayed().performClick()
     close.assertDoesNotExist()
     assertNull((viewModel.uiState.value as MediaMapUIState.Content).selectedMarker)
+  }
+
+  @Test
+  fun stoppingTheMapCallsOnScreenHidden() {
+    val viewModel = spyk(createViewModel())
+    composeTestRule.setContent { AmberAppTheme { MapScreen(viewModel = viewModel) } }
+    composeTestRule.waitForIdle()
+    verify(exactly = 0) { viewModel.onScreenHidden() }
+
+    // Opening another screen or moving the app to the background stops the map
+    composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+    composeTestRule.waitForIdle()
+
+    verify(exactly = 1) { viewModel.onScreenHidden() }
   }
 
   @Test

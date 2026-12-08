@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
@@ -86,7 +88,8 @@ private const val SEARCH_ZOOM = 16f
  * Patient map centered on the first available device position.
  *
  * The ViewModel supplies location and place search state. This composable handles Android's
- * permission launcher and Google Maps camera.
+ * permission launcher and Google Maps camera. The audio of the place popup is paused when the
+ * screen stops being shown.
  *
  * @param modifier modifier applied to the screen
  * @param onTabSelected Called when the user selects a patient navigation tab.
@@ -122,6 +125,8 @@ fun MapScreen(
   val mediaState by viewModel.uiState.collectAsStateWithLifecycle()
   val careCircle by viewModel.careCircle.collectAsStateWithLifecycle()
   val playbackStates by viewModel.playbackStates.collectAsStateWithLifecycle()
+  // The ViewModel outlives the screen while it is in the back stack: pause the audio here
+  LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onScreenHidden() } }
   val content = mediaState as? MediaMapUIState.Content
   val placeSearchState by viewModel.placeSearchState.collectAsStateWithLifecycle()
   val locationState by viewModel.locationState.collectAsStateWithLifecycle()

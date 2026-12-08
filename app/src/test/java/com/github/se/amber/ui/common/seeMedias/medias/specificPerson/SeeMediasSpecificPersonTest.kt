@@ -1,9 +1,11 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
@@ -14,12 +16,13 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -82,7 +85,7 @@ import org.robolectric.shadows.ShadowToast
 @Config(sdk = [34])
 class SeeMediasSpecificPersonScreenTest {
   @get:Rule val mainDispatcherRule = UnconfinedMainDispatcherRule()
-  @get:Rule val composeTestRule = createComposeRule()
+  @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
   private val profileRepository = mockk<ProfileRepository>()
   private val circleRepository = mockk<CareCircleRepository>()
@@ -403,6 +406,18 @@ class SeeMediasSpecificPersonScreenTest {
 
     verify(exactly = 1) { viewModel.onPlayPause(audio) }
     verify(exactly = 1) { viewModel.onRestart(audio) }
+  }
+
+  @Test
+  fun stopping_the_screen_calls_onScreenHidden() {
+    val viewModel = setContent()
+    verify(exactly = 0) { viewModel.onScreenHidden() }
+
+    // Opening another screen or moving the app to the background stops this one
+    composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+    composeTestRule.waitForIdle()
+
+    verify(exactly = 1) { viewModel.onScreenHidden() }
   }
 
   @Test

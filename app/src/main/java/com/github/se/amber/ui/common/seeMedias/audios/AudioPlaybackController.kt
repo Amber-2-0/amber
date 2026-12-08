@@ -58,8 +58,8 @@ class AudioPlaybackController(
    * Forgets the audios that are no longer in the list:
    * - the download of an audio that left the list is canceled, and its card goes back to Idle,
    *   keeping its duration;
-   * - the active audio that left the list is stopped (only if the player still has its file
-   *   loaded) and its card state is removed. The download of another audio keeps going.
+   * - the active audio that left the list is stopped (only if the player still has its file loaded)
+   *   and its card state is removed. The download of another audio keeps going.
    *
    * @param items the new list of audios displayed.
    */
