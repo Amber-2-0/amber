@@ -16,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -67,6 +69,7 @@ import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTag
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
 import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.every
@@ -74,6 +77,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
 import java.time.Month
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -129,8 +133,12 @@ class UploadPicturesTest {
 
   private val CAPTURE_URI = "content://test/capture.jpg"
   private val GALLERY_URI = "content://test/gallery.jpg"
+  /** Sizes are rounded to whole pixels, so two equal sizes in dp can differ by up to 1dp. */
+  private val PIXEL_ROUNDING = 1.dp
   private val ROOT_TAG = "beside_picture_root"
   private val CONTENT_TAG = "beside_picture_content"
+  private val FIRST_TAG = "beside_picture_first"
+  private val SECOND_TAG = "beside_picture_second"
 
   /** Answers the camera and the gallery without leaving the screen. */
   private class FakeResults : ActivityResultRegistry() {
@@ -165,6 +173,14 @@ class UploadPicturesTest {
     CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
       UploadPictureScreen(viewModel = viewModel)
     }
+  }
+
+  /** Checks that [actual] equals [expected], with [PIXEL_ROUNDING] of tolerance. */
+  private fun assertAbout(what: String, expected: Dp, actual: Dp) {
+    assertTrue(
+        "$what: expected $expected, got $actual",
+        abs((actual - expected).value) <= PIXEL_ROUNDING.value,
+    )
   }
 
   private fun fillValidForm() {
@@ -239,6 +255,8 @@ class UploadPicturesTest {
     galleryButton.performClick()
     composeTestRule.waitForIdle()
     verify(exactly = 1) { viewModel.selectPicture(any()) }
+    // Each click opened the gallery, even if the second one picked nothing
+    assertEquals(2, results.launchedContracts.size)
     assertTrue(results.launchedContracts.all { it is ActivityResultContracts.PickVisualMedia })
   }
 
@@ -266,6 +284,19 @@ class UploadPicturesTest {
     val rootWidth = composeTestRule.onNodeWithTag(ROOT_TAG).getUnclippedBoundsInRoot().width
     composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED).assertDoesNotExist()
     composeTestRule.onNodeWithTag(CONTENT_TAG).assertWidthIsEqualTo(rootWidth)
+  }
+
+  @Test
+  fun severalElementsAreStackedInsteadOfOverlapping() {
+    composeTestRule.setContent {
+      DisplayBesidePicture(picture = File("picture.jpg")) {
+        Box(Modifier.size(SURFACE_MEDIUM).testTag(FIRST_TAG))
+        Box(Modifier.size(SURFACE_MEDIUM).testTag(SECOND_TAG))
+      }
+    }
+    val first = composeTestRule.onNodeWithTag(FIRST_TAG).getUnclippedBoundsInRoot()
+    val second = composeTestRule.onNodeWithTag(SECOND_TAG).getUnclippedBoundsInRoot()
+    assertTrue("the second element must be under the first one", second.top >= first.bottom)
   }
 
   @Test
@@ -398,24 +429,38 @@ class UploadPicturesTest {
           )
     }
 
+    composeTestRule
+        .onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED)
+        .performScrollTo()
+        .assertIsDisplayed()
+    // The frame is the whole picture box, border included, so it lines up with the buttons
     val picture =
         composeTestRule
-            .onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED)
-            .performScrollTo()
+            .onNodeWithTag(UploadPictureScreenTestTags.PICTURE_FRAME)
+            .getUnclippedBoundsInRoot()
+    val takeButton =
+        composeTestRule
+            .onNodeWithTag(UploadPictureScreenTestTags.TAKE_PICTURE)
             .assertIsDisplayed()
             .getUnclippedBoundsInRoot()
-    listOf(UploadPictureScreenTestTags.TAKE_PICTURE, UploadPictureScreenTestTags.SELECT_PICTURE)
-        .forEach { tag ->
-          val button =
-              composeTestRule.onNodeWithTag(tag).assertIsDisplayed().getUnclippedBoundsInRoot()
-          assertTrue("$tag must be left of the picture", button.right <= picture.left)
-        }
+    val chooseButton =
+        composeTestRule
+            .onNodeWithTag(UploadPictureScreenTestTags.SELECT_PICTURE)
+            .assertIsDisplayed()
+            .getUnclippedBoundsInRoot()
+    assertTrue("the buttons must be left of the picture", takeButton.right <= picture.left)
+    assertTrue("the buttons must be left of the picture", chooseButton.right <= picture.left)
+    // Same half width for the buttons and the picture
+    assertAbout("take button width", picture.width, takeButton.width)
+    assertAbout("choose button width", picture.width, chooseButton.width)
+    // As tall as the two buttons and the gap between them, and aligned with them
+    assertAbout("picture top", takeButton.top, picture.top)
+    assertAbout("picture bottom", chooseButton.bottom, picture.bottom)
     composeTestRule
         .onNodeWithTag(UploadPictureScreenTestTags.REPLACE_INFO)
         .performScrollTo()
         .assertIsDisplayed()
-    // 1dp of tolerance for the rounding to pixels
-    assertTrue(picture.height + 1.dp >= UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT)
+    assertTrue(picture.height + PIXEL_ROUNDING >= UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT)
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadPictureTakeAnother))
         .assertIsDisplayed()

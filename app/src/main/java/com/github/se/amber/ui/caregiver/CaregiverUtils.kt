@@ -395,8 +395,8 @@ object DisplayBoxWithIconTextTestTags {
  * @param icon The icon shown inside the button.
  * @param contentDescription The accessibility description of the icon.
  * @param text The text displayed next to the button.
- * @param onClick The callback invoked when the box is pressed.
  * @param iconTextSpacing The space between the icon and the text.
+ * @param onClick The callback invoked when the box is pressed.
  */
 @Composable
 fun DisplayBoxWithIconText(
@@ -405,8 +405,8 @@ fun DisplayBoxWithIconText(
     contentDescription: String = "",
     text: String = "",
     style: TextStyle = MaterialTheme.typography.bodyMedium,
-    onClick: () -> Unit = {},
     iconTextSpacing: Dp = CAREGIVER_PADDING_BIG,
+    onClick: () -> Unit = {},
 ) {
   Row(
       modifier =

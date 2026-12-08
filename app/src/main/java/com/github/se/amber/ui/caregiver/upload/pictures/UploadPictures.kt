@@ -38,22 +38,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.paint
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.rememberAsyncImagePainter
+import coil3.compose.AsyncImage
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
@@ -84,7 +79,6 @@ import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.asString
 import java.io.File
 import java.time.LocalDate
-import kotlin.math.max
 
 /** Test tags used by the caregiver Upload Picture components. */
 object UploadPictureScreenTestTags {
@@ -92,6 +86,7 @@ object UploadPictureScreenTestTags {
   const val TAKE_PICTURE = "upload_picture_take"
   const val SELECT_PICTURE = "upload_picture_select"
   const val PICTURE_SELECTED = "upload_picture_selected"
+  const val PICTURE_FRAME = "upload_picture_frame"
   const val REPLACE_INFO = "upload_picture_replace_info"
   const val DESCRIPTION = "upload_picture_description"
 
@@ -182,41 +177,38 @@ fun UploadPictureScreen(
                 Modifier
               }
           DisplayBesidePicture(picture = uiState.pictureFile) {
-            Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) {
-              // Display the "Take a new Picture with the camera"
-              DisplayBoxWithIconText(
-                  modifier =
-                      pictureButtonModifier.testTag(UploadPictureScreenTestTags.TAKE_PICTURE),
-                  icon = Icons.Outlined.PhotoCamera,
-                  contentDescription = stringResource(R.string.uploadPictureIcon),
-                  text =
-                      stringResource(
-                          if (hasPicture) R.string.uploadPictureTakeAnother
-                          else R.string.uploadPictureTake
-                      ),
-                  onClick = viewModel::onTakePicture,
-                  iconTextSpacing = CAREGIVER_PADDING_REGULAR,
-              )
+            // Display the "Take a new Picture with the camera"
+            DisplayBoxWithIconText(
+                modifier = pictureButtonModifier.testTag(UploadPictureScreenTestTags.TAKE_PICTURE),
+                icon = Icons.Outlined.PhotoCamera,
+                contentDescription = stringResource(R.string.uploadPictureIcon),
+                text =
+                    stringResource(
+                        if (hasPicture) R.string.uploadPictureTakeAnother
+                        else R.string.uploadPictureTake
+                    ),
+                onClick = viewModel::onTakePicture,
+                iconTextSpacing = CAREGIVER_PADDING_REGULAR,
+            )
 
-              // Display the "Choose a picture from the galeri"
-              DisplayBoxWithIconText(
-                  modifier =
-                      pictureButtonModifier.testTag(UploadPictureScreenTestTags.SELECT_PICTURE),
-                  icon = Icons.Outlined.Photo,
-                  contentDescription = stringResource(R.string.uploadPictureIcon),
-                  text =
-                      stringResource(
-                          if (hasPicture) R.string.uploadPictureChooseAnother
-                          else R.string.uploadPictureChoose
-                      ),
-                  onClick = {
-                    galleryLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                  },
-                  iconTextSpacing = CAREGIVER_PADDING_REGULAR,
-              )
-            }
+            // Display the "Choose a picture from the galeri"
+            DisplayBoxWithIconText(
+                modifier =
+                    pictureButtonModifier.testTag(UploadPictureScreenTestTags.SELECT_PICTURE),
+                icon = Icons.Outlined.Photo,
+                contentDescription = stringResource(R.string.uploadPictureIcon),
+                text =
+                    stringResource(
+                        if (hasPicture) R.string.uploadPictureChooseAnother
+                        else R.string.uploadPictureChoose
+                    ),
+                onClick = {
+                  galleryLauncher.launch(
+                      PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                  )
+                },
+                iconTextSpacing = CAREGIVER_PADDING_REGULAR,
+            )
           }
 
           if (hasPicture) {
@@ -310,7 +302,8 @@ fun UploadPictureScreen(
  * @param modifier The modifier applied to the layout.
  * @param picture The local picture file shown beside the content, or null to give the content the
  *   whole width.
- * @param content The content shown on the left.
+ * @param content The content shown on the left. Its elements are stacked in a column, so the caller
+ *   does not need to wrap them in one.
  */
 @Composable
 internal fun DisplayBesidePicture(
@@ -321,22 +314,31 @@ internal fun DisplayBesidePicture(
   val pictureContent: @Composable () -> Unit = {
     picture?.let { DisplaySelectedPicture(picture = it) }
   }
-  Layout(contents = listOf(content, pictureContent), modifier = modifier) { measurables, constraints
-    ->
+  // Stacked here, so the layout always has exactly one content to place, whatever the caller passes
+  val stackedContent: @Composable () -> Unit = {
+    Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) { content() }
+  }
+  Layout(contents = listOf(stackedContent, pictureContent), modifier = modifier) {
+      measurables,
+      constraints ->
     val (contentMeasurables, pictureMeasurables) = measurables
     val width = constraints.maxWidth
-    val gap = if (pictureMeasurables.isEmpty()) 0 else CAREGIVER_PADDING_SMALL.roundToPx()
+    val gap =
+        if (pictureMeasurables.isEmpty()) 0
+        else CAREGIVER_PADDING_SMALL.roundToPx().coerceAtMost((width * HALF).toInt())
     val contentWidth = if (pictureMeasurables.isEmpty()) width else ((width - gap) * HALF).toInt()
-    val contentPlaceables = contentMeasurables.map {
-      it.measure(constraints.copy(minWidth = contentWidth, maxWidth = contentWidth, minHeight = 0))
-    }
-    // The tallest content, or 0 without content
-    val height = contentPlaceables.fold(0) { tallest, placeable -> max(tallest, placeable.height) }
+    val contentPlaceable =
+        contentMeasurables
+            .single()
+            .measure(
+                constraints.copy(minWidth = contentWidth, maxWidth = contentWidth, minHeight = 0)
+            )
+    val height = contentPlaceable.height
     val picturePlaceables = pictureMeasurables.map {
       it.measure(Constraints.fixed(width - contentWidth - gap, height))
     }
     layout(width, height) {
-      contentPlaceables.forEach { it.placeRelative(0, 0) }
+      contentPlaceable.placeRelative(0, 0)
       picturePlaceables.forEach { it.placeRelative(contentWidth + gap, 0) }
     }
   }
@@ -345,8 +347,8 @@ internal fun DisplayBesidePicture(
 /**
  * Displays the picture the user picked, cropped to fill an orange box like the picture buttons.
  *
- * The picture is painted without its own size, so the box takes the size it is given rather than
- * the size of the picture.
+ * [AsyncImage] asks Coil for the picture at the size of the box rather than at full resolution, so
+ * the preview only keeps a small bitmap in memory. The uploaded file itself is unchanged.
  *
  * @param modifier The modifier applied to the box.
  * @param picture The local picture file to display, or null to display an empty box.
@@ -358,6 +360,8 @@ private fun DisplaySelectedPicture(modifier: Modifier = Modifier, picture: File?
   Box(
       modifier =
           modifier
+              // First, so the tag covers the whole box, border included
+              .testTag(UploadPictureScreenTestTags.PICTURE_FRAME)
               .border(
                   width = BORDER_THICKNESS,
                   color = MaterialTheme.colorScheme.tertiary,
@@ -365,17 +369,15 @@ private fun DisplaySelectedPicture(modifier: Modifier = Modifier, picture: File?
               )
               .padding(BORDER_THICKNESS)
               .clip(shape)
-              .paint(
-                  rememberAsyncImagePainter(picture),
-                  sizeToIntrinsics = false,
-                  contentScale = ContentScale.Crop,
-              )
-              .semantics {
-                contentDescription = description
-                role = Role.Image
-              }
-              .testTag(UploadPictureScreenTestTags.PICTURE_SELECTED)
-  )
+  ) {
+    // AsyncImage already announces the picture as an image with its description
+    AsyncImage(
+        model = picture,
+        contentDescription = description,
+        modifier = Modifier.fillMaxSize().testTag(UploadPictureScreenTestTags.PICTURE_SELECTED),
+        contentScale = ContentScale.Crop,
+    )
+  }
 }
 
 /** Preview of [UploadPictureScreen] using the Amber application theme. */
