@@ -235,8 +235,16 @@ class E2eCaregiver(private val runId: String) {
     return file
   }
 
-  /** Holds the names of what [setUp] creates. */
+  /** Holds [movedNorth] and the names of what [setUp] creates. */
   companion object {
+    /**
+     * This place moved [meters] north, with no place name, as a search might give.
+     *
+     * @param meters how far north
+     */
+    fun GeoLocation.movedNorth(meters: Double): GeoLocation =
+        GeoLocation(lat = checkNotNull(lat) + meters / METERS_PER_DEGREE_OF_LATITUDE, lng = lng)
+
     private const val TAG = "E2eCaregiver"
     /** The caregiver's first name. */
     const val NAME = "Ada"
@@ -256,13 +264,5 @@ class E2eCaregiver(private val runId: String) {
     private const val SEND_TIMEOUT_MILLIS = 60_000L
     // the same everywhere on a sphere: half the Earth's circumference over half a turn
     private const val METERS_PER_DEGREE_OF_LATITUDE = PI * EARTH_RADIUS_METERS / MAX_LONGITUDE
-
-    /**
-     * This place moved [meters] north, with no place name, as a search might give.
-     *
-     * @param meters how far north
-     */
-    fun GeoLocation.movedNorth(meters: Double): GeoLocation =
-        GeoLocation(lat = checkNotNull(lat) + meters / METERS_PER_DEGREE_OF_LATITUDE, lng = lng)
   }
 }
