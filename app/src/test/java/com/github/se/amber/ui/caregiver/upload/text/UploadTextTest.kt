@@ -52,6 +52,10 @@ import org.robolectric.shadows.ShadowToast
 class UploadTextScreenTest {
   @get:Rule val composeTestRule = createComposeRule()
 
+  private val placeQuery = "Rue du Midi"
+  private val placeAddress = "Rue du Midi 12, 1003 Lausanne"
+  private val suggestedPlace = GeoLocation(lat = 46.52, lng = 6.63, placeName = placeAddress)
+
   private fun string(id: Int): String =
       ApplicationProvider.getApplicationContext<Context>().getString(id)
 
@@ -129,16 +133,17 @@ class UploadTextScreenTest {
   }
 
   @Test
-  fun relatedPeopleAreSelectableAndAChosenPlaceReplacesTheTypedText() {
-    val address = "Rue du Midi 12, 1003 Lausanne"
-    val place = GeoLocation(lat = 46.52, lng = 6.63, placeName = address)
+  fun relatedPeopleAreSelectableAndTappingAResultSelectsThePlace() {
     val state =
         MutableStateFlow(
             UploadTextUIState(
                 common =
                     CommonMediaUIState(
                         location =
-                            MediaLocationUIState(query = "Rue du Midi", suggestions = listOf(place))
+                            MediaLocationUIState(
+                                query = placeQuery,
+                                suggestions = listOf(suggestedPlace),
+                            )
                     )
             )
         )
@@ -158,13 +163,17 @@ class UploadTextScreenTest {
           state.value =
               state.value.copy(common = state.value.common.copy(shownIds = setOf("patient")))
         }
-    every { viewModel.selectPlace(place) } answers
+    every { viewModel.selectPlace(suggestedPlace) } answers
         {
           state.value =
               state.value.copy(
                   common =
                       state.value.common.copy(
-                          location = MediaLocationUIState(query = address, pickedPlace = place)
+                          location =
+                              MediaLocationUIState(
+                                  query = placeAddress,
+                                  pickedPlace = suggestedPlace,
+                              )
                       )
               )
         }
@@ -187,10 +196,32 @@ class UploadTextScreenTest {
         .assertIsSelected()
     verify { viewModel.toggleShownId("patient") }
 
-    composeTestRule.onNodeWithText("Grandma's house").performScrollTo().assertIsDisplayed()
-    composeTestRule.onNodeWithText(address).performScrollTo().performClick()
-    verify { viewModel.selectPlace(place) }
-    field(UploadMediaLocationTestTags.SEARCH_FIELD).assertTextEquals(address)
+    composeTestRule.onNodeWithText("Grandma's house").performScrollTo().performClick()
+    verify { viewModel.selectPlace("home") }
+
+    composeTestRule.onNodeWithText(placeAddress).performScrollTo().performClick()
+    verify { viewModel.selectPlace(suggestedPlace) }
+    field(UploadMediaLocationTestTags.SEARCH_FIELD).assertTextEquals(placeAddress)
+  }
+
+  @Test
+  fun aFailedPlaceSearchCanBeRetried() {
+    val viewModel =
+        viewModel(
+            UploadTextUIState(
+                common =
+                    CommonMediaUIState(
+                        location = MediaLocationUIState(query = placeQuery, searchFailed = true)
+                    )
+            )
+        )
+    showScreen(viewModel)
+
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.RETRY_SEARCH)
+        .performScrollTo()
+        .performClick()
+    verify { viewModel.retryPlaceSearch() }
   }
 
   @Test
