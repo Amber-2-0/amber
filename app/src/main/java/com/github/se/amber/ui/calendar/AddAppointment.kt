@@ -63,7 +63,8 @@ object AddAppointmentTestTags {
  * @param viewModel the view model that owns the appointment being typed.
  * @param date the day of the appointment, the day clicked on the calendar. Today by default.
  * @param goBack called when the caregiver clicks cancel.
- * @param onAddEvent called once the appointment has been added, right after the success toast; never when the add fails.
+ * @param onAddEvent called once the appointment has been added, right after the success toast;
+ *   never when the add fails.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
