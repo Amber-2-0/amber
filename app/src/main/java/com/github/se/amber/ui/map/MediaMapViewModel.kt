@@ -44,8 +44,8 @@ import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.validation.InputValidation
+import com.github.se.amber.ui.common.seeMedias.audios.AudioPlaybackController
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
-import com.github.se.amber.ui.patient.seeMedias.audios.AudioPlaybackController
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi

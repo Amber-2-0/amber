@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -48,16 +49,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.github.se.amber.R
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.Route
@@ -66,14 +74,18 @@ import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientTextField
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
+import com.github.se.amber.ui.theme.GUIDANCE_MAP_ZOOM
+import com.github.se.amber.ui.theme.GUIDANCE_PLACE_ICON_SIZE
+import com.github.se.amber.ui.theme.GUIDANCE_PLACE_ROW_PADDING
+import com.github.se.amber.ui.theme.GUIDANCE_ROUTE_WIDTH
 import com.github.se.amber.ui.theme.ICON_IN_BOX
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
+import com.github.se.amber.ui.theme.MEMORY_ROWS_SHOWN
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.SURFACE_BIG
-import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -96,12 +108,6 @@ private val emptyRoute =
         points = emptyList(),
         steps = emptyList(),
     )
-
-/** Zoom of the route map: a few streets around the patient, so the turns can be seen. */
-private const val GUIDANCE_MAP_ZOOM = 17f
-
-/** Width of the route line on the map, in pixels. */
-private const val GUIDANCE_ROUTE_WIDTH = 16f
 
 /** Test tags of the guidance screen. */
 object GuidanceTestTags {
@@ -131,11 +137,27 @@ object GuidanceTestTags {
    */
   fun destination(destination: GuidanceDestination) =
       "guidance_destination_${destination.kind.name.lowercase()}_${destination.id}"
+
+  /**
+   * The tag of the group of [kind]'s places, with its heading.
+   *
+   * @param kind the kind of place the group lists.
+   */
+  fun group(kind: GuidanceDestinationKind) = "guidance_group_${kind.name.lowercase()}"
+
+  /**
+   * The tag of [kind]'s places inside their card's frame, without the heading: what scrolls for the
+   * memories.
+   *
+   * @param kind the kind of place the box lists.
+   */
+  fun groupPlaces(kind: GuidanceDestinationKind) = "guidance_group_places_${kind.name.lowercase()}"
 }
 
 /**
- * Lets the patient choose where to go: their places in a card, one row each saying what kind of
- * place it is, then an address search, whose places show as they type in a card of the same rows.
+ * Lets the patient choose where to go: an address search at the top, whose places show as they
+ * type, then their places grouped by kind, each group under its own heading. The memories come
+ * last, in a box of their own that scrolls, so a long list of them doesn't push the rest away.
  *
  * @param state the guidance state, for the places, the search and its results.
  * @param onQueryChange called when the patient types in the search field.
@@ -150,19 +172,6 @@ internal fun GuidanceChoosing(
     onChoose: (GuidanceDestination) -> Unit = {},
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL)) {
-    Text(
-        text = stringResource(R.string.guidanceYourPlaces),
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onBackground,
-    )
-    if (state.destinations.isEmpty()) {
-      GuidanceMessage(
-          stringResource(R.string.guidanceNoDestinations),
-          GuidanceTestTags.NO_DESTINATIONS,
-      )
-    } else {
-      GuidancePlacesCard(state.destinations, onChoose = onChoose)
-    }
     DisplayPatientTextField(
         value = state.searchQuery,
         onValueChange = onQueryChange,
@@ -172,7 +181,6 @@ internal fun GuidanceChoosing(
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-        modifier = Modifier.padding(top = PATIENT_PADDING_SMALL),
         testTag = GuidanceTestTags.SEARCH_FIELD,
     )
     when {
@@ -195,9 +203,122 @@ internal fun GuidanceChoosing(
               GuidanceTestTags.NO_SEARCH_RESULTS,
           )
       state.searchResults.isNotEmpty() ->
-          GuidancePlacesCard(state.searchResults, areSearchResults = true, onChoose = onChoose)
+          GuidancePlacesCard(
+              places = state.searchResults,
+              areSearchResults = true,
+              onChoose = onChoose,
+          )
+    }
+    Text(
+        text = stringResource(R.string.guidanceYourPlaces),
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(top = PATIENT_PADDING_SMALL),
+    )
+    if (state.destinations.isEmpty()) {
+      GuidanceMessage(
+          stringResource(R.string.guidanceNoDestinations),
+          GuidanceTestTags.NO_DESTINATIONS,
+      )
+    }
+    // Each kind of place under its heading. A kind without places has no heading: there is nothing
+    // under it to choose. The memories scroll inside their card past MEMORY_ROWS_SHOWN of them.
+    LISTED_DESTINATION_KINDS.forEach { kind ->
+      val places = state.destinations.filter { it.kind == kind }
+      if (places.isEmpty()) return@forEach
+      Column(
+          modifier = Modifier.testTag(GuidanceTestTags.group(kind)),
+          verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
+      ) {
+        Text(
+            text = stringResource(GROUP_HEADINGS.getValue(kind)),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (kind == GuidanceDestinationKind.MEMORY) {
+          GuidanceMemoriesCard(places, onChoose)
+        } else {
+          GuidancePlacesCard(
+              modifier = Modifier.testTag(GuidanceTestTags.groupPlaces(kind)),
+              places = places,
+              onChoose = onChoose,
+          )
+        }
+      }
     }
   }
+}
+
+/**
+ * How tall the first [rowsShown] rows of a card are, dividers included: the whole rows, then that
+ * part of the next one.
+ *
+ * @param rowHeights the heights of the rows, in the order shown.
+ * @param rowsShown how many rows show, a part of a row included.
+ * @return the height, or null when there aren't more rows than the whole ones: they all fit.
+ */
+internal fun shownRowsHeight(
+    rowHeights: List<Dp> = emptyList(),
+    rowsShown: Float = MEMORY_ROWS_SHOWN,
+): Dp? {
+  val wholeRows = rowsShown.toInt()
+  if (rowHeights.size <= wholeRows) return null
+  val wholeRowsHeight = rowHeights.take(wholeRows).fold(0.dp) { sum, height -> sum + height }
+  // A divider comes before every row but the first, the part-shown one included: one per whole row
+  val dividersHeight = DIVIDER_THICKNESS * wholeRows
+  val partRowHeight = rowHeights[wholeRows] * (rowsShown - wholeRows)
+  return wholeRowsHeight + dividersHeight + partRowHeight
+}
+
+/**
+ * How tall a row of [GuidancePlacesCard] is with its name on one line: its icon box or its name and
+ * kind together, whichever is taller, so the guess follows the patient's text size.
+ */
+@Composable
+private fun oneLineRowHeight(): Dp {
+  val typography = MaterialTheme.typography
+  val text =
+      with(LocalDensity.current) {
+        typography.titleLarge.lineHeight.toDp() + typography.bodyLarge.lineHeight.toDp()
+      }
+  return maxOf(GUIDANCE_PLACE_ICON_SIZE, text) + GUIDANCE_PLACE_ROW_PADDING * 2
+}
+
+/**
+ * The memories' card, which scrolls inside its frame past [MEMORY_ROWS_SHOWN] rows: the half row
+ * shows there are more. The rows that set its height are measured as laid out, so a name on two
+ * lines still leaves a half row at the bottom; until then each is guessed at one line. The rows
+ * below don't change the height, so they aren't kept.
+ *
+ * @param memories the memory places, in the order shown.
+ * @param onChoose called with the place the patient tapped.
+ */
+@Composable
+private fun GuidanceMemoriesCard(
+    memories: List<GuidanceDestination> = emptyList(),
+    onChoose: (GuidanceDestination) -> Unit = {},
+) {
+  // The whole rows and the part-shown one
+  val rowsSettingHeight = MEMORY_ROWS_SHOWN.toInt() + 1
+  val rowHeights = remember { mutableStateMapOf<Int, Dp>() }
+  val guess = oneLineRowHeight()
+  val maxHeight =
+      shownRowsHeight(memories.indices.take(rowsSettingHeight).map { rowHeights[it] ?: guess })
+  // Few enough to all fit: nothing to scroll, and an unbounded scroll would not lay out
+  val scroll =
+      if (maxHeight == null) {
+        Modifier
+      } else {
+        Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState())
+      }
+  GuidancePlacesCard(
+      modifier = scroll.testTag(GuidanceTestTags.groupPlaces(GuidanceDestinationKind.MEMORY)),
+      places = memories,
+      onChoose = onChoose,
+      // Each write recomposes the card, so only the rows that set its height are kept
+      onRowHeight = { index, height -> if (index < rowsSettingHeight) rowHeights[index] = height },
+  )
 }
 
 /**
@@ -205,46 +326,54 @@ internal fun GuidanceChoosing(
  * it the kind of place. Search results show their address under their name instead, which tells
  * apart places of the same name ("Migros"): they are all of the same kind.
  *
+ * @param modifier for the rows inside the card's frame, which stays put when they scroll.
  * @param places the places, in the order shown.
  * @param areSearchResults whether [places] were found by the address search.
  * @param onChoose called with the place the patient tapped.
+ * @param onRowHeight called with each row's index and height, padding included, as laid out.
  */
 @Composable
 private fun GuidancePlacesCard(
+    modifier: Modifier = Modifier,
     places: List<GuidanceDestination> = emptyList(),
     areSearchResults: Boolean = false,
     onChoose: (GuidanceDestination) -> Unit = {},
+    onRowHeight: (Int, Dp) -> Unit = { _, _ -> },
 ) {
+  val density = LocalDensity.current
   Card(
       modifier = Modifier.fillMaxWidth(),
       shape = RoundedCornerShape(ROUND_CORNER),
       colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
       elevation = CardDefaults.cardElevation(defaultElevation = PATIENT_PADDING_MINI),
   ) {
-    places.forEachIndexed { index, place ->
-      if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
-      val (icon, kindRes) = place.kind.iconAndLabel()
-      Row(
-          modifier =
-              Modifier.fillMaxWidth()
-                  .clickable(role = Role.Button) { onChoose(place) }
-                  .padding(PATIENT_PADDING_SMALL)
-                  .testTag(GuidanceTestTags.destination(place)),
-          horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
-          verticalAlignment = Alignment.CenterVertically,
-      ) {
-        GuidanceIconBox(
-            if (areSearchResults) Icons.Outlined.LocationOn else icon,
-            SURFACE_MEDIUM,
-            isTappable = true,
-        )
-        Column(modifier = Modifier.weight(WEIGHT_ONE)) {
-          Text(text = place.name, style = MaterialTheme.typography.titleLarge)
-          Text(
-              text = if (areSearchResults) place.address.orEmpty() else stringResource(kindRes),
-              style = MaterialTheme.typography.bodyLarge,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column(modifier = modifier) {
+      places.forEachIndexed { index, place ->
+        if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
+        val (icon, kindRes) = place.kind.iconAndLabel()
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clickable(role = Role.Button) { onChoose(place) }
+                    .onSizeChanged { onRowHeight(index, with(density) { it.height.toDp() }) }
+                    .padding(GUIDANCE_PLACE_ROW_PADDING)
+                    .testTag(GuidanceTestTags.destination(place)),
+            horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+          GuidanceIconBox(
+              if (areSearchResults) Icons.Outlined.LocationOn else icon,
+              GUIDANCE_PLACE_ICON_SIZE,
+              isTappable = true,
           )
+          Column(modifier = Modifier.weight(WEIGHT_ONE)) {
+            Text(text = place.name, style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = if (areSearchResults) place.address.orEmpty() else stringResource(kindRes),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
         }
       }
     }
@@ -538,6 +667,17 @@ private fun GuidanceDestinationKind.iconAndLabel(): Pair<ImageVector, Int> =
       GuidanceDestinationKind.MEMORY -> Icons.Outlined.Photo to R.string.guidanceKindMemory
       GuidanceDestinationKind.SEARCH -> Icons.Outlined.Search to R.string.guidanceKindSearch
     }
+
+/**
+ * The heading of each kind in [LISTED_DESTINATION_KINDS]. Search results aren't listed there: they
+ * have their own card, with no heading.
+ */
+private val GROUP_HEADINGS =
+    mapOf(
+        GuidanceDestinationKind.SAVED_PLACE to R.string.guidanceGroupSavedPlaces,
+        GuidanceDestinationKind.APPOINTMENT to R.string.guidanceGroupAppointment,
+        GuidanceDestinationKind.MEMORY to R.string.guidanceGroupMemories,
+    )
 
 private fun RoutePoint.toLatLng() = LatLng(lat, lng)
 

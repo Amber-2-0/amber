@@ -179,7 +179,9 @@ class GuidanceScreenTest {
     }
   }
 
-  private fun choosePharmacy() = composeTestRule.onNodeWithText(pharmacy.name).performClick()
+  // Scrolled to first, as the patient would: on a small screen the places start below the search
+  private fun choosePharmacy() =
+      composeTestRule.onNodeWithText(pharmacy.name).performScrollTo().performClick()
 
   private fun choosePharmacyAndGo() {
     choosePharmacy()

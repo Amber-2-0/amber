@@ -230,7 +230,7 @@ class GuidanceViewModelTest {
   private fun GuidanceViewModel.destinationNames() = uiState.value.destinations.map { it.name }
 
   @Test
-  fun destinations_areTodaysNextAppointment_thenSavedPlaces_thenOtherNamedMemoryPlaces() {
+  fun destinations_areSavedPlaces_thenTodaysNextAppointment_thenOtherNamedMemoryPlaces() {
     addAppointment(
         "Passed",
         now - (DEFAULT_DURATION_MINUTES * 2).minutes.inWholeMilliseconds,
@@ -264,14 +264,14 @@ class GuidanceViewModelTest {
     // The sooner appointment wins, and a memory at a saved place shows once, as the saved place
     assertEquals(
         listOf(
-            "Doctor" to GuidanceDestinationKind.APPOINTMENT,
             "Aunt" to GuidanceDestinationKind.SAVED_PLACE,
             "Bakery" to GuidanceDestinationKind.SAVED_PLACE,
+            "Doctor" to GuidanceDestinationKind.APPOINTMENT,
             "Lake" to GuidanceDestinationKind.MEMORY,
         ),
         destinations.map { it.name to it.kind },
     )
-    assertEquals(doctor.point(), destinations.first().point)
+    assertEquals(doctor.point(), destinations.single { it.name == "Doctor" }.point)
   }
 
   @Test
