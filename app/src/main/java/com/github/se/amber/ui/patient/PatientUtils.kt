@@ -71,6 +71,7 @@ import com.github.se.amber.ui.theme.DISABLED_ALPHA
 import com.github.se.amber.ui.theme.MAX_CHAR_DEFAULT
 import com.github.se.amber.ui.theme.MAX_LINE_DEFAULT
 import com.github.se.amber.ui.theme.MIN_LINE_DEFAULT
+import com.github.se.amber.ui.theme.PADDING_NULL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_PADDING_BETWEEN
@@ -192,7 +193,7 @@ fun DisplayPatientButton(
           if (textCloseToButton) {
             PaddingValues(
                 horizontal = PATIENT_BUTTON_PADDING_BETWEEN,
-                vertical = PATIENT_BUTTON_PADDING_BETWEEN,
+                vertical = if (growWithText) PATIENT_BUTTON_PADDING_BETWEEN else PADDING_NULL,
             )
           } else {
             ButtonDefaults.ContentPadding
