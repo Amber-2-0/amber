@@ -42,11 +42,13 @@ import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.location.LocationUpdate
 import com.github.se.amber.data.location.LocationUpdatesRepository
+import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.DevicePosition
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.toMediaMarkers
@@ -142,7 +144,8 @@ class MapScreenTest {
             },
         connectivityMonitor = connectivity,
         locationUpdatesRepository = location,
-        placeSearchRepository = { Result.success(listOf(place)) },
+        placeSearchRepository =
+            PlaceSearchRepository { _, _ -> Result.success(listOf(FoundPlace(place))) },
         circleRepository =
             object : CareCircleRepository by mockk(relaxed = true) {
               override suspend fun getCircle(circleId: String): Result<CareCircle> =

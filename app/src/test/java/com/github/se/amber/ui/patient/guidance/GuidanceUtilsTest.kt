@@ -152,20 +152,18 @@ class GuidanceUtilsTest {
     state = state.copy(searchErrorRes = null, noSearchResults = true)
     composeTestRule.onNodeWithTag(GuidanceTestTags.NO_SEARCH_RESULTS).assertIsDisplayed()
 
-    // Each result's row shows its address, or its name without one, and no kind
-    val unnamed = found.copy(id = "1", address = null)
-    state = state.copy(noSearchResults = false, searchResults = listOf(found, unnamed))
-    composeTestRule
-        .onNodeWithTag(GuidanceTestTags.destination(found))
-        .assertIsDisplayed()
-        .assertTextEquals(checkNotNull(found.address))
-        .performClick()
-    composeTestRule
-        .onNodeWithTag(GuidanceTestTags.destination(unnamed))
-        .assertIsDisplayed()
-        .assertTextEquals(unnamed.name)
-        .performClick()
-    assertEquals(listOf(pharmacy, found, unnamed), chosen)
+    // Each result's row shows its name with its own address under it, and no kind, so two places
+    // of the same name are told apart
+    val sameName = found.copy(id = "1", address = "Place de la Gare, Lausanne")
+    state = state.copy(noSearchResults = false, searchResults = listOf(found, sameName))
+    listOf(found, sameName).forEach {
+      composeTestRule
+          .onNodeWithTag(GuidanceTestTags.destination(it))
+          .assertIsDisplayed()
+          .assertTextEquals(it.name, checkNotNull(it.address))
+          .performClick()
+    }
+    assertEquals(listOf(pharmacy, found, sameName), chosen)
   }
 
   @Test
