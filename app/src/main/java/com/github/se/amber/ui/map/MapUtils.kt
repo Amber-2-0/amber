@@ -228,10 +228,11 @@ object MapTestTags {
  *
  * The parent owns [state] and handles every event. The popup appears for a nonblank query until a
  * place is selected; it shows query guidance, loading, failure, empty, or suggestion content.
+ * Clearing the field leaves the keyboard open, for example if the patient wants to type again.
  *
  * @param modifier Positions the search field and popup over the map.
  * @param state Current query, suggestions, selection, and search status supplied by the ViewModel.
- * @param onQueryChange Called whenever the user edits the search text.
+ * @param onQueryChange Called when the user edits the search text or taps Clear, which passes "".
  * @param onSuggestionClick Called with the place the user taps in the popup.
  * @param onRetrySearch Called when the user retries a failed place search.
  * @param onSearch Called when the user presses Search on the keyboard.

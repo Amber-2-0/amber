@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.model.location.isSamePlace
 import com.github.se.amber.model.location.pointOrNull
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
@@ -62,7 +63,9 @@ import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.theme.PATIENT_SEARCH_PIN_ANCHOR
 import com.github.se.amber.ui.theme.PATIENT_SEARCH_PIN_SIZE
+import com.github.se.amber.ui.theme.PATIENT_SEARCH_PIN_Z_INDEX
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -134,6 +137,8 @@ fun MapScreen(
               state = rememberUpdatedMarkerState(position = position),
               title = title,
               contentDescription = title,
+              anchor = PATIENT_SEARCH_PIN_ANCHOR,
+              zIndex = PATIENT_SEARCH_PIN_Z_INDEX,
           ) {
             Icon(
                 imageVector = Icons.Filled.Place,
@@ -272,10 +277,12 @@ fun MapScreen(
                     bottom = cardHeight + recenterButtonHeight + PATIENT_PADDING_SMALL,
                 ),
         ) {
-          // The searched place is independent of the circle's media pins, including an empty circle.
+          // A memory pin takes the searched place's spot when both represent the same place.
           placeSearchState.selectedPlace?.let { place ->
             place.pointOrNull()?.let { (lat, lng) ->
-              key("searched-place") { searchedPlacePin(LatLng(lat, lng), place.placeName) }
+              if (markers.none { isSamePlace(it.lat, it.lng, lat, lng) }) {
+                key("searched-place") { searchedPlacePin(LatLng(lat, lng), place.placeName) }
+              }
             }
           }
           // Each place group has one pin and one selection, even when its media have nearby points.

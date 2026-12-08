@@ -1,6 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.map
 
@@ -112,6 +112,25 @@ class MapScreenTest {
     }
   }
 
+  /** Shows the map with a fake searched-place pin and records its current positions and titles. */
+  private fun setMapWithRecordedSearchPin(viewModel: MediaMapViewModel): Map<LatLng, String?> {
+    val searchedPins = mutableMapOf<LatLng, String?>()
+    composeTestRule.setContent {
+      AmberAppTheme {
+        MapScreen(
+            viewModel = viewModel,
+            searchedPlacePin = { position, title ->
+              DisposableEffect(position, title) {
+                searchedPins[position] = title
+                onDispose { searchedPins.remove(position) }
+              }
+            },
+        )
+      }
+    }
+    return searchedPins
+  }
+
   @Test
   fun offlinePinsStayAndOpenTheirPopup() {
     val markers =
@@ -202,6 +221,7 @@ class MapScreenTest {
     val group = markers.single()
     assertEquals(2, group.media.size)
     val pinCallbacks = mutableMapOf<LatLng, () -> Unit>()
+    val searchedPins = mutableSetOf<LatLng>()
     val viewModel = createViewModel(markers = listOf(group))
     val alternateViewModel = createViewModel()
     val useAlternateCamera = mutableStateOf(false)
@@ -223,6 +243,12 @@ class MapScreenTest {
               DisposableEffect(position, select) {
                 pinCallbacks[position] = select
                 onDispose { pinCallbacks.remove(position) }
+              }
+            },
+            searchedPlacePin = { position, _ ->
+              DisposableEffect(position) {
+                searchedPins.add(position)
+                onDispose { searchedPins.remove(position) }
               }
             },
         )
@@ -262,6 +288,11 @@ class MapScreenTest {
     search.assertTextEquals("Lausanne")
     assertEquals(place, viewModel.placeSearchState.value.selectedPlace)
     composeTestRule.onNodeWithTag(MapTestTags.SEARCH_POPUP).assertDoesNotExist()
+    // The search is close to the grouped memory location, so only its memory pin is drawn.
+    composeTestRule.runOnIdle {
+      assertEquals(expectedPositions, pinCallbacks.keys)
+      assertEquals(emptySet<LatLng>(), searchedPins)
+    }
 
     // Act and assert: replacing the model/camera preserves the map and navigation callbacks.
     composeTestRule.runOnIdle { useAlternateCamera.value = true }
@@ -383,20 +414,7 @@ class MapScreenTest {
   @Test
   fun searchImeSelectsOnlyWhenSuggestionsAreAvailable() {
     val viewModel = createViewModel()
-    val searchedPins = mutableMapOf<LatLng, String?>()
-    composeTestRule.setContent {
-      AmberAppTheme {
-        MapScreen(
-            viewModel = viewModel,
-            searchedPlacePin = { position, title ->
-              DisposableEffect(position, title) {
-                searchedPins[position] = title
-                onDispose { searchedPins.remove(position) }
-              }
-            },
-        )
-      }
-    }
+    val searchedPins = setMapWithRecordedSearchPin(viewModel)
 
     // Search with no suggestions: the IME action must leave the selection empty.
     val search = composeTestRule.onNodeWithTag(MapTestTags.SEARCH)
@@ -420,28 +438,26 @@ class MapScreenTest {
     search.performTextReplacement("Geneva")
     composeTestRule.waitUntil(TIME_OUT) { composeTestRule.runOnUiThread { searchedPins.isEmpty() } }
     assertNull(viewModel.placeSearchState.value.selectedPlace)
+    composeTestRule.onNodeWithTag(MapTestTags.CLEAR_SEARCH).assertIsDisplayed()
   }
 
   @Test
   fun clearingSearchedPlaceRemovesItsPinAndEmptiesTheField() {
     val viewModel = createViewModel()
-    val searchedPins = mutableMapOf<LatLng, String?>()
-    composeTestRule.setContent {
-      AmberAppTheme {
-        MapScreen(
-            viewModel = viewModel,
-            searchedPlacePin = { position, title ->
-              DisposableEffect(position, title) {
-                searchedPins[position] = title
-                onDispose { searchedPins.remove(position) }
-              }
-            },
-        )
-      }
-    }
+    val searchedPins = setMapWithRecordedSearchPin(viewModel)
 
     val search = composeTestRule.onNodeWithTag(MapTestTags.SEARCH)
     composeTestRule.onNodeWithTag(MapTestTags.CLEAR_SEARCH).assertDoesNotExist()
+    search.performTextInput("Lausanne")
+    waitForSuggestion()
+    composeTestRule.onNodeWithTag(MapTestTags.SEARCH_POPUP).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(MapTestTags.CLEAR_SEARCH).performClick()
+    composeTestRule.onNodeWithTag(MapTestTags.SEARCH_POPUP).assertDoesNotExist()
+    assertEquals("", viewModel.placeSearchState.value.query)
+    assertEquals(false, viewModel.placeSearchState.value.isSearching)
+    composeTestRule.runOnIdle { assertEquals(emptyMap<LatLng, String?>(), searchedPins) }
+
+    // Search again to verify that Clear also removes a place already selected on the map.
     search.performTextInput("Lausanne")
     waitForSuggestion()
     composeTestRule.onNodeWithTag(MapTestTags.SUGGESTION).performClick()
