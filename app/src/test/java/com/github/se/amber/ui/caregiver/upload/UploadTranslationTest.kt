@@ -17,9 +17,6 @@ import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
-import com.github.se.amber.ui.caregiver.upload.media.DateField
-import com.github.se.amber.ui.caregiver.upload.media.DatePickerTestTags
-import com.github.se.amber.ui.caregiver.upload.media.DisplayScrollableDatePicker
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaViewModelErrorMessage
@@ -29,6 +26,9 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestT
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModelErrorMessage
+import com.github.se.amber.ui.picker.DateField
+import com.github.se.amber.ui.picker.DatePickerTestTags
+import com.github.se.amber.ui.picker.DisplayScrollableDatePicker
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.asString
 import io.mockk.every
