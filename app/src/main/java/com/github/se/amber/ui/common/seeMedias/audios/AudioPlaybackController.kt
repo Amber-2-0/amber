@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
@@ -54,18 +55,26 @@ class AudioPlaybackController(
   }
 
   /**
-   * Stops the download or the playback of an audio that is no longer in the list.
+   * Forgets the audios that are no longer in the list:
+   * - the download of an audio that left the list is canceled, and its card goes back to Idle,
+   *   keeping its duration;
+   * - the active audio that left the list is stopped (only if the player still has its file
+   *   loaded) and its card state is removed. The download of another audio keeps going.
    *
    * @param items the new list of audios displayed.
    */
   fun onItemsChanged(items: List<MediaItem.Audio>) {
     if (loadingAudioId != null && items.none { it.id == loadingAudioId }) {
-      playbackJob?.cancel()
-      loadingAudioId = null
+      cancelDownload()
     }
-    if (activeAudioId != null && items.none { it.id == activeAudioId }) {
-      playbackJob?.cancel()
-      activeFile?.let(audioPlayer::stop)
+    val removedId = activeAudioId
+    if (removedId != null && items.none { it.id == removedId }) {
+      val removedFile = activeFile
+      // Cleared before stopping, so the player update is not applied to the removed card
+      activeAudioId = null
+      activeFile = null
+      _playbackStates.value -= removedId
+      removedFile?.let(audioPlayer::stop)
     }
   }
 
@@ -149,10 +158,38 @@ class AudioPlaybackController(
     }
   }
 
-  /** Cancels the download and stops the player. To call from the owner's `onCleared`. */
+  /**
+   * To call when the screen is no longer shown: cancels the pending download (its card goes back to
+   * Idle) and pauses this controller's audio. The audio stays loaded, so it resumes from the same
+   * position when the screen is shown again. An audio started by another screen is not paused.
+   *
+   * The owner is not cleared while its screen is in the back stack, so [release] alone would let
+   * the audio play with no controls on screen.
+   */
+  fun onScreenHidden() {
+    cancelDownload()
+    if (activeFile != null && audioPlayer.state.value.file == activeFile) audioPlayer.pause()
+  }
+
+  /**
+   * Cancels the pending download and stops this controller's audio file if the player still has it
+   * loaded: an audio started by another screen keeps playing. The playback states are not changed.
+   * To call from the owner's `onCleared`, which only runs once the screen leaves the back stack.
+   */
   fun release() {
     playbackJob?.cancel()
     activeFile?.let(audioPlayer::stop)
+  }
+
+  /** Cancels the pending download, if any, and sets its card back to Idle, keeping its duration. */
+  private fun cancelDownload() {
+    val id = loadingAudioId ?: return
+    playbackJob?.cancel()
+    setPlaybackState(
+        id,
+        AudioPlaybackState.Idle(durationMs = _playbackStates.value[id]?.durationMs ?: 0L),
+    )
+    loadingAudioId = null
   }
 
   /**
