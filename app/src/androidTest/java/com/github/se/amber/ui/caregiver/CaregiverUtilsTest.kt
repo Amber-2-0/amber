@@ -1,5 +1,6 @@
 // Written by LaMaier, with the assistance of Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
@@ -45,7 +46,9 @@ import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_LINES_MESSA
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.TEXT
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_HEIGHT_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_LINE_DEFAULT
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -437,6 +440,32 @@ class DisplayBoxWithIconTextTest {
     composeTestRule
         .onNodeWithTag(ICON, useUnmergedTree = true)
         .assertContentDescriptionEquals(iconDescription)
+  }
+
+  // ----- Spacing -----
+
+  @Test
+  fun iconTextSpacing_movesTheTextAwayFromTheIcon() {
+    var spacing by mutableStateOf(CAREGIVER_PADDING_SMALL)
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayBoxWithIconText(
+            icon = Icons.Default.Add,
+            contentDescription = iconDescription,
+            text = label,
+            iconTextSpacing = spacing,
+        )
+      }
+    }
+    val iconCircle = composeTestRule.onNodeWithTag(BOX, useUnmergedTree = true)
+    val text =
+        composeTestRule.onNodeWithTag(DisplayBoxWithIconTextTestTags.TEXT, useUnmergedTree = true)
+    fun gap() = text.getUnclippedBoundsInRoot().left - iconCircle.getUnclippedBoundsInRoot().right
+    val smallGap = gap()
+
+    composeTestRule.runOnIdle { spacing = CAREGIVER_PADDING_BIG }
+
+    assertTrue(gap() > smallGap)
   }
 
   // ----- Default values (what the preview renders) -----

@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
@@ -433,6 +434,7 @@ object DisplayBoxWithIconTextTestTags {
  * @param icon The icon shown inside the button.
  * @param contentDescription The accessibility description of the icon.
  * @param text The text displayed next to the button.
+ * @param iconTextSpacing The space between the icon and the text.
  * @param onClick The callback invoked when the box is pressed.
  */
 @Composable
@@ -442,6 +444,7 @@ fun DisplayBoxWithIconText(
     contentDescription: String = "",
     text: String = "",
     style: TextStyle = MaterialTheme.typography.bodyMedium,
+    iconTextSpacing: Dp = CAREGIVER_PADDING_BIG,
     onClick: () -> Unit = {},
 ) {
   Row(
@@ -457,7 +460,7 @@ fun DisplayBoxWithIconText(
               .clickable(role = Role.Button, onClick = onClick)
               .padding(CAREGIVER_PADDING_MEDIUM),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_BIG),
+      horizontalArrangement = Arrangement.spacedBy(iconTextSpacing),
   ) {
     Box(
         modifier =

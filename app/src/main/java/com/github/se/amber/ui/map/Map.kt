@@ -284,7 +284,7 @@ fun MapScreen(
           onSearch = {
             placeSearchState.suggestions.firstOrNull()?.let { place ->
               focusManager.clearFocus() // Clear focus to dismiss the keyboard
-              viewModel.selectPlace(place)
+              viewModel.selectPlace(place.location)
             }
           },
       )
