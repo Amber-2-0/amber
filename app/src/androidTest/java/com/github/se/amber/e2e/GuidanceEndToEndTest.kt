@@ -43,7 +43,7 @@ import org.junit.runner.RunWith
  *
  * No route is asked for, so neither a route service nor a position is needed. The location
  * permission is granted up front, so its system dialog can't block the map; the dialog itself is
- * [LocationPermissionEndToEndTest]'s journey.
+ * checked by `MapLocationPermissionTest`.
  *
  * Skipped when the emulators are not running, unless `requireFirebaseEmulators=true` (see
  * [FirebaseEmulator.requireOrSkip]).
