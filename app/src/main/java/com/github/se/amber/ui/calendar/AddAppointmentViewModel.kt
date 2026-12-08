@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -22,6 +23,7 @@ import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
+import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.location.GeoLocation
 import java.time.LocalDate
 import java.time.LocalTime
@@ -42,12 +44,16 @@ import kotlinx.coroutines.launch
  *
  * @property title the title of the appointment typed by the caregiver.
  * @property note the note of the appointment typed by the caregiver.
+ * @property startTime the start time of the appointment on the chosen day.
+ * @property durationMinutes how long the appointment lasts, in minutes.
  * @property isAdding whether the appointment is being saved, so it is not added twice.
  * @property errorMsgRes the error to display as a message, as a string resource, if any.
  */
 data class AddAppointmentUIState(
     val title: String = "",
     val note: String = "",
+    val startTime: LocalTime = LocalTime.now(),
+    val durationMinutes: Int = DEFAULT_DURATION_MINUTES,
     val isAdding: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
 ) {
@@ -65,10 +71,10 @@ sealed interface AddAppointmentEvent {
 /**
  * Holds the add appointment screen state.
  *
- * The screen only asks for a title and a note. Until it asks for the rest, the other fields of the
- * [Appointment] take the defaults below: it starts on the chosen day at the current time, lasts
- * [DEFAULT_DURATION_MINUTES] minutes, has an empty [GeoLocation] and no attendee. Leaving the
- * screen stays in the composable: this class does not navigate.
+ * The screen asks for a title, a note, a start time and a duration. Until it asks for the rest, the
+ * other fields of the [Appointment] take the defaults below: an empty [GeoLocation] and no
+ * attendee. The day comes from the calendar tap passed to [addAppointment]. Leaving the screen
+ * stays in the composable: this class does not navigate.
  *
  * @param appointmentRepo The repository used to save the appointment.
  * @param authRepo The repository used to access the currently authenticated user.
@@ -106,14 +112,29 @@ open class AddAppointmentViewModel(
     _uiState.update { it.copy(note = note) }
   }
 
+  /** Stores [startTime] as the start time of the appointment. */
+  fun setStartTime(startTime: LocalTime) {
+    _uiState.update { it.copy(startTime = startTime) }
+  }
+
+  /**
+   * Stores [durationMinutes] as the duration of the appointment.
+   *
+   * Does nothing when [durationMinutes] is outside `1..[MAX_DURATION_MINUTES]`.
+   */
+  fun setDurationMinutes(durationMinutes: Int) {
+    if (durationMinutes !in 1..MAX_DURATION_MINUTES) return
+    _uiState.update { it.copy(durationMinutes = durationMinutes) }
+  }
+
   /** Clears the current error message from the UI state. */
   fun clearErrorMsg() {
     _uiState.update { it.copy(errorMsgRes = null) }
   }
 
   /**
-   * Adds the typed event to the appointments of the active care circle, starting on [date] at the
-   * current time.
+   * Adds the typed event to the appointments of the active care circle, starting on [date] at
+   * [AddAppointmentUIState.startTime] for [AddAppointmentUIState.durationMinutes].
    *
    * Does nothing while an earlier add is still running or while the title is empty: the screen
    * already disables its button then ([AddAppointmentUIState.canAdd]). Any problem is shown through
@@ -131,17 +152,15 @@ open class AddAppointmentViewModel(
             title = state.title,
             notes = state.note,
             // TODO: will need to add a field allowing the user to select
-            //  1. a date
-            //  2. a duration
-            //  3. a location
-            //  4. chips for all the attendees
+            //  1. a location
+            //  2. chips for all the attendees
             startAt =
                 date
-                    .atTime(LocalTime.now())
+                    .atTime(state.startTime)
                     .atZone(ZoneId.systemDefault())
                     .toInstant()
                     .toEpochMilli(),
-            durationMinutes = DEFAULT_DURATION_MINUTES,
+            durationMinutes = state.durationMinutes,
             location = GeoLocation(),
             attendeeIds = emptyList(),
         )

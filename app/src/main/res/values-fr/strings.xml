@@ -598,6 +598,12 @@
     <string name="addAppointmentTitle">Ajouter un événement</string>
     <string name="addAppointmentTitleLabel">Titre</string>
     <string name="addAppointmentTitlePlaceholder">Saisissez un titre</string>
+    <string name="addAppointmentTimeLabel">Heure</string>
+    <string name="addAppointmentDurationLabel">Durée</string>
+    <string name="addAppointmentSetTime">Choisir l\'heure</string>
+    <string name="addAppointmentSetDuration">Choisir la durée</string>
+    <string name="addAppointmentTimeValue">%1$02d:%2$02d</string>
+    <string name="addAppointmentDurationValue">%1$d h %2$02d</string>
     <string name="addAppointmentNoteLabel">Note - Optionnel</string>
     <string name="addAppointmentNotePlaceholder">Saisissez une note pour vous ou le patient</string>
     <string name="addAppointmentAddButton">Ajouter l\'événement</string>
