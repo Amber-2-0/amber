@@ -103,7 +103,7 @@ internal fun DisplayLocation(
       )
     }
     // Only shown while a typed place is still to be picked. The hints block the upload until the
-    // user acts: the "search failed" one stays after the error toast is gone.
+    // user acts: the "search failed" one stays after the error popup is closed.
     if (state.pickedPlace == null && state.query.isNotBlank()) {
       when {
         state.isSearching ->

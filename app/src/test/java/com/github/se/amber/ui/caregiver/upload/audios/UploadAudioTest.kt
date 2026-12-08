@@ -1,17 +1,21 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import com.github.se.amber.R
 import com.github.se.amber.model.media.AudioRecordingState
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -25,7 +29,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /**
  * Tests what [UploadAudioScreen] does around its form: stopping the recording when the app goes to
@@ -83,6 +86,7 @@ class UploadAudioTest {
     showRecordingState(AudioRecordingState.IDLE)
     composeTestRule.onNodeWithTag(UploadAudioScreenTestTags.RECORDING_INFO).assertDoesNotExist()
     composeTestRule.onNodeWithTag(UploadAudioScreenTestTags.RECORDED_INFO).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test
@@ -165,7 +169,7 @@ class UploadAudioTest {
 
   @Test
   @Config(qualifiers = "fr")
-  fun noAudioRecordedErrorIsShownInFrenchWhenItOccurs() {
+  fun noAudioRecordedErrorPopupIsShownInFrenchWhenItOccurs() {
     every { viewModel.uiState } returns
         MutableStateFlow(
             UploadAudioUIState(
@@ -176,9 +180,46 @@ class UploadAudioTest {
             )
         )
     launchScreen()
-    assertEquals(
-        composeTestRule.activity.getString(R.string.uploadAudioErrorRecord),
-        ShadowToast.getTextOfLatestToast(),
-    )
+
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(composeTestRule.activity.getString(R.string.uploadAudioErrorRecord))
+  }
+
+  @Test
+  fun errorPopupIsDisplayedWhenErrorIsSet() {
+    every { viewModel.uiState } returns
+        MutableStateFlow(
+            UploadAudioUIState(
+                common =
+                    CommonMediaUIState(
+                        errorMsgRes = UploadAudioViewModelErrorMessage.RECORD_AUDIO.messageRes
+                    )
+            )
+        )
+    launchScreen()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(composeTestRule.activity.getString(R.string.uploadAudioErrorRecord))
+  }
+
+  @Test
+  fun closingTheErrorPopupClearsTheError() {
+    every { viewModel.uiState } returns
+        MutableStateFlow(
+            UploadAudioUIState(
+                common =
+                    CommonMediaUIState(
+                        errorMsgRes = UploadAudioViewModelErrorMessage.RECORD_AUDIO.messageRes
+                    )
+            )
+        )
+    launchScreen()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
   }
 }

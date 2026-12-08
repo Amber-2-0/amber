@@ -1,6 +1,9 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
+
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 
 /**
  * Holds a single [InvitationLookupRepository], built lazily by `factory` on first access.
@@ -11,7 +14,9 @@ package com.github.se.amber.data.invitation
  * tries again.
  */
 class InvitationLookupRepositoryProvider(
-    factory: () -> InvitationLookupRepository = { FirebaseInvitationLookupRepository() },
+    factory: () -> InvitationLookupRepository = {
+      FirebaseInvitationLookupRepository(ConnectivityMonitorProvider.monitor)
+    },
 ) {
   val repository: InvitationLookupRepository by lazy(factory)
 
