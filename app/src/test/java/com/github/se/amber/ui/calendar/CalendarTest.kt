@@ -41,8 +41,6 @@ import com.github.se.amber.ui.calendar.CalendarTestTags.PREVIOUS_MONTH_ICON
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
-import io.mockk.every
-import io.mockk.mockk
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
@@ -106,13 +104,7 @@ class CalendarTest {
             appointments = dayAppointments.map { dayAppointmentItem(it) },
             isLoading = false,
         )
-    val factory = viewModelFactory {
-      initializer {
-        mockk<DayAppointmentsViewModel>(relaxed = true) {
-          every { uiState } returns MutableStateFlow(state)
-        }
-      }
-    }
+    val factory = viewModelFactory { initializer { mockDayAppointmentsViewModel(state) } }
     ViewModelProvider(composeTestRule.activity, factory)[DayAppointmentsViewModel::class.java]
   }
 

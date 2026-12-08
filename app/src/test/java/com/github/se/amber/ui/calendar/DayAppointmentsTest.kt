@@ -46,6 +46,26 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
+ * A mock [DayAppointmentsViewModel] for the UI tests: it holds [state] and only records what the
+ * popup asks it. The tests then don't depend on how the ViewModel loads the appointments, and never
+ * use the Firebase repositories.
+ *
+ * It can also be stored in an activity, for the tests of `viewModel()`: when it is stored,
+ * `ViewModelProvider` asks it for its saved state controller with `getCloseable`. A relaxed mock
+ * would answer with a mock of the wrong type, so it answers that it has none.
+ *
+ * @param state the state the ViewModel holds.
+ * @return the mock.
+ */
+internal fun mockDayAppointmentsViewModel(
+    state: DayAppointmentsUIState = DayAppointmentsUIState()
+): DayAppointmentsViewModel =
+    mockk(relaxed = true) {
+      every { uiState } returns MutableStateFlow(state)
+      every { getCloseable<AutoCloseable>(any()) } returns null
+    }
+
+/**
  * Tests [DayAppointmentsPopup]: what it shows to a caregiver (with the add button) and to a patient
  * (without it), the list of the appointments of the day and the lines between them, the day without
  * appointments and the hint to add one, the loading and its failure, what its buttons and its
@@ -122,7 +142,7 @@ class DayAppointmentsTest {
 
   /** A ViewModel that only records what the popup asks it, and holds [state]. */
   private fun recordingViewModel(state: DayAppointmentsUIState = loaded): DayAppointmentsViewModel =
-      mockk(relaxed = true) { every { uiState } returns MutableStateFlow(state) }
+      mockDayAppointmentsViewModel(state)
 
   /** The font size the date is drawn with. */
   private fun dateFontSize(): TextUnit {
