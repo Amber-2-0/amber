@@ -2,7 +2,7 @@
 // Modified by Lou-Anne Maier, with assistance from Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
@@ -12,7 +12,6 @@ package com.github.se.amber.ui.caregiver.parameters
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,9 +26,7 @@ import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -41,8 +38,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.caregiver.DisplayCaregiverSectionTitle
+import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.caregiver.upload.DisplayButton
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
@@ -65,7 +62,6 @@ object CaregiverParametersTestTags {
   const val ENTER_INVITATION_BUTTON = "caregiver_parameter_enter_invitation_button"
   const val SIGN_OUT_BUTTON = "caregiver_parameter_sign_out_button"
   const val DELETE_ACCOUNT_BUTTON = "caregiver_parameter_delete_account_button"
-  const val INVITATION_HINT = "caregiver_parameter_invitation_hint"
   const val PEOPLE_SECTION = "caregiver_parameter_people_section"
   const val PLACES_SECTION = "caregiver_parameter_places_section"
   const val CIRCLES_SECTION = "caregiver_parameter_circles_section"
@@ -235,7 +231,6 @@ fun CaregiverParameterScreen(
               description = deleteAccountLabel,
               onClick = onDeleteAccountClick,
           )
-
         }
       },
   )

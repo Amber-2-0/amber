@@ -781,8 +781,10 @@ private fun DisplayCaregiverTitlePreview() {
 /** Preview of a caregiver action group heading. */
 @Preview(showBackground = true)
 @Composable
-private fun DisplayCaregiverSectionTitlePreview() {
-    AmberAppTheme { DisplayCaregiverSectionTitle(title = stringResource(R.string.caregiverParameterPeopleSection)) }
+internal fun DisplayCaregiverSectionTitlePreview() {
+  AmberAppTheme {
+    DisplayCaregiverSectionTitle(title = stringResource(R.string.caregiverParameterPeopleSection))
+  }
 }
 
 /** Preview of [DisplayCaregiverStepper], side by side and stacked with a label. */

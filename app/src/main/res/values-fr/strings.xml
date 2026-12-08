@@ -191,7 +191,6 @@
     <string name="caregiverParameterCreateInvitation">Créer une invitation</string>
     <string name="caregiverParameterEnterInvitation">Saisir une invitation</string>
     <string name="caregiverParameterSignOut">Se déconnecter</string>
-    <string name="caregiverParameterInvitationHint">Pour ajouter quelqu\'un à votre communauté, appuyez sur «&#160;%1$s&#160;» et envoyez-lui le code.</string>
     <string name="caregiverParameterDeleteAccount">Supprimer son compte</string>
 
     <!-- ChangeCareCircle -->

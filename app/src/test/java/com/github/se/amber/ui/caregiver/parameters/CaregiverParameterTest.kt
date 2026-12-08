@@ -25,7 +25,6 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.utils.FrenchTranslationAssertions
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,13 +42,6 @@ class CaregiverParameterScreenTest {
 
   /** Text of [id] in the current test language, with [args] for its placeholders. */
   private fun string(id: Int, vararg args: Any): String = context.getString(id, *args)
-
-  private val invitationHint: String
-    get() =
-        string(
-            R.string.caregiverParameterInvitationHint,
-            string(R.string.caregiverParameterCreateInvitation),
-        )
 
   private fun setScreen(
       viewModel: CaregiverParameterViewModel = CaregiverParameterViewModel(),
@@ -126,6 +118,7 @@ class CaregiverParameterScreenTest {
 
     composeTestRule
         .onNodeWithTag(CaregiverParametersTestTags.ENTER_INVITATION_BUTTON)
+        .performScrollTo()
         .assertIsDisplayed()
   }
 
@@ -137,17 +130,6 @@ class CaregiverParameterScreenTest {
         .onNodeWithTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON)
         .performScrollTo()
         .assertIsDisplayed()
-  }
-
-  @Test
-  fun invitationHintIsDisplayed() {
-    setScreen()
-
-    composeTestRule
-        .onNodeWithTag(CaregiverParametersTestTags.INVITATION_HINT)
-        .performScrollTo()
-        .assertIsDisplayed()
-        .assertTextEquals(invitationHint)
   }
 
   @Test
@@ -178,6 +160,7 @@ class CaregiverParameterScreenTest {
 
     composeTestRule
         .onNodeWithTag(CaregiverParametersTestTags.ENTER_INVITATION_BUTTON)
+        .performScrollTo()
         .performClick()
 
     assertEquals(1, enterClicks)
@@ -347,6 +330,7 @@ class CaregiverParameterScreenTest {
 
     composeTestRule
         .onNodeWithText(string(R.string.caregiverParameterEnterInvitation))
+        .performScrollTo()
         .assertIsDisplayed()
   }
 
@@ -358,21 +342,6 @@ class CaregiverParameterScreenTest {
         .onNodeWithText(string(R.string.caregiverParameterSignOut))
         .performScrollTo()
         .assertIsDisplayed()
-  }
-
-  // Checks the English wording itself, so it is pinned to English
-  @Test
-  @Config(qualifiers = "en")
-  fun invitationHintPointsAtTheCreateInvitationButton() {
-    assertTrue(invitationHint.contains(string(R.string.caregiverParameterCreateInvitation)))
-    assertTrue(invitationHint.contains("send them the code"))
-  }
-
-  @Test
-  @Config(qualifiers = "en")
-  fun invitationHintDoesNotAskAboutASecondPerson() {
-    assertFalse(invitationHint.contains("second person"))
-    assertFalse(invitationHint.contains("a new code from a caregiver"))
   }
 
   @Test
@@ -394,30 +363,39 @@ class CaregiverParameterScreenTest {
     translations.assertTranslated(R.string.caregiverParameterEnterInvitation)
     composeTestRule.onNodeWithText(string(R.string.caregiverParameterSignOut)).assertExists()
     translations.assertTranslated(R.string.caregiverParameterSignOut)
-    composeTestRule
-        .onNodeWithTag(CaregiverParametersTestTags.INVITATION_HINT)
-        .assertTextEquals(invitationHint)
-    translations.assertTranslated(
-        R.string.caregiverParameterInvitationHint,
-        string(R.string.caregiverParameterCreateInvitation),
-    )
     translations.assertTranslated(R.string.caregiverParameterCreateInvitation)
   }
 
   @Test
-  fun actionsAreOrderedCreateCircleThenInvitationsThenSignOut() {
+  fun actionsAreOrderedBySection() {
     setScreen()
 
+    val peopleTop = topOf(CaregiverParametersTestTags.PEOPLE_SECTION)
+    val boardTop = topOf(CaregiverParametersTestTags.BOARD_OF_PEOPLE_BUTTON)
+    val placesTop = topOf(CaregiverParametersTestTags.PLACES_SECTION)
+    val savedPlacesTop = topOf(CaregiverParametersTestTags.SAVED_PLACES_BUTTON)
+    val circlesTop = topOf(CaregiverParametersTestTags.CIRCLES_SECTION)
+    val switchCircleTop = topOf(CaregiverParametersTestTags.SWITCH_CARE_CIRCLE_BUTTON)
     val createCircleTop = topOf(CaregiverParametersTestTags.CREATE_CARE_CIRCLE_BUTTON)
+    val invitationsTop = topOf(CaregiverParametersTestTags.INVITATIONS_SECTION)
     val createInvitationTop = topOf(CaregiverParametersTestTags.CREATE_INVITATION_BUTTON)
     val enterInvitationTop = topOf(CaregiverParametersTestTags.ENTER_INVITATION_BUTTON)
+    val accountTop = topOf(CaregiverParametersTestTags.ACCOUNT_SECTION)
     val signOutTop = topOf(CaregiverParametersTestTags.SIGN_OUT_BUTTON)
-    val hintTop = topOf(CaregiverParametersTestTags.INVITATION_HINT)
+    val deleteTop = topOf(CaregiverParametersTestTags.DELETE_ACCOUNT_BUTTON)
 
-    assertTrue(createCircleTop < createInvitationTop)
+    assertTrue(peopleTop < boardTop)
+    assertTrue(boardTop < placesTop)
+    assertTrue(placesTop < savedPlacesTop)
+    assertTrue(savedPlacesTop < circlesTop)
+    assertTrue(circlesTop < switchCircleTop)
+    assertTrue(switchCircleTop < createCircleTop)
+    assertTrue(createCircleTop < invitationsTop)
+    assertTrue(invitationsTop < createInvitationTop)
     assertTrue(createInvitationTop < enterInvitationTop)
-    assertTrue(enterInvitationTop < signOutTop)
-    assertTrue(signOutTop < hintTop)
+    assertTrue(enterInvitationTop < accountTop)
+    assertTrue(accountTop < signOutTop)
+    assertTrue(signOutTop < deleteTop)
   }
 
   @Test
@@ -450,17 +428,6 @@ class CaregiverParameterScreenTest {
     composeTestRule
         .onNodeWithText(string(R.string.caregiverParameterCreateCareCircle))
         .assertIsDisplayed()
-  }
-
-  @Test
-  fun screenPreviewShowsTheInvitationHint() {
-    composeTestRule.setContent { CaregiverParameterScreenPreview() }
-
-    composeTestRule
-        .onNodeWithTag(CaregiverParametersTestTags.INVITATION_HINT)
-        .performScrollTo()
-        .assertIsDisplayed()
-        .assertTextEquals(invitationHint)
   }
 
   private fun topOf(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
