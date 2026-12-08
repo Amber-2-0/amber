@@ -665,7 +665,7 @@
 
     <!-- Lieux enregistrés (aidant) -->
     <string name="savedPlacesTitle">Lieux enregistrés</string>
-    <string name="savedPlacesEmpty">Aucun lieu enregistré. Ajoutez la maison, le médecin ou la pharmacie pour les retrouver facilement.</string>
+    <string name="savedPlacesEmpty">Aucun lieu enregistré. Ajoutez-en un pour le retrouver facilement.</string>
     <string name="savedPlacesRetry">Réessayer</string>
     <string name="savedPlacesPlaceIcon">Lieu enregistré</string>
     <string name="savedPlacesAddButton">Ajouter un lieu</string>

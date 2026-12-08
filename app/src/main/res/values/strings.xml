@@ -663,7 +663,7 @@
 
     <!-- Saved places (caregiver) -->
     <string name="savedPlacesTitle">Saved places</string>
-    <string name="savedPlacesEmpty">No saved places yet. Add home, the doctor or the pharmacy so they are easy to find.</string>
+    <string name="savedPlacesEmpty">No saved places yet. Add one so it is easy to find later.</string>
     <string name="savedPlacesRetry">Retry</string>
     <string name="savedPlacesPlaceIcon">Saved place</string>
     <string name="savedPlacesAddButton">Add a place</string>

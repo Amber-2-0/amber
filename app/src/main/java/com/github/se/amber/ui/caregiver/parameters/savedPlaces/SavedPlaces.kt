@@ -1,5 +1,6 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -55,6 +56,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
+import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverIconButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
@@ -65,7 +67,6 @@ import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
-import com.github.se.amber.ui.theme.MAX_CHAR_NAME
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import com.github.se.amber.ui.theme.ROUND_CORNER
@@ -73,6 +74,7 @@ import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialog
+import com.github.se.amber.ui.utils.asString
 
 /** Test tags of Saved Places screen and dialogs. */
 object SavedPlacesTestTags {
@@ -129,11 +131,9 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
   val context = LocalContext.current
   val resources = LocalResources.current
   var showAddDialog by rememberSaveable { mutableStateOf(false) }
-  var addName by rememberSaveable { mutableStateOf("") }
   var addQuery by rememberSaveable { mutableStateOf("") }
   var pickedLocation by remember { mutableStateOf<GeoLocation?>(null) }
   var renamingPlace by remember { mutableStateOf<Place?>(null) }
-  var renameName by rememberSaveable { mutableStateOf("") }
   var deletingPlace by remember { mutableStateOf<Place?>(null) }
   val permissionLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -148,10 +148,8 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
     }
   }
   val content = uiState as? SavedPlacesUIState.Content
-  val canEdit = content?.feedLost == false
   fun closeAddDialog() {
     showAddDialog = false
-    addName = ""
     addQuery = ""
     pickedLocation = null
     viewModel.closeForm()
@@ -258,7 +256,7 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
                     actionsEnabled = !state.feedLost,
                     onRenameClick = {
                       renamingPlace = place
-                      renameName = place.name
+                      viewModel.beginRename(place)
                     },
                     onDeleteClick = { deletingPlace = place },
                 )
@@ -271,7 +269,8 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
   }
   if (showAddDialog && content != null) {
     AddSavedPlaceDialog(
-        name = addName,
+        name = content.addName,
+        nameError = content.addNameError?.asString(resources),
         query = addQuery,
         suggestions = content.searchResults,
         isSearching = content.isSearching,
@@ -279,11 +278,8 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
         // After a suggestion is chosen the field still shows its name, but search results are
         // cleared — hide the search status so it does not look like "nothing was found".
         suggestionSelected = pickedLocation != null,
-        canSave =
-            canEdit &&
-                addName.trim().isNotBlank() &&
-                selectedLocationToSave(pickedLocation, content.here) != null,
-        onNameChange = { addName = it },
+        canSave = content.canSaveAdd(pickedLocation),
+        onNameChange = viewModel::setAddName,
         onQueryChange = { query ->
           addQuery = query
           pickedLocation = null
@@ -316,23 +312,27 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
         onDismiss = { closeAddDialog() },
         onSave = {
           selectedLocationToSave(pickedLocation, content.here)?.let { location ->
-            viewModel.addPlace(addName.trim(), location)
+            viewModel.saveAddPlace(location)
             closeAddDialog()
           }
         },
     )
   }
   val placeToRename = renamingPlace
-  if (placeToRename != null) {
+  if (placeToRename != null && content != null) {
     RenameSavedPlaceDialog(
-        value = renameName,
-        canSave =
-            canEdit && renameName.trim().isNotBlank() && renameName.trim() != placeToRename.name,
-        onValueChange = { renameName = it },
-        onDismiss = { renamingPlace = null },
-        onSave = {
-          viewModel.renamePlace(placeToRename, renameName.trim())
+        value = content.renameName,
+        nameError = content.renameNameError?.asString(resources),
+        canSave = content.canSaveRename(placeToRename.name),
+        onValueChange = viewModel::setRenameName,
+        onDismiss = {
           renamingPlace = null
+          viewModel.clearRenameName()
+        },
+        onSave = {
+          viewModel.saveRenamePlace(placeToRename)
+          renamingPlace = null
+          viewModel.clearRenameName()
         },
     )
   }
@@ -445,6 +445,7 @@ private fun SavedPlaceRow(
 @Composable
 private fun AddSavedPlaceDialog(
     name: String = "",
+    nameError: String? = null,
     query: String = "",
     suggestions: List<GeoLocation> = emptyList(),
     isSearching: Boolean = false,
@@ -475,8 +476,9 @@ private fun AddSavedPlaceDialog(
             value = name,
             onValueChange = onNameChange,
             label = stringResource(R.string.savedPlacesNameLabel),
-            maxChar = MAX_CHAR_NAME,
+            maxChar = InputValidation.SHORT_TEXT_MAX_LENGTH,
             singleLine = true,
+            error = nameError,
         )
       }
       Box(modifier = Modifier.testTag(SavedPlacesTestTags.ADD_ADDRESS)) {
@@ -556,6 +558,7 @@ private fun AddSavedPlaceDialog(
 @Composable
 private fun RenameSavedPlaceDialog(
     value: String = "",
+    nameError: String? = null,
     canSave: Boolean = false,
     onValueChange: (String) -> Unit = {},
     onDismiss: () -> Unit = {},
@@ -577,8 +580,9 @@ private fun RenameSavedPlaceDialog(
           value = value,
           onValueChange = onValueChange,
           label = stringResource(R.string.savedPlacesNameLabel),
-          maxChar = MAX_CHAR_NAME,
+          maxChar = InputValidation.SHORT_TEXT_MAX_LENGTH,
           singleLine = true,
+          error = nameError,
       )
     }
   }

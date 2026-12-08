@@ -23,7 +23,10 @@ import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.isPreciseWithin
+import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
+import com.github.se.amber.ui.utils.UiText
+import com.github.se.amber.ui.utils.errorText
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -76,7 +79,34 @@ sealed interface SavedPlacesUIState {
       val here: HereState = HereState.Idle,
       @param:StringRes val errorMsgRes: Int? = null,
       val feedLost: Boolean = false,
-  ) : SavedPlacesUIState
+      /** Name typed in the add dialog, already cleaned by [InputValidation.PLACE_NAME]. */
+      val addName: String = "",
+      /** Name typed in the rename dialog, already cleaned by [InputValidation.PLACE_NAME]. */
+      val renameName: String = "",
+  ) : SavedPlacesUIState {
+    /** Why the add name is refused, or null when it can be saved. */
+    val addNameError: UiText?
+      get() = InputValidation.PLACE_NAME.errorText(addName)
+
+    /** Why the rename name is refused, or null when the text itself is fine. */
+    val renameNameError: UiText?
+      get() = InputValidation.PLACE_NAME.errorText(renameName)
+
+    /** Whether Save in the add dialog can run for [pickedLocation] or [here]. */
+    fun canSaveAdd(pickedLocation: GeoLocation? = null): Boolean =
+        !feedLost &&
+            InputValidation.PLACE_NAME.isValid(addName) &&
+            selectedLocationToSave(pickedLocation, here) != null
+
+    /**
+     * Whether Save in the rename dialog can run for a place currently named [originalName]. A valid
+     * name that is the same as [originalName] stays disabled.
+     */
+    fun canSaveRename(originalName: String = ""): Boolean =
+        !feedLost &&
+            InputValidation.PLACE_NAME.isValid(renameName) &&
+            renameName.trim() != originalName
+  }
 }
 
 /** Where "I'm here now" is at. Every way it can end leaves [Locating]. */
@@ -191,6 +221,8 @@ class SavedPlacesViewModel(
       val searchResults: List<GeoLocation> = emptyList(),
       val isSearching: Boolean = false,
       val here: HereState = HereState.Idle,
+      val addName: String = "",
+      val renameName: String = "",
   )
 
   private val loaded = MutableStateFlow<Loaded>(Loaded.Loading)
@@ -216,6 +248,8 @@ class SavedPlacesViewModel(
                           here = form.here,
                           errorMsgRes = errorMsgRes,
                           feedLost = loaded.feedLost,
+                          addName = form.addName,
+                          renameName = form.renameName,
                       )
                 }
               }
@@ -334,12 +368,52 @@ class SavedPlacesViewModel(
     setHere(HereState.Idle)
   }
 
-  /** Forgets the address search and "I'm here now", when the add form closes. */
+  /** Forgets the address search, "I'm here now", and the add name, when the add form closes. */
   fun closeForm() {
     searchJob?.cancel()
     hereJob?.cancel()
     addressQuery = ""
-    form.value = Form()
+    form.value = Form(renameName = form.value.renameName)
+  }
+
+  /**
+   * Updates the add-dialog name: [InputValidation.PLACE_NAME.clean] removes pasted invisible
+   * characters and cuts at the limit.
+   */
+  fun setAddName(name: String) {
+    val cleaned = InputValidation.PLACE_NAME.clean(name)
+    val preview = previewUiState
+    if (preview != null) {
+      val content = preview.value as? SavedPlacesUIState.Content ?: return
+      preview.value = content.copy(addName = cleaned)
+    } else {
+      form.value = form.value.copy(addName = cleaned)
+    }
+  }
+
+  /**
+   * Updates the rename-dialog name: [InputValidation.PLACE_NAME.clean] removes pasted invisible
+   * characters and cuts at the limit.
+   */
+  fun setRenameName(name: String) {
+    val cleaned = InputValidation.PLACE_NAME.clean(name)
+    val preview = previewUiState
+    if (preview != null) {
+      val content = preview.value as? SavedPlacesUIState.Content ?: return
+      preview.value = content.copy(renameName = cleaned)
+    } else {
+      form.value = form.value.copy(renameName = cleaned)
+    }
+  }
+
+  /** Puts [place]'s current name into the rename field so the dialog can open on it. */
+  fun beginRename(place: Place) {
+    setRenameName(place.name)
+  }
+
+  /** Clears the rename field when the rename dialog closes. */
+  fun clearRenameName() {
+    setRenameName("")
   }
 
   /** Saves a new place named [name] at [location], found by the search or by "I'm here now". */
@@ -348,11 +422,40 @@ class SavedPlacesViewModel(
         placesRepository.addPlace(circleId, Place(name = name, location = location))
       }
 
+  /**
+   * Saves the add-dialog name at [location], if [InputValidation.PLACE_NAME] accepts it. The stored
+   * name is trimmed.
+   */
+  fun saveAddPlace(location: GeoLocation) {
+    val typed = formAddName()
+    val name = typed.trim()
+    if (!InputValidation.PLACE_NAME.isValid(typed)) return
+    addPlace(name, location)
+  }
+
   /** Gives [place] the new name [name]. Its location stays. */
   fun renamePlace(place: Place, name: String) =
       write(R.string.savedPlacesErrorSave) { circleId ->
         placesRepository.updatePlace(circleId, place.copy(name = name))
       }
+
+  /**
+   * Saves the rename-dialog name onto [place], if [InputValidation.PLACE_NAME] accepts it and it
+   * differs from the current name. The stored name is trimmed.
+   */
+  fun saveRenamePlace(place: Place) {
+    val typed = formRenameName()
+    val name = typed.trim()
+    if (!InputValidation.PLACE_NAME.isValid(typed)) return
+    if (name == place.name) return
+    renamePlace(place, name)
+  }
+
+  private fun formAddName(): String =
+      (previewUiState?.value as? SavedPlacesUIState.Content)?.addName ?: form.value.addName
+
+  private fun formRenameName(): String =
+      (previewUiState?.value as? SavedPlacesUIState.Content)?.renameName ?: form.value.renameName
 
   /** Deletes the place [placeId]. The screen asks "Are you sure?" before calling it. */
   fun deletePlace(placeId: String) =

@@ -27,6 +27,8 @@ import com.github.se.amber.model.location.TestPositions.GPS_ACCURACY_METERS
 import com.github.se.amber.model.location.TestPositions.LAUSANNE_FLON
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.model.validation.InputValidation
+import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -616,4 +618,76 @@ class SavedPlacesViewModelTest {
     assertNull(selectedLocationToSave(null, HereState.Locating))
     assertNull(selectedLocationToSave(null, HereState.NotFound))
   }
+
+  @Test
+  fun placeName_blankOrSpacesCannotBeSaved_digitsAndLimitAreAccepted() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+        val limit = "a".repeat(InputValidation.SHORT_TEXT_MAX_LENGTH)
+
+        viewModel.setAddName("")
+        assertEquals(UiText.Resource(R.string.inputErrorBlank), viewModel.content.addNameError)
+        assertFalse(viewModel.content.canSaveAdd(GENEVA))
+
+        viewModel.setAddName("   ")
+        assertEquals(UiText.Resource(R.string.inputErrorBlank), viewModel.content.addNameError)
+        assertFalse(viewModel.content.canSaveAdd(GENEVA))
+
+        viewModel.setAddName("Fam\u200Bily")
+        assertEquals("Family", viewModel.content.addName)
+
+        viewModel.setAddName("Migros 2")
+        assertNull(viewModel.content.addNameError)
+        assertTrue(viewModel.content.canSaveAdd(GENEVA))
+
+        viewModel.setAddName(limit)
+        assertEquals(limit, viewModel.content.addName)
+        assertNull(viewModel.content.addNameError)
+
+        viewModel.setAddName(limit + "x")
+        assertEquals(limit, viewModel.content.addName)
+        assertNull(viewModel.content.addNameError)
+
+        viewModel.setRenameName("")
+        assertEquals(UiText.Resource(R.string.inputErrorBlank), viewModel.content.renameNameError)
+        assertFalse(viewModel.content.canSaveRename(home.name))
+
+        viewModel.setRenameName("   ")
+        assertFalse(viewModel.content.canSaveRename(home.name))
+
+        viewModel.setRenameName("Migros 2")
+        assertNull(viewModel.content.renameNameError)
+        assertTrue(viewModel.content.canSaveRename(home.name))
+
+        viewModel.beginRename(home)
+        assertEquals(home.name, viewModel.content.renameName)
+        assertFalse(viewModel.content.canSaveRename(home.name))
+
+        viewModel.setRenameName(limit + "!")
+        assertEquals(limit, viewModel.content.renameName)
+        assertTrue(viewModel.content.canSaveRename(home.name))
+      }
+
+  @Test
+  fun saveAddAndRename_useTheCleanedNameAndRefuseAnUnchangedRename() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.setAddName("  Migros 2  ")
+        viewModel.saveAddPlace(GENEVA)
+        assertTrue(viewModel.content.places.any { it.name == "Migros 2" })
+
+        viewModel.beginRename(home)
+        viewModel.saveRenamePlace(home)
+        assertEquals("Home", viewModel.content.places.first { it.id == home.id }.name)
+
+        viewModel.setRenameName("My home")
+        viewModel.saveRenamePlace(home)
+        assertEquals("My home", viewModel.content.places.first { it.id == home.id }.name)
+
+        viewModel.setAddName(" ")
+        val before = viewModel.content.places.map { it.name }
+        viewModel.saveAddPlace(GENEVA)
+        assertEquals(before, viewModel.content.places.map { it.name })
+      }
 }

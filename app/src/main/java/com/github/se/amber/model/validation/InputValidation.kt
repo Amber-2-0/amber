@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.model.validation
 
@@ -154,6 +155,13 @@ object InputValidation {
 
   /** A short title on one line, like a care circle's name: any characters but invisible ones. */
   val SHORT_TEXT = InputRule(maxLength = SHORT_TEXT_MAX_LENGTH)
+
+  /**
+   * A saved place's name on one line: any visible characters (digits and symbols are fine), at most
+   * [SHORT_TEXT_MAX_LENGTH], and required. Same limits as [SHORT_TEXT]; not [NAME], which only
+   * allows letters.
+   */
+  val PLACE_NAME = SHORT_TEXT
 
   /** A media description: any characters but invisible ones, on several lines. */
   val DESCRIPTION = InputRule(maxLength = DESCRIPTION_MAX_LENGTH, multiLine = true)
