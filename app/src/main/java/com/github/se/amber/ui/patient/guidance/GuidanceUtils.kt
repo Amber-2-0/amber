@@ -221,10 +221,31 @@ internal fun GuidanceChoosing(
           GuidanceTestTags.NO_DESTINATIONS,
       )
     }
+    // Each kind of place under its heading. A kind without places has no heading: there is nothing
+    // under it to choose. The memories scroll inside their card past MEMORY_ROWS_SHOWN of them.
     LISTED_DESTINATION_KINDS.forEach { kind ->
       val places = state.destinations.filter { it.kind == kind }
-      // A kind without places has no heading: there is nothing under it to choose
-      if (places.isNotEmpty()) GuidancePlacesGroup(kind, places, onChoose)
+      if (places.isEmpty()) return@forEach
+      Column(
+          modifier = Modifier.testTag(GuidanceTestTags.group(kind)),
+          verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
+      ) {
+        Text(
+            text = stringResource(GROUP_HEADINGS.getValue(kind)),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (kind == GuidanceDestinationKind.MEMORY) {
+          GuidanceMemoriesCard(places, onChoose)
+        } else {
+          GuidancePlacesCard(
+              modifier = Modifier.testTag(GuidanceTestTags.groupPlaces(kind)),
+              places = places,
+              onChoose = onChoose,
+          )
+        }
+      }
     }
   }
 }
@@ -262,42 +283,6 @@ private fun oneLineRowHeight(): Dp {
         typography.titleLarge.lineHeight.toDp() + typography.bodyLarge.lineHeight.toDp()
       }
   return maxOf(GUIDANCE_PLACE_ICON_SIZE, text) + GUIDANCE_PLACE_ROW_PADDING * 2
-}
-
-/**
- * One kind of place under its heading. The memories scroll inside their card once there are more
- * than [MEMORY_ROWS_SHOWN] of them.
- *
- * @param kind the kind of every place in [places].
- * @param places the places of that kind, in the order shown.
- * @param onChoose called with the place the patient tapped.
- */
-@Composable
-private fun GuidancePlacesGroup(
-    kind: GuidanceDestinationKind = GuidanceDestinationKind.SAVED_PLACE,
-    places: List<GuidanceDestination> = emptyList(),
-    onChoose: (GuidanceDestination) -> Unit = {},
-) {
-  Column(
-      modifier = Modifier.testTag(GuidanceTestTags.group(kind)),
-      verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
-  ) {
-    Text(
-        text = stringResource(kind.headingRes()),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.semantics { heading() },
-    )
-    if (kind == GuidanceDestinationKind.MEMORY) {
-      GuidanceMemoriesCard(places, onChoose)
-    } else {
-      GuidancePlacesCard(
-          modifier = Modifier.testTag(GuidanceTestTags.groupPlaces(kind)),
-          places = places,
-          onChoose = onChoose,
-      )
-    }
-  }
 }
 
 /**
@@ -688,15 +673,16 @@ private fun GuidanceDestinationKind.iconAndLabel(): Pair<ImageVector, Int> =
       GuidanceDestinationKind.SEARCH -> Icons.Outlined.Search to R.string.guidanceKindSearch
     }
 
-/** The heading of the group of places of this kind. */
-private fun GuidanceDestinationKind.headingRes(): Int =
-    when (this) {
-      GuidanceDestinationKind.SAVED_PLACE -> R.string.guidanceGroupSavedPlaces
-      GuidanceDestinationKind.APPOINTMENT -> R.string.guidanceGroupAppointment
-      GuidanceDestinationKind.MEMORY -> R.string.guidanceGroupMemories
-      // Search results aren't in LISTED_DESTINATION_KINDS: they have their own card, no heading
-      GuidanceDestinationKind.SEARCH -> error("Search results are not grouped under a heading")
-    }
+/**
+ * The heading of each kind in [LISTED_DESTINATION_KINDS]. Search results aren't listed there: they
+ * have their own card, with no heading.
+ */
+private val GROUP_HEADINGS =
+    mapOf(
+        GuidanceDestinationKind.SAVED_PLACE to R.string.guidanceGroupSavedPlaces,
+        GuidanceDestinationKind.APPOINTMENT to R.string.guidanceGroupAppointment,
+        GuidanceDestinationKind.MEMORY to R.string.guidanceGroupMemories,
+    )
 
 private fun RoutePoint.toLatLng() = LatLng(lat, lng)
 
