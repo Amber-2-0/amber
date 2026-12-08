@@ -1,4 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -19,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,7 +52,6 @@ import com.github.se.amber.ui.theme.MAX_CHAR_TEXT
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.TEXT_FIELD_DEFAULT
-import com.github.se.amber.ui.utils.asString
 import java.time.LocalDate
 
 /** Test tags used by the caregiver Upload Text screen. */
@@ -179,26 +180,16 @@ fun UploadTextScreen(
   )
 
   AddPersonDialog(
-      isOpen = uiState.common.isAddPersonOpen,
-      isAddingPerson = uiState.common.isAddingPerson,
-      canAddPerson = uiState.common.canAddPerson,
-      firstName = uiState.common.personFirstName,
-      lastName = uiState.common.personLastName,
-      nickname = uiState.common.personNickname,
-      firstNameError = uiState.common.personFirstNameError?.asString(resources),
-      lastNameError = uiState.common.personLastNameError?.asString(resources),
-      nicknameError = uiState.common.personNicknameError?.asString(resources),
-      onFirstNameChange = viewModel::setPersonFirstName,
-      onLastNameChange = viewModel::setPersonLastName,
-      onNicknameChange = viewModel::setPersonNickname,
-      onDismiss = viewModel::dismissAddPerson,
-      onSave = viewModel::addPerson,
+      common = uiState.common,
+      viewModel = viewModel,
+      resources = resources,
   )
 }
 
 /** Preview of [UploadTextScreen] in light mode. */
 @Preview(showBackground = true, showSystemUi = true, name = "Upload text light")
 @Composable
+@NonRestartableComposable
 internal fun UploadTextScreenPreview(
     viewModel: UploadTextViewModel = remember { UploadTextViewModel() },
 ) {
@@ -213,6 +204,7 @@ internal fun UploadTextScreenPreview(
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
+@NonRestartableComposable
 internal fun UploadTextScreenDarkPreview(
     viewModel: UploadTextViewModel = remember { UploadTextViewModel() },
 ) {

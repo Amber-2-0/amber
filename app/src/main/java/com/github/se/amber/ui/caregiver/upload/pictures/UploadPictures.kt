@@ -31,6 +31,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -234,26 +235,16 @@ fun UploadPictureScreen(
   )
 
   AddPersonDialog(
-      isOpen = uiState.common.isAddPersonOpen,
-      isAddingPerson = uiState.common.isAddingPerson,
-      canAddPerson = uiState.common.canAddPerson,
-      firstName = uiState.common.personFirstName,
-      lastName = uiState.common.personLastName,
-      nickname = uiState.common.personNickname,
-      firstNameError = uiState.common.personFirstNameError?.asString(resources),
-      lastNameError = uiState.common.personLastNameError?.asString(resources),
-      nicknameError = uiState.common.personNicknameError?.asString(resources),
-      onFirstNameChange = viewModel::setPersonFirstName,
-      onLastNameChange = viewModel::setPersonLastName,
-      onNicknameChange = viewModel::setPersonNickname,
-      onDismiss = viewModel::dismissAddPerson,
-      onSave = viewModel::addPerson,
+      common = uiState.common,
+      viewModel = viewModel,
+      resources = resources,
   )
 }
 
 /** Preview of [UploadPictureScreen] using the Amber application theme. */
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
+@NonRestartableComposable
 private fun UploadPictureScreenPreview() {
 
   AmberAppTheme(dynamicColor = false) { UploadPictureScreen() }
