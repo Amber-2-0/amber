@@ -88,7 +88,15 @@ fun AddAppointmentScreen(
   LaunchedEffect(Unit) {
     viewModel.events.collect { event ->
       when (event) {
-        AddAppointmentEvent.Added -> currentOnAddEvent()
+        AddAppointmentEvent.Added -> {
+          Toast.makeText(
+                  context,
+                  resources.getString(R.string.addAppointmentSuccess),
+                  Toast.LENGTH_SHORT,
+              )
+              .show()
+          currentOnAddEvent()
+        }
       }
     }
   }

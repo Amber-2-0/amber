@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -126,6 +127,7 @@ class AddAppointmentScreenTest {
 
   @Test
   fun onAddEventIsCalledOnlyOnceTheAddedEventArrives() {
+    ShadowToast.reset()
     var addEventCalls = 0
     val events = MutableSharedFlow<AddAppointmentEvent>(extraBufferCapacity = 1)
     val viewModel = viewModel()
@@ -137,6 +139,21 @@ class AddAppointmentScreenTest {
     events.tryEmit(AddAppointmentEvent.Added)
     composeTestRule.waitForIdle()
     assertEquals(1, addEventCalls)
+    assertEquals(string(R.string.addAppointmentSuccess), ShadowToast.getTextOfLatestToast())
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun aSuccessfulAddShowsTheFrenchSuccessToast() {
+    ShadowToast.reset()
+    val events = MutableSharedFlow<AddAppointmentEvent>(extraBufferCapacity = 1)
+    val viewModel = viewModel()
+    every { viewModel.events } returns events
+    showScreen(viewModel)
+
+    events.tryEmit(AddAppointmentEvent.Added)
+    composeTestRule.waitForIdle()
+    assertEquals(string(R.string.addAppointmentSuccess), ShadowToast.getTextOfLatestToast())
   }
 
   @Test
