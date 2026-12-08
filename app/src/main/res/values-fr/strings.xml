@@ -309,9 +309,12 @@
     <!-- UploadPicture -->
     <string name="uploadPictureTitle">Ajouter une photo</string>
     <string name="uploadPictureIcon">Photo</string>
-    <string name="uploadPictureTake">Prendre une nouvelle photo</string>
-    <string name="uploadPictureChoose">Appuyez pour choisir une photo existante</string>
+    <string name="uploadPictureTake">Prendre une photo</string>
+    <string name="uploadPictureTakeAnother">Prendre une autre photo</string>
+    <string name="uploadPictureChoose">Choisir une photo existante</string>
+    <string name="uploadPictureChooseAnother">Choisir une autre photo</string>
     <string name="uploadPictureSelected">Photo sélectionnée</string>
+    <string name="uploadPictureReplaceInfo">Prendre ou choisir une autre photo remplacera celle-ci.</string>
     <string name="uploadPictureDescriptionLabel">Description</string>
     <string name="uploadPictureDescriptionPlaceholder">Saisissez une description de la photo</string>
     <string name="uploadPictureDescriptionEmpty">La description ne peut pas être vide</string>
