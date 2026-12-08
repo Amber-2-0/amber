@@ -1960,6 +1960,56 @@ class MediaViewModelTest {
   }
 
   @Test
+  fun dismissWhileCameraCaptureIsInFlightDiscardsThePreparedFile() {
+    val draft = folder.newFile("draft-before-second-shot.jpg")
+    val camera = FakeCapturedPictureSource()
+    camera.files["content://capture/1"] = draft
+    val vm = createViewModel(capturedPictureSource = camera)
+    vm.capturePersonPhoto(camera, saved = true)
+    assertEquals(draft.path, vm.uiState.value.common.personPhotoPreviewPath)
+
+    vm.onTakePersonPhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertEquals(listOf(null, "content://capture/1"), camera.kept)
+
+    vm.dismissAddPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(listOf("content://capture/2", "content://capture/1"), camera.discarded)
+    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+  }
+
+  @Test
+  fun galleryResultAfterDialogClosedDoesNotSetAPreview() {
+    val file = folder.newFile("closed-dialog.jpg")
+    val vm = createViewModel(pictureReader = SelectedPictureReader { pickedImage(file) })
+    vm.onAddPerson()
+    vm.dismissAddPerson()
+
+    vm.onPersonGalleryResult("content://gallery/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+  }
+
+  @Test
+  fun cancelWithAMismatchedCaptureUriStillClearsBusy() {
+    val camera = FakeCapturedPictureSource()
+    val vm = createViewModel(capturedPictureSource = camera)
+    vm.onAddPerson()
+    vm.onTakePersonPhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    vm.onPersonCaptureCancelled("content://capture/other")
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(listOf("content://capture/other"), camera.discarded)
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+  }
+
+  @Test
   fun captureResultWithoutBusyStillAcceptsTheDraft() {
     val file = folder.newFile("late-capture.jpg")
     val camera = FakeCapturedPictureSource()
