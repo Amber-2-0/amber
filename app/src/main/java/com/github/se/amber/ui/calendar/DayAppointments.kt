@@ -4,9 +4,12 @@ package com.github.se.amber.ui.calendar
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -46,6 +50,7 @@ internal object DayAppointmentsTestTags {
   const val DATE = "day_appointments_date"
   const val CLOSE_BUTTON = "day_appointments_close_button"
   const val ADD_BUTTON = "day_appointments_add_button"
+  const val LOADING = "day_appointments_loading"
   const val EMPTY_MESSAGE = "day_appointments_empty_message"
   const val ADD_HINT = "day_appointments_add_hint"
   const val ERROR_MESSAGE = "day_appointments_error_message"
@@ -64,8 +69,8 @@ internal object DayAppointmentsTestTags {
  * appointment, so the patient's popup has no button.
  *
  * The appointments are watched while the popup is shown, so a change made by another member shows
- * up live. Nothing is listed while they load. A day without appointments says so, and a caregiver
- * is told that the button adds one. A loading error replaces the list.
+ * up live. A small spinner is shown while they load. A day without appointments says so, and a
+ * caregiver is told that the button adds one. A loading error replaces the list.
  *
  * @param viewModel the ViewModel watching the appointments of [date].
  * @param date the day clicked on the calendar.
@@ -115,8 +120,16 @@ fun DayAppointmentsPopup(
 
       val errorMsgRes = uiState.errorMsgRes
       when {
-        // Nothing yet: a day still loading must not be read as a day without appointments.
-        uiState.isLoading -> {}
+        // A small spinner: a day still loading must not be read as a day without appointments.
+        uiState.isLoading ->
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+              CircularProgressIndicator(
+                  modifier =
+                      Modifier.size(calendarIconSize(isPatient))
+                          .testTag(DayAppointmentsTestTags.LOADING),
+                  color = MaterialTheme.colorScheme.primary,
+              )
+            }
         errorMsgRes != null ->
             DayAppointmentsMessage(
                 text = stringResource(errorMsgRes),

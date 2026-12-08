@@ -31,6 +31,7 @@ import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.DATE
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.DIALOG
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.EMPTY_MESSAGE
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.ERROR_MESSAGE
+import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.LOADING
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.TITLE
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
@@ -193,6 +194,7 @@ class DayAppointmentsTest {
     composeTestRule.onNodeWithTag(EMPTY_MESSAGE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(ERROR_MESSAGE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(ADD_HINT).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LOADING).assertDoesNotExist()
   }
 
   // The display checks of one configuration are grouped in one test, to launch the popup once.
@@ -232,6 +234,7 @@ class DayAppointmentsTest {
     composeTestRule.onNodeWithTag(ADD_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(0)).assertDoesNotExist()
     composeTestRule.onNodeWithTag(ERROR_MESSAGE).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LOADING).assertDoesNotExist()
   }
 
   @Test
@@ -241,6 +244,7 @@ class DayAppointmentsTest {
     composeTestRule.onNodeWithTag(ADD_HINT).assertDoesNotExist()
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(0)).assertDoesNotExist()
     composeTestRule.onNodeWithTag(ERROR_MESSAGE).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LOADING).assertDoesNotExist()
   }
 
   // Launched for a caregiver, so that a hint shown on the error would be seen.
@@ -258,13 +262,14 @@ class DayAppointmentsTest {
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(0)).assertDoesNotExist()
     composeTestRule.onNodeWithTag(EMPTY_MESSAGE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(ADD_HINT).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LOADING).assertDoesNotExist()
   }
 
-  // While loading, the day must not look empty: neither the list nor a message is shown.
+  // While loading, the day must not look empty: only a spinner is shown, no list nor message.
   @Test
-  fun displaysNeitherTheListNorAMessageWhileLoading() {
+  fun displaysTheSpinnerAndNeitherTheListNorAMessageWhileLoading() {
     launch(isPatient = false, state = DayAppointmentsUIState())
-    composeTestRule.onNodeWithTag(DATE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(LOADING).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(0)).assertDoesNotExist()
     composeTestRule.onNodeWithTag(EMPTY_MESSAGE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(ERROR_MESSAGE).assertDoesNotExist()
