@@ -1,9 +1,11 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -25,21 +27,22 @@ import com.github.se.amber.ui.caregiver.upload.UploadTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /** Tests the upload-text entry button and that the screen sends edits to [UploadTextViewModel]. */
 @RunWith(RobolectricTestRunner::class)
@@ -48,6 +51,13 @@ class UploadTextScreenTest {
 
   private fun string(id: Int): String =
       ApplicationProvider.getApplicationContext<Context>().getString(id)
+
+  /** Text of a string resource in English, whatever the locale of the test. */
+  private fun englishString(id: Int): String {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+    return context.createConfigurationContext(english).getString(id)
+  }
 
   @Test
   fun textButtonIsShownAndOnlyThatCallbackRuns() {
@@ -89,6 +99,7 @@ class UploadTextScreenTest {
         .performScrollTo()
         .assertIsDisplayed()
     composeTestRule.onNodeWithTag(UploadTextTestTags.UPLOAD_BUTTON).assertIsNotEnabled()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
 
     assertTrue(wentBack)
@@ -157,8 +168,7 @@ class UploadTextScreenTest {
 
   @Test
   @Config(qualifiers = "fr")
-  fun anErrorToastUsesTheFrenchMessageAndAsksToClearIt() {
-    ShadowToast.reset()
+  fun anErrorPopupUsesTheFrenchMessage() {
     val viewModel =
         viewModel(
             UploadTextUIState(
@@ -168,9 +178,29 @@ class UploadTextScreenTest {
 
     showScreen(viewModel)
 
-    composeTestRule.waitForIdle()
-    assertEquals(string(R.string.uploadTextTitleEmpty), ShadowToast.getTextOfLatestToast())
-    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.uploadTextTitleEmpty))
+    // A missing French translation would fall back to English on both sides of the assertion above
+    assertNotEquals(
+        englishString(R.string.uploadTextTitleEmpty),
+        string(R.string.uploadTextTitleEmpty),
+    )
+  }
+
+  @Test
+  fun closingTheErrorPopupClearsTheError() {
+    val viewModel =
+        viewModel(
+            UploadTextUIState(
+                common = CommonMediaUIState(errorMsgRes = R.string.uploadTextTitleEmpty)
+            )
+        )
+    showScreen(viewModel)
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
     verify(exactly = 1) { viewModel.clearErrorMsg() }
   }
 
