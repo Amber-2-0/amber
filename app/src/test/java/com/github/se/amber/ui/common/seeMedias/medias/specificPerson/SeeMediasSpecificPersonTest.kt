@@ -15,10 +15,13 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModel
@@ -325,14 +328,14 @@ class SeeMediasSpecificPersonScreenTest {
   // ---------------------------------------------------------------------------------------------
 
   @Test
-  fun content_shows_a_text_next_to_a_picture_and_an_audio() {
+  fun content_shows_pictures_audios_and_texts_with_their_cards() {
     val text = MediaItem.Text(id = "t1", title = "Market", text = "We went to the market.")
     setContent(
         state =
             contentOf(
-                text,
-                MediaItem.Picture(id = "p1", width = 400, height = 40),
+                MediaItem.Picture(id = "p1", width = 400, height = 300),
                 MediaItem.Audio(id = "a1"),
+                text,
             )
     )
 
@@ -340,6 +343,9 @@ class SeeMediasSpecificPersonScreenTest {
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.mediaCard("p1")).assertExists()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("a1")).assertExists()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.mediaCard("a1")).assertExists()
+    composeTestRule
+        .onNode(hasScrollToNodeAction())
+        .performScrollToNode(hasTestTag(SeeMediasSpecificPersonTestTags.media("t1")))
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("t1")).assertExists()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.mediaCard("t1")).assertExists()
     composeTestRule.onNodeWithTag(TextStoryTestTags.title(text.id)).assertTextEquals(text.title)

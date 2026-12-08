@@ -95,9 +95,9 @@ internal fun MediaMarker.title(): String =
         ?: geoLocationIntoString(GeoLocation(lat = lat, lng = lng))!!
 
 /**
- * Renders every memory of one place and its matching information card. A text is shown with
- * [DisplayTextStory]. [PopupDialog] provides the bounded scroll area; picture height follows its
- * aspect ratio inside that area, so tall pictures can be reached from top to bottom by scrolling.
+ * Renders every memory of one place and its matching information card. [PopupDialog] provides the
+ * bounded scroll area; picture height follows its aspect ratio inside that area, so tall pictures
+ * can be reached from top to bottom by scrolling.
  *
  * @param marker selected place group, including its display name and newest-first media.
  * @param circle active circle used by the picture loader to find the media files.

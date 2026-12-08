@@ -61,8 +61,7 @@ private val specificPersonScreenConfig =
     )
 
 /**
- * Displays the approved pictures, audios, and texts in which the given person is credited. A text
- * is shown with [DisplayTextStory].
+ * Displays the approved pictures, audios, and texts in which the given person is credited.
  *
  * @param personId id of the person whose medias are displayed.
  * @param viewModel provides the list and the playback state of each audio.
@@ -109,8 +108,6 @@ fun SeeMediasSpecificPersonScreen(
               onRestart = @DontMemoize { viewModel.onRestart(item) },
               onRetry = @DontMemoize { viewModel.onPlayPause(item) },
           )
-      // Ahead of Picture. The last branch of this exhaustive when keeps an else nothing
-      // can reach, so that else stays on the picture branch that was already here.
       is MediaItem.Text ->
           DisplayTextStory(
               modifier = modifier.testTag(SeeMediasSpecificPersonTestTags.media(item.id)),
