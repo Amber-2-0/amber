@@ -72,12 +72,14 @@ import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
 import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
 import java.time.Month
+import junit.framework.Assert.assertNull
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -624,5 +626,34 @@ class UploadPicturesTest {
     )
     composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION).assertDoesNotExist()
     composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT).assertDoesNotExist()
+  }
+
+  // ---------- error popup ----------
+
+  @Test
+  fun closingTheErrorPopupClearsTheError() {
+    // Make the mocked ViewModel clear the error like the real one does
+    every { viewModel.clearErrorMsg() } answers
+        {
+          uiStateFlow.value =
+              uiStateFlow.value.let { state ->
+                state.withCommon(state.common.copy(errorMsgRes = null))
+              }
+        }
+    launchScreen()
+
+    composeTestRule.runOnIdle {
+      uiStateFlow.value =
+          UploadPictureUIState(
+              common = CommonMediaUIState(errorMsgRes = R.string.uploadPictureDescriptionEmpty)
+          )
+    }
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+    composeTestRule.runOnIdle { assertNull(viewModel.uiState.value.common.errorMsgRes) }
   }
 }

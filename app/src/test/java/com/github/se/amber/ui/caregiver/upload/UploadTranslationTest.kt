@@ -1,6 +1,7 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload
@@ -30,6 +31,7 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestT
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModelErrorMessage
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.asString
 import io.mockk.every
@@ -42,7 +44,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /**
  * Checks that the caregiver upload screens show their text, their errors and their toasts in
@@ -70,7 +71,7 @@ class UploadTranslationTest {
   }
 
   @Test
-  fun uploadMenuAndItsToastAreInFrench() {
+  fun uploadMenuAndItsErrorPopupAreInFrench() {
     val viewModel = UploadViewModel()
     composeTestRule.setContent { UploadScreen(viewModel = viewModel) }
 
@@ -81,7 +82,9 @@ class UploadTranslationTest {
 
     composeTestRule.runOnIdle { viewModel.setErrorMsg(R.string.uploadMediaErrorUploadFailed) }
     composeTestRule.waitForIdle()
-    assertEquals("L'envoi a échoué, réessayez", ShadowToast.getTextOfLatestToast())
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals("L'envoi a échoué, réessayez")
   }
 
   @Test
@@ -119,7 +122,7 @@ class UploadTranslationTest {
   }
 
   @Test
-  fun pictureScreenErrorToastIsInFrench() {
+  fun pictureScreenErrorPopupIsInFrench() {
     setPictureScreen(
         UploadPictureUIState(
             common =
@@ -129,10 +132,9 @@ class UploadTranslationTest {
         )
     )
 
-    assertEquals(
-        "Veuillez d'abord sélectionner une photo",
-        ShadowToast.getTextOfLatestToast(),
-    )
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals("Veuillez d'abord sélectionner une photo")
   }
 
   @Test

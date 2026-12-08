@@ -143,6 +143,8 @@ const val WEIGHT_TWO = 2f
 // ------- DIALOG - POPUP --------
 const val DIALOG_WIDTH = 0.8f
 
+const val POPUP_DIALOG_MIN_HEIGHT_FOR_ERRORS = 0.2f
+
 /**
  * Shortest a popup gets, as a fraction of the screen height. A popup whose content needs more is
  * taller.
