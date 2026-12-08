@@ -35,11 +35,11 @@ import org.junit.runner.RunWith
  * is faked, by [FakeGoogleAccount].
  *
  * Before the app starts, [E2eCaregiver] sets up a caregiver and her circle, with the saved place
- * "Grandma's house". She adds a picture taken there, named after it, and one by the lake, far from
- * it, through the app's media repository. She then invites Rose, who joins as the patient. The app
- * opens on Rose's home. From her map, "Go somewhere" opens guidance, which offers Grandma's house
- * once, as a saved place, and the lake as a memory. Which place wins is unit-tested in
- * `DestinationTest` on hand-made lists; this checks guidance reads the real places and pins.
+ * "Grandma's house". She adds a picture taken a few steps from it, named after it, and one by the
+ * lake, far from it, through the app's media repository. She then invites Rose, who joins as the
+ * patient. The app opens on Rose's home. From her map, "Go somewhere" opens guidance, which offers
+ * Grandma's house once, as a saved place, and the lake as a memory. Which place wins is unit-tested
+ * in `DestinationTest` on hand-made lists; this checks guidance reads the real places and pins.
  *
  * No route is asked for, so neither a route service nor a position is needed. The location
  * permission is granted up front, so its system dialog can't block the map; the dialog itself is
@@ -78,8 +78,13 @@ class GuidanceEndToEndTest {
     FirebaseEmulator.requireOrSkip()
     caregiver.setUp()
     val place = caregiver.savedPlace.location
-    // the same spot and name as the saved place, so only the saved place should be offered
-    grandmasPicture = caregiver.addPicture(place.copy(placeName = E2eCaregiver.PLACE_NAME))
+    // half the same-place radius from the saved place, so only the saved place should be offered.
+    // It needs a name: guidance never lists a pin without one, so without it the check at the end
+    // would pass even if guidance stopped leaving this memory out
+    grandmasPicture =
+        caregiver.addPicture(
+            place.movedNorth(SAME_PLACE_RADIUS_METERS / 2).copy(placeName = E2eCaregiver.PLACE_NAME)
+        )
     // far enough to be a place of its own, so guidance offers it as a memory
     lakePicture =
         caregiver.addPicture(
