@@ -1,7 +1,9 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
+import com.github.se.amber.R
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.media.audio.FakeAudioPlayer
 import com.github.se.amber.model.circle.CareCircle
@@ -13,6 +15,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import java.io.File
 import java.io.IOException
+import java.net.ConnectException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -127,13 +130,31 @@ class AudioPlaybackControllerTest {
     val controller = createController()
 
     controller.onPlayPause(audio)
-    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Error)
+    // not a connection error, so it doesn't say the phone is offline
+    assertEquals(
+        AudioPlaybackState.Error(R.string.audioPlaybackError, durationMs = audio.durationMs),
+        controller.playbackStates.value[audio.id],
+    )
     assertTrue(audioPlayer.played.isEmpty())
 
     coEvery { mediaRepository.getFile(circle, audio) } returns file
     controller.onPlayPause(audio)
     assertEquals(listOf(file), audioPlayer.played)
     assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Playing)
+  }
+
+  @Test
+  fun download_failing_offline_says_the_phone_is_offline() {
+    // what the file storage throws offline for a file that isn't on the phone
+    coEvery { mediaRepository.getFile(circle, audio) } throws ConnectException("offline")
+    val controller = createController()
+
+    controller.onPlayPause(audio)
+    assertEquals(
+        AudioPlaybackState.Error(R.string.errorOffline, durationMs = audio.durationMs),
+        controller.playbackStates.value[audio.id],
+    )
+    assertTrue(audioPlayer.played.isEmpty())
   }
 
   @Test
