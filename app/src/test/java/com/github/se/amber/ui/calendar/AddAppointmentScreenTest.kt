@@ -18,6 +18,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -33,7 +34,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /** Tests what [AddAppointmentScreen] shows and what it sends to [AddAppointmentViewModel]. */
 @RunWith(RobolectricTestRunner::class)
@@ -53,6 +53,7 @@ class AddAppointmentScreenTest {
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.TITLE_FIELD).assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.NOTE_FIELD).assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test
@@ -155,31 +156,38 @@ class AddAppointmentScreenTest {
 
   @Test
   fun aFailedAddShowsTheErrorAndDoesNotCallOnAddEventNorGoBack() {
-    ShadowToast.reset()
     var addEventCalled = false
     var wentBack = false
     val viewModel =
         viewModel(AddAppointmentUIState(errorMsgRes = R.string.addAppointmentErrorPermissionDenied))
     showScreen(viewModel, goBack = { wentBack = true }, onAddEvent = { addEventCalled = true })
-    composeTestRule.waitForIdle()
-    assertEquals(
-        string(R.string.addAppointmentErrorPermissionDenied),
-        ShadowToast.getTextOfLatestToast(),
-    )
+
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.addAppointmentErrorPermissionDenied))
     assertFalse(addEventCalled || wentBack)
   }
 
   @Test
-  fun anErrorIsShownInAToastThenCleared() {
-    ShadowToast.reset()
+  fun anErrorIsShownInAPopup() {
     val viewModel =
         viewModel(AddAppointmentUIState(errorMsgRes = R.string.addAppointmentErrorTitleEmpty))
     showScreen(viewModel)
-    composeTestRule.waitForIdle()
-    assertEquals(
-        string(R.string.addAppointmentErrorTitleEmpty),
-        ShadowToast.getTextOfLatestToast(),
-    )
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.addAppointmentErrorTitleEmpty))
+  }
+
+  @Test
+  fun closingTheErrorPopupClearsTheError() {
+    val viewModel =
+        viewModel(AddAppointmentUIState(errorMsgRes = R.string.addAppointmentErrorTitleEmpty))
+    showScreen(viewModel)
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
     verify(exactly = 1) { viewModel.clearErrorMsg() }
   }
 

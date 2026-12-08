@@ -1,7 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -38,6 +38,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -69,6 +73,8 @@ import kotlinx.coroutines.launch
 /** Stable tag used by UI tests to locate the Google Maps view. */
 object MapScreenTestTags {
   const val GOOGLE_MAP = "map_google_map"
+  /** The map's area, whose accessibility actions open its pins, one per pin. */
+  const val PINS = "map_pins"
 }
 
 private const val INITIAL_LATITUDE = 46.5197
@@ -124,6 +130,11 @@ fun MapScreen(
   var centeredOnFreshPosition by rememberSaveable { mutableStateOf(false) }
   val cameraScope = rememberCoroutineScope()
   val focusManager = LocalFocusManager.current
+  // A pin is selected the same way from its marker and from its accessibility action
+  val selectPin: (String) -> Unit = { id ->
+    focusManager.clearFocus()
+    viewModel.selectMarker(id)
+  }
   val context = LocalContext.current
   val resources = LocalResources.current
 
@@ -203,28 +214,43 @@ fun MapScreen(
       // Measured, so the zoom controls stay above the recenter button whatever its size
       var recenterButtonHeight by remember { mutableStateOf<Dp>(0.dp) }
 
-      GoogleMap(
-          modifier = Modifier.fillMaxSize().testTag(MapScreenTestTags.GOOGLE_MAP),
-          cameraPositionState = cameraPositionState,
-          onMapClick = { focusManager.clearFocus() },
-          properties = MapProperties(isMyLocationEnabled = userPosition != null),
-          // Google's own location button is off: MapRecenterButton replaces it, and can also ask
-          // for the permission
-          uiSettings = MapUiSettings(zoomControlsEnabled = true, myLocationButtonEnabled = false),
-          // Reserve space for the position card and the recenter button, so Google's zoom
-          // controls sit above them
-          contentPadding =
-              PaddingValues(
-                  end = PATIENT_PADDING_MINI,
-                  bottom = cardHeight + recenterButtonHeight + PATIENT_PADDING_SMALL,
-              ),
+      val markers = content?.markers.orEmpty()
+      // Google's markers aren't in the accessibility tree, so each pin is also an action of the
+      // map's area, named after its place: screen readers can open it from the actions menu, and
+      // tests can open it wherever the camera is. The actions go on this Box, as the map's own
+      // node takes its accessibility from Google's view.
+      val memoriesDescription = stringResource(R.string.patientMapMemories)
+      Box(
+          Modifier.fillMaxSize().testTag(MapScreenTestTags.PINS).semantics {
+            contentDescription = memoriesDescription
+            customActions = markers.map { marker ->
+              CustomAccessibilityAction(marker.title()) {
+                selectPin(marker.id)
+                true
+              }
+            }
+          }
       ) {
-        // Each place group has one pin and one selection, even when its media have nearby points.
-        for (marker in content?.markers.orEmpty()) {
-          key(marker.id) {
-            mediaPin(LatLng(marker.lat, marker.lng), marker.placeName) {
-              focusManager.clearFocus()
-              viewModel.selectMarker(marker.id)
+        GoogleMap(
+            modifier = Modifier.fillMaxSize().testTag(MapScreenTestTags.GOOGLE_MAP),
+            cameraPositionState = cameraPositionState,
+            onMapClick = { focusManager.clearFocus() },
+            properties = MapProperties(isMyLocationEnabled = userPosition != null),
+            // Google's own location button is off: MapRecenterButton replaces it, and can also ask
+            // for the permission
+            uiSettings = MapUiSettings(zoomControlsEnabled = true, myLocationButtonEnabled = false),
+            // Reserve space for the position card and the recenter button, so Google's zoom
+            // controls sit above them
+            contentPadding =
+                PaddingValues(
+                    end = PATIENT_PADDING_MINI,
+                    bottom = cardHeight + recenterButtonHeight + PATIENT_PADDING_SMALL,
+                ),
+        ) {
+          // Each place group has one pin and one selection, even when its media have nearby points.
+          for (marker in markers) {
+            key(marker.id) {
+              mediaPin(LatLng(marker.lat, marker.lng), marker.placeName) { selectPin(marker.id) }
             }
           }
         }

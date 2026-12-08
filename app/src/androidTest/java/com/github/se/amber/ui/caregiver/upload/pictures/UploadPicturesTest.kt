@@ -45,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel as defaultViewModel
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
@@ -52,12 +53,14 @@ import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
 import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
 import java.time.Month
+import junit.framework.Assert.assertNull
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -466,5 +469,34 @@ class UploadPicturesTest {
     )
     composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION).assertDoesNotExist()
     composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT).assertDoesNotExist()
+  }
+
+  // ---------- error popup ----------
+
+  @Test
+  fun closingTheErrorPopupClearsTheError() {
+    // Make the mocked ViewModel clear the error like the real one does
+    every { viewModel.clearErrorMsg() } answers
+        {
+          uiStateFlow.value =
+              uiStateFlow.value.let { state ->
+                state.withCommon(state.common.copy(errorMsgRes = null))
+              }
+        }
+    launchScreen()
+
+    composeTestRule.runOnIdle {
+      uiStateFlow.value =
+          UploadPictureUIState(
+              common = CommonMediaUIState(errorMsgRes = R.string.uploadPictureDescriptionEmpty)
+          )
+    }
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+    composeTestRule.runOnIdle { assertNull(viewModel.uiState.value.common.errorMsgRes) }
   }
 }

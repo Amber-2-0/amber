@@ -1,13 +1,12 @@
-// Written by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
+// Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,12 +20,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -43,6 +39,8 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.utils.PopupDialogForErrors
+import java.time.LocalDate
 
 object CaregiverHomeTestTags {
   const val TITLE = "caregiver_home_title"
@@ -55,27 +53,30 @@ object CaregiverHomeTestTags {
  * It will evolve over the coming weeks. This basic structure is here to enable the implementation
  * of navigation. Sign-out is available from the parameters screen.
  *
+ * A click on a day of the calendar opens the popup of that day, from which an appointment can be
+ * added on that day.
+ *
  * @param viewModel ViewModel providing the patient information displayed on the screen.
  * @param onTabSelected Callback invoked when the user selects a bottom navigation tab.
+ * @param onAddAppointmentClick Callback invoked with the day of the popup when its add button is
+ *   clicked, the day of the appointment to add.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CaregiverHomeScreen(
     viewModel: CaregiverHomeViewModel = viewModel(),
     onTabSelected: (Tab) -> Unit = {},
+    onAddAppointmentClick: (LocalDate) -> Unit = {},
 ) {
-  val context = LocalContext.current
 
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-  // Configuration-aware resources, so the toast follows the app language
-  val resources = LocalResources.current
-
-  LaunchedEffect(uiState.errorMsgRes) {
-    uiState.errorMsgRes?.let { errorMsgRes ->
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  uiState.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
   }
 
   Scaffold(
@@ -127,6 +128,7 @@ fun CaregiverHomeScreen(
           )
           Calendar(
               modifier = Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS),
+              onAddAppointmentClick = onAddAppointmentClick,
               isPatient = false,
           )
         }
