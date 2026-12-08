@@ -34,6 +34,8 @@ jobs:
     name: CI
     # Execute the CI on the course's runners
     runs-on: ubuntu-latest
+    # Stop a stuck run after 75 minutes instead of GitHub's default 6 hours
+    timeout-minutes: 75
     # Google Maps key of the memories map; without it, the app builds and the map shows no tiles
     env:
       MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}

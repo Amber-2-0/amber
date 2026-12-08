@@ -1,9 +1,10 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
-import android.widget.Toast
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -41,10 +43,9 @@ import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.media.audio.AudioRecorderTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
 import io.mockk.verify
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -291,36 +292,35 @@ class UploadAudiosAndroidTest {
               )
       )
 
-  // The error is a Toast, which is not part of the Compose tree: Toast.makeText is mocked, so no
-  // real toast is shown and the message given to it can be checked.
-  private fun withMockedToast(block: () -> Unit) {
-    mockkStatic(Toast::class)
-    try {
-      every { Toast.makeText(any(), any<CharSequence>(), any()) } returns mockk(relaxed = true)
-      block()
-    } finally {
-      unmockkStatic(Toast::class)
-    }
+  @Test
+  fun aMicrophoneErrorIsShownInAPopupWithTheMicrophoneMessage() {
+    launchScreen()
+    setState(microphoneError)
+
+    tagged(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    tagged(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(
+            InstrumentationRegistry.getInstrumentation()
+                .targetContext
+                .getString(R.string.uploadAudioErrorMicrophoneNotAllowed)
+        )
   }
 
   @Test
-  fun aMicrophoneErrorIsShownInAToastWithTheMicrophoneMessage() = withMockedToast {
+  fun closingTheMicrophoneErrorPopupClearsTheError() {
     launchScreen()
     setState(microphoneError)
-    composeTestRule.waitForIdle()
-    val expectedMessage =
-        InstrumentationRegistry.getInstrumentation()
-            .targetContext
-            .getString(R.string.uploadAudioErrorMicrophoneNotAllowed)
-    verify { Toast.makeText(any(), expectedMessage, any()) }
+
+    tagged(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
   }
 
   @Test
-  fun aMicrophoneErrorIsClearedOnceShown() = withMockedToast {
+  fun noPopupIsShownWithoutError() {
     launchScreen()
-    setState(microphoneError)
-    composeTestRule.waitForIdle()
-    verify { viewModel.clearErrorMsg() }
+
+    tagged(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   // ---------- cancel ----------
@@ -423,7 +423,7 @@ class UploadAudiosAndroidTest {
                 mockk {
                   every { activeCircleId(USER_ID, listOf(CIRCLE_ID)) } returns flowOf(CIRCLE_ID)
                 },
-            placeRepo = { Result.success(emptyList()) },
+            placeRepo = { _, _ -> Result.success(emptyList()) },
             recorder = mockk(relaxed = true),
             player = mockk(relaxed = true),
         )

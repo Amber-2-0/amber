@@ -323,8 +323,8 @@ private fun GuidanceMemoriesCard(
 
 /**
  * A card of places, one row each to tap to choose it: its icon in a yellow box, its name, and under
- * it the kind of place. Search results show their address instead, which tells them apart since
- * they all carry what the patient typed, with no kind: they are all addresses.
+ * it the kind of place. Search results show their address under their name instead, which tells
+ * apart places of the same name ("Migros"): they are all of the same kind.
  *
  * @param modifier for the rows inside the card's frame, which stays put when they scroll.
  * @param places the places, in the order shown.
@@ -367,17 +367,12 @@ private fun GuidancePlacesCard(
               isTappable = true,
           )
           Column(modifier = Modifier.weight(WEIGHT_ONE)) {
+            Text(text = place.name, style = MaterialTheme.typography.titleLarge)
             Text(
-                text = if (areSearchResults) place.address ?: place.name else place.name,
-                style = MaterialTheme.typography.titleLarge,
+                text = if (areSearchResults) place.address.orEmpty() else stringResource(kindRes),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (!areSearchResults) {
-              Text(
-                  text = stringResource(kindRes),
-                  style = MaterialTheme.typography.bodyLarge,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-            }
           }
         }
       }
