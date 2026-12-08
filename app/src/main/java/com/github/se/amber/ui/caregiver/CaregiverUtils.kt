@@ -129,9 +129,12 @@ fun DisplayCaregiverSectionTitle(modifier: Modifier = Modifier, title: String = 
     Text(
         text = title,
         color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleSmall,
     )
-    HorizontalDivider(modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL))
+    HorizontalDivider(
+        modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL),
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
   }
 }
 

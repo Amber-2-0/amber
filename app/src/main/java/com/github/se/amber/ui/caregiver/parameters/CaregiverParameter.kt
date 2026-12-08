@@ -164,7 +164,7 @@ fun CaregiverParameterScreen(
           )
           DisplayCaregiverSectionTitle(
               modifier =
-                  Modifier.padding(top = CAREGIVER_PADDING_BIG)
+                  Modifier.padding(top = CAREGIVER_PADDING_BIG + CAREGIVER_PADDING_SMALL)
                       .testTag(CaregiverParametersTestTags.PLACES_SECTION),
               title = stringResource(R.string.caregiverParameterPlacesSection),
           )
@@ -177,7 +177,7 @@ fun CaregiverParameterScreen(
           )
           DisplayCaregiverSectionTitle(
               modifier =
-                  Modifier.padding(top = CAREGIVER_PADDING_BIG)
+                  Modifier.padding(top = CAREGIVER_PADDING_BIG + CAREGIVER_PADDING_SMALL)
                       .testTag(CaregiverParametersTestTags.CIRCLES_SECTION),
               title = stringResource(R.string.caregiverParameterCirclesSection),
           )
@@ -197,7 +197,7 @@ fun CaregiverParameterScreen(
           )
           DisplayCaregiverSectionTitle(
               modifier =
-                  Modifier.padding(top = CAREGIVER_PADDING_BIG)
+                  Modifier.padding(top = CAREGIVER_PADDING_BIG + CAREGIVER_PADDING_SMALL)
                       .testTag(CaregiverParametersTestTags.INVITATIONS_SECTION),
               title = stringResource(R.string.caregiverParameterInvitationsSection),
           )
@@ -217,7 +217,7 @@ fun CaregiverParameterScreen(
           )
           DisplayCaregiverSectionTitle(
               modifier =
-                  Modifier.padding(top = CAREGIVER_PADDING_BIG)
+                  Modifier.padding(top = CAREGIVER_PADDING_BIG + CAREGIVER_PADDING_SMALL)
                       .testTag(CaregiverParametersTestTags.ACCOUNT_SECTION),
               title = stringResource(R.string.caregiverParameterAccountSection),
           )
