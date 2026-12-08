@@ -35,14 +35,14 @@
     <string name="screenTitleCaregiverAddAppointment">Add an event</string>
     <string name="screenTitlePatientHome">Home</string>
     <string name="screenTitlePatientSeeMedias">See Medias</string>
-    <string name="screenTitlePatientSeePictures">See Pictures</string>
-    <string name="screenTitlePatientSeeAudios">See Audios</string>
-    <string name="screenTitlePatientSeeTexts">See Texts</string>
-    <string name="screenTitlePatientSeeMediasSpecificPerson">See Medias with a person</string>
     <string name="screenTitlePatientMap">Map</string>
     <string name="screenTitlePatientGuidance">Go somewhere</string>
     <string name="screenTitlePatientParameters">Parameters</string>
     <string name="screenTitleCommonBoardOfPeople">See people in my care circle</string>
+    <string name="screenTitleCommonSeePictures">See Pictures</string>
+    <string name="screenTitleCommonSeeAudios">See Audios</string>
+    <string name="screenTitleCommonSeeTexts">See Texts</string>
+    <string name="screenTitleCommonSeeMediasSpecificPerson">See Medias with a person</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Your memories, close at hand</string>

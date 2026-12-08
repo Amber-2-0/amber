@@ -1,9 +1,9 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.navigation
 
@@ -198,7 +198,7 @@ class NavigationActionsTest {
   fun navigateToSeeMediasSpecificPerson_navigatesToTheRouteOfThePerson() {
     actions.navigateToSeeMediasSpecificPerson("person123")
 
-    verify(exactly = 1) { navController.navigate("patient_see_medias_specific_person/person123") }
+    verify(exactly = 1) { navController.navigate("common_see_medias_specific_person/person123") }
   }
 
   @Test
@@ -215,16 +215,16 @@ class NavigationActionsTest {
 
   @Test
   fun seeMediasSpecificPerson_routeFor_replacesThePlaceholderWithThePersonId() {
-    val screen = PatientScreen.SeeMediasSpecificPerson
+    val screen = CommonScreen.SeeMediasSpecificPerson
 
     assertTrue(screen.route.contains("{${NavArgs.PERSON_ID}}"))
-    assertEquals("patient_see_medias_specific_person/abc", screen.routeFor("abc"))
+    assertEquals("common_see_medias_specific_person/abc", screen.routeFor("abc"))
     assertFalse(screen.routeFor("abc").contains("{"))
   }
 
   @Test
   fun seeMediasSpecificPerson_isNotATopLevelDestination() {
-    assertFalse(PatientScreen.SeeMediasSpecificPerson.isTopLevelDestination)
+    assertFalse(CommonScreen.SeeMediasSpecificPerson.isTopLevelDestination)
   }
 
   @Test
