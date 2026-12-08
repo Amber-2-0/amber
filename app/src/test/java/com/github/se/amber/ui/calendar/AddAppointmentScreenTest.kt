@@ -324,6 +324,15 @@ class AddAppointmentScreenTest {
     dialogDone(AddAppointmentTestTags.DURATION_DIALOG).assertIsNotEnabled()
   }
 
+  @Test
+  fun durationPopupDoneIsEnabledAtZeroHoursAndNonZeroMinutes() {
+    showScreen(viewModel(AddAppointmentUIState(durationMinutes = 0)))
+
+    composeTestRule.onNodeWithTag(AddAppointmentTestTags.DURATION_FIELD).performClick()
+    selectHourAndMinute(hour = 0, minute = 15)
+    dialogDone(AddAppointmentTestTags.DURATION_DIALOG).assertIsEnabled()
+  }
+
   private fun viewModel(
       state: AddAppointmentUIState = AddAppointmentUIState()
   ): AddAppointmentViewModel = viewModel(MutableStateFlow(state))

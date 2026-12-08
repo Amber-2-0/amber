@@ -32,10 +32,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
-import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DATE_PICKER_WIDTH_FRACTION
@@ -418,7 +416,6 @@ private const val MAX_MINUTE = 59
  * @param label The field name shown above the value.
  * @param tagSuffix Suffix used for the box value test tag (`date_picker_box_value_<suffix>`).
  * @param value The formatted value shown in the box.
- * @param enabled Whether the box can open its selection dialog.
  * @param onClick Opens the selection dialog for this field.
  */
 @Composable
@@ -427,14 +424,11 @@ private fun DateBox(
     label: String,
     tagSuffix: String,
     value: String = "",
-    enabled: Boolean = true,
     onClick: () -> Unit = {},
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
-  val textColor =
-      if (enabled) MaterialTheme.colorScheme.onSurface
-      else MaterialTheme.colorScheme.onSurfaceVariant
+  val textColor = MaterialTheme.colorScheme.onSurface
 
   Column(
       modifier =
@@ -446,7 +440,6 @@ private fun DateBox(
                   else Modifier
               )
               .clickable(
-                  enabled = enabled,
                   interactionSource = interactionSource,
                   indication = null,
                   onClick = onClick,
@@ -472,18 +465,4 @@ private fun DateBox(
         style = MaterialTheme.typography.bodyMedium,
     )
   }
-}
-
-/** Preview of [DisplayScrollableDatePicker] using the Amber application theme. */
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun DisplayScrollableDatePickerPreview() {
-  AmberAppTheme(dynamicColor = false) { DisplayScrollableDatePicker() }
-}
-
-/** Preview of [DisplayScrollableHourMinutePicker] using the Amber application theme. */
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun DisplayScrollableHourMinutePickerPreview() {
-  AmberAppTheme(dynamicColor = false) { DisplayScrollableHourMinutePicker() }
 }

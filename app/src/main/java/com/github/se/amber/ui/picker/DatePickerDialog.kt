@@ -67,8 +67,8 @@ internal fun ScrollablePickerDialog(
     doneTestTag: String,
     cancelTestTag: String,
     itemTestTag: (Int) -> String = DatePickerTestTags::item,
-    onDismiss: () -> Unit = {},
-    onSelected: (Int) -> Unit = {},
+    onDismiss: () -> Unit,
+    onSelected: (Int) -> Unit,
 ) {
   val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
   val snapFling = rememberSnapFlingBehavior(listState)

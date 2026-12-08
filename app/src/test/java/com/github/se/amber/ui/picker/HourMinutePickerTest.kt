@@ -92,6 +92,32 @@ class HourMinutePickerTest {
         .assertTextEquals("00")
   }
 
+  @Test
+  fun durationModeStartingAt24HoursOnlyOffersZeroMinutes() {
+    composeTestRule.setContent {
+      DisplayScrollableHourMinutePicker(
+          mode = HourMinutePickerMode.DURATION,
+          initialHour = 24,
+          initialMinute = 30,
+      )
+    }
+
+    composeTestRule
+        .onNodeWithTag(
+            DatePickerTestTags.boxValue(DatePickerTestTags.MINUTE),
+            useUnmergedTree = true,
+        )
+        .assertTextEquals("00")
+
+    composeTestRule.onNodeWithTag(DatePickerTestTags.box(DatePickerTestTags.MINUTE)).performClick()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.item(0)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.item(1)).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.DONE_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.DIALOG).assertDoesNotExist()
+  }
+
   private fun selectColumnValue(tagSuffix: String, hour: Int = 0, minute: Int = 0) {
     val index = if (tagSuffix == DatePickerTestTags.HOUR) hour else minute
     composeTestRule.onNodeWithTag(DatePickerTestTags.box(tagSuffix)).performClick()
