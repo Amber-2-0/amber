@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -888,6 +889,23 @@ class GuidanceViewModelTest {
     viewModel.retryPlaceSearch()
     assertNull(viewModel.uiState.value.searchErrorRes)
     assertEquals(listOf("Renens"), viewModel.uiState.value.searchResults.map { it.name })
+  }
+
+  @Test
+  fun aSearchFailingOffline_saysThePhoneIsOffline_andOnlineSaysToTryAgain() {
+    placeSearch = PlaceSearchRepository { _, _ ->
+      Result.failure(IllegalStateException("no answer"))
+    }
+    val viewModel = createViewModel()
+    connectivity.isOnline.value = false
+
+    viewModel.type("Renens")
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.searchErrorRes)
+
+    connectivity.isOnline.value = true
+    viewModel.retryPlaceSearch()
+    dispatcher.scheduler.advanceUntilIdle()
+    assertEquals(R.string.guidanceSearchError, viewModel.uiState.value.searchErrorRes)
   }
 
   @Test

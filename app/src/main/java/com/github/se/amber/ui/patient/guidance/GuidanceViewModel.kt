@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -269,7 +270,7 @@ data class GuidanceUIState(
  * @param activeCircleRepository picks which of their circles to use.
  * @param nowMillis gives the current time, so tests can choose it.
  * @param connectivityMonitor tells when the phone is back online, to load again places that
- *   couldn't load.
+ *   couldn't load, and whether a failed search failed because the phone is offline.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GuidanceViewModel(
@@ -376,9 +377,11 @@ class GuidanceViewModel(
         }
         .onFailure { e ->
           Log.e(TAG, "Error searching for a place", e)
-          _uiState.update {
-            it.copy(isSearching = false, searchErrorRes = R.string.guidanceSearchError)
-          }
+          // the search service can't be reached offline, so say that rather than "try again"
+          val errorRes =
+              if (connectivityMonitor.isOnline.value) R.string.guidanceSearchError
+              else R.string.errorOffline
+          _uiState.update { it.copy(isSearching = false, searchErrorRes = errorRes) }
         }
   }
 
