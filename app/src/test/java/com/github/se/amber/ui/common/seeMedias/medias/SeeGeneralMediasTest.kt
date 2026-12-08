@@ -40,12 +40,12 @@ import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -53,7 +53,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -135,7 +134,7 @@ class SeeGeneralMediasTest {
    * @param state the state the screen starts with; a test can change [uiState] afterwards to check
    *   that the screen follows it.
    * @param onRetry called when the Retry button of the blocking error is pressed.
-   * @param onErrorShown called once the non-blocking error was shown in a Toast.
+   * @param onErrorShown called once the non-blocking error was shown in a popup.
    * @param onBackClick called when the top navigation action is selected.
    * @param onTabSelected called when a bottom navigation tab is selected.
    * @param onPersonClick called with the id of a related person when its button is clicked.
@@ -339,6 +338,7 @@ class SeeGeneralMediasTest {
     composeTestRule
         .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
         .assertDoesNotExist()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -364,6 +364,7 @@ class SeeGeneralMediasTest {
     composeTestRule
         .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
         .assertDoesNotExist()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
 
@@ -475,48 +476,55 @@ class SeeGeneralMediasTest {
   // ---------------------------------------------------------------------------------------------
 
   @Test
-  fun no_toast_and_no_callback_without_an_error() {
-    var shown = 0
-    setContent(
-        content(first),
-        onErrorShown = { shown++ },
-    )
+  fun no_popup_and_no_callback_without_an_error() {
+    var dismissed = 0
+    setContent(content(first), onErrorShown = { dismissed++ })
 
-    composeTestRule.waitForIdle()
-
-    assertNull(ShadowToast.getTextOfLatestToast())
-    assertEquals(0, shown)
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+    assertEquals(0, dismissed)
   }
 
   @Test
-  fun error_on_empty_is_shown_in_a_toast_without_hiding_the_screen() {
-    var shown = 0
+  fun error_on_empty_is_shown_in_a_popup_without_hiding_the_screen() {
+    var dismissed = 0
     setContent(
         empty(errorMsgRes = R.string.seeAudiosErrorLoadMedia),
-        onErrorShown = { shown++ },
+        onErrorShown = { dismissed++ },
     )
 
-    composeTestRule.waitForIdle()
-
-    assertEquals(string(R.string.seeAudiosErrorLoadMedia), ShadowToast.getTextOfLatestToast())
-    assertEquals(1, shown)
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
     composeTestRule.onNodeWithTag(Tags.EMPTY).assertIsDisplayed()
     composeTestRule.onNodeWithTag(Tags.ERROR).assertDoesNotExist()
+    // Showing the popup is not enough to clear the error
+    assertEquals(0, dismissed)
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    assertEquals(1, dismissed)
   }
 
   @Test
-  fun error_on_content_is_shown_in_a_toast_and_keeps_the_items() {
-    var shown = 0
+  fun error_on_content_of_a_caregiver_is_shown_in_a_popup_and_keeps_the_items() {
+    var dismissed = 0
     setContent(
-        content(first, errorMsgRes = R.string.seeAudiosErrorLoadMedia),
-        onErrorShown = { shown++ },
+        content(first, isPatient = false, errorMsgRes = R.string.seeAudiosErrorLoadMedia),
+        onErrorShown = { dismissed++ },
     )
 
-    composeTestRule.waitForIdle()
-
-    assertEquals(string(R.string.seeAudiosErrorLoadMedia), ShadowToast.getTextOfLatestToast())
-    assertEquals(1, shown)
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
     composeTestRule.onNodeWithTag(Tags.item("a1")).assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    assertEquals(1, dismissed)
+
+    // The popup disappears once the state no longer has the error
+    composeTestRule.runOnIdle { uiState.value = content(first, isPatient = false) }
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -545,8 +553,10 @@ class SeeGeneralMediasTest {
         }
       }
     }
-    // The error Toast calls the default onErrorShown
-    composeTestRule.waitForIdle()
+    // Closing the popup calls the default onErrorShown
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    // The default callback does not clear the error, so the test does it to close the popup
+    composeTestRule.runOnIdle { uiState.value = content(first) }
 
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
     composeTestRule

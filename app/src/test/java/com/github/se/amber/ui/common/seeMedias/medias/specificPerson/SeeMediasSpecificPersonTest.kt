@@ -55,6 +55,7 @@ import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -74,7 +75,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowToast
 
 @OptIn(DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -599,11 +599,11 @@ class SeeMediasSpecificPersonScreenTest {
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Non-blocking errors (Toast) and language
+  // Non-blocking errors (popup) and language
   // ---------------------------------------------------------------------------------------------
 
   @Test
-  fun media_error_is_shown_in_a_toast_without_hiding_the_screen() {
+  fun media_error_is_shown_in_a_popup_without_hiding_the_screen() {
     val viewModel =
         setContent(
             state =
@@ -615,14 +615,14 @@ class SeeMediasSpecificPersonScreenTest {
                 )
         )
 
-    composeTestRule.waitForIdle()
-
-    assertEquals(
-        string(R.string.seeMediasSpecificPersonErrorLoadMedia),
-        ShadowToast.getTextOfLatestToast(),
-    )
-    verify(exactly = 1) { viewModel.clearErrorMsg() }
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.seeMediasSpecificPersonErrorLoadMedia))
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.NO_MEDIAS).assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
   }
 
   @Test

@@ -4,7 +4,6 @@
 
 package com.github.se.amber.ui.common.seeMedias.medias
 
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,11 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +41,7 @@ import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /**
  * What differs between two "See medias" screens apart from how one item is drawn: texts and test
@@ -73,7 +70,7 @@ data class SeeGeneralMediasConfig(
 )
 
 /**
- * Scaffold, loading / blocking error / empty states, error Toast and scrollable list shared by the
+ * Scaffold, loading / blocking error / empty states, error popups and scrollable list shared by the
  * "See medias" screens, for patients and caregivers. Each item is its media ([itemContent])
  * followed by its [MediaCard].
  *
@@ -89,7 +86,7 @@ data class SeeGeneralMediasConfig(
  * @param uiState the state to display.
  * @param config texts and test tags of this kind of media.
  * @param onRetry called when the Retry button of the blocking error is pressed.
- * @param onErrorShown called once the non-blocking error was shown in a Toast.
+ * @param onErrorShown called once the non-blocking error was shown in a popup.
  * @param onBackClick called when the top navigation action is selected.
  * @param onTabSelected called when a bottom navigation tab is selected.
  * @param onPersonClick navigation function called with the id of a related person when its button
@@ -111,9 +108,6 @@ fun <T : MediaItem> SeeGeneralMedias(
     titleArgs: List<Any> = emptyList(),
     itemContent: @Composable (item: T, circle: CareCircle, modifier: Modifier) -> Unit,
 ) {
-  val context = LocalContext.current
-  // Configuration-aware resources, so the toast follows the app language
-  val resources = LocalResources.current
 
   // Non-blocking error message: only Empty and Content can carry one
   val errorMsgRes =
@@ -136,11 +130,12 @@ fun <T : MediaItem> SeeGeneralMedias(
   val isRoleKnown = roleFromState != null
   val isPatient = roleFromState ?: true
 
-  LaunchedEffect(errorMsgRes) {
-    if (errorMsgRes != null) {
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_LONG).show()
-      onErrorShown()
-    }
+  errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = onErrorShown,
+        isPatient = isPatient,
+    )
   }
 
   Scaffold(

@@ -40,6 +40,7 @@ import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -56,7 +57,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -280,11 +280,11 @@ class SeePicturesScreenTest {
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Non-blocking errors (Toast)
+  // Non-blocking errors
   // ---------------------------------------------------------------------------------------------
 
   @Test
-  fun media_error_after_an_empty_list_is_shown_in_a_toast_then_cleared() {
+  fun media_error_after_an_empty_list_is_shown_in_a_popup_then_cleared() {
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flow {
           emit(emptyList())
@@ -293,15 +293,21 @@ class SeePicturesScreenTest {
 
     val viewModel = setContent()
 
-    assertEquals(string(R.string.seePicturesErrorLoadMedia), ShadowToast.getTextOfLatestToast())
-    assertNull((viewModel.uiState.value as SeeGeneralMediasUIState.Empty).errorMsgRes)
-    // The screen is still usable: no blocking error replaced it
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.seePicturesErrorLoadMedia))
+    // The screen is still there: no blocking error replaced it
     composeTestRule.onNodeWithTag(SeePicturesTestTags.NO_PICTURES).assertIsDisplayed()
     composeTestRule.onNodeWithTag(SeePicturesTestTags.ERROR).assertDoesNotExist()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+    assertNull((viewModel.uiState.value as SeeGeneralMediasUIState.Empty).errorMsgRes)
   }
 
   @Test
-  fun media_error_after_pictures_is_shown_in_a_toast_and_keeps_the_pictures() {
+  fun media_error_after_pictures_is_shown_in_a_popup_and_keeps_the_pictures() {
     val picture = MediaItem.Picture(id = "1", width = 400, height = 300)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flow {
@@ -311,7 +317,12 @@ class SeePicturesScreenTest {
 
     val viewModel = setContent()
 
-    assertEquals(string(R.string.seePicturesErrorLoadMedia), ShadowToast.getTextOfLatestToast())
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.seePicturesErrorLoadMedia))
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
     assertNull(state.errorMsgRes)
     assertEquals(listOf(picture), state.items)
