@@ -122,7 +122,15 @@ fun DisplayCaregiverTitle(
   )
 }
 
-/** A compact heading and divider for a group of caregiver actions. */
+/**
+ * Labels a group of caregiver actions with a compact heading and a subtle divider.
+ *
+ * The caller controls the space before each group through [modifier], so buttons within a group can
+ * stay close together while separate groups have more breathing room.
+ *
+ * @param modifier Modifier applied to the full-width heading and divider group.
+ * @param title Localized title displayed above the divider.
+ */
 @Composable
 fun DisplayCaregiverSectionTitle(modifier: Modifier = Modifier, title: String = "") {
   Column(modifier = modifier.fillMaxWidth()) {
@@ -778,7 +786,7 @@ private fun DisplayCaregiverTitlePreview() {
   AmberAppTheme { DisplayCaregiverTitle(title = "Title") }
 }
 
-/** Preview of a caregiver action group heading. */
+/** Previews the shared section heading with the localized People label and the app theme. */
 @Preview(showBackground = true)
 @Composable
 internal fun DisplayCaregiverSectionTitlePreview() {
