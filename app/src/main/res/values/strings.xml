@@ -180,6 +180,11 @@
 
     <!-- CaregiverParameter -->
     <string name="caregiverParameterTitle">Parameters</string>
+    <string name="caregiverParameterPeopleSection">People</string>
+    <string name="caregiverParameterPlacesSection">Places</string>
+    <string name="caregiverParameterCirclesSection">Communities</string>
+    <string name="caregiverParameterInvitationsSection">Invitations</string>
+    <string name="caregiverParameterAccountSection">Account</string>
     <string name="caregiverParameterBoardOfPeople">All people in my community</string>
     <string name="caregiverParameterCreateCareCircle">Create a new community</string>
     <string name="caregiverParameterSwitchCareCircle">Switch community</string>

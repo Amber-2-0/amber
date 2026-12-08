@@ -5,6 +5,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver.parameters
 
@@ -36,20 +37,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
+import com.github.se.amber.ui.caregiver.DisplayCaregiverSectionTitle
 import com.github.se.amber.ui.caregiver.upload.DisplayButton
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /** Test tags of [CaregiverParameterScreen]. */
@@ -64,6 +66,11 @@ object CaregiverParametersTestTags {
   const val SIGN_OUT_BUTTON = "caregiver_parameter_sign_out_button"
   const val DELETE_ACCOUNT_BUTTON = "caregiver_parameter_delete_account_button"
   const val INVITATION_HINT = "caregiver_parameter_invitation_hint"
+  const val PEOPLE_SECTION = "caregiver_parameter_people_section"
+  const val PLACES_SECTION = "caregiver_parameter_places_section"
+  const val CIRCLES_SECTION = "caregiver_parameter_circles_section"
+  const val INVITATIONS_SECTION = "caregiver_parameter_invitations_section"
+  const val ACCOUNT_SECTION = "caregiver_parameter_account_section"
 }
 
 /**
@@ -139,11 +146,15 @@ fun CaregiverParameterScreen(
                 Modifier.fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(top = CAREGIVER_PADDING_ENORMOUS)
-                    .padding(horizontal = CAREGIVER_PADDING_MEDIUM),
-            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_ENORMOUS),
+                    .padding(horizontal = CAREGIVER_PADDING_MEDIUM)
+                    .padding(top = CAREGIVER_PADDING_BIG, bottom = CAREGIVER_PADDING_BIG),
+            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+          DisplayCaregiverSectionTitle(
+              modifier = Modifier.testTag(CaregiverParametersTestTags.PEOPLE_SECTION),
+              title = stringResource(R.string.caregiverParameterPeopleSection),
+          )
           DisplayButton(
               modifier = Modifier.testTag(CaregiverParametersTestTags.BOARD_OF_PEOPLE_BUTTON),
               icon = Icons.Outlined.PersonSearch,
@@ -151,12 +162,44 @@ fun CaregiverParameterScreen(
               description = boardOfPeopleLabel,
               onClick = onBoardOfPeopleClick,
           )
+          DisplayCaregiverSectionTitle(
+              modifier =
+                  Modifier.padding(top = CAREGIVER_PADDING_BIG)
+                      .testTag(CaregiverParametersTestTags.PLACES_SECTION),
+              title = stringResource(R.string.caregiverParameterPlacesSection),
+          )
+          DisplayButton(
+              modifier = Modifier.testTag(CaregiverParametersTestTags.SAVED_PLACES_BUTTON),
+              icon = Icons.Outlined.Place,
+              text = savedPlacesLabel,
+              description = savedPlacesLabel,
+              onClick = onSavedPlacesClick,
+          )
+          DisplayCaregiverSectionTitle(
+              modifier =
+                  Modifier.padding(top = CAREGIVER_PADDING_BIG)
+                      .testTag(CaregiverParametersTestTags.CIRCLES_SECTION),
+              title = stringResource(R.string.caregiverParameterCirclesSection),
+          )
+          DisplayButton(
+              modifier = Modifier.testTag(CaregiverParametersTestTags.SWITCH_CARE_CIRCLE_BUTTON),
+              icon = Icons.Outlined.SwapHoriz,
+              text = switchCareCircleLabel,
+              description = switchCareCircleLabel,
+              onClick = onSwitchCareCircleClick,
+          )
           DisplayButton(
               modifier = Modifier.testTag(CaregiverParametersTestTags.CREATE_CARE_CIRCLE_BUTTON),
               icon = Icons.Outlined.Add,
               text = createCareCircleLabel,
               description = createCareCircleLabel,
               onClick = onCreateCareCircleClick,
+          )
+          DisplayCaregiverSectionTitle(
+              modifier =
+                  Modifier.padding(top = CAREGIVER_PADDING_BIG)
+                      .testTag(CaregiverParametersTestTags.INVITATIONS_SECTION),
+              title = stringResource(R.string.caregiverParameterInvitationsSection),
           )
           DisplayButton(
               modifier = Modifier.testTag(CaregiverParametersTestTags.CREATE_INVITATION_BUTTON),
@@ -172,19 +215,11 @@ fun CaregiverParameterScreen(
               description = enterInvitationLabel,
               onClick = onEnterInvitationClick,
           )
-          DisplayButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.SWITCH_CARE_CIRCLE_BUTTON),
-              icon = Icons.Outlined.SwapHoriz,
-              text = switchCareCircleLabel,
-              description = switchCareCircleLabel,
-              onClick = onSwitchCareCircleClick,
-          )
-          DisplayButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.SAVED_PLACES_BUTTON),
-              icon = Icons.Outlined.Place,
-              text = savedPlacesLabel,
-              description = savedPlacesLabel,
-              onClick = onSavedPlacesClick,
+          DisplayCaregiverSectionTitle(
+              modifier =
+                  Modifier.padding(top = CAREGIVER_PADDING_BIG)
+                      .testTag(CaregiverParametersTestTags.ACCOUNT_SECTION),
+              title = stringResource(R.string.caregiverParameterAccountSection),
           )
           DisplayButton(
               modifier = Modifier.testTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON),
@@ -201,19 +236,6 @@ fun CaregiverParameterScreen(
               onClick = onDeleteAccountClick,
           )
 
-          // Tells a caregiver how to add someone else: it names the Create Invitation button on
-          // this screen and says to send the code it creates.
-          Text(
-              text =
-                  stringResource(R.string.caregiverParameterInvitationHint, createInvitationLabel),
-              modifier =
-                  Modifier.fillMaxWidth()
-                      .padding(bottom = CAREGIVER_PADDING_ENORMOUS)
-                      .testTag(CaregiverParametersTestTags.INVITATION_HINT),
-              color = MaterialTheme.colorScheme.onBackground,
-              style = MaterialTheme.typography.bodyLarge,
-              textAlign = TextAlign.Center,
-          )
         }
       },
   )

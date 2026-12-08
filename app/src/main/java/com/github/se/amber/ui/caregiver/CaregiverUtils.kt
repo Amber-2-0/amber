@@ -1,9 +1,11 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver
 
@@ -118,6 +120,19 @@ fun DisplayCaregiverTitle(
       color = MaterialTheme.colorScheme.primary,
       style = titleStyle ?: MaterialTheme.typography.headlineSmall,
   )
+}
+
+/** A compact heading and divider for a group of caregiver actions. */
+@Composable
+fun DisplayCaregiverSectionTitle(modifier: Modifier = Modifier, title: String = "") {
+  Column(modifier = modifier.fillMaxWidth()) {
+    Text(
+        text = title,
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleMedium,
+    )
+    HorizontalDivider(modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL))
+  }
 }
 
 /** Test tags owned by [DisplayCaregiverButton]. */
@@ -758,6 +773,13 @@ internal fun DisplayCaregiverIconButtonPreview() {
 @Composable
 private fun DisplayCaregiverTitlePreview() {
   AmberAppTheme { DisplayCaregiverTitle(title = "Title") }
+}
+
+/** Preview of a caregiver action group heading. */
+@Preview(showBackground = true)
+@Composable
+private fun DisplayCaregiverSectionTitlePreview() {
+    AmberAppTheme { DisplayCaregiverSectionTitle(title = stringResource(R.string.caregiverParameterPeopleSection)) }
 }
 
 /** Preview of [DisplayCaregiverStepper], side by side and stacked with a label. */
