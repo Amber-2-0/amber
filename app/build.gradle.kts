@@ -266,6 +266,9 @@ configurations
     .configureEach { exclude(group = "com.google.protobuf", module = "protobuf-lite") }
 
 tasks.withType<Test> {
+  // Robolectric tests that draw with native graphics keep image buffers alive across the run; the
+  // default 512 MB heap ran out partway through the suite (OutOfMemoryError in DataBufferInt)
+  maxHeapSize = "2g"
   // FirebaseRouteRepositoryTest and FirebasePlaceSearchRepositoryTest read the functions' answers
   // and timeouts from functions/, so the tests run again when they change
   inputs.file(rootProject.file("functions/test/fixtures/walkingRoute.json"))
