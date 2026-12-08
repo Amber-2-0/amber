@@ -1,8 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.pictures
 
@@ -22,11 +22,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -60,6 +62,8 @@ import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel as defaultViewModel
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
@@ -81,6 +85,7 @@ import java.io.File
 import java.time.Month
 import junit.framework.Assert.assertNull
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -550,6 +555,9 @@ class UploadPicturesTest {
 
   // ---------- location ----------
 
+  private val searchField =
+      hasSetTextAction() and hasAnyAncestor(hasTestTag(UploadMediaLocationTestTags.SEARCH_FIELD))
+
   private val lausanne = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne, Switzerland")
 
   private fun setLocation(location: MediaLocationUIState) {
@@ -585,16 +593,47 @@ class UploadPicturesTest {
     chips[1].assertIsNotSelected()
   }
 
+  /** How long tapping outside has to close the place list, retries included. */
+  private val LIST_CLOSE_TIMEOUT_MS = 5_000L
+
+  /** How long one tap outside gets to close the place list before tapping again. */
+  private val LIST_CLOSE_RETRY_MS = 1_000L
+
+  /** Taps the middle of [node] like a finger would, so a popup over the screen sees the tap. */
+  private fun tapOnScreen(node: SemanticsNodeInteraction) {
+    val semantics = node.fetchSemanticsNode()
+    val middle =
+        semantics.positionOnScreen + Offset(semantics.size.width / 2f, semantics.size.height / 2f)
+    UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        .click(middle.x.roundToInt(), middle.y.roundToInt())
+    composeTestRule.waitForIdle()
+  }
+
+  private fun isPlaceListOpen() =
+      composeTestRule
+          .onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+
+  /**
+   * Taps [node] until the place list closes. On a slow emulator a tap sent while the list's popup
+   * window is still being set up never reaches it, so a lost tap is sent again. The list must still
+   * close within [LIST_CLOSE_TIMEOUT_MS].
+   */
+  private fun tapOutsideUntilThePlaceListCloses(node: SemanticsNodeInteraction) {
+    var timeLeft = LIST_CLOSE_TIMEOUT_MS
+    while (timeLeft > 0 && isPlaceListOpen()) {
+      tapOnScreen(node)
+      runCatching { composeTestRule.waitUntil(LIST_CLOSE_RETRY_MS) { !isPlaceListOpen() } }
+      timeLeft -= LIST_CLOSE_RETRY_MS
+    }
+    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST).assertDoesNotExist()
+  }
+
   @Test
-  fun searchingAPlaceShowsItsProgressAndSuggestionsToPick() {
+  fun searchingAPlaceShowsItsProgressAndSuggestionsToPickOrClose() {
     launchScreen()
-    composeTestRule
-        .onNode(
-            hasSetTextAction() and
-                hasAnyAncestor(hasTestTag(UploadMediaLocationTestTags.SEARCH_FIELD))
-        )
-        .performScrollTo()
-        .performTextInput("Lausanne")
+    composeTestRule.onNode(searchField).performScrollTo().performTextInput("Lausanne")
     verify { viewModel.setPlaceQuery("Lausanne") }
 
     setLocation(MediaLocationUIState(query = "Lau", isSearching = true))
@@ -611,9 +650,16 @@ class UploadPicturesTest {
     composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SEARCHING).assertDoesNotExist()
 
     setLocation(MediaLocationUIState(query = "Lau", suggestions = listOf(lausanne)))
+    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION).assertIsDisplayed()
+
+    // tapping outside the list closes it, and typing more opens it again
+    tapOutsideUntilThePlaceListCloses(
+        composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.TITLE)
+    )
+    setLocation(MediaLocationUIState(query = "Laus", suggestions = listOf(lausanne)))
     composeTestRule
         .onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION)
-        .performScrollTo()
+        .assertIsDisplayed()
         .performClick()
     verify { viewModel.selectPlace(lausanne) }
 

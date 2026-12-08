@@ -377,8 +377,11 @@
 
     <!-- UploadMediaLocation -->
     <string name="locationTitle">Location - optional</string>
-    <string name="locationSearchLabel">Another place</string>
-    <string name="locationSearchPlaceholder">Search a city, an address…</string>
+    <string name="locationSearchLabel">Enter an address</string>
+    <plurals name="locationSearchPlaceholder">
+        <item quantity="one">City or street, at least %1$d letter</item>
+        <item quantity="other">City or street, at least %1$d letters</item>
+    </plurals>
     <string name="locationSearching">Searching…</string>
     <plurals name="locationQueryTooShort">
         <item quantity="one">Type at least %1$d letter to search, or clear the field.</item>
