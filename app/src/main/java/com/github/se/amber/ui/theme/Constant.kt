@@ -1,8 +1,8 @@
 // Written by LaMaier.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.theme
@@ -144,6 +144,8 @@ const val WEIGHT_TWO = 2f
 // ------- DIALOG - POPUP --------
 const val DIALOG_WIDTH = 0.8f
 
+const val POPUP_DIALOG_MIN_HEIGHT_FOR_ERRORS = 0.2f
+
 /**
  * Shortest a popup gets, as a fraction of the screen height. A popup whose content needs more is
  * taller.
@@ -218,3 +220,19 @@ val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp
 
 /** Maximum width of the button of a related person: the name wraps beyond it. */
 val RELATED_PERSON_BUTTON_MAX_WIDTH = 120.dp
+
+// ------- GUIDANCE -------
+/** Zoom of the route map: a few streets around the patient, so the turns can be seen. */
+const val GUIDANCE_MAP_ZOOM = 17f
+
+/** Width of the route line on the map, in pixels. */
+const val GUIDANCE_ROUTE_WIDTH = 16f
+
+/** How many rows of memories show before their box scrolls: the half row shows there are more. */
+const val MEMORY_ROWS_SHOWN = 3.5f
+
+/** Icon box of a place's row; the memories' card guesses a row's height from it too. */
+val GUIDANCE_PLACE_ICON_SIZE = SURFACE_MEDIUM
+
+/** Padding around a place's row; the memories' card guesses a row's height from it too. */
+val GUIDANCE_PLACE_ROW_PADDING = PATIENT_PADDING_SMALL
