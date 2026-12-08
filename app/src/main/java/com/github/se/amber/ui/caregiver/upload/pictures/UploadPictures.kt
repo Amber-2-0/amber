@@ -1,10 +1,10 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.pictures
 
@@ -191,7 +191,7 @@ fun UploadPictureScreen(
                 iconTextSpacing = CAREGIVER_PADDING_REGULAR,
             )
 
-            // Display the "Choose a picture from the galeri"
+            // Display the "Choose a picture from the gallery"
             DisplayBoxWithIconText(
                 modifier =
                     pictureButtonModifier.testTag(UploadPictureScreenTestTags.SELECT_PICTURE),
