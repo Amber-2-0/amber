@@ -37,15 +37,16 @@ class DayAppointmentsViewModelTest {
   private val day = LocalDate.of(2026, 11, 12)
   private val otherDay = LocalDate.of(2026, 11, 13)
 
-  // The times are counted in UTC, so that they don't depend on the phone of the test.
-  private val zone = ZoneOffset.UTC
+  // A fixed zone that isn't UTC (UTC+1 in November), so that the times don't depend on the phone
+  // of the test, and a ViewModel that drops its zone fails on a CI running in UTC.
+  private val zone = ZoneId.of("Europe/Zurich")
 
-  // 12 November 2026, 10:00 UTC, for 30 minutes.
+  // 12 November 2026, 10:00 UTC (11:00 in Zurich), for 30 minutes.
   private val visit =
       Appointment(
           id = "visit",
           title = "Visite",
-          startAt = LocalDateTime.of(2026, 11, 12, 10, 0).toInstant(zone).toEpochMilli(),
+          startAt = LocalDateTime.of(2026, 11, 12, 10, 0).toInstant(ZoneOffset.UTC).toEpochMilli(),
           durationMinutes = 30,
       )
   private val appointments = listOf(visit)
@@ -101,7 +102,7 @@ class DayAppointmentsViewModelTest {
   @Test
   fun loadingGivesTheStartAndEndInTheZone() {
     viewModel.loadAppointments(day)
-    val start = LocalDateTime.of(2026, 11, 12, 10, 0)
+    val start = LocalDateTime.of(2026, 11, 12, 11, 0)
     assertEquals(
         DayAppointmentItem(visit, start, start.plusMinutes(30)),
         viewModel.uiState.value.appointments.single(),
@@ -166,6 +167,15 @@ class DayAppointmentsViewModelTest {
     observer.answer = { emptyFlow() }
     viewModel.loadAppointments(otherDay)
     assertTrue(viewModel.uiState.value.appointments.isEmpty())
+  }
+
+  // A day still loading must not pass as a day without appointments.
+  @Test
+  fun loadingAnotherDayIsLoadingUntilItsAppointmentsArrive() {
+    viewModel.loadAppointments(day)
+    observer.answer = { emptyFlow() }
+    viewModel.loadAppointments(otherDay)
+    assertTrue(viewModel.uiState.value.isLoading)
   }
 
   @Test

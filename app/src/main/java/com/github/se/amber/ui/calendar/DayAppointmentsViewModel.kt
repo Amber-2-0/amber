@@ -55,8 +55,12 @@ data class DayAppointmentsUIState(
 /**
  * ViewModel of [DayAppointmentsPopup]: it watches the appointments of one day.
  *
+ * The day comes from the caller of [loadAppointments]. Its appointments are fetched by the
+ * repository, which counts the day in the phone's time zone.
+ *
  * @param appointmentsObserver watches the appointments of the signed-in user.
- * @param zone the time zone the day and the times are counted in. Defaults to the phone's.
+ * @param zone the time zone the displayed start and end of the appointments are counted in. It
+ *   doesn't change which day is loaded. Defaults to the phone's.
  * @param initialState the state shown before [loadAppointments] is called, for example in the
  *   previews. Defaults to a state that is loading.
  */
@@ -76,7 +80,8 @@ class DayAppointmentsViewModel(
    * when one of them changes. It replaces the previous watch and forgets its list and error, so
    * calling it again also retries after a failure.
    *
-   * @param date the day whose appointments are listed.
+   * @param date the day whose appointments are listed. Defaults to today in the phone's time zone,
+   *   the zone the repository counts the day in.
    * @param isPatient whether the user viewing the appointments is a patient.
    */
   fun loadAppointments(date: LocalDate = LocalDate.now(), isPatient: Boolean = true) {
