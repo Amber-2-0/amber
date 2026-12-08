@@ -111,9 +111,8 @@ fun UploadPictureScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
   val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
-  // Configuration-aware resources, so the texts follow the app language
   val hasPicture = uiState.pictureFile != null
-  // Configuration-aware resources, so the texts and the toast follow the app language
+  // Configuration-aware resources, so the texts follow the app language
   val resources = LocalResources.current
 
   val galleryLauncher =
