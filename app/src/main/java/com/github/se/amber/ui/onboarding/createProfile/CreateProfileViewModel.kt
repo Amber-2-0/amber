@@ -591,7 +591,7 @@ private fun Throwable.errorMessage(): Int =
       is ProfileReadError.PermissionDenied -> R.string.createProfileErrorPermissionDenied
       is ProfileCreationError.Network,
       is ProfileUpdateError.Network,
-      is ProfileReadError.Network -> R.string.createProfileErrorOffline
+      is ProfileReadError.Network -> R.string.errorOffline
       else -> R.string.createProfileErrorUnknown
     }
 

@@ -51,7 +51,6 @@
     <string name="signInGoogleLoading">Signing in…</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
     <string name="signInErrorFailed">Sign-in failed. Please try again.</string>
-    <string name="signInErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="signInTermsFooter">By signing in, you agree to our %1$s and %2$s.</string>
 
     <!-- Terms -->
@@ -140,7 +139,6 @@
     <string name="createProfileErrorExists">A profile already exists for this account.</string>
     <string name="createProfileErrorAlreadyInCircle">You\'ve already joined a care circle, so your role can\'t be changed.</string>
     <string name="createProfileErrorPermissionDenied">You don\'t have permission to save your profile.</string>
-    <string name="createProfileErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="createProfileErrorUnknown">Couldn\'t create your profile. Please try again.</string>
     <string name="createProfileErrorCannotPreparePhoto">This photo can\'t be used. Choose a different one.</string>
     <string name="createProfileErrorPhoto">Couldn\'t save your photo. Please try again.</string>
@@ -155,7 +153,6 @@
     <string name="createCareCircleInviteLater">You will be able to invite members to the circle after its creation.</string>
     <string name="createCareCircleNameRequired">Circle name cannot be empty</string>
     <string name="createCareCircleErrorInvalidName">Enter a care circle name and try again.</string>
-    <string name="createCareCircleErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="createCareCircleErrorSessionExpired">Your session expired. Sign in and try again.</string>
     <string name="createCareCircleErrorProfileMissing">Your profile could not be found. Complete your profile and try again.</string>
     <string name="createCareCircleErrorNotCaregiver">Only caregivers can create a care circle. Check your profile and try again.</string>
@@ -177,7 +174,6 @@
     <string name="invitationRedemptionErrorProfileMissing">Complete your profile, then try again.</string>
     <string name="invitationRedemptionErrorCircleUnavailable">This care circle is unavailable. Ask for a new invitation.</string>
     <string name="invitationRedemptionErrorPatientSlotTaken">This circle already has a patient. Ask the caregiver for help.</string>
-    <string name="invitationRedemptionErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="invitationRedemptionErrorUnknown">Couldn\'t redeem this invitation. Please try again.</string>
 
     <!-- CaregiverParameter -->
@@ -217,8 +213,6 @@
     <string name="deleteAccountCheckFamiliesError">Could not check your families. Please try again.</string>
     <string name="deleteAccountCleanupError">Your account was deleted, but this device could not be cleared. Tap Finish deleting to retry.</string>
     <string name="deleteAccountUnknownError">Could not delete the account. Please try again.</string>
-    <string name="deleteAccountNetworkError">Check your connection and try again.</string>
-    <string name="deleteAccountErrorOffline">You\'re offline. Check your connection and try again.</string>
     <string name="deleteAccountWrongAccountError">Use the Google account you\'re signed in with.</string>
     <string name="deleteAccountNoGoogleAccountError">No Google account found. Please add one to your device to confirm account deletion.</string>
     <string name="deleteAccountReauthenticationError">Could not confirm your Google account. Please try again.</string>
@@ -240,7 +234,6 @@
     <string name="createInvitationCreated">Invitation created</string>
     <string name="createInvitationErrorNotAuthenticated">Sign in to create an invitation</string>
     <string name="createInvitationErrorPermissionDenied">You do not have permission to create an invitation</string>
-    <string name="createInvitationErrorNetwork">Network error. Check your connection and try again</string>
     <string name="createInvitationErrorInvalidExpiry">The invitation expiration date is invalid</string>
     <string name="createInvitationErrorCodesTaken">Every generated invitation code was already taken. Try again</string>
     <string name="createInvitationErrorSave">Saving the invitation failed</string>
@@ -362,6 +355,9 @@
     <!-- PopupDialog: shared by the add-person and date picker dialogs (ui/utils/PopupDialog.kt) -->
     <string name="popupDialogClose">Close</string>
     <string name="popupDialogErrorTitle">Error</string>
+
+    <!-- Shared: the one message for anything that failed because the phone is offline -->
+    <string name="errorOffline">You\'re offline. Check your connection and try again.</string>
 
     <!-- AddPersonDialog -->
     <string name="addPersonTitle">Add a person</string>

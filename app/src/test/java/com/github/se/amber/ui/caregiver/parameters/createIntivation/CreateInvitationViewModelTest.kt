@@ -3,6 +3,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.createIntivation
 
@@ -254,7 +255,7 @@ class CreateInvitationViewModelTest {
                     R.string.createInvitationErrorNotAuthenticated,
                 InvitationCreationResult.PermissionDenied to
                     R.string.createInvitationErrorPermissionDenied,
-                InvitationCreationResult.NetworkFailure to R.string.createInvitationErrorNetwork,
+                InvitationCreationResult.NetworkFailure to R.string.errorOffline,
                 InvitationCreationResult.InvalidExpiry to
                     R.string.createInvitationErrorInvalidExpiry,
                 InvitationCreationResult.CollisionRetryLimitExceeded to

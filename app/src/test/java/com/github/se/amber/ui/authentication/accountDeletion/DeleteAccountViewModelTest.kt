@@ -1,6 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -314,7 +314,7 @@ class DeleteAccountViewModelTest {
     viewModel.deleteAccount(context, credentialManager)
     advanceUntilIdle()
 
-    assertEquals(R.string.deleteAccountNetworkError, viewModel.uiState.value.errorMessageRes)
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
     assertFalse(viewModel.uiState.value.isDeleting)
     assertFalse(viewModel.uiState.value.localCleanupNeeded)
     coVerify(exactly = 0) { deletionRepository.deleteAccount() }
@@ -351,7 +351,7 @@ class DeleteAccountViewModelTest {
     advanceUntilIdle()
 
     coVerify(exactly = 0) { credentialManager.getCredential(context, any<GetCredentialRequest>()) }
-    assertEquals(R.string.deleteAccountErrorOffline, viewModel.uiState.value.errorMessageRes)
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
     assertFalse(viewModel.uiState.value.isDeleting)
   }
 
@@ -405,7 +405,7 @@ class DeleteAccountViewModelTest {
 
     viewModel.deleteAccount(context, credentialManager)
     advanceUntilIdle()
-    assertEquals(R.string.deleteAccountNetworkError, viewModel.uiState.value.errorMessageRes)
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
     assertFalse(viewModel.uiState.value.isDeleting)
 
     coEvery { deletionRepository.deleteAccount() } returns Result.success(Unit)

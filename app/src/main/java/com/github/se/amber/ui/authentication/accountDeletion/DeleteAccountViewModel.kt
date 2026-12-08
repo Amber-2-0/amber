@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Grok (xAI) via Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -143,7 +144,7 @@ class DeleteAccountViewModel(
    * A repeat attempt after [AccountDeletionError.LocalDataNotCleared] skips Google and calls
    * [AccountDeletionRepository.clearLocalData] because the remote account is already deleted. That
    * device-only cleanup still runs while offline. While the remote account remains, an offline
-   * phone shows [R.string.deleteAccountErrorOffline] and does not ask Google.
+   * phone shows [R.string.errorOffline] and does not ask Google.
    *
    * @param context Activity context used by Credential Manager and for the Google client ID.
    * @param credentialManager Supplies the Google credential for reauthentication.
@@ -152,7 +153,7 @@ class DeleteAccountViewModel(
     if (_uiState.value.isDeleting || !_uiState.value.warningsLoaded) return
     // The account still has to be deleted remotely: say so and do not open Google.
     if (!_uiState.value.localCleanupNeeded && !connectivityMonitor.isOnline.value) {
-      _uiState.update { it.copy(errorMessageRes = R.string.deleteAccountErrorOffline) }
+      _uiState.update { it.copy(errorMessageRes = R.string.errorOffline) }
       return
     }
     val clientId = context.getString(R.string.default_web_client_id)
@@ -228,7 +229,7 @@ class DeleteAccountViewModel(
     val messageRes =
         when (error) {
           ReauthenticationError.WrongAccount -> R.string.deleteAccountWrongAccountError
-          ReauthenticationError.Network -> R.string.deleteAccountNetworkError
+          ReauthenticationError.Network -> R.string.errorOffline
           else -> R.string.deleteAccountReauthenticationError
         }
     _uiState.update { it.copy(isDeleting = false, errorMessageRes = messageRes) }
@@ -247,7 +248,7 @@ class DeleteAccountViewModel(
       @StringRes
       val messageRes =
           when (error) {
-            AccountDeletionError.Network -> R.string.deleteAccountNetworkError
+            AccountDeletionError.Network -> R.string.errorOffline
             AccountDeletionError.ReauthenticationRequired ->
                 R.string.deleteAccountReauthenticationRequiredError
             is AccountDeletionError.LocalDataNotCleared -> R.string.deleteAccountCleanupError

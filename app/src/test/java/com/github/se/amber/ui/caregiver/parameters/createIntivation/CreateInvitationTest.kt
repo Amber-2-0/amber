@@ -2,6 +2,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.createIntivation
 
@@ -118,9 +119,7 @@ class CreateInvitationScreenTest {
   @Test
   @Config(qualifiers = "fr")
   fun screenAndErrorAreShownInFrench() {
-    setScreen(
-        viewModel(CreateInvitationUIState(errorMsgRes = R.string.createInvitationErrorNetwork))
-    )
+    setScreen(viewModel(CreateInvitationUIState(errorMsgRes = R.string.errorOffline)))
 
     composeTestRule
         .onNodeWithTag(CreateInvitationTestTags.TITLE)
@@ -134,7 +133,7 @@ class CreateInvitationScreenTest {
     composeTestRule.onNodeWithText(string(R.string.createInvitationListHeader)).assertExists()
     composeTestRule
         .onNodeWithTag(CreateInvitationTestTags.ERROR_MESSAGE)
-        .assertTextEquals(string(R.string.createInvitationErrorNetwork))
+        .assertTextEquals(string(R.string.errorOffline))
   }
 
   @Test
