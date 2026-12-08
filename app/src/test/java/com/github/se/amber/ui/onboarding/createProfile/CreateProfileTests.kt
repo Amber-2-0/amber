@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -38,6 +39,7 @@ import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleReposito
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,7 +55,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -477,7 +478,7 @@ class CreateProfileUITests {
   }
 
   @Test
-  fun signOutFailure_showsTheSignOutToastAndStaysOnCreateProfile() {
+  fun signOutFailure_showsTheSignOutErrorPopupAndStaysOnCreateProfile() {
     var signedOutCount = 0
     setCreateProfile(
         signOutViewModel =
@@ -495,8 +496,39 @@ class CreateProfileUITests {
     composeTestRule.waitForIdle()
 
     assertEquals(0, signedOutCount)
-    assertEquals(string(R.string.signOutError), ShadowToast.getTextOfLatestToast())
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.signOutError))
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).assertIsDisplayed()
+  }
+
+  @Test
+  fun closingTheSignOutErrorPopupRemovesIt() {
+    setCreateProfile(
+        signOutViewModel =
+            viewModelFor(
+                countingAuthRepository(
+                    signOutResult = Result.failure(IllegalStateException("offline")),
+                    currentUser = AuthUser("uid"),
+                ),
+                PreviewActiveCircleRepository,
+            ),
+    )
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  fun noPopupIsShownWithoutError() {
+    setCreateProfile()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test

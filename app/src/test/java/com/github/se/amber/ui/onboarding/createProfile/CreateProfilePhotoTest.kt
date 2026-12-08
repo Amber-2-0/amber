@@ -34,7 +34,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * Photo behaviour of [CreateProfileViewModel]: the busy flag, the toast, and which files are kept.
+ * Photo behaviour of [CreateProfileViewModel]: the busy flag, the error message, and which files
+ * are kept.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateProfilePhotoTest {
