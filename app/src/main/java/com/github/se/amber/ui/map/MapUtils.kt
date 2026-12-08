@@ -3,6 +3,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.map
 
@@ -52,6 +53,8 @@ import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
+import com.github.se.amber.model.location.isSamePlace
+import com.github.se.amber.model.location.pointOrNull
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.media.DisplayTextStory
 import com.github.se.amber.ui.media.MediaCard
@@ -77,6 +80,7 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.PopupDialog
+import com.google.android.gms.maps.model.LatLng
 
 /** Stable tags for the place popup and each media/card pair. */
 object MapMediaPopupTestTags {
@@ -95,6 +99,17 @@ internal fun MediaMarker.title(): String =
     placeName?.takeIf { it.isNotBlank() }
         // Map pins always have both coordinates, so this formatter cannot return null here.
         ?: geoLocationIntoString(GeoLocation(lat = lat, lng = lng))!!
+
+/**
+ * Where to pin the searched [place], or null if it has no point or a memory pin is already there.
+ *
+ * @param place the place selected from the search.
+ * @param markers the memory pins on the map.
+ */
+internal fun searchedPinPosition(place: GeoLocation, markers: List<MediaMarker>): LatLng? {
+  val (lat, lng) = place.pointOrNull() ?: return null
+  return LatLng(lat, lng).takeIf { markers.none { isSamePlace(it.lat, it.lng, lat, lng) } }
+}
 
 /**
  * Renders every memory of one place and its matching information card. [PopupDialog] provides the

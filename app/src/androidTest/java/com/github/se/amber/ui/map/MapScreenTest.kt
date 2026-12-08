@@ -413,7 +413,11 @@ class MapScreenTest {
 
   @Test
   fun searchImeSelectsOnlyWhenSuggestionsAreAvailable() {
-    val viewModel = createViewModel()
+    // A memory elsewhere must not hide the searched pin.
+    val farMemory =
+        listOf(MediaItem.Text(id = "far", location = unnamedPlace, text = "Far memory"))
+            .toMediaMarkers()
+    val viewModel = createViewModel(markers = farMemory)
     val searchedPins = setMapWithRecordedSearchPin(viewModel)
 
     // Search with no suggestions: the IME action must leave the selection empty.
@@ -439,6 +443,21 @@ class MapScreenTest {
     composeTestRule.waitUntil(TIME_OUT) { composeTestRule.runOnUiThread { searchedPins.isEmpty() } }
     assertNull(viewModel.placeSearchState.value.selectedPlace)
     composeTestRule.onNodeWithTag(MapTestTags.CLEAR_SEARCH).assertIsDisplayed()
+  }
+
+  @Test
+  fun selectingAPlaceDrawsTheRealSearchPin() {
+    val viewModel = createViewModel()
+    composeTestRule.setContent { AmberAppTheme { MapScreen(viewModel = viewModel) } }
+
+    val search = composeTestRule.onNodeWithTag(MapTestTags.SEARCH)
+    search.performTextInput(requireNotNull(place.placeName))
+    waitForSuggestion()
+    composeTestRule.onNodeWithTag(MapTestTags.SUGGESTION).performClick()
+
+    // The real marker is rendered inside GoogleMap, so a successful draw keeps the map running.
+    composeTestRule.waitUntil(TIME_OUT) { viewModel.placeSearchState.value.selectedPlace == place }
+    composeTestRule.onNodeWithTag(MapScreenTestTags.GOOGLE_MAP).assertIsDisplayed()
   }
 
   @Test

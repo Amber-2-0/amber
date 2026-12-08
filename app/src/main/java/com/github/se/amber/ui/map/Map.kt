@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
-import com.github.se.amber.model.location.isSamePlace
 import com.github.se.amber.model.location.pointOrNull
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
@@ -279,10 +278,8 @@ fun MapScreen(
         ) {
           // A memory pin takes the searched place's spot when both represent the same place.
           placeSearchState.selectedPlace?.let { place ->
-            place.pointOrNull()?.let { (lat, lng) ->
-              if (markers.none { isSamePlace(it.lat, it.lng, lat, lng) }) {
-                key("searched-place") { searchedPlacePin(LatLng(lat, lng), place.placeName) }
-              }
+            searchedPinPosition(place, markers)?.let { position ->
+              key("searched-place") { searchedPlacePin(position, place.placeName) }
             }
           }
           // Each place group has one pin and one selection, even when its media have nearby points.
