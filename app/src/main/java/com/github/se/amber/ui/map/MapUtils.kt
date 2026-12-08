@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
@@ -50,6 +51,7 @@ import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.ui.media.DisplayTextStory
 import com.github.se.amber.ui.media.MediaCard
 import com.github.se.amber.ui.media.MediaImage
 import com.github.se.amber.ui.media.aspectRatioOf
@@ -161,18 +163,12 @@ fun MapMediaPopup(
                         onRetry = { onPlayPause(media) },
                     )
 
-                // FIXME call the see text helper when the corresponding PR will be merged
                 is MediaItem.Text ->
-                    Column(
+                    DisplayTextStory(
                         modifier =
                             Modifier.fillMaxWidth().testTag(MapMediaPopupTestTags.media(media.id)),
-                        verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
-                    ) {
-                      if (media.title.isNotBlank()) {
-                        Text(text = media.title, style = MaterialTheme.typography.titleMedium)
-                      }
-                      Text(text = media.text, style = MaterialTheme.typography.bodyMedium)
-                    }
+                        text = media,
+                    )
               }
               MediaCard(
                   modifier = Modifier.fillMaxWidth(),
