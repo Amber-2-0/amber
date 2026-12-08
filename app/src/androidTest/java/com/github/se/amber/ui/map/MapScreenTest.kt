@@ -37,24 +37,13 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import com.github.se.amber.R
-import com.github.se.amber.data.circle.ActiveCircleRepository
-import com.github.se.amber.data.circle.CareCircleRepository
-import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.location.LocationUpdate
 import com.github.se.amber.data.location.LocationUpdatesRepository
-import com.github.se.amber.data.media.audio.AudioPlayer
-import com.github.se.amber.data.media.audio.AudioState
-import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.toMediaMarkers
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.model.user.Person
-import com.github.se.amber.model.user.Role
-import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.media.geoLocationIntoString
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
@@ -64,15 +53,12 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.CameraPositionState
 import io.mockk.every
-import io.mockk.mockk
 import io.mockk.spyk
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -108,23 +94,6 @@ class MapScreenTest {
       markers: List<MediaMarker> = emptyList(),
       online: Boolean = true,
   ): MediaMapViewModel {
-    val profiles =
-        object : ProfileRepository {
-          override suspend fun createProfile(person: Person, role: Role) = Result.success(Unit)
-
-          override suspend fun updateOnboardingProfile(person: Person, role: Role) =
-              Result.success(Unit)
-
-          override suspend fun getCurrentProfile(): Result<UserProfile?> =
-              Result.success(UserProfile("patient", Role.PATIENT, Person(), listOf("circle")))
-
-          override suspend fun getProfile(uid: String): Result<UserProfile?> = Result.success(null)
-        }
-    val connectivity =
-        object : ConnectivityMonitor {
-          override val isOnline = MutableStateFlow(online)
-          override val backOnline = emptyFlow<Unit>()
-        }
     val location =
         object : LocationUpdatesRepository {
           override fun hasPermission() = permissionStatus()
@@ -133,28 +102,7 @@ class MapScreenTest {
 
           override fun observeLocation() = updates
         }
-    return MediaMapViewModel(
-        mediaLocationRepository = { flowOf(markers) },
-        profileRepository = profiles,
-        activeCircleRepository =
-            mockk<ActiveCircleRepository> {
-              every { activeCircleId("patient", listOf("circle")) } returns flowOf("circle")
-            },
-        connectivityMonitor = connectivity,
-        locationUpdatesRepository = location,
-        placeSearchRepository = { Result.success(listOf(place)) },
-        circleRepository =
-            object : CareCircleRepository by mockk(relaxed = true) {
-              override suspend fun getCircle(circleId: String): Result<CareCircle> =
-                  Result.success(CareCircle(id = circleId))
-            },
-        mediaRepository = mockk<MediaRepository>(relaxed = true),
-        audioPlayer =
-            mockk<AudioPlayer>(relaxed = true) {
-              every { state } returns MutableStateFlow(AudioState())
-            },
-        addressLookupRepository = { _, _ -> Result.success(null) },
-    )
+    return mapTestViewModel(location, markers, online, searchResult = place)
   }
 
   private fun waitForSuggestion() {
