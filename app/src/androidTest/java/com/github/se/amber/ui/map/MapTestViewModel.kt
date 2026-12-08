@@ -10,6 +10,7 @@ import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.media.MediaRepository
@@ -63,7 +64,7 @@ internal fun mapTestViewModel(
           },
       connectivityMonitor = connectivity,
       locationUpdatesRepository = location,
-      placeSearchRepository = { Result.success(listOf(searchResult)) },
+      placeSearchRepository = { _, _ -> Result.success(listOf(FoundPlace(searchResult))) },
       circleRepository =
           object : CareCircleRepository by mockk(relaxed = true) {
             override suspend fun getCircle(circleId: String): Result<CareCircle> =

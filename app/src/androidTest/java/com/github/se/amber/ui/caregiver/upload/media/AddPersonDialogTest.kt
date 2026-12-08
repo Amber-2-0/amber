@@ -1,7 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -215,7 +215,7 @@ class AddPersonDialogTest {
             authRepo = fakeAuthRepo,
             profileRepo = fakeProfileRepo,
             circleRepo = fakeCircleRepo,
-            placeRepo = PlaceSearchRepository { Result.success(emptyList()) },
+            placeRepo = PlaceSearchRepository { _, _ -> Result.success(emptyList()) },
             pictureReader = pictureReader,
         )
     launchScreen()
