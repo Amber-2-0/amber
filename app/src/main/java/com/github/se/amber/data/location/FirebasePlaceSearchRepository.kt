@@ -35,15 +35,6 @@ class FirebasePlaceSearchRepository(
 
   private val context = context.applicationContext
 
-  /**
-   * The places found, each named by its address, for the lists that show one line per place.
-   *
-   * @param query what the user typed.
-   * @return the places found, each with its address as its name, or the failure of [searchNear].
-   */
-  override suspend fun search(query: String): Result<List<GeoLocation>> =
-      searchNear(query, near = null).map { places -> places.map(FoundPlace::withAddressAsName) }
-
   override suspend fun searchNear(query: String, near: GeoLocation?): Result<List<FoundPlace>> {
     if (query.isBlank()) return Result.success(emptyList())
     return try {

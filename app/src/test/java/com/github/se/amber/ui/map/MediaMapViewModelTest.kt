@@ -35,7 +35,6 @@ import com.github.se.amber.model.location.TestPositions.GPS_ACCURACY_METERS
 import com.github.se.amber.model.location.TestPositions.INDOOR_GPS_ACCURACY_METERS
 import com.github.se.amber.model.location.TestPositions.movedNorth
 import com.github.se.amber.model.location.found
-import com.github.se.amber.model.location.placeSearchNear
 import com.github.se.amber.model.location.toMediaMarkers
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
@@ -108,7 +107,7 @@ class MediaMapViewModelTest {
   private val activeCircleRepository = FakeActiveCircleRepository("circle1")
   private val connectivity = FakeConnectivityMonitor(online = true)
   private val locationUpdates = FakeLocationUpdatesRepository(permission = true)
-  private val emptyPlaceSearch = placeSearchNear { _, _ -> Result.success(emptyList()) }
+  private val emptyPlaceSearch = PlaceSearchRepository { _, _ -> Result.success(emptyList()) }
 
   private val caregiver =
       UserProfile(
@@ -626,7 +625,7 @@ class MediaMapViewModelTest {
     val scheduler = useStandardDispatcher().scheduler
     val place = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
     val searched = mutableListOf<String>()
-    val repository = placeSearchNear { query, _ ->
+    val repository = PlaceSearchRepository { query, _ ->
       searched += query
       Result.success(listOf(place).found())
     }
@@ -652,7 +651,7 @@ class MediaMapViewModelTest {
   fun placeSearchLooksAroundThePatientOnceTheirPositionIsKnown() {
     val scheduler = useStandardDispatcher().scheduler
     val searchedAround = mutableListOf<GeoLocation?>()
-    val repository = placeSearchNear { _, near ->
+    val repository = PlaceSearchRepository { _, near ->
       searchedAround += near
       Result.success(emptyList())
     }
@@ -678,7 +677,7 @@ class MediaMapViewModelTest {
     val scheduler = useStandardDispatcher().scheduler
     val place = GeoLocation(lat = 46.20, lng = 6.14, placeName = "Geneva")
     var calls = 0
-    val repository = placeSearchNear { _, _ ->
+    val repository = PlaceSearchRepository { _, _ ->
       calls++
       if (calls == 1) Result.failure(IllegalStateException("offline"))
       else Result.success(listOf(place).found())
@@ -704,7 +703,7 @@ class MediaMapViewModelTest {
     val scheduler = useStandardDispatcher().scheduler
     val place = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
     var calls = 0
-    val repository = placeSearchNear { _, _ ->
+    val repository = PlaceSearchRepository { _, _ ->
       calls++
       Result.success(listOf(place).found())
     }
@@ -735,7 +734,7 @@ class MediaMapViewModelTest {
     val scheduler = useStandardDispatcher().scheduler
     val withoutCoordinates = GeoLocation(placeName = "Unknown place")
     val unnamed = GeoLocation(lat = 46.52, lng = 6.63)
-    val repository = placeSearchNear { _, _ ->
+    val repository = PlaceSearchRepository { _, _ ->
       Result.success(listOf(withoutCoordinates, unnamed).found())
     }
     val viewModel = createViewModel(placeSearch = repository)
@@ -756,7 +755,7 @@ class MediaMapViewModelTest {
     val scheduler = useStandardDispatcher().scheduler
     val oldPlace = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
     var lateResultReturned = false
-    val repository = placeSearchNear { query, _ ->
+    val repository = PlaceSearchRepository { query, _ ->
       if (query == "Lausanne") {
         // Simulate a source that returns a response even after its request was cancelled.
         try {
@@ -788,7 +787,7 @@ class MediaMapViewModelTest {
     val place = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
     lateinit var finishOriginalSearch: () -> Unit
     var lateResultReturned = false
-    val repository = placeSearchNear { query, _ ->
+    val repository = PlaceSearchRepository { query, _ ->
       if (query == "Lausanne") {
         // Not cancellable: this lookup still returns after the user edits the query.
         suspendCoroutine<Unit> { continuation ->

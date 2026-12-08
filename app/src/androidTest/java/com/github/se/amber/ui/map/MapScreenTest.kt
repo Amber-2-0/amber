@@ -145,12 +145,7 @@ class MapScreenTest {
         connectivityMonitor = connectivity,
         locationUpdatesRepository = location,
         placeSearchRepository =
-            object : PlaceSearchRepository {
-              override suspend fun search(query: String) = error("the map searches with searchNear")
-
-              override suspend fun searchNear(query: String, near: GeoLocation?) =
-                  Result.success(listOf(FoundPlace(place)))
-            },
+            PlaceSearchRepository { _, _ -> Result.success(listOf(FoundPlace(place))) },
         circleRepository =
             object : CareCircleRepository by mockk(relaxed = true) {
               override suspend fun getCircle(circleId: String): Result<CareCircle> =

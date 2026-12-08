@@ -83,9 +83,6 @@ class SavedPlacesViewModelTest {
     /** Where each query was searched around, by query. */
     val near = mutableMapOf<String, GeoLocation?>()
 
-    // Saved places searches with searchNear, for the names and addresses apart
-    override suspend fun search(query: String) = error("saved places searches with searchNear")
-
     override suspend fun searchNear(query: String, near: GeoLocation?): Result<List<FoundPlace>> {
       this.near[query] = near
       return answers.getOrPut(query) { CompletableDeferred() }.await()
@@ -508,9 +505,6 @@ class SavedPlacesViewModelTest {
         val swallowing =
             object : PlaceSearchRepository {
               val gates = mutableMapOf<String, CompletableDeferred<Result<List<FoundPlace>>>>()
-
-              override suspend fun search(query: String) =
-                  error("saved places searches with searchNear")
 
               override suspend fun searchNear(
                   query: String,

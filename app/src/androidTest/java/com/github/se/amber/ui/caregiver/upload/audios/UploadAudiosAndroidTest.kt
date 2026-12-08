@@ -1,6 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -422,7 +423,7 @@ class UploadAudiosAndroidTest {
                 mockk {
                   every { activeCircleId(USER_ID, listOf(CIRCLE_ID)) } returns flowOf(CIRCLE_ID)
                 },
-            placeRepo = { Result.success(emptyList()) },
+            placeRepo = { _, _ -> Result.success(emptyList()) },
             recorder = mockk(relaxed = true),
             player = mockk(relaxed = true),
         )

@@ -120,25 +120,6 @@ class FirebasePlaceSearchRepositoryTest {
   }
 
   @Test
-  fun theOneLineSearch_namesEachPlaceByItsAddress_orByItsNameWithoutOne_andSearchesAroundNothing() {
-    respondWith(answer)
-
-    val places = runBlocking { repository.search("Migros") }.getOrThrow()
-
-    assertFalse((sent.captured as Map<*, *>).containsKey("near"))
-    assertEquals(
-        answerPlaces.map {
-          GeoLocation(
-              lat = (it.getValue("lat") as Number).toDouble(),
-              lng = (it.getValue("lng") as Number).toDouble(),
-              placeName = (it["address"] ?: it.getValue("name")) as String,
-          )
-        },
-        places,
-    )
-  }
-
-  @Test
   fun waitsLongerThanTheFunctionWaitsForGoogle_soItsUnavailableAnswerArrivesInTime() {
     respondWith(answer)
 
