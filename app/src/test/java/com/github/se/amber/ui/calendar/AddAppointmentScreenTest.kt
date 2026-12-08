@@ -129,7 +129,6 @@ class AddAppointmentScreenTest {
 
   @Test
   fun onAddEventIsCalledOnlyOnceTheAddedEventArrives() {
-    ShadowToast.reset()
     var addEventCalls = 0
     val events = MutableSharedFlow<AddAppointmentEvent>(extraBufferCapacity = 1)
     val viewModel = viewModel()
@@ -141,6 +140,19 @@ class AddAppointmentScreenTest {
     events.tryEmit(AddAppointmentEvent.Added)
     composeTestRule.waitForIdle()
     assertEquals(1, addEventCalls)
+  }
+
+  @Test
+  fun aSuccessfulAddShowsTheSuccessToast() {
+    ShadowToast.reset()
+    val events = MutableSharedFlow<AddAppointmentEvent>(extraBufferCapacity = 1)
+    val viewModel = viewModel()
+    every { viewModel.events } returns events
+    showScreen(viewModel)
+
+    composeTestRule.waitForIdle()
+    events.tryEmit(AddAppointmentEvent.Added)
+    composeTestRule.waitForIdle()
     assertEquals(string(R.string.addAppointmentSuccess), ShadowToast.getTextOfLatestToast())
   }
 
@@ -153,6 +165,7 @@ class AddAppointmentScreenTest {
     every { viewModel.events } returns events
     showScreen(viewModel)
 
+    composeTestRule.waitForIdle()
     events.tryEmit(AddAppointmentEvent.Added)
     composeTestRule.waitForIdle()
     assertEquals(string(R.string.addAppointmentSuccess), ShadowToast.getTextOfLatestToast())
