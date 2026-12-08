@@ -15,9 +15,6 @@ import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.media.picture.CapturedPictureSource
 import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
-import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
-import com.github.se.amber.data.media.picture.PersonPhotoError
-import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileRepository
@@ -129,7 +126,6 @@ class MediaViewModelTest {
 
   private fun createViewModel(
       requiresContent: Boolean = true,
-      photoRepository: PersonPhotoRepository = FakePersonPhotoRepository(),
       pictureReader: SelectedPictureReader = SelectedPictureReader {
         error("No gallery picture in MediaViewModelTest")
       },
@@ -145,7 +141,6 @@ class MediaViewModelTest {
           activeCircleRepo = activeCircleRepo,
           requiresContent = requiresContent,
           placeRepo = placeRepo,
-          photoRepository = photoRepository,
           pictureReader = pictureReader,
           capturedPictureSource = capturedPictureSource,
           cleanupScope = cleanupScope,
@@ -1730,77 +1725,6 @@ class MediaViewModelTest {
   }
 
   @Test
-  fun addPersonWithDraftCallsSetPhotoForTheNewPerson() {
-    loadCircle(CareCircle(id = "circle1"))
-    val file = folder.newFile("upload-draft.jpg")
-    val photos = FakePersonPhotoRepository()
-    val saved = Person(id = "person1", firstName = "Anne")
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
-    val vm =
-        createViewModel(
-            photoRepository = photos,
-            pictureReader = SelectedPictureReader { pickedImage(file) },
-        )
-    vm.choosePersonPhoto("content://gallery/1")
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(listOf("setPhoto circle1:person1"), photos.calls)
-    assertSame(file, photos.files.values.single())
-    assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-  }
-
-  @Test
-  fun addPersonWithoutDraftNeverCallsSetPhoto() {
-    loadCircle(CareCircle(id = "circle1"))
-    val photos = FakePersonPhotoRepository()
-    val saved = Person(id = "person1", firstName = "Anne")
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
-    val vm = createViewModel(photoRepository = photos)
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertTrue(photos.calls.isEmpty())
-    assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-  }
-
-  @Test
-  fun setPhotoFailureStillClosesDialogTagsPersonAndSurfacesPhotoError() {
-    loadCircle(CareCircle(id = "circle1"))
-    val file = folder.newFile("fail-upload.jpg")
-    val photos = FakePersonPhotoRepository().apply { error = PersonPhotoError.Network }
-    val saved = Person(id = "person1", firstName = "Anne")
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
-    val vm =
-        createViewModel(
-            photoRepository = photos,
-            pictureReader = SelectedPictureReader { pickedImage(file) },
-        )
-    vm.choosePersonPhoto("content://gallery/1")
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(listOf("setPhoto circle1:person1"), photos.calls)
-    assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertNull(vm.uiState.value.common.errorMsgRes)
-  }
-
-  @Test
   fun personPhotoBusyGuardsIgnoreGalleryAndCameraWhileBusyOrClosed() {
     val gate = CompletableDeferred<PickedImage>()
     val file = folder.newFile("busy-guard.jpg")
@@ -2014,34 +1938,6 @@ class MediaViewModelTest {
   }
 
   @Test
-  fun setPhotoCannotPrepareStillClosesDialogAndSurfacesPrepareError() {
-    loadCircle(CareCircle(id = "circle1"))
-    val file = folder.newFile("cannot-prepare.jpg")
-    val photos = FakePersonPhotoRepository().apply { error = PersonPhotoError.CannotPreparePhoto }
-    val saved = Person(id = "person1", firstName = "Anne")
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
-    val vm =
-        createViewModel(
-            photoRepository = photos,
-            pictureReader = SelectedPictureReader { pickedImage(file) },
-        )
-    vm.choosePersonPhoto("content://gallery/1")
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(listOf("setPhoto circle1:person1"), photos.calls)
-    assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertEquals(
-        R.string.createProfileErrorCannotPreparePhoto,
-        vm.uiState.value.common.personPhotoErrorMsgRes,
-    )
-    assertNull(vm.uiState.value.common.errorMsgRes)
-  }
-
-  @Test
   fun leavingTheScreenDiscardsAnOpenPersonPhotoDraft() {
     val file = folder.newFile("cleared-draft.jpg")
     val vm = createViewModel(pictureReader = SelectedPictureReader { pickedImage(file) })
@@ -2188,7 +2084,6 @@ private class FakeMediaViewModel(
     circleRepo: CareCircleRepository,
     activeCircleRepo: ActiveCircleRepository,
     placeRepo: PlaceSearchRepository,
-    photoRepository: PersonPhotoRepository,
     pictureReader: SelectedPictureReader,
     capturedPictureSource: CapturedPictureSource,
     cleanupScope: CoroutineScope,
@@ -2203,7 +2098,6 @@ private class FakeMediaViewModel(
         circleRepo = circleRepo,
         activeCircleRepo = activeCircleRepo,
         placeRepo = placeRepo,
-        photoRepository = photoRepository,
         pictureReader = pictureReader,
         capturedPictureSource = capturedPictureSource,
         cleanupScope = cleanupScope,

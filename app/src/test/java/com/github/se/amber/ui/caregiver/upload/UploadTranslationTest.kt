@@ -1,7 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload
 
@@ -16,7 +15,6 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
-import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialog
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DateField
@@ -36,7 +34,6 @@ import com.github.se.amber.ui.utils.asString
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -66,7 +63,6 @@ class UploadTranslationTest {
     every { viewModel.careCircle } returns MutableStateFlow(null)
     every { viewModel.involvedOptions } returns MutableStateFlow(options)
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.personCaptureRequests } returns emptyFlow()
     composeTestRule.setContent { UploadPictureScreen(viewModel = viewModel) }
     composeTestRule.waitForIdle()
   }
@@ -148,22 +144,14 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithTag(AddPersonDialogTestTags.CLOSE)
         .assertContentDescriptionEquals("Fermer")
-    composeTestRule
-        .onNodeWithTag(AddPersonDialogTestTags.PHOTO_PREVIEW)
-        .assertIsDisplayed()
-        .assertContentDescriptionEquals(context.getString(R.string.createProfilePhotoEmpty))
-    composeTestRule
-        .onNodeWithText(context.getString(R.string.createProfileAddPhotoOptional))
-        .assertIsDisplayed()
     composeTestRule.onNodeWithText("Prénom").assertIsDisplayed()
-    // Photo circle pushes lower fields; they stay in the tree even if scrolled out.
-    composeTestRule.onNodeWithText("Surnom - facultatif").assertExists()
+    composeTestRule.onNodeWithText("Surnom - facultatif").assertIsDisplayed()
     composeTestRule
         .onNodeWithText(
             "Utilisez uniquement des lettres, des espaces, des traits d'union (-) et des " +
                 "apostrophes (')"
         )
-        .assertExists()
+        .assertIsDisplayed()
   }
 
   @Test
@@ -218,12 +206,6 @@ class UploadTranslationTest {
         "Votre cercle de soins est encore en cours de chargement, réessayez",
         context.getString(MediaViewModelErrorMessage.STILL_LOADING.messageRes),
     )
-  }
-
-  @Test
-  fun addPersonDialogUsesItsDefaultPhotoArguments() {
-    composeTestRule.setContent { AddPersonDialog() }
-    composeTestRule.waitForIdle()
   }
 
   @Test

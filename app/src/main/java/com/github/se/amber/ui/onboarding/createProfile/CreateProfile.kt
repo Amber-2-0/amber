@@ -6,7 +6,11 @@
 
 package com.github.se.amber.ui.onboarding.createProfile
 
+import android.content.ActivityNotFoundException
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,6 +46,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleRepository
 import com.github.se.amber.ui.authentication.signOut.PreviewSignOutAuthRepository
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
+import com.github.se.amber.ui.media.rememberCameraActions
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenu
 import com.github.se.amber.ui.onboarding.AmberHeader
@@ -119,6 +124,17 @@ fun CreateProfileScreen(
       viewModel.clearPhotoErrorMsg()
     }
   }
+  val galleryLauncher =
+      rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        viewModel.onGalleryResult(uri?.toString())
+      }
+  val camera =
+      rememberCameraActions(
+          onPictureCaptured = viewModel::onPictureCaptured,
+          onCaptureCancelled = viewModel::onCaptureCancelled,
+          onCameraUnavailable = viewModel::onCameraUnavailable,
+      )
+  LaunchedEffect(camera) { viewModel.captureRequests.collect(camera.openCamera) }
 
   Scaffold(
       modifier = modifier.fillMaxSize(),
@@ -156,19 +172,25 @@ fun CreateProfileScreen(
           color = MaterialTheme.colorScheme.primary,
       )
 
-      ProfilePhotoField(
+      ProfilePhotoPicker(
           name = uiState.name,
           previewPath = uiState.photoPreviewPath,
           isBusy = uiState.isPhotoBusy,
           enabled = !uiState.isSaving && !signOutState.isSigningOut,
           onTake = viewModel::onTakePhoto,
-          onOpenGallery = viewModel::onOpenGallery,
-          onGalleryResult = viewModel::onGalleryResult,
-          onGalleryUnavailable = viewModel::onGalleryUnavailable,
-          onPictureCaptured = viewModel::onPictureCaptured,
-          onCaptureCancelled = viewModel::onCaptureCancelled,
-          onCameraUnavailable = viewModel::onCameraUnavailable,
-          captureRequests = viewModel.captureRequests,
+          onChoose = {
+            if (viewModel.onOpenGallery()) {
+              try {
+                galleryLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+              } catch (_: ActivityNotFoundException) {
+                viewModel.onGalleryUnavailable()
+              } catch (_: SecurityException) {
+                viewModel.onGalleryUnavailable()
+              }
+            }
+          },
       )
 
       Text(
