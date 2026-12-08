@@ -585,7 +585,8 @@ class SavedPlacesScreenTest {
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
     verify { viewModel.pickSuggestion(listOf(lausanne).found().single()) }
     composeTestRule.runOnIdle {
-      state.value = SavedPlacesUIState.Content(places = samplePlaces, pickedLocation = lausanne)
+      val content = state.value as SavedPlacesUIState.Content
+      state.value = content.copy(pickedLocation = lausanne)
     }
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsEnabled()
     composeTestRule.runOnIdle {
