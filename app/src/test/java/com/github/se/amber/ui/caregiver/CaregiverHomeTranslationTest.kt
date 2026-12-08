@@ -1,9 +1,11 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,20 +16,19 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /** Checks that the caregiver home screen shows its text and errors in French. */
 @RunWith(RobolectricTestRunner::class)
@@ -81,12 +82,13 @@ class CaregiverHomeTranslationTest {
   }
 
   @Test
-  fun errorToastIsInFrench() {
+  fun errorPopupIsInFrench() {
     setScreen(CaregiverHomeUIState(errorMsgRes = R.string.caregiverHomeErrorLoadCircle))
 
-    assertEquals(
-        "Impossible de charger le cercle de soins.",
-        ShadowToast.getTextOfLatestToast(),
-    )
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.TITLE).assertTextEquals("Erreur")
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals("Impossible de charger le cercle de soins.")
   }
 }

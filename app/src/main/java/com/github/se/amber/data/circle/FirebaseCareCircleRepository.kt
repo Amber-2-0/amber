@@ -6,6 +6,8 @@
 package com.github.se.amber.data.circle
 
 import android.util.Log
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.isValidDocumentId
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.Place
@@ -32,8 +34,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.tasks.await
 
-/** Firebase-backed implementation of [CareCircleRepository] and [SavedPlacesRepository]. */
+/**
+ * Firebase-backed implementation of [CareCircleRepository] and [SavedPlacesRepository].
+ *
+ * @param connectivityMonitor when it says offline, [getCircle] reads the phone's copy only, so it
+ *   answers at once (see [read]).
+ */
 class FirebaseCareCircleRepository(
+    private val connectivityMonitor: ConnectivityMonitor,
     private val firestore: FirebaseFirestore = Firebase.firestore,
 ) : CareCircleRepository, SavedPlacesRepository {
 
@@ -56,7 +64,7 @@ class FirebaseCareCircleRepository(
 
     return circleCall {
       val circles = firestore.collection(CARE_CIRCLES_COLLECTION)
-      val snapshot = circles.document(circleId).get().await()
+      val snapshot = circles.document(circleId).read(connectivityMonitor)
       val circle =
           snapshot.takeIf { it.exists() }?.toObject(CareCircle::class.java)
               ?: return@circleCall Result.failure(CareCircleError.NotFound)

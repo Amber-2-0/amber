@@ -5,6 +5,8 @@
 
 package com.github.se.amber.data.media
 
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
@@ -22,6 +24,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.storage.StorageException
 import io.mockk.every
@@ -143,6 +146,7 @@ class MediaRepositoryFirestoreTest {
       cache: MediaFileCache = newCache(),
       outbox: MediaOutbox = newOutbox(),
       authRepository: AuthRepository = signedInAs("u1"),
+      monitor: ConnectivityMonitor = FakeConnectivityMonitor(),
   ) =
       MediaRepositoryFirebase(
           fileStorage,
@@ -151,6 +155,7 @@ class MediaRepositoryFirestoreTest {
           firestore,
           scheduler,
           authRepository,
+          monitor,
       )
 
   /** A signed-in user with [uid], or nobody when [uid] is null. These tests send media of "u1". */
@@ -212,7 +217,7 @@ class MediaRepositoryFirestoreTest {
   }
 
   private fun stubStoredDocument(document: DocumentSnapshot) {
-    every { mediaDocument.get() } returns Tasks.forResult(document)
+    every { mediaDocument.get(Source.DEFAULT) } returns Tasks.forResult(document)
     every { transaction.get(mediaDocument) } returns document
   }
 
@@ -312,6 +317,16 @@ class MediaRepositoryFirestoreTest {
     stubStoredDocument(documentOf(picture))
 
     assertEquals(picture, newRepository().getMedia("c1", "m1"))
+  }
+
+  @Test
+  fun getMediaOfflineReadsOnlyThePhonesCopy() = runTest {
+    every { mediaDocument.get(Source.CACHE) } returns Tasks.forResult(documentOf(picture))
+
+    val read = newRepository(monitor = FakeConnectivityMonitor(online = false)).getMedia("c1", "m1")
+
+    assertEquals(picture, read)
+    verify(exactly = 0) { mediaDocument.get(Source.DEFAULT) }
   }
 
   @Test

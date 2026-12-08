@@ -31,14 +31,14 @@
     <string name="screenTitleCaregiverAddAppointment">Ajouter un événement</string>
     <string name="screenTitlePatientHome">Accueil</string>
     <string name="screenTitlePatientSeeMedias">Voir les médias</string>
-    <string name="screenTitlePatientSeePictures">Voir les photos</string>
-    <string name="screenTitlePatientSeeAudios">Voir les audios</string>
-    <string name="screenTitlePatientSeeTexts">Voir les textes</string>
-    <string name="screenTitlePatientSeeMediasSpecificPerson">Voir les médias avec une personne</string>
     <string name="screenTitlePatientMap">Carte</string>
     <string name="screenTitlePatientGuidance">Aller quelque part</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
     <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soins</string>
+    <string name="screenTitleCommonSeePictures">Voir les photos</string>
+    <string name="screenTitleCommonSeeAudios">Voir les audios</string>
+    <string name="screenTitleCommonSeeTexts">Voir les textes</string>
+    <string name="screenTitleCommonSeeMediasSpecificPerson">Voir les médias avec une personne</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Vos souvenirs, à portée de main</string>
@@ -360,6 +360,7 @@
 
     <!-- PopupDialog: shared by the add-person and date picker dialogs (ui/utils/PopupDialog.kt) -->
     <string name="popupDialogClose">Fermer</string>
+    <string name="popupDialogErrorTitle">Erreur</string>
 
     <!-- AddPersonDialog -->
     <string name="addPersonTitle">Ajouter une personne</string>
@@ -501,6 +502,7 @@
     <string name="audioPlaybackError">Cet audio n\'a pas pu être lu.</string>
     <!-- MediaMap -->
     <string name="patientMapSearchHint">Rechercher un lieu</string>
+    <string name="patientMapMemories">Souvenirs sur la carte</string>
     <string name="patientMapOverview">VUE D\'ENSEMBLE</string>
     <string name="patientMapYourPosition">Votre position</string>
     <string name="patientMapPermissionNeeded">Autorisez la localisation pour voir votre position</string>
@@ -530,7 +532,7 @@
     <string name="guidanceSearchError">La recherche n\'a pas marché. Réessayez</string>
     <string name="guidanceGoSomewhere">Aller quelque part</string>
     <string name="guidanceDestinationsError">Certains de vos lieux n\'ont pas pu être chargés</string>
-    <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessous.</string>
+    <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessus.</string>
     <string name="guidanceSearchHint">Chercher une adresse</string>
     <string name="guidanceSearching">Recherche des lieux…</string>
     <string name="guidanceNoSearchResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
@@ -539,6 +541,9 @@
     <string name="guidanceKindSavedPlace">Lieu enregistré</string>
     <string name="guidanceKindMemory">Souvenir</string>
     <string name="guidanceKindSearch">Adresse</string>
+    <string name="guidanceGroupSavedPlaces">Lieux enregistrés</string>
+    <string name="guidanceGroupAppointment">Rendez-vous d\'aujourd\'hui</string>
+    <string name="guidanceGroupMemories">Souvenirs</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Recherche du chemin vers %1$s…</string>
     <string name="guidanceConfirmTitle">Aller à %1$s&#160;?</string>

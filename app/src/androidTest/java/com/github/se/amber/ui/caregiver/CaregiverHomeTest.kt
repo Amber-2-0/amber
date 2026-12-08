@@ -1,9 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver
@@ -29,6 +29,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.CalendarTestTags
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -162,11 +163,30 @@ class CaregiverHomeScreenTest {
   }
 
   @Test
-  fun launchedEffect_whenErrorMsgIsSet_clearErrorMsgIsCalled() {
+  fun errorPopup_isDisplayed_whenErrorMsgIsSet() {
     uiStateFlow.value = uiStateFlow.value.copy(errorMsgRes = R.string.caregiverHomeErrorNoProfile)
     setScreen()
 
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(context.getString(R.string.caregiverHomeErrorNoProfile))
+  }
+
+  @Test
+  fun errorPopup_whenDismissed_clearErrorMsgIsCalled() {
+    uiStateFlow.value = uiStateFlow.value.copy(errorMsgRes = R.string.caregiverHomeErrorNoProfile)
+    setScreen()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
     verify { viewModel.clearErrorMsg() }
+  }
+
+  @Test
+  fun errorPopup_isNotDisplayed_whenNoErrorMsg() {
+    setScreen()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   /** Font size of the month title of the calendar, as it is drawn. */
