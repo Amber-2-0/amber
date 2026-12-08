@@ -108,6 +108,18 @@ class AudioPlaybackControllerTest {
   }
 
   @Test
+  fun restarting_an_audio_that_is_not_the_active_one_does_nothing() {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    val controller = createController()
+    controller.onPlayPause(audio)
+    audioPlayer.seekTo(2_000L)
+
+    controller.onRestart(secondAudio)
+
+    assertEquals(2_000L, audioPlayer.state.value.positionMs)
+  }
+
+  @Test
   fun card_stays_loading_until_file_arrives() {
     val pendingFile = CompletableDeferred<File>()
     val file = File("delayed.m4a")

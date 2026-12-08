@@ -45,10 +45,19 @@ class AudioPlaybackController(
   /** Playback state of each audio, by media ID. An audio absent from the map is idle. */
   val playbackStates: StateFlow<Map<String, AudioPlaybackState>> = _playbackStates.asStateFlow()
 
-  private var playbackJob: Job? = null
-  private var activeAudioId: String? = null
-  private var activeFile: File? = null
+  // An empty job until the first download, so there is always one to cancel
+  private var playbackJob: Job = Job()
+  private var active: ActiveAudio? = null
   private var loadingAudioId: String? = null
+
+  /**
+   * The audio whose file this controller loaded last. The ID and the file are set and cleared
+   * together.
+   *
+   * @property id media ID of the audio.
+   * @property file the downloaded file given to the player.
+   */
+  private class ActiveAudio(val id: String, val file: File)
 
   init {
     scope.launch { audioPlayer.state.collect(::updatePlaybackState) }
@@ -67,14 +76,12 @@ class AudioPlaybackController(
     if (loadingAudioId != null && items.none { it.id == loadingAudioId }) {
       cancelDownload()
     }
-    val removedId = activeAudioId
-    if (removedId != null && items.none { it.id == removedId }) {
-      val removedFile = activeFile
+    val removed = active
+    if (removed != null && items.none { it.id == removed.id }) {
       // Cleared before stopping, so the player update is not applied to the removed card
-      activeAudioId = null
-      activeFile = null
-      _playbackStates.value -= removedId
-      removedFile?.let(audioPlayer::stop)
+      active = null
+      _playbackStates.value -= removed.id
+      audioPlayer.stop(removed.file)
     }
   }
 
@@ -87,14 +94,15 @@ class AudioPlaybackController(
   fun onPlayPause(audio: MediaItem.Audio) {
     val circle = circleProvider() ?: return
     val playerState = audioPlayer.state.value
+    val current = active
 
     // Audio already loaded
-    if (activeAudioId == audio.id && playerState.file == activeFile && activeFile != null) {
+    if (current != null && current.id == audio.id && playerState.file == current.file) {
       // If an audio is downloading when this method is called, the download is canceled
       loadingAudioId
           ?.takeIf { it != audio.id }
           ?.let { id ->
-            playbackJob?.cancel()
+            playbackJob.cancel()
             // Audio that was downloading is set to Idle
             setPlaybackState(
                 id,
@@ -107,8 +115,8 @@ class AudioPlaybackController(
     }
 
     // Currently played audio is paused when another one is downloaded
-    playbackJob?.cancel()
-    if (activeFile != null && playerState.file == activeFile && playerState.isPlaying) {
+    playbackJob.cancel()
+    if (current != null && playerState.file == current.file && playerState.isPlaying) {
       audioPlayer.pause()
     }
     loadingAudioId
@@ -124,16 +132,17 @@ class AudioPlaybackController(
     playbackJob = scope.launch {
       try {
         val file = mediaRepository.getFile(circle, audio)
-        activeAudioId
-            ?.takeIf { it != audio.id }
-            ?.let { id ->
+        active
+            ?.takeIf { it.id != audio.id }
+            ?.let { previous ->
               setPlaybackState(
-                  id,
-                  AudioPlaybackState.Idle(durationMs = _playbackStates.value[id]?.durationMs ?: 0L),
+                  previous.id,
+                  AudioPlaybackState.Idle(
+                      durationMs = _playbackStates.value[previous.id]?.durationMs ?: 0L
+                  ),
               )
             }
-        activeAudioId = audio.id
-        activeFile = file
+        active = ActiveAudio(audio.id, file)
         audioPlayer.play(file)
         loadingAudioId = null
         updatePlaybackState(audioPlayer.state.value)
@@ -153,7 +162,8 @@ class AudioPlaybackController(
    * @param audio the memory whose restart button was pressed.
    */
   fun onRestart(audio: MediaItem.Audio) {
-    if (activeAudioId == audio.id && audioPlayer.state.value.file == activeFile) {
+    val current = active
+    if (current != null && current.id == audio.id && audioPlayer.state.value.file == current.file) {
       audioPlayer.seekTo(0L)
     }
   }
@@ -168,7 +178,8 @@ class AudioPlaybackController(
    */
   fun onScreenHidden() {
     cancelDownload()
-    if (activeFile != null && audioPlayer.state.value.file == activeFile) audioPlayer.pause()
+    val current = active
+    if (current != null && audioPlayer.state.value.file == current.file) audioPlayer.pause()
   }
 
   /**
@@ -177,14 +188,14 @@ class AudioPlaybackController(
    * To call from the owner's `onCleared`, which only runs once the screen leaves the back stack.
    */
   fun release() {
-    playbackJob?.cancel()
-    activeFile?.let(audioPlayer::stop)
+    playbackJob.cancel()
+    active?.let { audioPlayer.stop(it.file) }
   }
 
   /** Cancels the pending download, if any, and sets its card back to Idle, keeping its duration. */
   private fun cancelDownload() {
     val id = loadingAudioId ?: return
-    playbackJob?.cancel()
+    playbackJob.cancel()
     setPlaybackState(
         id,
         AudioPlaybackState.Idle(durationMs = _playbackStates.value[id]?.durationMs ?: 0L),
@@ -204,27 +215,24 @@ class AudioPlaybackController(
 
   /** Applies player progress only when its file matches the active audio. */
   private fun updatePlaybackState(playerState: AudioState) {
-    val id = activeAudioId ?: return
+    val current = active ?: return
+    val id = current.id
     if (loadingAudioId == id) return
     val previousState = _playbackStates.value[id]
     if (
         previousState is AudioPlaybackState.Error &&
-            (playerState.file == null || playerState.file == activeFile)
+            (playerState.file == null || playerState.file == current.file)
     )
         return
     val durationMs = previousState?.durationMs ?: 0L
     val state =
-        if (activeFile != null && playerState.file == activeFile) {
+        if (playerState.file == current.file) {
           if (playerState.isPlaying) {
             AudioPlaybackState.Playing(playerState.positionMs, playerState.durationMs)
           } else {
             AudioPlaybackState.Paused(playerState.positionMs, playerState.durationMs)
           }
-        } else if (
-            activeFile != null &&
-                playerState.file == null &&
-                previousState is AudioPlaybackState.Playing
-        ) {
+        } else if (playerState.file == null && previousState is AudioPlaybackState.Playing) {
           AudioPlaybackState.Error(durationMs = durationMs)
         } else {
           // Idle if the current file is not the file for the active audio.
