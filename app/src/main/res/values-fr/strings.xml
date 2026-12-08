@@ -630,6 +630,7 @@
     <string name="dayAppointmentsAdd">Ajouter un événement</string>
     <string name="dayAppointmentsEmpty">Pas d\'événement planifié</string>
     <string name="dayAppointmentsAddHint">Vous pouvez en ajouter un en cliquant sur le bouton</string>
+    <string name="dayAppointmentsRetry">Réessayer</string>
     <string name="dayAppointmentsTime">%1$s – %2$s</string>
 
     <!-- AppointmentDetails -->

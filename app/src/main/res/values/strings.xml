@@ -631,6 +631,7 @@
     <string name="dayAppointmentsAdd">Add an event</string>
     <string name="dayAppointmentsEmpty">No event planned</string>
     <string name="dayAppointmentsAddHint">You can add one by clicking on the button</string>
+    <string name="dayAppointmentsRetry">Try again</string>
     <string name="dayAppointmentsTime">%1$s – %2$s</string>
 
     <!-- AppointmentDetails -->

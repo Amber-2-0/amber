@@ -380,6 +380,26 @@ class CalendarTest {
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(0)).assertIsDisplayed()
   }
 
+  // The details belong to the popup of a day: closing that popup, even behind them, closes them
+  // too, so that the next day opens without them.
+  @Test
+  fun closingThePopupOfTheDayClosesItsDetailsForTheNextDay() {
+    launch(dayAppointments = listOf(dentist))
+    openTheDetailsOfTheFirstAppointment()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.CLOSE_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(13)).performClick()
+    composeTestRule.onNodeWithTag(AppointmentDetailsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  fun addButtonOfThePopupOfTheDayClosesItsDetailsForTheNextDay() {
+    launch(dayAppointments = listOf(dentist), isPatient = false)
+    openTheDetailsOfTheFirstAppointment()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(13)).performClick()
+    composeTestRule.onNodeWithTag(AppointmentDetailsTestTags.DIALOG).assertDoesNotExist()
+  }
+
   // ---------- default parameters ----------
 
   @Test

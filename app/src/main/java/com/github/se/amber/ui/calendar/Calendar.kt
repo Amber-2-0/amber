@@ -163,12 +163,19 @@ fun Calendar(
     }
   }
 
+  // The details belong to the popup of the day: they are closed with it, so that the next day
+  // doesn't open with them.
+  val closeDayPopup = {
+    selectedDay = null
+    isDetailsShown = false
+  }
+
   selectedDay?.let { day ->
     DayAppointmentsPopup(
         date = day,
-        onDismiss = { selectedDay = null },
+        onDismiss = closeDayPopup,
         onAddAppointmentClick = {
-          selectedDay = null
+          closeDayPopup()
           onAddAppointmentClick(day)
         },
         onAppointmentClick = { appointment ->

@@ -32,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
+import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -54,6 +55,7 @@ internal object DayAppointmentsTestTags {
   const val EMPTY_MESSAGE = "day_appointments_empty_message"
   const val ADD_HINT = "day_appointments_add_hint"
   const val ERROR_MESSAGE = "day_appointments_error_message"
+  const val RETRY_BUTTON = "day_appointments_retry_button"
 
   fun appointment(index: Int = 0) = "day_appointments_appointment_$index"
 
@@ -70,7 +72,8 @@ internal object DayAppointmentsTestTags {
  *
  * The appointments are watched while the popup is shown, so a change made by another member shows
  * up live. A small spinner is shown while they load. A day without appointments says so, and a
- * caregiver is told that the button adds one. A loading error replaces the list.
+ * caregiver is told that the button adds one. A loading error replaces the list, with a button to
+ * load the day again.
  *
  * @param viewModel the ViewModel watching the appointments of [date].
  * @param date the day clicked on the calendar.
@@ -130,13 +133,33 @@ fun DayAppointmentsPopup(
                   color = MaterialTheme.colorScheme.primary,
               )
             }
-        errorMsgRes != null ->
-            DayAppointmentsMessage(
-                text = stringResource(errorMsgRes),
-                color = MaterialTheme.colorScheme.error,
-                isPatient = isPatient,
-                testTag = DayAppointmentsTestTags.ERROR_MESSAGE,
+        errorMsgRes != null -> {
+          DayAppointmentsMessage(
+              text = stringResource(errorMsgRes),
+              color = MaterialTheme.colorScheme.error,
+              isPatient = isPatient,
+              testTag = DayAppointmentsTestTags.ERROR_MESSAGE,
+          )
+          // Loads the day again, as when the popup opens, without having to close it.
+          val retryText = stringResource(R.string.dayAppointmentsRetry)
+          val retry = { viewModel.loadAppointments(date, isPatient) }
+          val retryModifier = Modifier.align(Alignment.CenterHorizontally)
+          if (isPatient) {
+            DisplayPatientButton(
+                modifier = retryModifier,
+                text = retryText,
+                onClick = retry,
+                testTag = DayAppointmentsTestTags.RETRY_BUTTON,
             )
+          } else {
+            DisplayCaregiverButton(
+                modifier = retryModifier,
+                text = retryText,
+                onClick = retry,
+                buttonTestTag = DayAppointmentsTestTags.RETRY_BUTTON,
+            )
+          }
+        }
         uiState.appointments.isEmpty() -> {
           DayAppointmentsMessage(
               text = stringResource(R.string.dayAppointmentsEmpty),

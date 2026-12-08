@@ -32,6 +32,7 @@ import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.DIALOG
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.EMPTY_MESSAGE
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.ERROR_MESSAGE
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.LOADING
+import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.RETRY_BUTTON
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags.TITLE
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
@@ -95,6 +96,13 @@ class DayAppointmentsTest {
       listOf(
           Appointment(id = "dentist", title = "Dentist", startAt = startOfDayAt(10)),
           Appointment(id = "physio", title = "Physio", startAt = startOfDayAt(14)),
+      )
+
+  // The state once the loading has failed.
+  private val failed =
+      DayAppointmentsUIState(
+          isLoading = false,
+          errorMsgRes = R.string.calendarErrorLoadAppointments,
       )
 
   // The state once the two appointments are loaded.
@@ -166,11 +174,28 @@ class DayAppointmentsTest {
   }
 
   /**
+   * The texts the line of [item] shows: its title, then its start and end written for the day of
+   * the popup, built with the same string resource and helper as the popup.
+   */
+  private fun expectedLineTexts(item: DayAppointmentItem = loaded.appointments[0]): Array<String> {
+    val locale = composeTestRule.activity.resources.configuration.locales[0]
+    return arrayOf(
+        item.appointment.title,
+        composeTestRule.activity.getString(
+            R.string.dayAppointmentsTime,
+            appointmentTimeOnDayText(item.start, day, locale),
+            appointmentTimeOnDayText(item.end, day, locale),
+        ),
+    )
+  }
+
+  /**
    * Checks what both roles see: the popup, the close button, the title "Event on", the date of the
-   * popup and the two appointments of the day with one line between them, without the messages that
-   * replace them. The day given to the popup (4 December 2026) is not today, so a popup stuck on
-   * today fails. The texts come from the string resource and from [dayMonthYearText] in the
-   * language of the configuration, so that nothing depends on English.
+   * popup and the two appointments of the day in order, each with its title and times, with one
+   * line between them, without the messages that replace them. The day given to the popup (4
+   * December 2026) is not today, so a popup stuck on today fails. The texts come from the string
+   * resources and from the formatting helpers in the language of the configuration, so that nothing
+   * depends on English.
    */
   private fun assertTheCommonPartsAreShown() {
     val locale = composeTestRule.activity.resources.configuration.locales[0]
@@ -184,8 +209,14 @@ class DayAppointmentsTest {
         .onNodeWithTag(DATE)
         .assertIsDisplayed()
         .assertTextEquals(dayMonthYearText(day, locale))
-    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(0)).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(1)).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(DayAppointmentsTestTags.appointment(0))
+        .assertIsDisplayed()
+        .assertTextEquals(*expectedLineTexts(loaded.appointments[0]))
+    composeTestRule
+        .onNodeWithTag(DayAppointmentsTestTags.appointment(1))
+        .assertIsDisplayed()
+        .assertTextEquals(*expectedLineTexts(loaded.appointments[1]))
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(2)).assertDoesNotExist()
     // A line between the two appointments only: none above the first one, none after the last one.
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.divider(1)).assertIsDisplayed()
@@ -195,6 +226,7 @@ class DayAppointmentsTest {
     composeTestRule.onNodeWithTag(ERROR_MESSAGE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(ADD_HINT).assertDoesNotExist()
     composeTestRule.onNodeWithTag(LOADING).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(RETRY_BUTTON).assertDoesNotExist()
   }
 
   // The display checks of one configuration are grouped in one test, to launch the popup once.
@@ -223,18 +255,35 @@ class DayAppointmentsTest {
         .assertWidthIsEqualTo(PATIENT_ICON_SIZE)
   }
 
+  // From 23:00 the day before to 01:00 on the day of the popup: the start is written with its date,
+  // the end as a clock time. A popup writing the times for another day than its own would differ.
+  @Test
+  fun writesTheDateOfATimeThatIsNotOnTheDayOfThePopup() {
+    val start = day.minusDays(1).atTime(23, 0)
+    val overnight =
+        DayAppointmentItem(Appointment(id = "night", title = "Night"), start, start.plusHours(2))
+    launch(state = DayAppointmentsUIState(appointments = listOf(overnight), isLoading = false))
+    composeTestRule
+        .onNodeWithTag(DayAppointmentsTestTags.appointment(0))
+        .assertTextEquals(*expectedLineTexts(overnight))
+  }
+
   // ---------- what replaces the list ----------
 
   // The hint is about the add button, which only a caregiver has.
   @Test
   fun displaysTheEmptyMessageAndTheAddHintToACaregiverOnADayWithoutAppointments() {
     launch(isPatient = false, state = DayAppointmentsUIState(isLoading = false))
-    composeTestRule.onNodeWithTag(EMPTY_MESSAGE).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(EMPTY_MESSAGE)
+        .assertIsDisplayed()
+        .assertTextEquals(composeTestRule.activity.getString(R.string.dayAppointmentsEmpty))
     composeTestRule.onNodeWithTag(ADD_HINT).assertIsDisplayed()
     composeTestRule.onNodeWithTag(ADD_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(0)).assertDoesNotExist()
     composeTestRule.onNodeWithTag(ERROR_MESSAGE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(LOADING).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(RETRY_BUTTON).assertDoesNotExist()
   }
 
   @Test
@@ -249,20 +298,36 @@ class DayAppointmentsTest {
 
   // Launched for a caregiver, so that a hint shown on the error would be seen.
   @Test
-  fun displaysTheErrorInsteadOfTheListWhenTheLoadingFails() {
-    launch(
-        isPatient = false,
-        state =
-            DayAppointmentsUIState(
-                isLoading = false,
-                errorMsgRes = R.string.calendarErrorLoadAppointments,
-            ),
-    )
-    composeTestRule.onNodeWithTag(ERROR_MESSAGE).assertIsDisplayed()
+  fun displaysTheErrorAndTheRetryButtonInsteadOfTheListWhenTheLoadingFails() {
+    launch(isPatient = false, state = failed)
+    composeTestRule
+        .onNodeWithTag(ERROR_MESSAGE)
+        .assertIsDisplayed()
+        .assertTextEquals(
+            composeTestRule.activity.getString(R.string.calendarErrorLoadAppointments)
+        )
+    composeTestRule.onNodeWithTag(RETRY_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(0)).assertDoesNotExist()
     composeTestRule.onNodeWithTag(EMPTY_MESSAGE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(ADD_HINT).assertDoesNotExist()
     composeTestRule.onNodeWithTag(LOADING).assertDoesNotExist()
+  }
+
+  @Test
+  fun displaysTheRetryButtonOfAPatientWhenTheLoadingFails() {
+    launch(isPatient = true, state = failed)
+    composeTestRule.onNodeWithTag(RETRY_BUTTON).assertIsDisplayed()
+  }
+
+  // Once when the popup opens, once more for the retry.
+  @Test
+  fun retryButtonLoadsTheDayAgain() {
+    val viewModel = recordingViewModel(failed)
+    composeTestRule.setContent {
+      AmberAppTheme { DayAppointmentsPopup(viewModel = viewModel, date = day, isPatient = false) }
+    }
+    composeTestRule.onNodeWithTag(RETRY_BUTTON).performClick()
+    verify(exactly = 2) { viewModel.loadAppointments(day, false) }
   }
 
   // While loading, the day must not look empty: only a spinner is shown, no list nor message.
@@ -274,6 +339,7 @@ class DayAppointmentsTest {
     composeTestRule.onNodeWithTag(EMPTY_MESSAGE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(ERROR_MESSAGE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(ADD_HINT).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(RETRY_BUTTON).assertDoesNotExist()
   }
 
   // ---------- what the popup asks its ViewModel ----------
