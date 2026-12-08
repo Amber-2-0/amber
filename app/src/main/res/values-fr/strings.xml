@@ -28,16 +28,17 @@
     <string name="screenTitleDeleteAccount">Supprimer son compte</string>
     <string name="screenTitleCaregiverChangeCareCircle">Changer de cercle de soins</string>
     <string name="screenTitleCaregiverSavedPlaces">Lieux enregistrés</string>
+    <string name="screenTitleCaregiverAddAppointment">Ajouter un événement</string>
     <string name="screenTitlePatientHome">Accueil</string>
     <string name="screenTitlePatientSeeMedias">Voir les médias</string>
-    <string name="screenTitlePatientSeePictures">Voir les photos</string>
-    <string name="screenTitlePatientSeeAudios">Voir les audios</string>
-    <string name="screenTitlePatientSeeTexts">Voir les textes</string>
-    <string name="screenTitlePatientSeeMediasSpecificPerson">Voir les médias avec une personne</string>
     <string name="screenTitlePatientMap">Carte</string>
     <string name="screenTitlePatientGuidance">Aller quelque part</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
     <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soins</string>
+    <string name="screenTitleCommonSeePictures">Voir les photos</string>
+    <string name="screenTitleCommonSeeAudios">Voir les audios</string>
+    <string name="screenTitleCommonSeeTexts">Voir les textes</string>
+    <string name="screenTitleCommonSeeMediasSpecificPerson">Voir les médias avec une personne</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Vos souvenirs, à portée de main</string>
@@ -71,7 +72,7 @@
 
     <!-- SignOut -->
     <string name="signOutTitle">Déconnexion</string>
-    <string name="signOutExplanation">Vous serez déconnecté d\'Amber sur cet appareil. Vous pourrez vous reconnecter à tout moment.</string>
+    <string name="signOutExplanation">Vous serez déconnecté sur cet appareil. Vous pourrez vous reconnecter à tout moment.</string>
     <string name="signOutMediaWarning">Les médias non envoyés seront perdus.</string>
     <string name="signOutButton">Se déconnecter</string>
     <string name="signOutSuccess">Déconnexion réussie</string>
@@ -340,11 +341,11 @@
     <string name="uploadAudioErrorPlayRecording">Impossible de lire l\'enregistrement</string>
     <string name="uploadAudioMicrophoneTitle">Utilisation du micro</string>
     <string name="uploadAudioMicrophoneUnderstood">J\'ai compris</string>
-    <string name="uploadAudioMicrophoneConsentTextFirst">Pour enregistrer un audio, Amber a besoin d\'accéder à votre micro.</string>
+    <string name="uploadAudioMicrophoneConsentTextFirst">L\'accès au micro est nécessaire pour enregistrer un audio.</string>
     <string name="uploadAudioMicrophoneConsentTextSecond">Il n\'est utilisé que pendant l\'enregistrement, après votre appui sur le bouton d\'enregistrement.</string>
-    <string name="uploadAudioMicrophoneSettingsTextFirst">Vous avez refusé l\'accès au micro deux fois&#160;: Amber ne peut plus vous le demander.</string>
-    <string name="uploadAudioMicrophoneSettingsTextSecond">Pour enregistrer un audio, activez le micro pour Amber dans les paramètres de votre téléphone.</string>
-    <string name="uploadAudioErrorMaxLength">Durée maximale d\'enregistrement atteinte. Nous avons été forcé de couper votre audio, mais il est conservé</string>
+    <string name="uploadAudioMicrophoneSettingsTextFirst">Vous avez refusé l\'accès au micro deux fois&#160;: l\'application ne peut plus vous le demander.</string>
+    <string name="uploadAudioMicrophoneSettingsTextSecond">Pour enregistrer un audio, activez le micro pour cette application dans les paramètres de votre téléphone.</string>
+    <string name="uploadAudioErrorMaxLength">Durée maximale d\'enregistrement atteinte. L\'app a été forcée de couper votre audio, mais il est conservé</string>
     <string name="uploadAudioInfoIcon">Information</string>
     <string name="uploadAudioRecordingInfoFirst">Votre histoire est en cours d\'enregistrement</string>
     <string name="uploadAudioRecordingInfoSecond">Appuyez sur le carré pour terminer l\'enregistrement</string>
@@ -503,6 +504,7 @@
     <string name="audioPlaybackError">Cet audio n\'a pas pu être lu.</string>
     <!-- MediaMap -->
     <string name="patientMapSearchHint">Rechercher un lieu</string>
+    <string name="patientMapMemories">Souvenirs sur la carte</string>
     <string name="patientMapOverview">VUE D\'ENSEMBLE</string>
     <string name="patientMapYourPosition">Votre position</string>
     <string name="patientMapPermissionNeeded">Autorisez la localisation pour voir votre position</string>
@@ -521,18 +523,18 @@
     <string name="mediaMapErrorLoadMedia">Impossible de charger les souvenirs de la carte.</string>
 
     <!-- Guidance -->
-    <string name="guidanceProblemNoPermission">Autorisez la localisation pour qu\'Amber vous guide</string>
-    <string name="guidanceProblemLocationOff">Activez la localisation pour qu\'Amber vous guide</string>
-    <string name="guidanceProblemNoPosition">Amber ne trouve pas où vous êtes</string>
-    <string name="guidanceProblemImpreciseLocation">Activez la localisation précise pour qu\'Amber vous guide</string>
+    <string name="guidanceProblemNoPermission">Autorisez la localisation pour vous laisser guider</string>
+    <string name="guidanceProblemLocationOff">Activez la localisation pour vous laisser guider</string>
+    <string name="guidanceProblemNoPosition">Votre position actuelle est introuvable</string>
+    <string name="guidanceProblemImpreciseLocation">Activez la localisation précise pour vous laisser guider</string>
     <string name="guidanceProblemOffline">Pas d\'internet. Connectez-vous pour trouver le chemin</string>
     <string name="guidanceProblemNoRoute">Il n\'y a pas de chemin à pied vers ce lieu</string>
-    <string name="guidanceProblemDailyLimit">Amber ne peut plus chercher de chemin aujourd\'hui. Réessayez demain</string>
+    <string name="guidanceProblemDailyLimit">Il n\'y a plus de chemins disponibles aujourd\'hui. Réessayez demain</string>
     <string name="guidanceProblemUnknown">Le chemin n\'a pas pu être trouvé</string>
     <string name="guidanceSearchError">La recherche n\'a pas marché. Réessayez</string>
     <string name="guidanceGoSomewhere">Aller quelque part</string>
     <string name="guidanceDestinationsError">Certains de vos lieux n\'ont pas pu être chargés</string>
-    <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessous.</string>
+    <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessus.</string>
     <string name="guidanceSearchHint">Chercher une adresse</string>
     <string name="guidanceSearching">Recherche des lieux…</string>
     <string name="guidanceNoSearchResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
@@ -541,6 +543,9 @@
     <string name="guidanceKindSavedPlace">Lieu enregistré</string>
     <string name="guidanceKindMemory">Souvenir</string>
     <string name="guidanceKindSearch">Adresse</string>
+    <string name="guidanceGroupSavedPlaces">Lieux enregistrés</string>
+    <string name="guidanceGroupAppointment">Rendez-vous d\'aujourd\'hui</string>
+    <string name="guidanceGroupMemories">Souvenirs</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Recherche du chemin vers %1$s…</string>
     <string name="guidanceConfirmTitle">Aller à %1$s&#160;?</string>
@@ -626,6 +631,10 @@
     <string name="boardOfPeopleErrorLoadProfile">Échec du chargement du profil.</string>
     <string name="boardOfPeopleErrorLoadCircle">Échec du chargement du cercle de soins.</string>
     <string name="boardOfPeopleErrorLoadMembers">Échec du chargement des personnes du cercle de soins.</string>
+
+    <!-- DayAppointments -->
+    <string name="dayAppointmentsTitle">Événement le</string>
+    <string name="dayAppointmentsAdd">Ajouter un événement</string>
 
     <!-- AppointmentDetails -->
     <string name="appointmentDetailsDone">OK</string>

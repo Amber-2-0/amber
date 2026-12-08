@@ -1,7 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -85,6 +85,12 @@ object MapMediaPopupTestTags {
   fun card(id: String = "") = "map_media_popup_card_$id"
 }
 
+/** The pin's place name, or its coordinates when it has none: the title of its popup. */
+internal fun MediaMarker.title(): String =
+    placeName?.takeIf { it.isNotBlank() }
+        // Map pins always have both coordinates, so this formatter cannot return null here.
+        ?: geoLocationIntoString(GeoLocation(lat = lat, lng = lng))!!
+
 /**
  * Renders every memory of one place and its matching information card. [PopupDialog] provides the
  * bounded scroll area; picture height follows its aspect ratio inside that area, so tall pictures
@@ -107,13 +113,9 @@ fun MapMediaPopup(
     onRestart: (MediaItem.Audio) -> Unit = {},
     onDismiss: () -> Unit = {},
 ) {
-  val address =
-      marker.placeName?.takeIf { it.isNotBlank() }
-          // Map pins always have both coordinates, so this formatter cannot return null here.
-          ?: geoLocationIntoString(GeoLocation(lat = marker.lat, lng = marker.lng))!!
   PopupDialog(
       isPatient = true,
-      title = address,
+      title = marker.title(),
       onDismiss = onDismiss,
       dialogTestTag = MapMediaPopupTestTags.DIALOG,
       titleTestTag = MapMediaPopupTestTags.TITLE,
