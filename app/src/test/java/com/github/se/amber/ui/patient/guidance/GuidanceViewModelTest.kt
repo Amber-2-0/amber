@@ -211,10 +211,10 @@ class GuidanceViewModelTest {
   private fun pin(id: String, at: GeoLocation, name: String?) =
       MediaMarker(id, at.latitude, at.longitude, name, emptyList())
 
-  /** The search finds one place for each of [addresses], all at the aunt's. */
-  private fun searchFinds(vararg addresses: String) {
+  /** The search finds one place for each of [names], all at the aunt's, each its own address. */
+  private fun searchFinds(vararg names: String) {
     placeSearch = placeSearchNear { _, _ ->
-      Result.success(addresses.map { FoundPlace(aunt, address = it) })
+      Result.success(names.map { FoundPlace(aunt.copy(placeName = it), address = it) })
     }
   }
 
@@ -784,6 +784,28 @@ class GuidanceViewModelTest {
   }
 
   @Test
+  fun aSearchResult_isNamedByThePlace_orByWhatThePatientTypedWithoutAName() {
+    val typed = "migr"
+    placeSearch = placeSearchNear { _, _ ->
+      Result.success(
+          listOf(
+              FoundPlace(aunt, address = "Rue du Mont-Blanc 1"),
+              FoundPlace(bakery.copy(placeName = " "), address = "Rue de Bourg 2"),
+              FoundPlace(doctor.copy(placeName = null), address = "Rue du Rhône 3"),
+          )
+      )
+    }
+    val viewModel = createViewModel()
+
+    viewModel.type(" $typed ")
+
+    assertEquals(
+        listOf(aunt.placeName, typed, typed),
+        viewModel.uiState.value.searchResults.map { it.name },
+    )
+  }
+
+  @Test
   fun typing_searchesOnceThePatientStops_keepsPlacesWithAPointAndAnAddress_andShowsFailures() {
     var searches = 0
     placeSearch = placeSearchNear { _, _ ->
@@ -805,10 +827,9 @@ class GuidanceViewModelTest {
     assertEquals(0, searches)
     viewModel.type("Lausanne")
     assertEquals(1, searches)
-    // Named by what the patient typed, the address kept to tell them apart: those without one,
-    // which would look the same, are left out
+    // Named by the place, the address kept to tell them apart: those without one are left out
     assertEquals(
-        listOf("Lausanne" to "Lausanne, Switzerland"),
+        listOf(aunt.placeName to "Lausanne, Switzerland"),
         viewModel.uiState.value.searchResults.map { it.name to it.address },
     )
     assertFalse(viewModel.uiState.value.isSearching)

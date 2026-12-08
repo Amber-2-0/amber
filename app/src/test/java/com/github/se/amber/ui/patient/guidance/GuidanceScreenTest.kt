@@ -17,6 +17,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -128,7 +129,8 @@ class GuidanceScreenTest {
   private var search = placeSearchNear { _, _ -> Result.success(emptyList()) }
   private val pharmacy = Place("pharmacy", "Pharmacy", GeoLocation(END.lat, END.lng))
   private val lake = MediaMarker("lake", START.lat, START.lng, "The lake", emptyList())
-  private val foundAddress = FoundPlace(GeoLocation(END.lat, END.lng), address = "Rue de Bourg")
+  private val foundPlace =
+      FoundPlace(GeoLocation(END.lat, END.lng, placeName = "Pharmacie"), address = "Rue de Bourg")
   private val accuracy = (GUIDANCE_MAX_ACCURACY_METERS / 2).toFloat()
   private var backs = 0
 
@@ -395,15 +397,18 @@ class GuidanceScreenTest {
     setScreen()
     composeTestRule.onNodeWithTag(GuidanceTestTags.NO_DESTINATIONS).assertIsDisplayed()
 
-    val typed = "Bourg"
-    val address = checkNotNull(foundAddress.address)
-    composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_FIELD).performTextInput(typed)
+    val name = checkNotNull(foundPlace.location.placeName)
+    val address = checkNotNull(foundPlace.address)
+    composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_FIELD).performTextInput("Pharm")
     composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCHING).assertIsDisplayed()
-    found.complete(Result.success(listOf(foundAddress)))
-    // The list shows the address; once chosen, the place is called what the patient typed
+    found.complete(Result.success(listOf(foundPlace)))
+    // The list shows the place's name with its address under it, in the same row
     waitFor(hasText(address))
-    composeTestRule.onNodeWithText(address).performScrollTo().performClick()
-    composeTestRule.onNodeWithText(string(R.string.guidanceConfirmTitle, typed)).assertIsDisplayed()
+    composeTestRule
+        .onNode(hasText(name) and hasText(address) and hasClickAction())
+        .performScrollTo()
+        .performClick()
+    composeTestRule.onNodeWithText(string(R.string.guidanceConfirmTitle, name)).assertIsDisplayed()
     composeTestRule
         .onNode(hasText(address) and hasAnyAncestor(hasTestTag(GuidanceTestTags.CONFIRM_DIALOG)))
         .assertIsDisplayed()

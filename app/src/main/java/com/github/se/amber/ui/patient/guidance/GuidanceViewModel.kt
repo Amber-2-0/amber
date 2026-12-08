@@ -129,7 +129,7 @@ enum class GuidanceDestinationKind {
  * @param id the id of what it comes from (appointment, saved place or pin), or its index in the
  *   search results.
  * @param name what the patient sees: the appointment title, the place name as the user typed it,
- *   or, for a search result, what the patient searched for.
+ *   or, for a search result, the place's own name, or what the patient searched for without one.
  * @param point where to go.
  * @param kind where it comes from.
  * @param address the full address of a search result, to tell results apart and check the place.
@@ -784,10 +784,10 @@ private fun MediaMarker.toDestination(): GuidanceDestination? =
         ?.let { GuidanceDestination(id, it, RoutePoint(lat, lng), GuidanceDestinationKind.MEMORY) }
 
 /**
- * A search result, named by what the patient searched for: "EPFL" means more to them than the
- * place's own name ("EPFL - Swiss Federal Technology Institute of Lausanne"), and its address is
- * kept to tell results apart. So one without an address is left out: it would look the same as the
- * others.
+ * A search result, named by the place's own name ("Migros"), or by what the patient searched for
+ * when it has none: what they typed may be cut short ("migr") or misspelled, and would name every
+ * result alike. Its address is kept to tell places of the same name apart, so one without an
+ * address is left out: the patient couldn't tell where it is.
  */
 private fun FoundPlace.toSearchResult(index: Int, query: String): GuidanceDestination? {
   val point = location.toRoutePointOrNull()
@@ -795,7 +795,7 @@ private fun FoundPlace.toSearchResult(index: Int, query: String): GuidanceDestin
   if (point == null || address == null) return null
   return GuidanceDestination(
       index.toString(),
-      query.trim(),
+      location.placeName?.takeIf { it.isNotBlank() } ?: query.trim(),
       point,
       GuidanceDestinationKind.SEARCH,
       address = address,
