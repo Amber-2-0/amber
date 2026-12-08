@@ -409,9 +409,13 @@ class UploadPicturesTest {
     chips[1].assertIsNotSelected()
   }
 
-  /** Taps the middle of [node] like a finger would, so a popup over the screen sees the tap. */
+  /** How long tapping outside has to close the place list, retries included. */
   private val LIST_CLOSE_TIMEOUT_MS = 5_000L
 
+  /** How long one tap outside gets to close the place list before tapping again. */
+  private val LIST_CLOSE_RETRY_MS = 1_000L
+
+  /** Taps the middle of [node] like a finger would, so a popup over the screen sees the tap. */
   private fun tapOnScreen(node: SemanticsNodeInteraction) {
     val semantics = node.fetchSemanticsNode()
     val middle =
@@ -419,6 +423,27 @@ class UploadPicturesTest {
     UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         .click(middle.x.roundToInt(), middle.y.roundToInt())
     composeTestRule.waitForIdle()
+  }
+
+  private fun isPlaceListOpen() =
+      composeTestRule
+          .onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+
+  /**
+   * Taps [node] until the place list closes. On a slow emulator a tap sent while the list's popup
+   * window is still being set up never reaches it, so a lost tap is sent again. The list must still
+   * close within [LIST_CLOSE_TIMEOUT_MS].
+   */
+  private fun tapOutsideUntilThePlaceListCloses(node: SemanticsNodeInteraction) {
+    var timeLeft = LIST_CLOSE_TIMEOUT_MS
+    while (timeLeft > 0 && isPlaceListOpen()) {
+      tapOnScreen(node)
+      runCatching { composeTestRule.waitUntil(LIST_CLOSE_RETRY_MS) { !isPlaceListOpen() } }
+      timeLeft -= LIST_CLOSE_RETRY_MS
+    }
+    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST).assertDoesNotExist()
   }
 
   @Test
@@ -444,15 +469,9 @@ class UploadPicturesTest {
     composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION).assertIsDisplayed()
 
     // tapping outside the list closes it, and typing more opens it again
-    tapOnScreen(composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.TITLE))
-    // the popup closes a frame or more after the tap, which a slow emulator can take a while to
-    // draw
-    composeTestRule.waitUntil(LIST_CLOSE_TIMEOUT_MS) {
-      composeTestRule
-          .onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST)
-          .fetchSemanticsNodes()
-          .isEmpty()
-    }
+    tapOutsideUntilThePlaceListCloses(
+        composeTestRule.onNodeWithTag(UploadPictureScreenTestTags.TITLE)
+    )
     setLocation(MediaLocationUIState(query = "Laus", suggestions = listOf(lausanne)))
     composeTestRule
         .onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION)
