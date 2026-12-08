@@ -1,4 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
@@ -54,6 +55,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -79,7 +81,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /** Compose tests for [SavedPlacesScreen]: its states, add / rename / delete dialogs and wiring. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -296,6 +297,7 @@ class SavedPlacesScreenTest {
     }
     composeTestRule.onNodeWithText(noAddress.name).assertIsDisplayed()
     composeTestRule.onAllNodesWithText(sameAsName.name).assertCountEquals(1)
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test
@@ -343,7 +345,22 @@ class SavedPlacesScreenTest {
   }
 
   @Test
-  fun contentErrorToastIsCleared() {
+  fun contentErrorIsShownInAPopup() {
+    setScreen(
+        SavedPlacesUIState.Content(
+            places = samplePlaces,
+            errorMsgRes = R.string.savedPlacesErrorSave,
+        )
+    )
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.savedPlacesErrorSave))
+  }
+
+  @Test
+  fun closingTheErrorPopupClearsTheError() {
     val initial =
         SavedPlacesUIState.Content(
             places = samplePlaces,
@@ -352,9 +369,18 @@ class SavedPlacesScreenTest {
     val viewModel = SavedPlacesViewModel(initialState = initial)
     setScreen(state = initial, viewModel = viewModel)
 
-    composeTestRule.waitForIdle()
-    assertEquals(string(R.string.savedPlacesErrorSave), ShadowToast.getTextOfLatestToast())
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     assertNull((viewModel.uiState.value as SavedPlacesUIState.Content).errorMsgRes)
+  }
+
+  @Test
+  fun blockingErrorDoesNotShowThePopup() {
+    setScreen(SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad))
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ERROR).assertIsDisplayed()
   }
 
   @Test
