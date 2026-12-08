@@ -3,8 +3,8 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver.parameters
 
@@ -22,6 +22,7 @@ import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -31,7 +32,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /** Tests the caregiver parameters screen: displayed elements, click callbacks and error toast. */
 @RunWith(RobolectricTestRunner::class)
@@ -260,32 +260,32 @@ class CaregiverParameterScreenTest {
   }
 
   @Test
-  fun errorMessageIsClearedFromTheStateAfterTheToast() {
+  fun errorPopupShowsTheTranslatedMessage() {
     val viewModel = CaregiverParameterViewModel().apply { setErrorMsg(R.string.signOutError) }
     setScreen(viewModel = viewModel)
 
-    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.signOutError))
+  }
 
+  @Test
+  fun closingTheErrorPopupClearsTheErrorFromTheState() {
+    val viewModel = CaregiverParameterViewModel().apply { setErrorMsg(R.string.signOutError) }
+    setScreen(viewModel = viewModel)
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     assertNull(viewModel.uiState.value.errorMsgRes)
   }
 
   @Test
-  fun errorToastShowsTheTranslatedMessage() {
-    val viewModel = CaregiverParameterViewModel().apply { setErrorMsg(R.string.signOutError) }
-    setScreen(viewModel = viewModel)
-
-    composeTestRule.waitForIdle()
-
-    assertEquals(string(R.string.signOutError), ShadowToast.getTextOfLatestToast())
-  }
-
-  @Test
-  fun noToastIsShownWhenThereIsNoError() {
+  fun noPopupIsShownWhenThereIsNoError() {
     setScreen()
 
-    composeTestRule.waitForIdle()
-
-    assertEquals(0, ShadowToast.shownToastCount())
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test

@@ -6,6 +6,7 @@ import com.github.se.amber.model.location.TestPositions.APPROXIMATE_ACCURACY_MET
 import com.github.se.amber.model.location.TestPositions.GPS_ACCURACY_METERS
 import com.github.se.amber.model.location.TestPositions.LAUSANNE_FLON
 import kotlin.math.nextUp
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,5 +25,13 @@ class DevicePositionTest {
     assertFalse(withAccuracy(limit.toFloat().nextUp()).isPreciseWithin(limit))
     assertFalse(withAccuracy(APPROXIMATE_ACCURACY_METERS).isPreciseWithin(limit))
     assertFalse(withAccuracy(null).isPreciseWithin(limit))
+  }
+
+  @Test
+  fun aPositionAsAPointKeepsItsCoordinatesWithoutAName() {
+    assertEquals(
+        GeoLocation(lat = LAUSANNE_FLON.lat, lng = LAUSANNE_FLON.lng),
+        LAUSANNE_FLON.toGeoLocation(),
+    )
   }
 }

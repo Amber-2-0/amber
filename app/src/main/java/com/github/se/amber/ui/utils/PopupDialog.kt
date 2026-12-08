@@ -2,9 +2,11 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.utils
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +32,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.github.se.amber.R
@@ -41,6 +45,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.DIALOG_WIDTH
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MAX_HEIGHT_FRACTION
+import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FOR_ERRORS
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FRACTION
 import com.github.se.amber.ui.theme.ROUND_CORNER
 
@@ -62,6 +67,7 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
  * @param actionText label for the bottom action button. Action button is hidden when it is blank.
  * @param onAction called when the enabled action button is pressed.
  * @param actionEnabled whether the bottom action can be pressed.
+ * @param minHeightFraction the min height fraction if it is needed to use another as the default
  * @param properties platform dialog behavior.
  * @param dialogTestTag test tag for the popup surface.
  * @param titleTestTag test tag for the title.
@@ -78,6 +84,7 @@ fun PopupDialog(
     actionText: String = "",
     onAction: () -> Unit = {},
     actionEnabled: Boolean = true,
+    minHeightFraction: Float = POPUP_DIALOG_MIN_HEIGHT_FRACTION,
     properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
     dialogTestTag: String = "",
     titleTestTag: String = "",
@@ -89,7 +96,7 @@ fun PopupDialog(
     // When the content grows, the dialog does not grow beyond the screen
     val availableHeight =
         with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    val minHeight = availableHeight * POPUP_DIALOG_MIN_HEIGHT_FRACTION
+    val minHeight = availableHeight * minHeightFraction
     val maxHeight = availableHeight * POPUP_DIALOG_MAX_HEIGHT_FRACTION
     Surface(
         modifier =
@@ -167,5 +174,46 @@ fun PopupDialog(
         }
       }
     }
+  }
+}
+
+object PopupDialogForErrorsTestTags {
+  const val DIALOG = "popup_error_dialog"
+  const val TITLE = "popup_error_title"
+  const val MESSAGE = "popup_error_message"
+  const val DISMISS = "popup_error_dismiss"
+}
+
+/**
+ * Standard error popup: displays [errorMsgRes] centered in a [PopupDialog].
+ *
+ * @param errorMsgRes resource of the error message to display.
+ * @param onDismiss called when the popup is dismissed.
+ * @param isPatient true if the user is a patient (patient styles), caregiver otherwise. Defaults to
+ *   the patient style, which is also used when the role is not known yet (before sign-in).
+ */
+@Composable
+fun PopupDialogForErrors(
+    @StringRes errorMsgRes: Int = R.string.popupDialogErrorTitle,
+    onDismiss: () -> Unit = {},
+    isPatient: Boolean = true,
+) {
+  PopupDialog(
+      isPatient = isPatient,
+      title = stringResource(R.string.popupDialogErrorTitle),
+      onDismiss = onDismiss,
+      minHeightFraction = POPUP_DIALOG_MIN_HEIGHT_FOR_ERRORS,
+      dialogTestTag = PopupDialogForErrorsTestTags.DIALOG,
+      titleTestTag = PopupDialogForErrorsTestTags.TITLE,
+      dismissTestTag = PopupDialogForErrorsTestTags.DISMISS,
+  ) {
+    Text(
+        text = stringResource(errorMsgRes),
+        style =
+            if (isPatient) MaterialTheme.typography.titleLarge
+            else MaterialTheme.typography.titleMedium,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().testTag(PopupDialogForErrorsTestTags.MESSAGE),
+    )
   }
 }

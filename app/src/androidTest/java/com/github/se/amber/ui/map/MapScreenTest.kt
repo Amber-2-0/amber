@@ -1,6 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -15,6 +15,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
@@ -25,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -37,11 +42,13 @@ import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.location.LocationUpdate
 import com.github.se.amber.data.location.LocationUpdatesRepository
+import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.DevicePosition
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.toMediaMarkers
@@ -50,6 +57,7 @@ import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.media.geoLocationIntoString
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
@@ -85,6 +93,8 @@ class MapScreenTest {
       )
 
   private val place = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
+  // far enough from place to get a pin of its own
+  private val unnamedPlace = GeoLocation(lat = 47.37, lng = 8.54)
 
   /**
    * Supplies local map dependencies without starting location or media services.
@@ -134,7 +144,8 @@ class MapScreenTest {
             },
         connectivityMonitor = connectivity,
         locationUpdatesRepository = location,
-        placeSearchRepository = { Result.success(listOf(place)) },
+        placeSearchRepository =
+            PlaceSearchRepository { _, _ -> Result.success(listOf(FoundPlace(place))) },
         circleRepository =
             object : CareCircleRepository by mockk(relaxed = true) {
               override suspend fun getCircle(circleId: String): Result<CareCircle> =
@@ -196,6 +207,35 @@ class MapScreenTest {
         .onNodeWithTag(MapMediaPopupTestTags.card("first"))
         .performScrollTo()
         .assertIsDisplayed()
+  }
+
+  @OptIn(ExperimentalTestApi::class)
+  @Test
+  fun eachPinIsAnActionOfTheMapNamedAfterItsPlaceOrCoordinates_thatOpensIt() {
+    val markers =
+        listOf(
+                MediaItem.Text(id = "named", location = place, text = "First memory"),
+                MediaItem.Text(id = "unnamed", location = unnamedPlace, text = "Second memory"),
+            )
+            .toMediaMarkers()
+    val viewModel = createViewModel(markers = markers)
+    // no Google marker at all: the map's actions alone must open the pins
+    composeTestRule.setContent { MapScreen(viewModel = viewModel, mediaPin = { _, _, _ -> }) }
+
+    val unnamedTitle = checkNotNull(geoLocationIntoString(unnamedPlace))
+    val map = composeTestRule.onNodeWithTag(MapScreenTestTags.PINS)
+    composeTestRule.waitUntil(TIME_OUT) {
+      map.fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions)?.size == 2
+    }
+    val labels = map.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+    assertEquals(setOf("Lausanne", unnamedTitle), labels.toSet())
+    // a description, so screen readers can focus the area and offer its actions
+    map.assertContentDescriptionEquals(text(R.string.patientMapMemories))
+
+    map.performCustomAccessibilityActionWithLabel(unnamedTitle)
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.TITLE).assertTextEquals(unnamedTitle)
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.media("unnamed")).assertExists()
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.media("named")).assertDoesNotExist()
   }
 
   @Test

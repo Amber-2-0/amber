@@ -1,9 +1,10 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver
 
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import androidx.test.core.app.ApplicationProvider
@@ -25,12 +27,15 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.CalendarTestTags
+import com.github.se.amber.ui.calendar.DayAppointmentsTestTags
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -84,6 +89,26 @@ class CaregiverHomeScreenTest {
   }
 
   @Test
+  fun addButtonOfADayPopup_callsOnAddAppointmentClickWithThatDay() {
+    var added: LocalDate? = null
+    composeTestRule.setContent {
+      CaregiverHomeScreen(viewModel = viewModel, onAddAppointmentClick = { added = it })
+    }
+    // The calendar starts on the current month, and every month has a 1st.
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(1)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    assertEquals(LocalDate.now().withDayOfMonth(1), added)
+  }
+
+  @Test
+  fun addButtonOfADayPopup_withTheDefaultCallback_closesThePopup() {
+    setScreen()
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(1)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
   fun title_isDisplayed() {
     setScreen()
     composeTestRule.onNodeWithTag(CaregiverHomeTestTags.TITLE).assertIsDisplayed()
@@ -97,11 +122,28 @@ class CaregiverHomeScreenTest {
 
   @Test
   fun welcomeText_showsNoPatientMessage_whenPatientUidIsBlank() {
-    uiStateFlow.value = uiStateFlow.value.copy(patient = UserProfile())
+    uiStateFlow.value =
+        uiStateFlow.value.copy(
+            careCircle = circle.copy(patientId = ""),
+            patient = UserProfile(),
+        )
     setScreen()
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
         .assertTextEquals(context.getString(R.string.caregiverHomeWelcomeNoPatient))
+  }
+
+  @Test
+  fun welcomeText_staysEmptyWhileLinkedPatientLoads() {
+    uiStateFlow.value = uiStateFlow.value.copy(patient = UserProfile())
+    setScreen()
+
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
+
+    // Before the care circle loads, its blank ID must not show the no-patient message either.
+    uiStateFlow.value = CaregiverHomeUIState()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
   }
 
   @Test
@@ -121,11 +163,30 @@ class CaregiverHomeScreenTest {
   }
 
   @Test
-  fun launchedEffect_whenErrorMsgIsSet_clearErrorMsgIsCalled() {
+  fun errorPopup_isDisplayed_whenErrorMsgIsSet() {
     uiStateFlow.value = uiStateFlow.value.copy(errorMsgRes = R.string.caregiverHomeErrorNoProfile)
     setScreen()
 
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(context.getString(R.string.caregiverHomeErrorNoProfile))
+  }
+
+  @Test
+  fun errorPopup_whenDismissed_clearErrorMsgIsCalled() {
+    uiStateFlow.value = uiStateFlow.value.copy(errorMsgRes = R.string.caregiverHomeErrorNoProfile)
+    setScreen()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
     verify { viewModel.clearErrorMsg() }
+  }
+
+  @Test
+  fun errorPopup_isNotDisplayed_whenNoErrorMsg() {
+    setScreen()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   /** Font size of the month title of the calendar, as it is drawn. */

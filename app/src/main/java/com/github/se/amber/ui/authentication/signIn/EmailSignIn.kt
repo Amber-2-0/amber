@@ -3,11 +3,11 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Composer via Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.authentication.signIn
 
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Event
@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -37,6 +36,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /** Test tags of [EmailSignInScreen] and of its private helpers. */
 internal object EmailSignInTestTags {
@@ -67,8 +67,6 @@ fun EmailSignInScreen(
     emailSignInViewModel: EmailSignInViewModel = viewModel(),
 ) {
   val uiState by emailSignInViewModel.uiState.collectAsStateWithLifecycle()
-  // Configuration-aware resources, so the toast follows the app language
-  val resources = LocalResources.current
 
   // Always call the latest callback, even if the caller recomposes with a new lambda
   val currentOnGoogleSignIn by rememberUpdatedState(onGoogleSignIn)
@@ -80,12 +78,14 @@ fun EmailSignInScreen(
     }
   }
 
-  // Display a Toast when the error of the uiState is not null
-  LaunchedEffect(uiState.errorMessageRes) {
-    uiState.errorMessageRes?.let { errorRes ->
-      Toast.makeText(context, resources.getString(errorRes), Toast.LENGTH_SHORT).show()
-      emailSignInViewModel.clearError()
-    }
+  // Display an error popup when the error of the uiState is not null.
+  // No role is known before sign-in, so the popup keeps the default (patient) style: larger text,
+  // readable by everyone.
+  uiState.errorMessageRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = emailSignInViewModel::clearError,
+    )
   }
 
   EmailSignInContent(

@@ -58,7 +58,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Tests [Calendar]: the box, the month navigation, the weekdays, the days and the circles of the
- * days that have an appointment.
+ * days that have an appointment, and the popup a click on a day opens.
  */
 @RunWith(RobolectricTestRunner::class)
 class CalendarTest {
@@ -85,11 +85,20 @@ class CalendarTest {
     ViewModelProvider(composeTestRule.activity, factory)[CalendarViewModel::class.java]
   }
 
-  private fun launch(onDayClick: (LocalDate) -> Unit = {}) {
+  private fun launch(
+      onAddAppointmentClick: (LocalDate) -> Unit = {},
+      isPatient: Boolean = true,
+  ) {
     // Created here, not in setContent: a ViewModel must not be constructed in a composable.
     val viewModel = viewModelWithoutAppointments()
     composeTestRule.setContent {
-      AmberAppTheme { Calendar(onDayClick = onDayClick, viewModel = viewModel) }
+      AmberAppTheme {
+        Calendar(
+            onAddAppointmentClick = onAddAppointmentClick,
+            isPatient = isPatient,
+            viewModel = viewModel,
+        )
+      }
     }
   }
 
@@ -136,21 +145,45 @@ class CalendarTest {
     composeTestRule.onNodeWithTag(CalendarTestTags.day(31)).assertIsDisplayed()
   }
 
+  // The popup gives back the day it was opened on through its add button.
   @Test
-  fun clickingADayCallsOnDayClickWithItsDate() {
-    var clicked: LocalDate? = null
-    launch(onDayClick = { clicked = it })
+  fun clickingAfterChangingMonthOpensThePopupOfThatMonth() {
+    var added: LocalDate? = null
+    launch(onAddAppointmentClick = { added = it }, isPatient = false)
+    composeTestRule.onNodeWithTag(NEXT_MONTH_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(5)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    assertEquals(LocalDate.of(2026, 12, 5), added)
+  }
+
+  // ---------- the popup of a day ----------
+
+  // What a click shows is checked in one test, to launch the calendar only once.
+  @Test
+  fun clickingADayOpensItsPopupWithoutAddButtonForAPatient() {
+    launch(isPatient = true)
     composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
-    assertEquals(LocalDate.of(2026, 11, 12), clicked)
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).assertDoesNotExist()
   }
 
   @Test
-  fun clickingAfterChangingMonthGivesTheDateOfThatMonth() {
-    var clicked: LocalDate? = null
-    launch(onDayClick = { clicked = it })
-    composeTestRule.onNodeWithTag(NEXT_MONTH_BUTTON).performClick()
-    composeTestRule.onNodeWithTag(CalendarTestTags.day(5)).performClick()
-    assertEquals(LocalDate.of(2026, 12, 5), clicked)
+  fun closingThePopupHidesIt() {
+    launch()
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.CLOSE_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  // What the add button does is checked in one test, to launch the calendar only once.
+  @Test
+  fun addButtonOfACaregiverGivesTheDayOfThePopupAndClosesIt() {
+    var added: LocalDate? = null
+    launch(onAddAppointmentClick = { added = it }, isPatient = false)
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(12)).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    assertEquals(LocalDate.of(2026, 11, 12), added)
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
   }
 
   // The title and the arrows of the header are grouped in one test, to launch the header only once.
@@ -280,14 +313,23 @@ class CalendarTest {
 
   @Test
   fun displaysTheCalendarWithTheDefaultParametersAndChangesItsMonth() {
-    // Case for no viewModel and no onDayClick:
-    // the calendar gets its ViewModel from the activity and ignores the clicks.
+    // Case for no viewModel and no callbacks: the calendar gets its ViewModel from the activity.
     storeFakeViewModelInTheActivity()
     composeTestRule.setContent { AmberAppTheme { Calendar() } }
     composeTestRule.onNodeWithTag(CALENDAR).assertIsDisplayed()
     val before = monthTitle()
     composeTestRule.onNodeWithTag(NEXT_MONTH_BUTTON).performClick()
     assertNotEquals(before, monthTitle())
+  }
+
+  @Test
+  fun addButtonWithTheDefaultCallbackClosesThePopup() {
+    storeFakeViewModelInTheActivity()
+    composeTestRule.setContent { AmberAppTheme { Calendar(isPatient = false) } }
+    composeTestRule.onNodeWithTag(CalendarTestTags.day(1)).performClick()
+    // The default onAddAppointmentClick does nothing, but the popup is still closed.
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.ADD_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.DIALOG).assertDoesNotExist()
   }
 
   // ---------- the parts of the calendar, with their default parameters ----------
