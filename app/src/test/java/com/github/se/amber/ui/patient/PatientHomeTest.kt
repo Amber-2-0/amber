@@ -1,9 +1,9 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.patient
 
@@ -37,6 +37,7 @@ import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -45,7 +46,6 @@ import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -53,7 +53,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 class PatientHomeScreenTest {
@@ -264,65 +263,83 @@ class PatientHomeScreenTest {
     assertEquals(emptyList<Tab>(), selectedTabs)
   }
 
-  // ---------- Messages d'erreur ----------
+  // ---------- Error message ----------
 
   @Test
-  fun noToastWhenThereIsNoError() {
+  fun noPopupWhenThereIsNoError() {
     setScreen()
     composeTestRule.waitForIdle()
 
-    assertNull(ShadowToast.getLatestToast())
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     verify(exactly = 0) { viewModel.clearErrorMsg() }
   }
 
   @Test
-  fun errorMessageIsClearedAfterBeingShown() {
+  fun errorIsShownInAPopup() {
     setScreen()
 
     stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorNoProfile)
     composeTestRule.waitForIdle()
 
-    assertEquals(string(R.string.patientHomeErrorNoProfile), ShadowToast.getTextOfLatestToast())
-    verify { viewModel.clearErrorMsg() }
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.patientHomeErrorNoProfile))
+    verify(exactly = 0) { viewModel.clearErrorMsg() }
   }
 
   @Test
-  fun secondDifferentErrorShowsANewToast() {
+  fun closingTheErrorPopupClearsTheError() {
+    stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorNoProfile)
+    setScreen()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
+  }
+
+  @Test
+  fun secondDifferentErrorShowsItsOwnMessage() {
     setScreen()
 
     stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorNoProfile)
     composeTestRule.waitForIdle()
-    assertEquals(string(R.string.patientHomeErrorNoProfile), ShadowToast.getTextOfLatestToast())
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.patientHomeErrorNoProfile))
 
     stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorLoadProfile)
     composeTestRule.waitForIdle()
-    assertEquals(string(R.string.patientHomeErrorLoadProfile), ShadowToast.getTextOfLatestToast())
-
-    verify(exactly = 2) { viewModel.clearErrorMsg() }
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.patientHomeErrorLoadProfile))
   }
 
   @Test
-  fun errorPresentAtStartIsShownAndCleared() {
-    stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorLoadProfile)
-    setScreen()
-    composeTestRule.waitForIdle()
-
-    assertEquals(string(R.string.patientHomeErrorLoadProfile), ShadowToast.getTextOfLatestToast())
-    verify { viewModel.clearErrorMsg() }
-  }
-
-  @Test
-  fun sameErrorShownAgainAfterBeingCleared() {
+  fun sameErrorIsShownAgainAfterBeingCleared() {
     setScreen()
 
     repeat(2) {
       stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorNoProfile)
       composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+
       stateFlow.value = stateFlow.value.copy(errorMsgRes = null)
       composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     }
+  }
 
-    verify(exactly = 2) { viewModel.clearErrorMsg() }
+  @Test
+  @Config(qualifiers = "fr")
+  fun errorPopupIsShownInFrench() {
+    stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorNoProfile)
+    setScreen()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.TITLE).assertTextEquals("Erreur")
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.patientHomeErrorNoProfile))
   }
 
   // ---------- Preview ----------

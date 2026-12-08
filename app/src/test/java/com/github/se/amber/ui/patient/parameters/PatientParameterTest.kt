@@ -15,6 +15,7 @@ import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -22,7 +23,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 class PatientParameterScreenTest {
@@ -99,32 +99,33 @@ class PatientParameterScreenTest {
   }
 
   @Test
-  fun errorMessageIsClearedFromTheStateAfterTheToast() {
+  fun errorPopupShowsTheTranslatedMessage() {
     val viewModel = PatientParameterViewModel().apply { setErrorMsg(R.string.signOutError) }
     setScreen(viewModel = viewModel)
 
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.signOutError))
+  }
+
+  @Test
+  fun closingTheErrorPopupClearsTheErrorFromTheState() {
+    val viewModel = PatientParameterViewModel().apply { setErrorMsg(R.string.signOutError) }
+    setScreen(viewModel = viewModel)
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     composeTestRule.waitForIdle()
 
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     assertNull(viewModel.uiState.value.errorMsgRes)
   }
 
   @Test
-  fun errorToastShowsTheTranslatedMessage() {
-    val viewModel = PatientParameterViewModel().apply { setErrorMsg(R.string.signOutError) }
-    setScreen(viewModel = viewModel)
-
-    composeTestRule.waitForIdle()
-
-    assertEquals(string(R.string.signOutError), ShadowToast.getTextOfLatestToast())
-  }
-
-  @Test
-  fun noToastIsShownWhenThereIsNoError() {
+  fun noPopupIsShownWhenThereIsNoError() {
     setScreen()
 
-    composeTestRule.waitForIdle()
-
-    assertEquals(0, ShadowToast.shownToastCount())
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test
@@ -156,5 +157,17 @@ class PatientParameterScreenTest {
     composeTestRule
         .onNodeWithTag(PatientParameterTestTags.SIGN_OUT_BUTTON)
         .assertTextEquals("Se déconnecter")
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun errorPopupIsShownInFrench() {
+    val viewModel = PatientParameterViewModel().apply { setErrorMsg(R.string.signOutError) }
+    setScreen(viewModel = viewModel)
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.TITLE).assertTextEquals("Erreur")
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.signOutError))
   }
 }
