@@ -3,8 +3,8 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver
 
@@ -139,11 +139,6 @@ class CaregiverHomeScreenTest {
     setScreen()
 
     composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
-
-    // Before the care circle loads, its blank ID must not show the no-patient message either.
-    uiStateFlow.value = CaregiverHomeUIState()
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
   }
 
   @Test
@@ -152,6 +147,43 @@ class CaregiverHomeScreenTest {
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
         .assertTextEquals(context.getString(R.string.caregiverHomeWelcomePatient, "Arthur"))
+  }
+
+  @Test
+  fun noCareCircle_showsTheMessageAndTheButtons_andHidesTheCalendar() {
+    uiStateFlow.value = CaregiverHomeUIState(caregiver = caregiver)
+    setScreen()
+
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
+        .assertTextEquals(context.getString(R.string.caregiverHomeWelcomeNoCareCircle))
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertDoesNotExist()
+  }
+
+  @Test
+  fun noCareCircle_buttonsCallTheirCallbacks() {
+    uiStateFlow.value = CaregiverHomeUIState(caregiver = caregiver)
+    var created = 0
+    var entered = 0
+    composeTestRule.setContent {
+      CaregiverHomeScreen(
+          viewModel = viewModel,
+          onCreateCareCircleClick = { created++ },
+          onEnterInvitationClick = { entered++ },
+      )
+    }
+
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON).performClick()
+    assertEquals(1, created)
+    assertEquals(0, entered)
+
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON).performClick()
+    assertEquals(1, created)
+    assertEquals(1, entered)
   }
 
   @Test
@@ -206,6 +238,12 @@ class CaregiverHomeScreenTest {
   fun displaysTheCalendar() {
     setScreen()
     composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
+        .assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON)
+        .assertDoesNotExist()
     assertEquals(Typography().titleLarge.fontSize, monthTitleFontSize())
   }
 }

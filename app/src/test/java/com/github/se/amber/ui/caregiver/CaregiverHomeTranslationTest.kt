@@ -1,14 +1,17 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
@@ -21,8 +24,10 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -79,6 +84,24 @@ class CaregiverHomeTranslationTest {
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
         .assertTextEquals("Bienvenue\u00A0! Aucun patient n'est encore lié à ce cercle de soins.")
+  }
+
+  @Test
+  fun welcomeWithoutACareCircleIsInFrench() {
+    setScreen(CaregiverHomeUIState())
+
+    val context: Context = ApplicationProvider.getApplicationContext()
+    val french = context.getString(R.string.caregiverHomeWelcomeNoCareCircle)
+    val englishConfiguration =
+        Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+    val english =
+        context
+            .createConfigurationContext(englishConfiguration)
+            .getString(R.string.caregiverHomeWelcomeNoCareCircle)
+
+    // The screen shows the French resource, and it is really translated (not the English fallback).
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals(french)
+    assertNotEquals(english, french)
   }
 
   @Test
