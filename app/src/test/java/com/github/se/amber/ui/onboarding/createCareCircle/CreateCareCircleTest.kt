@@ -35,6 +35,7 @@ import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
+import com.github.se.amber.ui.utils.FrenchTranslationAssertions
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
@@ -57,10 +58,11 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 class CreateCareCircleScreenTest {
   @get:Rule val composeTestRule = createComposeRule()
+  private val context: Context = ApplicationProvider.getApplicationContext()
+  private val translations = FrenchTranslationAssertions(context)
 
   /** Text of [id] in the current test language. */
-  private fun string(id: Int): String =
-      ApplicationProvider.getApplicationContext<Context>().getString(id)
+  private fun string(id: Int): String = context.getString(id)
 
   private lateinit var repository: FakeOnboardingRepository
   private lateinit var viewModel: CreateCareCircleViewModel
@@ -206,6 +208,7 @@ class CreateCareCircleScreenTest {
     composeTestRule
         .onNodeWithTag(CreateCareCircleTestTags.NAME_ERROR, useUnmergedTree = true)
         .assertTextEquals(string(R.string.createCareCircleNameRequired))
+    translations.assertTranslated(R.string.createCareCircleNameRequired)
   }
 
   @Test
@@ -215,6 +218,7 @@ class CreateCareCircleScreenTest {
     viewModel.onNameChange("Famille")
     composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).performClick()
     composeTestRule.onNodeWithText(string(R.string.createCareCircleCreating)).assertExists()
+    translations.assertTranslated(R.string.createCareCircleCreating)
   }
 
   @Test
@@ -229,6 +233,7 @@ class CreateCareCircleScreenTest {
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
         .assertTextEquals(string(R.string.errorOffline))
+    translations.assertTranslated(R.string.errorOffline)
     // The popup uses the style of the caregiver
     composeTestRule
         .onNode(hasParent(hasTestTag(PopupDialogForErrorsTestTags.DISMISS)), useUnmergedTree = true)

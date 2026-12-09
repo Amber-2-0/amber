@@ -9,8 +9,6 @@
 package com.github.se.amber.ui.caregiver.upload
 
 import android.content.Context
-import android.content.res.Configuration
-import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -33,6 +31,7 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestT
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModelErrorMessage
+import com.github.se.amber.ui.utils.FrenchTranslationAssertions
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.asString
@@ -42,7 +41,6 @@ import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
-import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -62,24 +60,7 @@ class UploadTranslationTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private val context: Context = ApplicationProvider.getApplicationContext()
-
-  /** English resources reveal when a French assertion silently uses the default value. */
-  private val englishContext: Context
-    get() =
-        context.createConfigurationContext(
-            Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
-        )
-
-  /**
-   * Confirms that a French resource differs from its English fallback, so a missing translation
-   * cannot make a UI assertion pass unnoticed.
-   *
-   * @param id the string resource checked in the French test.
-   * @param args formatting values shared by the French and English strings.
-   */
-  private fun assertTranslated(@StringRes id: Int, vararg args: Any) {
-    assertNotEquals(englishContext.getString(id, *args), context.getString(id, *args))
-  }
+  private val translations = FrenchTranslationAssertions(context)
 
   /** Shows the picture upload screen with [state] and the people [options]. */
   private fun setPictureScreen(
@@ -103,7 +84,7 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithTag(UploadTestTags.TITLE)
         .assertTextEquals(context.getString(R.string.uploadTitle))
-    assertTranslated(R.string.uploadTitle)
+    translations.assertTranslated(R.string.uploadTitle)
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadChoosePicture))
         .assertIsDisplayed()
@@ -117,7 +98,7 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
         .assertTextEquals(context.getString(R.string.uploadMediaErrorUploadFailed))
-    assertTranslated(R.string.uploadMediaErrorUploadFailed)
+    translations.assertTranslated(R.string.uploadMediaErrorUploadFailed)
   }
 
   @Test
@@ -127,7 +108,7 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithTag(UploadPictureScreenTestTags.TITLE)
         .assertTextEquals(context.getString(R.string.uploadPictureTitle))
-    assertTranslated(R.string.uploadPictureTitle)
+    translations.assertTranslated(R.string.uploadPictureTitle)
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadPictureTake))
         .assertIsDisplayed()
@@ -161,7 +142,7 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadPictureReplaceInfo))
         .assertExists()
-    assertTranslated(R.string.uploadPictureSelected)
+    translations.assertTranslated(R.string.uploadPictureSelected)
   }
 
   @Test
@@ -178,7 +159,7 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
         .assertTextEquals(context.getString(R.string.uploadPictureErrorSelect))
-    assertTranslated(R.string.uploadPictureErrorSelect)
+    translations.assertTranslated(R.string.uploadPictureErrorSelect)
   }
 
   @Test
@@ -192,7 +173,7 @@ class UploadTranslationTest {
         .assertExists()
     composeTestRule.onNodeWithText("Mamie Jo").assertExists()
     composeTestRule.onNodeWithText(context.getString(R.string.unknownMember, 2)).assertExists()
-    assertTranslated(R.string.unknownMember, 2)
+    translations.assertTranslated(R.string.unknownMember, 2)
   }
 
   @Test
@@ -210,7 +191,7 @@ class UploadTranslationTest {
 
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertIsDisplayed()
     composeTestRule.onNodeWithText(context.getString(R.string.addPersonTitle)).assertIsDisplayed()
-    assertTranslated(R.string.addPersonTitle)
+    translations.assertTranslated(R.string.addPersonTitle)
     composeTestRule
         .onNodeWithTag(AddPersonDialogTestTags.CLOSE)
         .assertContentDescriptionEquals(context.getString(R.string.popupDialogClose))
@@ -224,7 +205,7 @@ class UploadTranslationTest {
         .onNodeWithText(context.getString(R.string.inputErrorNameFormat))
         .performScrollTo()
         .assertIsDisplayed()
-    assertTranslated(R.string.inputErrorNameFormat)
+    translations.assertTranslated(R.string.inputErrorNameFormat)
   }
 
   @Test
@@ -234,7 +215,7 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithText(context.getString(R.string.personInvolvedEmpty))
         .assertIsDisplayed()
-    assertTranslated(R.string.personInvolvedEmpty)
+    translations.assertTranslated(R.string.personInvolvedEmpty)
   }
 
   @Test
@@ -248,7 +229,7 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithTag(DatePickerTestTags.MONTH_REQUIRED_ERROR)
         .assertTextEquals(context.getString(R.string.datePickerMonthRequired))
-    assertTranslated(R.string.datePickerMonthRequired)
+    translations.assertTranslated(R.string.datePickerMonthRequired)
   }
 
   @Test
@@ -260,7 +241,7 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithTag(DatePickerTestTags.dialogTitle(DateField.MONTH))
         .assertTextEquals(context.getString(R.string.datePickerSelectMonth))
-    assertTranslated(R.string.datePickerSelectMonth)
+    translations.assertTranslated(R.string.datePickerSelectMonth)
   }
 
   @Test
@@ -273,8 +254,8 @@ class UploadTranslationTest {
         context.getString(R.string.uploadPictureErrorNotAPhoto),
         context.getString(UploadPictureViewModelErrorMessage.NOT_A_PHOTO.messageRes),
     )
-    assertTranslated(R.string.uploadPictureErrorCamera)
-    assertTranslated(R.string.uploadPictureErrorNotAPhoto)
+    translations.assertTranslated(R.string.uploadPictureErrorCamera)
+    translations.assertTranslated(R.string.uploadPictureErrorNotAPhoto)
   }
 
   @Test
@@ -287,8 +268,8 @@ class UploadTranslationTest {
         context.getString(R.string.uploadMediaErrorStillLoading),
         context.getString(MediaViewModelErrorMessage.STILL_LOADING.messageRes),
     )
-    assertTranslated(R.string.unknownMember, 3)
-    assertTranslated(R.string.uploadMediaErrorStillLoading)
+    translations.assertTranslated(R.string.unknownMember, 3)
+    translations.assertTranslated(R.string.uploadMediaErrorStillLoading)
   }
 
   @Test
@@ -314,7 +295,7 @@ class UploadTranslationTest {
         )
         .forEach { id ->
           assertNotEquals(
-              englishContext.resources.getQuantityString(id, 1, 1),
+              translations.englishContext.resources.getQuantityString(id, 1, 1),
               resources.getQuantityString(id, 1, 1),
           )
         }

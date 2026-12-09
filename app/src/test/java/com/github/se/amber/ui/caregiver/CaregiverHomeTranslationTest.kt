@@ -19,6 +19,7 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.utils.FrenchTranslationAssertions
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
@@ -39,6 +40,7 @@ import org.robolectric.annotation.Config
 class CaregiverHomeTranslationTest {
   @get:Rule val composeTestRule = createComposeRule()
   private val context: Context = ApplicationProvider.getApplicationContext()
+  private val translations = FrenchTranslationAssertions(context)
 
   @Before
   fun setUp() {
@@ -73,16 +75,21 @@ class CaregiverHomeTranslationTest {
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.TITLE)
         .assertTextEquals(context.getString(R.string.caregiverHomeTitle))
+    translations.assertTranslated(R.string.caregiverHomeTitle)
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
         .assertTextEquals(context.getString(R.string.caregiverHomeWelcomePatient, "Arthur"))
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
         .assertTextEquals(context.getString(R.string.calendarTitle))
+    translations.assertTranslated(R.string.calendarTitle)
     composeTestRule.onNodeWithText(context.getString(R.string.calendarHintCircle)).assertExists()
+    translations.assertTranslated(R.string.calendarHintCircle)
     composeTestRule
         .onNodeWithText(context.getString(R.string.calendarHintClickCaregiver))
         .assertExists()
+    translations.assertTranslated(R.string.calendarHintClickCaregiver)
+    translations.assertTranslated(R.string.caregiverHomeWelcomePatient, "Arthur")
   }
 
   @Test
@@ -92,6 +99,7 @@ class CaregiverHomeTranslationTest {
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
         .assertTextEquals(context.getString(R.string.caregiverHomeWelcomeNoPatient))
+    translations.assertTranslated(R.string.caregiverHomeWelcomeNoPatient)
   }
 
   @Test
@@ -102,8 +110,10 @@ class CaregiverHomeTranslationTest {
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.TITLE)
         .assertTextEquals(context.getString(R.string.popupDialogErrorTitle))
+    translations.assertTranslated(R.string.popupDialogErrorTitle)
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
         .assertTextEquals(context.getString(R.string.caregiverHomeErrorLoadCircle))
+    translations.assertTranslated(R.string.caregiverHomeErrorLoadCircle)
   }
 }

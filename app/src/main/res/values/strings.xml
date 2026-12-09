@@ -202,7 +202,7 @@
 
     <!-- DeleteAccount -->
     <string name="deleteAccountTitle">Delete account</string>
-    <string name="deleteAccountCaregiverExplanation">Deletion is permanent.\nEverything you uploaded and your memories are deleted for the whole community, including from other people\'s stories. What others uploaded stays, even if you\'re in it. You\'re also removed from appointments.</string>
+    <string name="deleteAccountCaregiverExplanation">Deletion is permanent.\nEverything you uploaded and your memories are deleted for the whole community, including from other people\'s memories. What others uploaded stays, even if you\'re in it. You\'re also removed from appointments.</string>
     <string name="deleteAccountPatientExplanation">Deletion is permanent. You won\'t be able to recover your account.\nEverything you uploaded will be deleted.</string>
     <string name="deleteAccountProgress">Deleting your account. This may take a few minutes.</string>
     <string name="deleteAccountCleanupLabel">Finish deleting</string>
@@ -465,7 +465,7 @@
     <string name="seeAudiosRetry">Retry</string>
     <string name="seeAudiosErrorNoProfile">No profile found.</string>
     <string name="seeAudiosErrorLoadProfile">Failed to load the profile.</string>
-    <string name="seeAudiosErrorNoCircle">You\'re not in a community yet..</string>
+    <string name="seeAudiosErrorNoCircle">You\'re not in a community yet.</string>
     <string name="seeAudiosErrorLoadCircle">Failed to load the community.</string>
     <string name="seeAudiosErrorLoadMedia">Failed to load the media.</string>
 
