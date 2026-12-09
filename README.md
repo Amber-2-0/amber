@@ -206,7 +206,7 @@ Amber reads the position only when it is needed: while the memories map is on sc
    ```properties
    MAPS_API_KEY=your_key
    ```
-   Walking routes are computed by a Cloud Function, whose Google Routes API key (`ROUTES_API_KEY`) is stored as a Firebase secret and is only needed to deploy the functions.
+   Walking routes and place search are computed by Cloud Functions, whose Google API keys (`ROUTES_API_KEY`, `PLACES_API_KEY`) are stored as Firebase secrets and are only needed to deploy the functions (see [Testing and CI](https://github.com/Amber-2-0/amber/wiki/Testing-and-CI) for the roles the deploy needs).
 4. Once Gradle has synced, run the `app` configuration on your phone or emulator (or run `./gradlew installDebug`).
 
 ### Run the checks
