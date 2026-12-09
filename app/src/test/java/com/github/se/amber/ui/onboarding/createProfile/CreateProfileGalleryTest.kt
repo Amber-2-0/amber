@@ -284,6 +284,8 @@ class CreateProfileGalleryTest {
           profileRepository = idleProfiles(),
           photoRepository = photos,
           pictureReader = SelectedPictureReader { pickedImage(file) },
+          // The picked file is deleted on this dispatcher before the photo is shown
+          ioDispatcher = UnconfinedTestDispatcher(),
       )
 
   /** The string [id] in the app's default language. */
