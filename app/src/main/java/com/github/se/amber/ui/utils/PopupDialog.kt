@@ -1,8 +1,8 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.utils
 
@@ -54,8 +54,8 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
  *
  * The surface uses the theme colors and applies IME padding so form content remains accessible
  * while the keyboard is open. It is at least [POPUP_DIALOG_MIN_HEIGHT_FRACTION] of the screen high,
- * and taller if its content needs more, up to the screen height, then it scrolls. Dismissal and
- * action callbacks are owned by the caller.
+ * and taller if its content needs more, up to the screen height. The header stays visible while
+ * the content and action scroll beneath it. Dismissal and action callbacks are owned by the caller.
  *
  * The title, the close icon and the action button use the patient helpers and sizes when
  * [isPatient] is true, and the caregiver ones otherwise.
@@ -108,68 +108,72 @@ fun PopupDialog(
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-      // The title and the content stay on top, the action button goes to the bottom: when the popup
-      // is taller than its content (see the minimum height), the free space is left between them
+      // Keep the header outside the scroll area so the title and close button remain reachable.
+      // SpaceBetween still places the action at the bottom when the popup has spare height.
       Column(
-          modifier =
-              Modifier.imePadding()
-                  .verticalScroll(rememberScrollState())
-                  .padding(CAREGIVER_PADDING_MEDIUM),
+          modifier = Modifier.imePadding().padding(CAREGIVER_PADDING_MEDIUM),
           verticalArrangement = Arrangement.SpaceBetween,
       ) {
-        Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM)) {
-          Row(
-              modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically,
-          ) {
-            if (isPatient) {
-              DisplayPatientTitle(
-                  modifier = Modifier.weight(1f),
-                  title = title,
-                  testTag = titleTestTag,
-              )
-            } else {
-              DisplayCaregiverTitle(
-                  modifier = Modifier.weight(1f).testTag(titleTestTag),
-                  title = title,
-              )
-            }
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.testTag(dismissTestTag),
-            ) {
-              Icon(
-                  Icons.Default.Close,
-                  contentDescription = stringResource(R.string.popupDialogClose),
-                  modifier =
-                      Modifier.size(if (isPatient) PATIENT_ICON_SIZE else CAREGIVER_ICON_SIZE),
-                  tint = MaterialTheme.colorScheme.onSurface,
-              )
-            }
-          }
-          content()
-        }
-
-        // Close button is only displayed when actionText is not blank
-        if (actionText.isNotBlank()) {
-          val actionModifier =
-              Modifier.align(Alignment.CenterHorizontally).padding(top = CAREGIVER_PADDING_MEDIUM)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
           if (isPatient) {
-            DisplayPatientButton(
-                modifier = actionModifier,
-                onClick = onAction,
-                enabled = actionEnabled,
-                text = actionText,
-                testTag = actionTestTag,
+            DisplayPatientTitle(
+                modifier = Modifier.weight(1f),
+                title = title,
+                testTag = titleTestTag,
             )
           } else {
-            DisplayCaregiverButton(
-                modifier = actionModifier,
-                onClick = onAction,
-                enabled = actionEnabled,
-                text = actionText,
-                buttonTestTag = actionTestTag,
+            DisplayCaregiverTitle(
+                modifier = Modifier.weight(1f).testTag(titleTestTag),
+                title = title,
             )
+          }
+          IconButton(
+              onClick = onDismiss,
+              modifier = Modifier.testTag(dismissTestTag),
+          ) {
+            Icon(
+                Icons.Default.Close,
+                contentDescription = stringResource(R.string.popupDialogClose),
+                modifier =
+                    Modifier.size(if (isPatient) PATIENT_ICON_SIZE else CAREGIVER_ICON_SIZE),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+          }
+        }
+
+        Column(
+            modifier =
+                Modifier.weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = CAREGIVER_PADDING_MEDIUM),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+          content()
+
+          // The bottom action remains part of the scrollable body when content is tall.
+          if (actionText.isNotBlank()) {
+            val actionModifier =
+                Modifier.align(Alignment.CenterHorizontally).padding(top = CAREGIVER_PADDING_MEDIUM)
+            if (isPatient) {
+              DisplayPatientButton(
+                  modifier = actionModifier,
+                  onClick = onAction,
+                  enabled = actionEnabled,
+                  text = actionText,
+                  testTag = actionTestTag,
+              )
+            } else {
+              DisplayCaregiverButton(
+                  modifier = actionModifier,
+                  onClick = onAction,
+                  enabled = actionEnabled,
+                  text = actionText,
+                  buttonTestTag = actionTestTag,
+              )
+            }
           }
         }
       }
