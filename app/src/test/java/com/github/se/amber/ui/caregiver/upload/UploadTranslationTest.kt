@@ -53,8 +53,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Checks that the caregiver upload screens show their text and error dialogs in
- * French. The ViewModels are mocked, so no repository is called.
+ * Checks that the caregiver upload screens show their text and error dialogs in French. The
+ * ViewModels are mocked, so no repository is called.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "fr")
