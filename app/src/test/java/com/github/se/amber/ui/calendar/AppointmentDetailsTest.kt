@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -61,11 +62,7 @@ class AppointmentDetailsTest {
           end = start.plusMinutes(45),
           location = UiText.Dynamic("Rue du Lac 3"),
           notes = UiText.Dynamic("Bring the X-rays"),
-          reminders =
-              listOf(
-                  UiText.Plural(R.plurals.appointmentDetailsReminderDays, 1),
-                  UiText.Plural(R.plurals.appointmentDetailsReminderHours, 1),
-              ),
+          reminderMinutesBefore = listOf(24 * 60, 60),
       )
 
   private val resources
@@ -107,8 +104,14 @@ class AppointmentDetailsTest {
         .forEach { composeTestRule.onNodeWithTag(it).assertIsDisplayed() }
     // One text per reminder.
     listOf(
-            resources.getQuantityString(R.plurals.appointmentDetailsReminderDays, 1, 1),
-            resources.getQuantityString(R.plurals.appointmentDetailsReminderHours, 1, 1),
+            resources.getString(
+                R.string.addAppointmentReminderBefore,
+                resources.getQuantityString(R.plurals.addAppointmentReminderDays, 1, 1),
+            ),
+            resources.getString(
+                R.string.addAppointmentReminderBefore,
+                resources.getQuantityString(R.plurals.addAppointmentReminderHours, 1, 1),
+            ),
         )
         .forEach { textInLine(REMINDERS, it).assertIsDisplayed() }
     // The date and the time are written from the start and the end.
@@ -144,7 +147,7 @@ class AppointmentDetailsTest {
             end = null,
             location = null,
             notes = null,
-            reminders = emptyList(),
+            reminderMinutesBefore = emptyList(),
         )
     )
     composeTestRule

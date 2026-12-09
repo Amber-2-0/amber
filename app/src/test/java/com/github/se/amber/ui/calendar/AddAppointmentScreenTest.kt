@@ -1,8 +1,12 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -13,9 +17,14 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.ui.calendar.reminder.AppointmentReminderTestTags
+import com.github.se.amber.ui.calendar.reminder.AppointmentRemindersTestTags
+import com.github.se.amber.ui.calendar.reminder.ReminderStep
+import com.github.se.amber.ui.caregiver.DisplayCaregiverRemovableListTestTags
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -123,6 +132,113 @@ class AddAppointmentScreenTest {
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
     assertTrue(wentBack)
     verify(exactly = 0) { viewModel.addAppointment(any()) }
+  }
+
+  // ---------- Reminders ----------
+
+  @Test
+  fun theRemindersAreShownAndTheirClicksSentToTheViewModel() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(
+                reminders = AppointmentRemindersUIState(minutesBefore = listOf(1440, 60))
+            )
+        )
+    showScreen(viewModel)
+    composeTestRule
+        .onNodeWithTag(DisplayCaregiverRemovableListTestTags.remove(1))
+        .performScrollTo()
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(AppointmentRemindersTestTags.ADD_BUTTON)
+        .performScrollTo()
+        .performClick()
+    verify(exactly = 1) { viewModel.removeReminder(60) }
+    verify(exactly = 1) { viewModel.openReminderDraft() }
+  }
+
+  @Test
+  fun theAddReminderButtonIsDisabledWhenTheListIsFull() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(
+                reminders = AppointmentRemindersUIState(minutesBefore = listOf(1, 2, 3, 4, 5))
+            )
+        )
+    showScreen(viewModel)
+    composeTestRule.onNodeWithTag(AppointmentRemindersTestTags.ADD_BUTTON).assertIsNotEnabled()
+  }
+
+  @Test
+  fun thePopupIsShownOnlyWithADraft() {
+    showScreen()
+    composeTestRule.onNodeWithTag(AppointmentReminderTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  fun thePopupSendsItsClicksToTheViewModel() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(
+                reminders =
+                    AppointmentRemindersUIState(minutesBefore = listOf(1440), draftMinutes = 1440)
+            )
+        )
+    showScreen(viewModel)
+    composeTestRule.onNodeWithTag(AppointmentReminderTestTags.DIALOG).assertIsDisplayed()
+    // The draft is already in the list, so it can't be added.
+    composeTestRule.onNodeWithTag(AppointmentReminderTestTags.ALREADY_ADDED).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(AppointmentReminderTestTags.increase(ReminderStep.HOURS))
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(AppointmentReminderTestTags.decrease(ReminderStep.DAYS))
+        .performClick()
+    composeTestRule.onNodeWithTag(AppointmentReminderTestTags.CANCEL_BUTTON).performClick()
+    verify(exactly = 1) { viewModel.increaseReminderDraft(ReminderStep.HOURS) }
+    verify(exactly = 1) { viewModel.decreaseReminderDraft(ReminderStep.DAYS) }
+    verify(exactly = 1) { viewModel.dismissReminderDraft() }
+  }
+
+  @Test
+  fun thePopupConfirmsANewDraft() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(
+                reminders =
+                    AppointmentRemindersUIState(minutesBefore = listOf(1440), draftMinutes = 60)
+            )
+        )
+    showScreen(viewModel)
+    composeTestRule.onNodeWithTag(AppointmentReminderTestTags.ALREADY_ADDED).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(AppointmentReminderTestTags.CONFIRM_BUTTON).performClick()
+    verify(exactly = 1) { viewModel.confirmReminderDraft() }
+  }
+
+  @Test
+  fun thePopupSendsItsClicksToTheCurrentViewModel() {
+    val withDraft =
+        AddAppointmentUIState(
+            reminders = AppointmentRemindersUIState(minutesBefore = emptyList(), draftMinutes = 60)
+        )
+    val first = viewModel(withDraft)
+    val second = viewModel(withDraft)
+    var current by mutableStateOf(first)
+    composeTestRule.setContent { AddAppointmentScreen(viewModel = current, date = day) }
+    composeTestRule.runOnIdle { current = second }
+    composeTestRule
+        .onNodeWithTag(AppointmentReminderTestTags.increase(ReminderStep.HOURS))
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(AppointmentReminderTestTags.decrease(ReminderStep.HOURS))
+        .performClick()
+    composeTestRule.onNodeWithTag(AppointmentReminderTestTags.CONFIRM_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(AppointmentReminderTestTags.CANCEL_BUTTON).performClick()
+    verify(exactly = 1) { second.increaseReminderDraft(ReminderStep.HOURS) }
+    verify(exactly = 1) { second.decreaseReminderDraft(ReminderStep.HOURS) }
+    verify(exactly = 1) { second.confirmReminderDraft() }
+    verify(exactly = 1) { second.dismissReminderDraft() }
+    verify(exactly = 0) { first.increaseReminderDraft(any()) }
   }
 
   @Test

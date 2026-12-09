@@ -632,6 +632,13 @@
     <string name="addAppointmentReminderBefore">%1$s avant</string>
     <string name="addAppointmentReminderBeforeStart">%1$s avant le début</string>
     <string name="addAppointmentReminderAtStart">Au début</string>
+    <plurals name="addAppointmentReminderMaxHint">
+        <item quantity="one">Au plus %1$d jour avant.</item>
+        <item quantity="many">Au plus %1$d jours avant.</item>
+        <item quantity="other">Au plus %1$d jours avant.</item>
+    </plurals>
+    <string name="addAppointmentReminderAlreadyAdded">Ce rappel est déjà dans la liste.</string>
+    <string name="addAppointmentReminderConfirm">Ajouter le rappel</string>
     <plurals name="addAppointmentReminderUnitDays" tools:ignore="ImpliedQuantity">
         <item quantity="one">jour</item>
         <item quantity="many">jours</item>
@@ -729,21 +736,6 @@
     <string name="appointmentDetailsNoNote">Aucune note</string>
     <string name="appointmentDetailsRemindersIcon">Rappels</string>
     <string name="appointmentDetailsNoReminder">Aucun rappel</string>
-    <plurals name="appointmentDetailsReminderHours">
-        <item quantity="one">%1$d heure avant</item>
-        <item quantity="many">%1$d heures avant</item>
-        <item quantity="other">%1$d heures avant</item>
-    </plurals>
-    <plurals name="appointmentDetailsReminderDays">
-        <item quantity="one">%1$d jour avant</item>
-        <item quantity="many">%1$d jours avant</item>
-        <item quantity="other">%1$d jours avant</item>
-    </plurals>
-    <plurals name="appointmentDetailsReminderMinutes">
-        <item quantity="one">%1$d minute avant</item>
-        <item quantity="many">%1$d minutes avant</item>
-        <item quantity="other">%1$d minutes avant</item>
-    </plurals>
 
     <!-- Lieux enregistrés (aidant) -->
     <string name="savedPlacesTitle">Lieux enregistrés</string>

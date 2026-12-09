@@ -631,6 +631,12 @@
     <string name="addAppointmentReminderBefore">%1$s before</string>
     <string name="addAppointmentReminderBeforeStart">%1$s before the start</string>
     <string name="addAppointmentReminderAtStart">At the start</string>
+    <plurals name="addAppointmentReminderMaxHint">
+        <item quantity="one">At most %1$d day before.</item>
+        <item quantity="other">At most %1$d days before.</item>
+    </plurals>
+    <string name="addAppointmentReminderAlreadyAdded">This reminder is already in the list.</string>
+    <string name="addAppointmentReminderConfirm">Add reminder</string>
     <plurals name="addAppointmentReminderUnitDays">
         <item quantity="one">day</item>
         <item quantity="other">days</item>
@@ -716,18 +722,6 @@
     <string name="appointmentDetailsNoNote">No note</string>
     <string name="appointmentDetailsRemindersIcon">Reminders</string>
     <string name="appointmentDetailsNoReminder">No reminder</string>
-    <plurals name="appointmentDetailsReminderHours">
-        <item quantity="one">%1$d hour before</item>
-        <item quantity="other">%1$d hours before</item>
-    </plurals>
-    <plurals name="appointmentDetailsReminderDays">
-        <item quantity="one">%1$d day before</item>
-        <item quantity="other">%1$d days before</item>
-    </plurals>
-    <plurals name="appointmentDetailsReminderMinutes">
-        <item quantity="one">%1$d minute before</item>
-        <item quantity="other">%1$d minutes before</item>
-    </plurals>
 
     <!-- Saved places (caregiver) -->
     <string name="savedPlacesTitle">Saved places</string>

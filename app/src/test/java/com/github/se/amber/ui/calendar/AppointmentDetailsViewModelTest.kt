@@ -1,8 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
-import com.github.se.amber.R
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.model.location.GeoLocation
@@ -14,7 +14,7 @@ import org.junit.Test
 
 /**
  * Tests [AppointmentDetailsViewModel]: the state it holds and how an appointment becomes that
- * state, with [appointmentDetailsState] and [reminderText].
+ * state, with [appointmentDetailsState].
  */
 class AppointmentDetailsViewModelTest {
 
@@ -141,54 +141,23 @@ class AppointmentDetailsViewModelTest {
 
   @Test
   fun theRemindersComeEarliestFirst() {
-    assertEquals(
-        listOf(
-            UiText.Plural(R.plurals.appointmentDetailsReminderDays, 1),
-            UiText.Plural(R.plurals.appointmentDetailsReminderHours, 1),
-        ),
-        stateOf(appointment).reminders,
-    )
+    assertEquals(listOf(24 * 60, 60), stateOf(appointment).reminderMinutesBefore)
   }
 
   @Test
   fun aRepeatedReminderIsShownOnce() {
     assertEquals(
-        listOf(UiText.Plural(R.plurals.appointmentDetailsReminderHours, 1)),
-        stateOf(appointment.copy(reminderMinutesBefore = listOf(60, 60))).reminders,
+        listOf(60),
+        stateOf(appointment.copy(reminderMinutesBefore = listOf(60, 60))).reminderMinutesBefore,
     )
   }
 
   @Test
   fun noReminderGivesAnEmptyList() {
     assertEquals(
-        emptyList<UiText>(),
-        stateOf(appointment.copy(reminderMinutesBefore = emptyList())).reminders,
+        emptyList<Int>(),
+        stateOf(appointment.copy(reminderMinutesBefore = emptyList())).reminderMinutesBefore,
     )
-  }
-
-  @Test
-  fun wholeDaysAreWrittenInDays() {
-    assertEquals(UiText.Plural(R.plurals.appointmentDetailsReminderDays, 2), reminderText(2880))
-  }
-
-  @Test
-  fun wholeHoursAreWrittenInHours() {
-    assertEquals(UiText.Plural(R.plurals.appointmentDetailsReminderHours, 3), reminderText(180))
-  }
-
-  @Test
-  fun otherDelaysAreWrittenInMinutes() {
-    assertEquals(UiText.Plural(R.plurals.appointmentDetailsReminderMinutes, 90), reminderText(90))
-  }
-
-  @Test
-  fun aReminderAtTheStartIsWrittenInMinutes() {
-    assertEquals(UiText.Plural(R.plurals.appointmentDetailsReminderMinutes, 0), reminderText(0))
-  }
-
-  @Test
-  fun reminderTextWorksWithItsDefault() {
-    assertEquals(reminderText(0), reminderText())
   }
 
   @Test

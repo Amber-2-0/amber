@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -29,6 +30,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.model.calendar.MINUTES_PER_DAY
+import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
+import com.github.se.amber.ui.calendar.reminder.reminderSentence
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
@@ -155,10 +159,10 @@ fun AppointmentDetailsPopup(
           icon = Icons.Outlined.Notifications,
           contentDescriptionRes = R.string.appointmentDetailsRemindersIcon,
           sentences =
-              uiState.reminders
-                  .map { it.asString(resources) }
+              uiState.reminderMinutesBefore
+                  .map { reminderSentence(it) }
                   .ifEmpty { listOf(stringResource(R.string.appointmentDetailsNoReminder)) },
-          isMissing = uiState.reminders.isEmpty(),
+          isMissing = uiState.reminderMinutesBefore.isEmpty(),
           testTag = AppointmentDetailsTestTags.REMINDERS,
       )
     }
@@ -212,11 +216,7 @@ internal fun AppointmentDetailsPopupPreview() {
                 end = start.plusMinutes(45),
                 location = UiText.Dynamic("Rue du Lac 3, Lausanne"),
                 notes = UiText.Dynamic("Bring the X-rays"),
-                reminders =
-                    listOf(
-                        UiText.Plural(R.plurals.appointmentDetailsReminderDays, 1),
-                        UiText.Plural(R.plurals.appointmentDetailsReminderHours, 1),
-                    ),
+                reminderMinutesBefore = listOf(MINUTES_PER_DAY, MINUTES_PER_HOUR),
             )
     )
   }

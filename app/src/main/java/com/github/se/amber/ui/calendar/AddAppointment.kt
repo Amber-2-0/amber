@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -29,6 +30,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.ui.calendar.reminder.AppointmentReminderPopup
+import com.github.se.amber.ui.calendar.reminder.DisplayAppointmentReminders
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.navigation.CancelTopBar
@@ -53,7 +56,8 @@ object AddAppointmentTestTags {
 }
 
 /**
- * Displays the add appointment screen, with a title field and a note field.
+ * Displays the add appointment screen, with a title field, a note field and the reminders. A
+ * reminder is added through a popup ([AppointmentReminderPopup]).
  *
  * What is typed is sent to [viewModel], and the add button asks it to add the event.
  *
@@ -132,6 +136,13 @@ fun AddAppointmentScreen(
                 maxChar = MAX_CHAR_DESCRIPTION,
             )
           }
+          // TODO: a location field and the attendee chips might come here later, as in Figma.
+          DisplayAppointmentReminders(
+              reminderMinutesBefore = uiState.reminders.minutesBefore,
+              onRemove = viewModel::removeReminder,
+              canAdd = uiState.reminders.canAdd,
+              onAddClick = viewModel::openReminderDraft,
+          )
         }
       },
       bottomBar = {
@@ -147,6 +158,16 @@ fun AddAppointmentScreen(
         )
       },
   )
+  uiState.reminders.draftMinutes?.let { draftMinutes ->
+    AppointmentReminderPopup(
+        draftMinutes = draftMinutes,
+        isAlreadyAdded = uiState.reminders.isDraftAlreadyAdded,
+        onIncrease = viewModel::increaseReminderDraft,
+        onDecrease = viewModel::decreaseReminderDraft,
+        onConfirm = viewModel::confirmReminderDraft,
+        onDismiss = viewModel::dismissReminderDraft,
+    )
+  }
 }
 
 /** Preview of [AddAppointmentScreen] in light mode. */
