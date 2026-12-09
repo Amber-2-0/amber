@@ -19,6 +19,7 @@ import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
+import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
@@ -31,6 +32,7 @@ import io.mockk.every
 import io.mockk.mockk
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -205,6 +207,56 @@ class AddAppointmentViewModelTest {
   fun savedAppointmentHasTheDefaultDuration() {
     addWithTitle(TITLE)
     assertEquals(DEFAULT_DURATION_MINUTES, saved().durationMinutes)
+  }
+
+  @Test
+  fun savedAppointmentStartsAtTheChosenTimeOnTheGivenDay() {
+    val start = LocalTime.of(14, 30)
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setStartTime(14, 30)
+    viewModel.addAppointment(day)
+    val zoned = Instant.ofEpochMilli(saved().startAt).atZone(ZoneId.systemDefault())
+    assertEquals(day, zoned.toLocalDate())
+    assertEquals(start, zoned.toLocalTime())
+  }
+
+  @Test
+  fun defaultStartTimeHasNoSecondsSoItMatchesTheShownTime() {
+    val startTime = viewModel().uiState.value.startTime
+    assertEquals(0, startTime.second)
+    assertEquals(0, startTime.nano)
+  }
+
+  @Test
+  fun savedAppointmentHasTheChosenDuration() {
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setDuration(1, 30)
+    viewModel.addAppointment(day)
+    assertEquals(90, saved().durationMinutes)
+  }
+
+  @Test
+  fun durationIsSplitIntoHoursAndMinutes() {
+    val viewModel = viewModel()
+    viewModel.setDuration(2, 15)
+    val state = viewModel.uiState.value
+    assertEquals(135, state.durationMinutes)
+    assertEquals(2, state.durationHourPart)
+    assertEquals(15, state.durationMinutePart)
+  }
+
+  @Test
+  fun durationOutsideTheAllowedRangeIsIgnored() {
+    val viewModel = viewModel()
+    viewModel.setDuration(1, 30)
+    viewModel.setDuration(0, 0)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
+    viewModel.setDuration(0, MAX_DURATION_MINUTES + 1)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
+    viewModel.setDuration(0, -1)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
   }
 
   @Test

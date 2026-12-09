@@ -395,9 +395,17 @@
     <string name="datePickerYear">Year</string>
     <string name="datePickerMonth">Month</string>
     <string name="datePickerDay">Day</string>
+    <string name="datePickerHour">Hour</string>
+    <string name="datePickerMinute">Minute</string>
+    <string name="datePickerHours">Hours</string>
+    <string name="datePickerMinutes">Minutes</string>
     <string name="datePickerSelectYear">Select Year</string>
     <string name="datePickerSelectMonth">Select Month</string>
     <string name="datePickerSelectDay">Select Day</string>
+    <string name="datePickerSelectHour">Select the hour</string>
+    <string name="datePickerSelectMinute">Select the minute</string>
+    <string name="datePickerSelectHours">Select the hours</string>
+    <string name="datePickerSelectMinutes">Select the minutes</string>
     <string name="datePickerUnknown">Unknown</string>
     <string name="datePickerMonthRequired">Select a month before selecting a day.</string>
     <string name="datePickerDone">Done</string>
@@ -603,6 +611,8 @@
     <string name="addAppointmentTitle">Add an event</string>
     <string name="addAppointmentTitleLabel">Title</string>
     <string name="addAppointmentTitlePlaceholder">Enter a title</string>
+    <string name="addAppointmentTimeLabel">Time</string>
+    <string name="addAppointmentDurationLabel">Duration</string>
     <string name="addAppointmentNoteLabel">Note - Optional</string>
     <string name="addAppointmentNotePlaceholder">Enter a note for yourself or the patient</string>
     <string name="addAppointmentAddButton">Add event</string>

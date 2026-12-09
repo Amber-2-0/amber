@@ -25,14 +25,17 @@ import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
+import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.common.location.pickablePlaces
+import com.github.se.amber.ui.theme.MINUTES_PER_HOUR
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +52,8 @@ import kotlinx.coroutines.launch
  *
  * @property title the title of the appointment typed by the caregiver.
  * @property note the note of the appointment typed by the caregiver.
+ * @property startTime the start time of the appointment on the chosen day.
+ * @property durationMinutes how long the appointment lasts, in minutes.
  * @property isAdding whether the appointment is being saved, so it is not added twice.
  * @property errorMsgRes the error to display as a message, as a string resource, if any.
  * @property location where the appointment takes place: the place typed, searched, and picked.
@@ -58,11 +63,23 @@ import kotlinx.coroutines.launch
 data class AddAppointmentUIState(
     val title: String = "",
     val note: String = "",
+    val startTime: LocalTime = LocalTime.now().truncatedTo(ChronoUnit.MINUTES),
+    val durationMinutes: Int = DEFAULT_DURATION_MINUTES,
     val isAdding: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
     val location: LocationUIState = LocationUIState(),
     val savedPlaceNamesById: Map<String, String> = emptyMap(),
 ) {
+  /** The whole hours of [durationMinutes], shown in the duration picker. */
+  val durationHourPart: Int
+    get() = durationMinutes / MINUTES_PER_HOUR
+
+  /**
+   * The minutes of [durationMinutes] left after [durationHourPart], shown in the duration picker.
+   */
+  val durationMinutePart: Int
+    get() = durationMinutes % MINUTES_PER_HOUR
+
   /**
    * Whether the event has a title, is not being added already, and has no typed place left
    * unpicked, so the button can be pressed.
@@ -80,10 +97,10 @@ sealed interface AddAppointmentEvent {
 /**
  * Holds the add appointment screen state.
  *
- * The screen asks for a title, a note and a place. Until it asks for the rest, the other fields of
- * the [Appointment] take the defaults below: it starts on the chosen day at the current time, lasts
- * [DEFAULT_DURATION_MINUTES] minutes and has no attendee. Without a picked place, its location is
- * an empty [GeoLocation]. Leaving the screen stays in the composable: this class does not navigate.
+ * The screen asks for a title, a note, a start time, a duration and a place. Until it asks for the
+ * rest, the other fields of the [Appointment] take the defaults below: no attendee, and an empty
+ * [GeoLocation] when no place was picked. The day comes from the calendar tap passed to
+ * [addAppointment]. Leaving the screen stays in the composable: this class does not navigate.
  *
  * @param appointmentRepo The repository used to save the appointment.
  * @param authRepo The repository used to access the currently authenticated user.
@@ -134,6 +151,22 @@ open class AddAppointmentViewModel(
   /** Stores [note] as the note of the appointment. */
   fun setNote(note: String) {
     _uiState.update { it.copy(note = note) }
+  }
+
+  /** Stores [hour]:[minute] as the start time of the appointment. */
+  fun setStartTime(hour: Int, minute: Int) {
+    _uiState.update { it.copy(startTime = LocalTime.of(hour, minute)) }
+  }
+
+  /**
+   * Stores [hours] h [minutes] as the duration of the appointment.
+   *
+   * Does nothing when the total is outside `1..[MAX_DURATION_MINUTES]` minutes.
+   */
+  fun setDuration(hours: Int, minutes: Int) {
+    val durationMinutes = hours * MINUTES_PER_HOUR + minutes
+    if (durationMinutes !in 1..MAX_DURATION_MINUTES) return
+    _uiState.update { it.copy(durationMinutes = durationMinutes) }
   }
 
   /** Clears the current error message from the UI state. */
@@ -201,8 +234,8 @@ open class AddAppointmentViewModel(
   }
 
   /**
-   * Adds the typed event to the appointments of the active care circle, starting on [date] at the
-   * current time.
+   * Adds the typed event to the appointments of the active care circle, starting on [date] at
+   * [AddAppointmentUIState.startTime] for [AddAppointmentUIState.durationMinutes].
    *
    * Does nothing while an earlier add is still running, while the title is empty, or while a typed
    * place was not picked: the screen already disables its button then
@@ -221,16 +254,14 @@ open class AddAppointmentViewModel(
             title = state.title,
             notes = state.note,
             // TODO: will need to add a field allowing the user to select
-            //  1. a date
-            //  2. a duration
-            //  3. chips for all the attendees
+            //  1. chips for all the attendees
             startAt =
                 date
-                    .atTime(LocalTime.now())
+                    .atTime(state.startTime)
                     .atZone(ZoneId.systemDefault())
                     .toInstant()
                     .toEpochMilli(),
-            durationMinutes = DEFAULT_DURATION_MINUTES,
+            durationMinutes = state.durationMinutes,
             location = state.location.pickedPlace ?: GeoLocation(),
             attendeeIds = emptyList(),
         )
