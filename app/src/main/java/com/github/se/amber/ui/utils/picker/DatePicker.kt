@@ -1,8 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.ui.caregiver.upload.media
+package com.github.se.amber.ui.utils.picker
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -20,6 +21,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
-import com.github.se.amber.ui.caregiver.upload.media.DatePickerTestTags.CANCEL_BUTTON
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
@@ -58,11 +59,20 @@ internal object DatePickerTestTags {
   const val DISMISS_BUTTON = CANCEL_BUTTON
   const val MONTH_REQUIRED_ERROR = "date_picker_month_required_error"
 
-  fun dialogTitle(field: DateField) = "date_picker_dialog_title_${field.name}"
+  const val HOUR = "HOUR"
+  const val MINUTE = "MINUTE"
 
-  fun box(field: DateField) = "date_picker_box_${field.name}"
+  fun dialogTitle(tagSuffix: String) = "date_picker_dialog_title_$tagSuffix"
 
-  fun boxValue(field: DateField) = "date_picker_box_value_${field.name}"
+  fun dialogTitle(field: DateField) = dialogTitle(field.name)
+
+  fun box(tagSuffix: String) = "date_picker_box_$tagSuffix"
+
+  fun box(field: DateField) = box(field.name)
+
+  fun boxValue(tagSuffix: String) = "date_picker_box_value_$tagSuffix"
+
+  fun boxValue(field: DateField) = boxValue(field.name)
 
   fun item(index: Int) = "date_picker_item_$index"
 }
@@ -172,47 +182,49 @@ fun DisplayScrollableDatePicker(
     onDateSelected: (MemoryDate) -> Unit = {},
 ) {
   var date by remember { mutableStateOf(initialDate) }
-  var openField by remember { mutableStateOf<DateField?>(null) }
   // Month names follow the app language
   val locale = LocalConfiguration.current.locales[0]
+  val unknown = stringResource(R.string.datePickerUnknown)
 
   // Day cannot be chosen until month is specified
   var showMonthRequiredError by remember { mutableStateOf(false) }
 
   // Displays the date field (c.f year, month, and day)
   Column(modifier = modifier) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth(DATE_PICKER_WIDTH_FRACTION)
-                .border(
-                    width = BORDER_THICKNESS,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    shape = RoundedCornerShape(size = ROUND_CORNER),
-                )
-                .clip(shape = RoundedCornerShape(size = ROUND_CORNER))
-                .padding(CAREGIVER_PADDING_SMALL),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-      DateField.entries.forEach { field ->
-        DateBox(
-            field = field,
-            value =
-                field.valueIn(date)?.let { field.formatCompact(it, locale) }
-                    ?: stringResource(R.string.datePickerUnknown),
-            // Disabling the day button when month is not selected would not detect tentative clicks
-            // On the day button, so we use onClick to show an error instead
-            onClick = {
-              if (field == DateField.DAY && date.month == null) {
-                showMonthRequiredError = true
-              } else {
-                openField = field
-              }
+    ScrollablePickerRow(
+        columns =
+            DateField.entries.map { field ->
+              val range = field.range(date)
+              val allowsUnknown = field != DateField.YEAR // Month and day can be unknown
+              val choices = range.map { field.format(it, locale) }
+              PickerColumn(
+                  label = stringResource(field.labelRes),
+                  dialogTitle = stringResource(field.dialogTitleRes),
+                  value = field.valueIn(date)?.let { field.formatCompact(it, locale) } ?: unknown,
+                  items = if (allowsUnknown) listOf(unknown) + choices else choices,
+                  selectedIndex =
+                      field.valueIn(date)?.let { it - range.first + if (allowsUnknown) 1 else 0 }
+                          ?: 0,
+                  tagSuffix = field.name,
+                  // Disabling the day button when month is not selected would not detect tentative
+                  // clicks on the day button, so we show an error instead
+                  canOpen = field != DateField.DAY || date.month != null,
+                  onBlockedClick = { showMonthRequiredError = true },
+                  onSelected = { index ->
+                    val value =
+                        if (allowsUnknown && index == 0) null
+                        else range.first + index - if (allowsUnknown) 1 else 0
+                    date = field.applyTo(date, value)
+
+                    // Clear error state
+                    if (date.month != null) {
+                      showMonthRequiredError = false
+                    }
+                    onDateSelected(date)
+                  },
+              )
             },
-            modifier = Modifier.weight(WEIGHT_ONE).testTag(DatePickerTestTags.box(field)),
-        )
-      }
-    }
+    )
     // Day cannot be selected before the month is
     if (showMonthRequiredError) {
       Text(
@@ -226,60 +238,111 @@ fun DisplayScrollableDatePicker(
       )
     }
   }
+}
 
-  // Displayed a window when a date field is clicked.
-  // This window allows you to select a value for the field in question
-  openField?.let { field ->
-    val range = field.range(date)
-    val allowsUnknown = field != DateField.YEAR // Month and day can be unknown
-    val unknown = stringResource(R.string.datePickerUnknown)
+/**
+ * One box of a [ScrollablePickerRow], with the choices of the dialog it opens.
+ *
+ * @property label The name shown on the box.
+ * @property dialogTitle The title of the dialog that picks the value.
+ * @property value The formatted current value shown in the box.
+ * @property items The choices of the dialog, in list order.
+ * @property selectedIndex The index of the current value in [items].
+ * @property tagSuffix Suffix of the box and dialog title test tags.
+ * @property canOpen Whether clicking the box opens its dialog; otherwise [onBlockedClick] is
+ *   called.
+ * @property onBlockedClick Called when the box is clicked while [canOpen] is false.
+ * @property onSelected Receives the index of the chosen item in [items].
+ */
+internal data class PickerColumn(
+    val label: String = "",
+    val dialogTitle: String = "",
+    val value: String = "",
+    val items: List<String> = emptyList(),
+    val selectedIndex: Int = 0,
+    val tagSuffix: String = "",
+    val canOpen: Boolean = true,
+    val onBlockedClick: () -> Unit = {},
+    val onSelected: (Int) -> Unit = {},
+)
+
+/**
+ * Displays [columns] as a bordered row of boxes. Clicking a box opens a [ScrollablePickerDialog]
+ * with its choices, and the chosen index is sent to that column.
+ *
+ * @param modifier The layout and styling applied to the row.
+ * @param columns The boxes of the row, from left to right.
+ */
+@Composable
+internal fun ScrollablePickerRow(
+    modifier: Modifier = Modifier,
+    columns: List<PickerColumn> = emptyList(),
+) {
+  var openIndex by remember { mutableStateOf<Int?>(null) }
+
+  Row(
+      modifier =
+          modifier
+              .fillMaxWidth(DATE_PICKER_WIDTH_FRACTION)
+              .border(
+                  width = BORDER_THICKNESS,
+                  color = MaterialTheme.colorScheme.tertiary,
+                  shape = RoundedCornerShape(size = ROUND_CORNER),
+              )
+              .clip(shape = RoundedCornerShape(size = ROUND_CORNER))
+              .padding(CAREGIVER_PADDING_SMALL),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+  ) {
+    columns.forEachIndexed { index, column ->
+      DateBox(
+          label = column.label,
+          tagSuffix = column.tagSuffix,
+          value = column.value,
+          onClick = { if (column.canOpen) openIndex = index else column.onBlockedClick() },
+          modifier = Modifier.weight(WEIGHT_ONE).testTag(DatePickerTestTags.box(column.tagSuffix)),
+      )
+    }
+  }
+
+  // Displayed a window when a box is clicked.
+  // This window allows you to select a value for the column in question
+  openIndex?.let { index ->
+    val column = columns[index]
     ScrollablePickerDialog(
-        field = field,
-        items =
-            if (allowsUnknown) listOf(unknown) + range.map { field.format(it, locale) }
-            else range.map { field.format(it, locale) },
-        initialIndex =
-            field.valueIn(date)?.let { it - range.first + if (allowsUnknown) 1 else 0 } ?: 0,
-        onDismiss = { openField = null },
-        onSelected = { index ->
-          val value =
-              if (allowsUnknown && index == 0) null
-              else range.first + index - if (allowsUnknown) 1 else 0
-          date = field.applyTo(date, value)
-
-          // Clear error state
-          if (date.month != null) {
-            showMonthRequiredError = false
-          }
-          onDateSelected(date)
-          openField = null
+        title = column.dialogTitle,
+        tagSuffix = column.tagSuffix,
+        items = column.items,
+        initialIndex = column.selectedIndex,
+        onDismiss = { openIndex = null },
+        onSelected = { selected ->
+          column.onSelected(selected)
+          openIndex = null
         },
     )
   }
 }
 
 /**
- * Displays one date field in the picker.
+ * Displays one labeled value box in a scrollable picker row.
  *
  * @param modifier The layout and styling applied to the box.
- * @param field The year, month, or day represented by this box.
+ * @param label The field name shown above the value.
+ * @param tagSuffix Suffix used for the box value test tag (`date_picker_box_value_<suffix>`).
  * @param value The formatted value shown in the box.
- * @param enabled Whether the box can open its selection dialog.
  * @param onClick Opens the selection dialog for this field.
  */
 @Composable
 private fun DateBox(
     modifier: Modifier = Modifier,
-    field: DateField, // No natural default here
+    label: String = "",
+    tagSuffix: String = "",
     value: String = "",
-    enabled: Boolean = true,
     onClick: () -> Unit = {},
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
-  val textColor =
-      if (enabled) MaterialTheme.colorScheme.onSurface
-      else MaterialTheme.colorScheme.onSurfaceVariant
+  val textColor = MaterialTheme.colorScheme.onSurface
 
   Column(
       modifier =
@@ -291,7 +354,6 @@ private fun DateBox(
                   else Modifier
               )
               .clickable(
-                  enabled = enabled,
                   interactionSource = interactionSource,
                   indication = null,
                   onClick = onClick,
@@ -300,7 +362,7 @@ private fun DateBox(
       verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
   ) {
     Text(
-        text = stringResource(field.labelRes),
+        text = label,
         color = textColor,
         style = MaterialTheme.typography.bodyMedium,
     )
@@ -311,7 +373,7 @@ private fun DateBox(
         color = MaterialTheme.colorScheme.tertiary,
     )
     Text(
-        modifier = Modifier.testTag(DatePickerTestTags.boxValue(field)),
+        modifier = Modifier.testTag(DatePickerTestTags.boxValue(tagSuffix)),
         text = value,
         color = textColor,
         style = MaterialTheme.typography.bodyMedium,
@@ -320,8 +382,11 @@ private fun DateBox(
 }
 
 /** Preview of [DisplayScrollableDatePicker] using the Amber application theme. */
+// Not restartable: the restart code that Compose generates adds branches the tests can't reach,
+// which lowers the coverage. For the preview, this aspect doesn't matter.
+@NonRestartableComposable
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-private fun DisplayScrollableDatePickerPreview() {
+internal fun DisplayScrollableDatePickerPreview() {
   AmberAppTheme(dynamicColor = false) { DisplayScrollableDatePicker() }
 }
