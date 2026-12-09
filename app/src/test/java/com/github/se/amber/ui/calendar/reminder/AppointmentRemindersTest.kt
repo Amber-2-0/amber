@@ -4,7 +4,10 @@ package com.github.se.amber.ui.calendar.reminder
 
 import android.content.Context
 import android.content.res.Resources
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -186,6 +190,41 @@ class AppointmentRemindersTest {
     composeTestRule.setContent { DisplayAppointmentRemindersPreview() }
     composeTestRule.onNodeWithText(before(days(1))).assertIsDisplayed()
     composeTestRule.onNodeWithText(before(hours(1))).assertIsDisplayed()
+  }
+
+  // ---------- Notifications off ----------
+
+  @Test
+  fun theNoticeShowsOnlyWhileNotificationsAreOffAndItsButtonOpensTheSettings() {
+    var notificationsOff by mutableStateOf(false)
+    var settingsOpened = 0
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayAppointmentReminders(
+            notificationsOff = notificationsOff,
+            onOpenNotificationSettings = { settingsOpened++ },
+        )
+      }
+    }
+    composeTestRule
+        .onNodeWithTag(AppointmentRemindersTestTags.NOTIFICATIONS_OFF)
+        .assertDoesNotExist()
+
+    notificationsOff = true
+
+    composeTestRule
+        .onNodeWithText(resources.getString(R.string.addAppointmentReminderNotificationsOff))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithContentDescription(
+            resources.getString(R.string.addAppointmentReminderNotificationsOffIcon)
+        )
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(AppointmentRemindersTestTags.OPEN_SETTINGS_BUTTON)
+        .assertTextEquals(resources.getString(R.string.addAppointmentReminderOpenSettings))
+        .performClick()
+    assertEquals(1, settingsOpened)
   }
 
   // ---------- French ----------

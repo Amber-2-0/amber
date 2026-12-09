@@ -151,6 +151,25 @@ class AndroidAppointmentReminderNotifierTest {
   }
 
   @Test
+  fun showsNothingWhenTheNotificationsAreOffInTheSettings() {
+    shadowOf(manager).setNotificationsEnabled(false)
+
+    notifier.show(reminder())
+
+    assertEquals(0, manager.activeNotifications.size)
+  }
+
+  @Test
+  @Config(sdk = [32])
+  fun beforeAndroid13ShowsWithoutThePermission() {
+    shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+    notifier.show(reminder())
+
+    assertEquals(1, manager.activeNotifications.size)
+  }
+
+  @Test
   fun cancelAllRemovesTheRemindersButNoOtherNotification() {
     notifier.show(reminder(tag = "t1"))
     notifier.show(reminder(tag = "t2"))

@@ -716,6 +716,10 @@
         <item quantity="other">%1$d minutes</item>
     </plurals>
 
+    <string name="addAppointmentReminderNotificationsOff">Les notifications sont désactivées sur ce téléphone, les rappels ne s\'y afficheront donc pas.</string>
+    <string name="addAppointmentReminderNotificationsOffIcon">Notifications désactivées</string>
+    <string name="addAppointmentReminderOpenSettings">Activer les notifications</string>
+
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Mois précédent</string>
     <string name="calendarNextMonth">Mois suivant</string>

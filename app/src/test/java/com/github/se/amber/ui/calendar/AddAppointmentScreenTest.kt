@@ -5,7 +5,9 @@
 
 package com.github.se.amber.ui.calendar
 
+import android.app.Application
 import android.content.Context
+import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -48,6 +50,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 
@@ -177,6 +180,23 @@ class AddAppointmentScreenTest {
         .performClick()
     verify(exactly = 1) { viewModel.removeReminder(60) }
     verify(exactly = 1) { viewModel.openReminderDraft() }
+  }
+
+  @Test
+  fun withoutTheNotificationPermissionTheScreenSaysSoAndOpensTheSettings() {
+    showScreen()
+    composeTestRule
+        .onNodeWithTag(AppointmentRemindersTestTags.NOTIFICATIONS_OFF)
+        .performScrollTo()
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(AppointmentRemindersTestTags.OPEN_SETTINGS_BUTTON)
+        .performScrollTo()
+        .performClick()
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    val intent = shadowOf(app).nextStartedActivity
+    assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, intent.action)
+    assertEquals(app.packageName, intent.getStringExtra(Settings.EXTRA_APP_PACKAGE))
   }
 
   @Test

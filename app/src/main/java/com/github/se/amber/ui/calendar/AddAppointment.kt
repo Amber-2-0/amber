@@ -38,6 +38,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.calendar.reminder.AppointmentReminderPopup
 import com.github.se.amber.ui.calendar.reminder.DisplayAppointmentReminders
+import com.github.se.amber.ui.calendar.reminder.openNotificationSettings
+import com.github.se.amber.ui.calendar.reminder.rememberReminderNotificationsAllowed
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.navigation.CancelTopBar
@@ -89,6 +91,8 @@ fun AddAppointmentScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val resources = LocalResources.current
+  // The reminders of this phone only show once the notifications are allowed
+  val notificationsAllowed = rememberReminderNotificationsAllowed()
 
   uiState.errorMsgRes?.let { errorMsgRes ->
     PopupDialogForErrors(
@@ -185,6 +189,8 @@ fun AddAppointmentScreen(
               onRemove = viewModel::removeReminder,
               canAdd = uiState.reminders.canAdd,
               onAddClick = viewModel::openReminderDraft,
+              notificationsOff = !notificationsAllowed,
+              onOpenNotificationSettings = context::openNotificationSettings,
           )
         }
       },

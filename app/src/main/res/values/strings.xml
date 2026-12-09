@@ -702,6 +702,10 @@
         <item quantity="other">%1$d minutes</item>
     </plurals>
 
+    <string name="addAppointmentReminderNotificationsOff">Notifications are off on this phone, so reminders won\'t show here.</string>
+    <string name="addAppointmentReminderNotificationsOffIcon">Notifications off</string>
+    <string name="addAppointmentReminderOpenSettings">Turn on notifications</string>
+
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>
     <string name="calendarNextMonth">Next month</string>

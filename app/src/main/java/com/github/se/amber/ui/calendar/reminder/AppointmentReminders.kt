@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,12 +28,15 @@ import com.github.se.amber.ui.caregiver.DisplayCaregiverRemovableList
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
+import com.github.se.amber.ui.utils.DisplayInformation
 
 /** Test tags owned by [DisplayAppointmentReminders]. */
 object AppointmentRemindersTestTags {
   const val LIST = "appointment_reminders_list"
   const val ADD_BUTTON = "appointment_reminders_add_button"
   const val HINT = "appointment_reminders_hint"
+  const val NOTIFICATIONS_OFF = "appointment_reminders_notifications_off"
+  const val OPEN_SETTINGS_BUTTON = "appointment_reminders_open_settings_button"
 }
 
 /**
@@ -71,6 +75,9 @@ internal fun reminderSentence(
  * @param onRemove called with the minutes of the reminder whose remove button is clicked.
  * @param canAdd whether one more reminder can be added. The add button is disabled when not.
  * @param onAddClick called by the add button.
+ * @param notificationsOff whether this phone hides the notifications. A notice then says the
+ *   reminders won't show, with a button to turn them on.
+ * @param onOpenNotificationSettings called by the button of that notice.
  */
 @Composable
 fun DisplayAppointmentReminders(
@@ -79,6 +86,8 @@ fun DisplayAppointmentReminders(
     onRemove: (Int) -> Unit = {},
     canAdd: Boolean = true,
     onAddClick: () -> Unit = {},
+    notificationsOff: Boolean = false,
+    onOpenNotificationSettings: () -> Unit = {},
 ) {
   Column(
       modifier = modifier.fillMaxWidth(),
@@ -115,6 +124,22 @@ fun DisplayAppointmentReminders(
         color = MaterialTheme.colorScheme.outline,
         style = MaterialTheme.typography.bodySmall,
     )
+    if (notificationsOff) {
+      DisplayInformation(
+          modifier = Modifier.testTag(AppointmentRemindersTestTags.NOTIFICATIONS_OFF),
+          icon = Icons.Outlined.NotificationsOff,
+          contentDescription = stringResource(R.string.addAppointmentReminderNotificationsOffIcon),
+          sentences = listOf(stringResource(R.string.addAppointmentReminderNotificationsOff)),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.error,
+      )
+      DisplayCaregiverButton(
+          onClick = onOpenNotificationSettings,
+          text = stringResource(R.string.addAppointmentReminderOpenSettings),
+          widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
+          buttonTestTag = AppointmentRemindersTestTags.OPEN_SETTINGS_BUTTON,
+      )
+    }
   }
 }
 

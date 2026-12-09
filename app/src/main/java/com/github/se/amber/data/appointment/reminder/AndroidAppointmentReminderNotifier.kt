@@ -10,9 +10,25 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.github.se.amber.R
 import java.time.format.DateTimeFormatter
+
+/**
+ * Whether this phone shows the appointment reminders.
+ *
+ * The user can turn the notifications of the app off in the phone's settings. Android 13 and later
+ * also need the notification permission, which is off until the user allows it.
+ *
+ * @param context any context of the app.
+ * @return true when the reminders can be shown.
+ */
+fun canShowAppointmentReminders(context: Context): Boolean =
+    NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED)
 
 /**
  * Shows the reminders with Android's [NotificationManager], on their own channel, so the user can
@@ -21,8 +37,7 @@ import java.time.format.DateTimeFormatter
  * On a lock screen set to hide sensitive content, it shows only "Upcoming appointment": the title
  * of an appointment can be medical. A lock screen set to show everything shows the whole text.
  *
- * On Android 13 and later, it shows nothing until the user allows notifications in the system
- * settings, since the app doesn't ask for the permission yet.
+ * It shows nothing while [canShowAppointmentReminders] is false.
  *
  * @param context any context of the app. Only the application context is kept.
  */
@@ -32,7 +47,7 @@ class AndroidAppointmentReminderNotifier(context: Context) : AppointmentReminder
   private val manager = this.context.getSystemService(NotificationManager::class.java)
 
   override fun show(reminder: ReminderNotification) {
-    if (!canPost()) return
+    if (!canShowAppointmentReminders(context)) return
     // Creating a channel that exists already only updates its name, e.g. after a language change
     manager.createNotificationChannel(
         NotificationChannel(
@@ -82,11 +97,6 @@ class AndroidAppointmentReminderNotifier(context: Context) : AppointmentReminder
         .filter { it.notification.channelId == CHANNEL_ID }
         .forEach { manager.cancel(it.tag, it.id) }
   }
-
-  private fun canPost(): Boolean =
-      Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-          ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-              PackageManager.PERMISSION_GRANTED
 
   internal companion object {
     /** The notification channel the reminders are shown in. */

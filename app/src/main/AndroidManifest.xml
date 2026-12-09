@@ -9,8 +9,8 @@
     <!-- FusedLocationUpdatesRepository, while the memories map is open; asked at runtime -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- AndroidAppointmentReminderNotifier. The app doesn't ask for it yet: on Android 13 and
-         later, the reminders show once the user allows notifications in the system settings -->
+    <!-- AndroidAppointmentReminderNotifier. On Android 13 and later, the add appointment screen
+         asks for it -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- AlarmManagerReminderTimer: an exact timer for the next appointment reminder. Android 9 to 11
          need no permission. Android 12 uses SCHEDULE_EXACT_ALARM, allowed by default. Android 13
