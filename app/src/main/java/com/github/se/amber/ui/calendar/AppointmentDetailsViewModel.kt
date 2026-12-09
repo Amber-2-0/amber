@@ -5,9 +5,14 @@ package com.github.se.amber.ui.calendar
 
 import androidx.lifecycle.ViewModel
 import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.isRepeating
+import com.github.se.amber.model.appointment.zoneOrNull
 import com.github.se.amber.model.calendar.endDateTime
 import com.github.se.amber.model.calendar.startDateTime
+import com.github.se.amber.model.calendar.toLocalDate
+import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.utils.UiText
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +29,10 @@ import kotlinx.coroutines.flow.asStateFlow
  *   60 minutes, as in `CalendarEvent.endAt()`, so that the popup and the calendar status agree.
  *   Null only when [start] is null too; if it were null alone, the popup would show the start time
  *   alone.
+ * @property repeatRhythm how often the appointment repeats ("every 2 weeks"), or null when it
+ *   happens once.
+ * @property repeatUntil the last day an occurrence may start on, in the time zone of the series.
+ *   Null when the series has no end, or when the appointment happens once.
  * @property location the name of the place, or null when there is none.
  * @property notes the note of the appointment, or null when there is none.
  * @property reminderMinutesBefore when the reminders come, in minutes before the start, the
@@ -33,6 +42,8 @@ data class AppointmentDetailsUIState(
     val title: String = "",
     val start: LocalDateTime? = null,
     val end: LocalDateTime? = null,
+    val repeatRhythm: UiText? = null,
+    val repeatUntil: LocalDate? = null,
     val location: UiText? = null,
     val notes: UiText? = null,
     val reminderMinutesBefore: List<Int> = emptyList(),
@@ -83,10 +94,14 @@ internal fun appointmentDetailsState(
     zone: ZoneId = ZoneId.systemDefault(),
 ): AppointmentDetailsUIState {
   val hasStart = appointment.startAt > 0L
+  val recurrence = appointment.recurrence?.takeIf { appointment.isRepeating() }
   return AppointmentDetailsUIState(
       title = appointment.title,
       start = if (hasStart) appointment.startDateTime(zone) else null,
       end = if (hasStart) appointment.endDateTime(zone) else null,
+      repeatRhythm = recurrence?.let { recurrenceRhythm(it.unit, it.every) },
+      // The last day is the one of the series' own zone, where it was chosen.
+      repeatUntil = recurrence?.untilAt?.let { it.toLocalDate(recurrence.zoneOrNull() ?: zone) },
       location = appointment.location?.placeName?.takeIf { it.isNotBlank() }?.let(UiText::Dynamic),
       notes = appointment.notes.takeIf { it.isNotBlank() }?.let(UiText::Dynamic),
       // The earliest reminder is the one set the furthest before the start.

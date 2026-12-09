@@ -4,12 +4,18 @@
 package com.github.se.amber.ui.calendar
 
 import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.Recurrence
+import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.utils.UiText
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -165,5 +171,46 @@ class AppointmentDetailsViewModelTest {
     val phoneZone = ZoneId.systemDefault()
     val inPhoneZone = appointment.copy(startAt = start.toEpochMillis(phoneZone))
     assertEquals(start, appointmentDetailsState(inPhoneZone).start)
+  }
+
+  // ---------- Id and repeat ----------
+
+  @Test
+  fun aOneOffHasNoRepeat() {
+    val state = stateOf(appointment)
+    assertNull(state.repeatRhythm)
+    assertNull(state.repeatUntil)
+  }
+
+  @Test
+  fun aSeriesShowsItsRhythm() {
+    val series = appointment.copy(recurrence = Recurrence(unit = RecurrenceUnit.MONTH, every = 3))
+    assertEquals(recurrenceRhythm(RecurrenceUnit.MONTH, 3), stateOf(series).repeatRhythm)
+    assertNull(stateOf(series).repeatUntil)
+  }
+
+  @Test
+  fun theLastDayIsTheOneOfTheZoneOfTheSeries() {
+    // 05:00 on 2 March in Tokyo is still 21:00 on 1 March in Zurich, the zone of the popup.
+    val tokyo = ZoneId.of("Asia/Tokyo")
+    val untilAt = LocalDateTime.of(2027, 3, 2, 5, 0).toEpochMillis(tokyo)
+    val series = appointment.copy(recurrence = Recurrence(untilAt = untilAt, zoneId = tokyo.id))
+    assertEquals(LocalDate.of(2027, 3, 2), stateOf(series).repeatUntil)
+    // In Zurich, it is still 1 March: the series' zone wins over the zone of the popup.
+    assertEquals(LocalDate.of(2027, 3, 1), Instant.ofEpochMilli(untilAt).atZone(zone).toLocalDate())
+  }
+
+  @Test
+  fun aSeriesWithoutAZoneItCanReadCountsItsLastDayInTheGivenZone() {
+    val untilAt = LocalDateTime.of(2027, 3, 1, 12, 0).toEpochMillis(zone)
+    val series = appointment.copy(recurrence = Recurrence(untilAt = untilAt, zoneId = "Not/AZone"))
+    assertEquals(LocalDate.of(2027, 3, 1), stateOf(series).repeatUntil)
+  }
+
+  @Test
+  fun aSeriesThatCannotRepeatIsShownAsAOneOff() {
+    val broken = appointment.copy(recurrence = Recurrence(every = 0, untilAt = 1L))
+    assertNull(stateOf(broken).repeatRhythm)
+    assertNull(stateOf(broken).repeatUntil)
   }
 }

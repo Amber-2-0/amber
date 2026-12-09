@@ -19,18 +19,22 @@ import com.github.se.amber.model.appointment.DEFAULT_REMINDER_MINUTES
 import com.github.se.amber.model.appointment.MAX_REMINDERS
 import com.github.se.amber.model.appointment.MAX_REMINDER_DAYS
 import com.github.se.amber.model.appointment.MAX_REMINDER_MINUTES
+import com.github.se.amber.model.appointment.Recurrence
+import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MINUTES_PER_DAY
 import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
+import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.REMINDER_MINUTE_STEP
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
+import com.github.se.amber.ui.calendar.repeat.MAX_RECURRENCE_EVERY
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -586,6 +590,98 @@ class AddAppointmentViewModelTest {
     viewModel.setTitle(TITLE)
     viewModel.addAppointment(day)
     assertEquals(listOf(MINUTES_PER_HOUR), saved().reminderMinutesBefore)
+  }
+
+  // ---- Repeat ----
+
+  @Test
+  fun theRepeatChoicesAreStored() {
+    val viewModel = viewModel()
+    viewModel.setRecurrent(true)
+    viewModel.setRecurrenceUnit(RecurrenceUnit.MONTH)
+    viewModel.increaseRecurrenceEvery()
+    viewModel.setUntilDate(day.plusMonths(6))
+    assertEquals(
+        AppointmentRepeatUIState(
+            isRecurrent = true,
+            unit = RecurrenceUnit.MONTH,
+            every = 2,
+            untilDate = day.plusMonths(6),
+        ),
+        viewModel.uiState.value.repeat,
+    )
+  }
+
+  @Test
+  fun everyStaysBetween1AndTheMax() {
+    val viewModel = viewModel()
+    viewModel.decreaseRecurrenceEvery()
+    assertEquals(1, viewModel.uiState.value.repeat.every)
+    repeat(MAX_RECURRENCE_EVERY + 5) { viewModel.increaseRecurrenceEvery() }
+    assertEquals(MAX_RECURRENCE_EVERY, viewModel.uiState.value.repeat.every)
+    viewModel.decreaseRecurrenceEvery()
+    assertEquals(MAX_RECURRENCE_EVERY - 1, viewModel.uiState.value.repeat.every)
+  }
+
+  @Test
+  fun turningTheRepeatOffKeepsTheLastChoice() {
+    val viewModel = viewModel()
+    viewModel.setRecurrent(true)
+    viewModel.setRecurrenceUnit(RecurrenceUnit.DAY)
+    viewModel.setRecurrent(false)
+    assertFalse(viewModel.uiState.value.repeat.isRecurrent)
+    assertEquals(RecurrenceUnit.DAY, viewModel.uiState.value.repeat.unit)
+  }
+
+  @Test
+  fun aNullEndDateRemovesTheEnd() {
+    val viewModel = viewModel()
+    viewModel.setUntilDate(day)
+    viewModel.setUntilDate(null)
+    assertNull(viewModel.uiState.value.repeat.untilDate)
+  }
+
+  @Test
+  fun aOneOffIsSavedWithoutRecurrence() {
+    val viewModel = viewModel()
+    // A choice made then turned off is not saved.
+    viewModel.setRecurrent(true)
+    viewModel.setRecurrent(false)
+    viewModel.setTitle(TITLE)
+    viewModel.addAppointment(day)
+    assertNull(saved().recurrence)
+  }
+
+  @Test
+  fun aSeriesIsSavedWithItsRhythmAndItsLastDay() {
+    val viewModel = viewModel()
+    viewModel.setRecurrent(true)
+    viewModel.setRecurrenceUnit(RecurrenceUnit.DAY)
+    viewModel.increaseRecurrenceEvery()
+    viewModel.setUntilDate(day.plusDays(10))
+    viewModel.setTitle(TITLE)
+    viewModel.addAppointment(day)
+    val zone = ZoneId.systemDefault()
+    assertEquals(
+        Recurrence(
+            unit = RecurrenceUnit.DAY,
+            every = 2,
+            untilAt = day.plusDays(11).atStartOfDay().toEpochMillis(zone) - 1,
+        ),
+        saved().recurrence,
+    )
+  }
+
+  @Test
+  fun aSeriesEndingBeforeItsDayIsRefused() {
+    val viewModel = viewModel()
+    viewModel.setRecurrent(true)
+    viewModel.setUntilDate(day.minusDays(1))
+    viewModel.setTitle(TITLE)
+    viewModel.addAppointment(day)
+    assertEquals(R.string.addAppointmentErrorUntilBeforeStart, viewModel.uiState.value.errorMsgRes)
+    assertFalse(viewModel.uiState.value.isAdding)
+    assertTrue(appointments.appointmentsOf(CIRCLE).isEmpty())
   }
 
   /** A view model whose reminders are [minutesBefore], added through the popup. */

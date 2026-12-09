@@ -22,14 +22,19 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.DEFAULT_REMINDER_MINUTES
 import com.github.se.amber.model.appointment.MAX_REMINDERS
+import com.github.se.amber.model.appointment.Recurrence
+import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
+import com.github.se.amber.model.calendar.toEpochMillis
+import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
+import com.github.se.amber.ui.calendar.repeat.MAX_RECURRENCE_EVERY
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -67,6 +72,78 @@ data class AppointmentRemindersUIState(
 }
 
 /**
+ * UI state of how the appointment being added repeats.
+ *
+ * The fields keep their values while [isRecurrent] is off, so turning it back on shows the last
+ * choice. They are saved only when [isRecurrent] is on.
+ *
+ * @property isRecurrent whether the appointment repeats. Off means it happens once.
+ * @property unit the calendar unit the series counts in: days, weeks or months.
+ * @property every how many [unit]s lie between two occurrences, from 1 to [MAX_RECURRENCE_EVERY]. 2
+ *   with weeks means every 2 weeks.
+ * @property untilDate the last day an occurrence may start on, or null when the series has no end.
+ */
+data class AppointmentRepeatUIState(
+    val isRecurrent: Boolean = false,
+    val unit: RecurrenceUnit = RecurrenceUnit.WEEK,
+    val every: Int = 1,
+    val untilDate: LocalDate? = null,
+) {
+  /**
+   * Whether the series ends before [startDate], the day of its first occurrence, which can't be
+   * saved. An appointment that happens once never does.
+   */
+  fun endsBefore(startDate: LocalDate): Boolean =
+      isRecurrent && untilDate?.isBefore(startDate) == true
+
+  /**
+   * The series to save, or null when the appointment happens once. It is built on [existing] when
+   * the appointment already repeats, so it keeps its time zone and its cancelled occurrences. The
+   * repository fills in the zone of a new series.
+   *
+   * An occurrence may start until the last millisecond of [untilDate] in [zone], so an appointment
+   * on that day still takes place.
+   *
+   * A field the user didn't change keeps the stored value of [existing], even when the screen shows
+   * it rounded: an interval above [MAX_RECURRENCE_EVERY], or an end in the middle of a day. So
+   * saving a new title never changes the series.
+   */
+  fun toRecurrence(zone: ZoneId, existing: Recurrence? = null): Recurrence? {
+    if (!isRecurrent) return null
+    val stored = existing ?: Recurrence()
+    val shown = existing?.let { of(it, zone) }
+    return stored.copy(
+        unit = unit,
+        every = if (shown != null && every == shown.every) stored.every else every,
+        untilAt =
+            if (shown != null && untilDate == shown.untilDate) {
+              stored.untilAt
+            } else {
+              untilDate?.let { it.plusDays(1).atStartOfDay().toEpochMillis(zone) - 1 }
+            },
+    )
+  }
+
+  companion object {
+    /**
+     * The state that shows [recurrence], read to be edited, with its end date in [zone]. A null
+     * [recurrence] gives an appointment that happens once.
+     */
+    fun of(recurrence: Recurrence?, zone: ZoneId): AppointmentRepeatUIState =
+        if (recurrence == null) {
+          AppointmentRepeatUIState()
+        } else {
+          AppointmentRepeatUIState(
+              isRecurrent = true,
+              unit = recurrence.unit,
+              every = recurrence.every.coerceAtMost(MAX_RECURRENCE_EVERY),
+              untilDate = recurrence.untilAt?.toLocalDate(zone),
+          )
+        }
+  }
+}
+
+/**
  * UI state of the add appointment screen.
  *
  * @property title the title of the appointment typed by the caregiver.
@@ -74,6 +151,7 @@ data class AppointmentRemindersUIState(
  * @property startTime the start time of the appointment on the chosen day.
  * @property durationMinutes how long the appointment lasts, in minutes.
  * @property reminders the reminders of the appointment, with the "Add a reminder" popup.
+ * @property repeat how the appointment repeats.
  * @property isAdding whether the appointment is being saved, so it is not added twice.
  * @property errorMsgRes the error to display as a message, as a string resource, if any.
  */
@@ -83,6 +161,7 @@ data class AddAppointmentUIState(
     val startTime: LocalTime = LocalTime.now().truncatedTo(ChronoUnit.MINUTES),
     val durationMinutes: Int = DEFAULT_DURATION_MINUTES,
     val reminders: AppointmentRemindersUIState = AppointmentRemindersUIState(),
+    val repeat: AppointmentRepeatUIState = AppointmentRepeatUIState(),
     val isAdding: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
 ) {
@@ -110,11 +189,12 @@ sealed interface AddAppointmentEvent {
 /**
  * Holds the add appointment screen state.
  *
- * The screen asks for a title, a note, a start time and a duration. This class also holds the
- * reminders of the appointment and the state of the "Add a reminder" popup. Until the screen asks
- * for the rest, the other fields of the [Appointment] take the defaults below: an empty
- * [GeoLocation] and no attendee. The day comes from the calendar tap passed to [addAppointment].
- * Leaving the screen stays in the composable: this class does not navigate.
+ * The screen asks for a title, a note, a start time, a duration and how the appointment repeats.
+ * This class also holds the reminders of the appointment and the state of the "Add a reminder"
+ * popup. Until the screen asks for the rest, the other fields of the [Appointment] take the
+ * defaults below: an empty [GeoLocation] and no attendee. The day comes from the calendar tap
+ * passed to [addAppointment]. Leaving the screen stays in the composable: this class does not
+ * navigate.
  *
  * @param appointmentRepo The repository used to save the appointment.
  * @param authRepo The repository used to access the currently authenticated user.
@@ -222,6 +302,39 @@ open class AddAppointmentViewModel(
     updateReminders { it.copy(minutesBefore = it.minutesBefore - minutesBefore) }
   }
 
+  // ---------- Repeat ----------
+
+  /** Turns the repeat of the appointment on or off, as [isRecurrent] says. */
+  fun setRecurrent(isRecurrent: Boolean) {
+    updateRepeat { it.copy(isRecurrent = isRecurrent) }
+  }
+
+  /** Makes the series count in [unit]: days, weeks or months. */
+  fun setRecurrenceUnit(unit: RecurrenceUnit) {
+    updateRepeat { it.copy(unit = unit) }
+  }
+
+  /** Puts one more unit between two occurrences. Does nothing at [MAX_RECURRENCE_EVERY]. */
+  fun increaseRecurrenceEvery() {
+    updateRepeat { it.copy(every = (it.every + 1).coerceAtMost(MAX_RECURRENCE_EVERY)) }
+  }
+
+  /** Puts one unit less between two occurrences. Does nothing at 1. */
+  fun decreaseRecurrenceEvery() {
+    updateRepeat { it.copy(every = (it.every - 1).coerceAtLeast(1)) }
+  }
+
+  /**
+   * Stores [untilDate] as the last day an occurrence may start on. Null removes the end date, so
+   * the series repeats with no end.
+   *
+   * A day before the appointment's day is refused when the appointment is saved, since the day of a
+   * new appointment is only known then.
+   */
+  fun setUntilDate(untilDate: LocalDate?) {
+    updateRepeat { it.copy(untilDate = untilDate) }
+  }
+
   // ---------- Saving ----------
 
   /**
@@ -229,7 +342,8 @@ open class AddAppointmentViewModel(
    * [AddAppointmentUIState.startTime] for [AddAppointmentUIState.durationMinutes].
    *
    * Does nothing while an earlier add is still running or while the title is empty: the screen
-   * already disables its button then ([AddAppointmentUIState.canAdd]). Any problem is shown through
+   * already disables its button then ([AddAppointmentUIState.canAdd]). When the appointment
+   * repeats, its end date can't be before [date]. Any problem is shown through
    * [AddAppointmentUIState.errorMsgRes]. On success, [AddAppointmentEvent.Added] is sent.
    *
    * @param date the day of the appointment, the day clicked on the calendar. Today by default.
@@ -237,6 +351,10 @@ open class AddAppointmentViewModel(
   fun addAppointment(date: LocalDate = LocalDate.now()) {
     val state = _uiState.value
     if (!state.canAdd) return
+    if (state.repeat.endsBefore(date)) {
+      fail(R.string.addAppointmentErrorUntilBeforeStart)
+      return
+    }
 
     val appointment =
         Appointment(
@@ -253,6 +371,7 @@ open class AddAppointmentViewModel(
                     .toInstant()
                     .toEpochMilli(),
             durationMinutes = state.durationMinutes,
+            recurrence = state.repeat.toRecurrence(ZoneId.systemDefault()),
             location = GeoLocation(),
             attendeeIds = emptyList(),
             reminderMinutesBefore = state.reminders.minutesBefore,
@@ -303,6 +422,11 @@ open class AddAppointmentViewModel(
       change: (AppointmentRemindersUIState) -> AppointmentRemindersUIState
   ) {
     _uiState.update { it.copy(reminders = change(it.reminders)) }
+  }
+
+  /** Replaces the repeat section of the state with [change] of it. */
+  private fun updateRepeat(change: (AppointmentRepeatUIState) -> AppointmentRepeatUIState) {
+    _uiState.update { it.copy(repeat = change(it.repeat)) }
   }
 
   /**
