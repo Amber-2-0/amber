@@ -55,7 +55,7 @@ object MediaImageTestTags {
   const val IMAGE = "media_image"
   /** [MediaImageRetryButton], shown by default when the picture can't be shown. */
   const val RETRY_BUTTON = "media_image_retry_button"
-  /** [MediaImageOfflineMessage], shown by default under the retry button when offline. */
+  /** [OfflineMessage], shown under the retry button when the picture failed offline. */
   const val OFFLINE_MESSAGE = "media_image_offline_message"
 }
 
@@ -72,12 +72,13 @@ object MediaImageTestTags {
  * the same size while loading and the list doesn't jump when it appears.
  *
  * If the picture can't be shown, [retryButton] is shown instead; its action loads the picture
- * again, whatever went wrong. A picture that failed because the phone was offline also loads again
- * by itself when the connection comes back ([LocalMediaRetrySignal]); one whose load was still
- * running then, and fails afterwards, waits for a tap or the next comeback. Either way, one failure
- * starts at most one new load, so a double tap doesn't download the file twice. The picture is also
- * loaded again when its circle gets a storage bucket, when it gets a new storage path, and when it
- * is composed again (scrolled back into a list, or its screen reopened).
+ * again, whatever went wrong. A picture that failed because the phone was offline also says, under
+ * it, that it will appear once back online, and loads again by itself when the connection comes
+ * back ([LocalMediaRetrySignal]); one whose load was still running then, and fails afterwards,
+ * waits for a tap or the next comeback. Either way, one failure starts at most one new load, so a
+ * double tap doesn't download the file twice. The picture is also loaded again when its circle gets
+ * a storage bucket, when it gets a new storage path, and when it is composed again (scrolled back
+ * into a list, or its screen reopened).
  *
  * @param circle the circle [picture] belongs to.
  * @param picture the picture to show.
@@ -95,9 +96,6 @@ object MediaImageTestTags {
  * @param retryButton shown, centered, when the picture can't be shown; it gets the action loading
  *   it again. [MediaImageRetryButton] by default; pass another one where it fits better (for
  *   example a big button on a full-screen picture).
- * @param offlineMessage shown under [retryButton] when the picture failed because the phone is
- *   offline and doesn't have its file, so the user knows it will appear once back online.
- *   [MediaImageOfflineMessage] by default; pass an empty one where there is no room for text.
  */
 @Composable
 fun MediaImage(
@@ -108,7 +106,6 @@ fun MediaImage(
     contentScale: ContentScale = ContentScale.Crop,
     loading: @Composable () -> Unit = {},
     retryButton: @Composable (retry: () -> Unit) -> Unit = { MediaImageRetryButton(onClick = it) },
-    offlineMessage: @Composable () -> Unit = { MediaImageOfflineMessage() },
 ) {
   // Everything is built again when the file to show changes, so the first frame of a new media
   // shows loading, never the previous one. An edit of the circle's people or of the picture's
@@ -129,13 +126,13 @@ fun MediaImage(
       // is hidden from TalkBack and from tests.
       val shown = state is AsyncImagePainter.State.Success
       val fallbackDescription = stringResource(R.string.mediaImageFallbackDescription)
-      when {
-        state is AsyncImagePainter.State.Error ->
+      when (val current = state) {
+        is AsyncImagePainter.State.Error ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
               retryButton(retry::afterAnyFailure)
-              if ((state as AsyncImagePainter.State.Error).isConnectionFailure()) offlineMessage()
+              if (current.result.throwable.isConnectionFailure()) OfflineMessage()
             }
-        !shown -> loading()
+        else -> if (!shown) loading()
       }
       Image(
           painter = painter,
@@ -162,13 +159,13 @@ fun MediaImageRetryButton(modifier: Modifier = Modifier, onClick: () -> Unit = {
   }
 }
 
-/** The default offline message of [MediaImage]: the photo will appear once back online. */
+/** Says the photo isn't on the phone yet and will appear once back online. */
 @Composable
-fun MediaImageOfflineMessage(modifier: Modifier = Modifier) {
+private fun OfflineMessage() {
   Text(
       text = stringResource(R.string.mediaImageOffline),
       modifier =
-          modifier.padding(CAREGIVER_PADDING_SMALL).testTag(MediaImageTestTags.OFFLINE_MESSAGE),
+          Modifier.padding(CAREGIVER_PADDING_SMALL).testTag(MediaImageTestTags.OFFLINE_MESSAGE),
       style = MaterialTheme.typography.bodyMedium,
       textAlign = TextAlign.Center,
   )
@@ -242,9 +239,6 @@ private fun rememberMediaPainter(
 /** True when the file couldn't be got because the phone is offline and doesn't have it. */
 private fun Throwable.isConnectionFailure(): Boolean =
     this is MediaPictureUnavailableException && isConnectionFailure
-
-private fun AsyncImagePainter.State.Error.isConnectionFailure(): Boolean =
-    result.throwable.isConnectionFailure()
 
 /** Logs why [picture] can't be shown, unless `MediaPictureFetcher` already did. */
 private fun logFailure(picture: MediaItem.Picture, error: Throwable) {

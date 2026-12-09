@@ -361,27 +361,20 @@ class FirebaseCareCircleRepositoryTest {
   }
 
   @Test
-  fun addPerson_returnsWithoutWaitingForTheServer() = runTest {
+  fun addPerson_returnsTheSavedPersonWithoutWaitingForTheServer() = runTest {
     every { circles.document() } returns mockk { every { id } returns "person-789" }
-    // The server never answers, as offline: the person must still be added
-    every { circleDocument.update(any<FieldPath>(), any()) } returns
-        TaskCompletionSource<Void>().task
-
-    val result = repository.addPerson(circleId, Person(firstName = "Anne"))
-
-    assertEquals("person-789", result.getOrThrow().id)
-  }
-
-  @Test
-  fun addPerson_aLaterRefusalStillReturnsThePerson() = runTest {
-    stubPersonWriteFailure(
+    val denied =
         FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
-    )
+    // A server that never answers, as offline, and one that refuses later: the refusal is only
+    // logged, since the phone already saved the person
+    for (serverAnswer in listOf(TaskCompletionSource<Void>().task, Tasks.forException(denied))) {
+      every { circleDocument.update(any<FieldPath>(), any()) } returns serverAnswer
 
-    val result = repository.addPerson(circleId, Person(firstName = "Anne"))
-
-    // The phone saved it: the refusal can only come once the server answers, and is logged
-    assertEquals("Anne", result.getOrThrow().firstName)
+      assertEquals(
+          "person-789",
+          repository.addPerson(circleId, Person(firstName = "Anne")).getOrThrow().id,
+      )
+    }
   }
 
   @Test
@@ -402,11 +395,6 @@ class FirebaseCareCircleRepositoryTest {
     every { circles.document() } returns mockk { every { id } returns "person-789" }
     every { circleDocument.update(any<FieldPath>(), capture(writtenPerson)) } returns
         Tasks.forResult(null)
-  }
-
-  private fun stubPersonWriteFailure(error: Exception) {
-    every { circles.document() } returns mockk { every { id } returns "person-789" }
-    every { circleDocument.update(any<FieldPath>(), any()) } returns Tasks.forException(error)
   }
 
   @Test

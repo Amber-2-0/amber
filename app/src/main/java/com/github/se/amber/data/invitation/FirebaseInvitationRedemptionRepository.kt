@@ -58,22 +58,18 @@ class FirebaseInvitationRedemptionRepository(
       )
 
   private fun FirebaseFunctionsException.toInvitationError(): InvitationError =
-      when {
-        // Offline, the call never reaches the server and Firebase reports it as INTERNAL, with
-        // the network error as its cause.
-        causedByConnection() -> InvitationError.Network
-        else -> toCodeError()
-      }
-
-  private fun FirebaseFunctionsException.toCodeError(): InvitationError =
-      when (code) {
-        FirebaseFunctionsException.Code.INVALID_ARGUMENT -> InvitationError.InvalidCode
-        FirebaseFunctionsException.Code.NOT_FOUND -> InvitationError.InvitationNotFound
-        FirebaseFunctionsException.Code.UNAVAILABLE,
-        FirebaseFunctionsException.Code.DEADLINE_EXCEEDED -> InvitationError.Network
-        FirebaseFunctionsException.Code.FAILED_PRECONDITION -> toPreconditionError()
-        else -> InvitationError.Unknown(this)
-      }
+      // Offline, the call never reaches the server and Firebase reports it as INTERNAL, with the
+      // network error as its cause.
+      if (causedByConnection()) InvitationError.Network
+      else
+          when (code) {
+            FirebaseFunctionsException.Code.INVALID_ARGUMENT -> InvitationError.InvalidCode
+            FirebaseFunctionsException.Code.NOT_FOUND -> InvitationError.InvitationNotFound
+            FirebaseFunctionsException.Code.UNAVAILABLE,
+            FirebaseFunctionsException.Code.DEADLINE_EXCEEDED -> InvitationError.Network
+            FirebaseFunctionsException.Code.FAILED_PRECONDITION -> toPreconditionError()
+            else -> InvitationError.Unknown(this)
+          }
 
   /** Maps the backend's machine-readable `details.reason`; the message is for logs only. */
   private fun FirebaseFunctionsException.toPreconditionError(): InvitationError =

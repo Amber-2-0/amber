@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -695,12 +696,17 @@ class MediaImageTest {
     }
     setImages(m1)
     waitForText()
+    composeTestRule
+        .onNodeWithTag(MediaImageTestTags.OFFLINE_MESSAGE)
+        .assertIsDisplayed()
+        .assertTextEquals(context.getString(R.string.mediaImageOffline))
 
     comeBackOnline()
 
     waitForImage()
     assertEquals(listOf("m1", "m1"), repository.requests)
     composeTestRule.onNodeWithText(RETRY).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(MediaImageTestTags.OFFLINE_MESSAGE).assertDoesNotExist()
   }
 
   @Test
@@ -719,39 +725,6 @@ class MediaImageTest {
 
     waitForImage()
     assertEquals(listOf("m1", "m1", "m1"), repository.requests)
-  }
-
-  @Test
-  fun aPictureThatFailedOfflineSaysSoUntilItLoads() {
-    repository.onGetFile = {
-      if (repository.requests.size == 1) throw UnknownHostException("offline") else photo
-    }
-    setImages(m1)
-    waitForText()
-
-    composeTestRule
-        .onNodeWithTag(MediaImageTestTags.OFFLINE_MESSAGE)
-        .assertIsDisplayed()
-        .assertTextEquals(context.getString(R.string.mediaImageOffline))
-
-    comeBackOnline()
-    waitForImage()
-    composeTestRule.onNodeWithTag(MediaImageTestTags.OFFLINE_MESSAGE).assertDoesNotExist()
-  }
-
-  @Test
-  fun aPictureThatFailedForAnotherReasonDoesNotSayItIsOffline() {
-    val broken = tempFolder.newFile("broken.jpg").apply { writeText(BROKEN) }
-    decoder.broken += BROKEN
-    val diskFull = picture("diskFull")
-    val undecodable = picture("undecodable")
-    repository.onGetFile = {
-      if (it.id == "diskFull") throw IOException("no space left on device") else broken
-    }
-    setImages(diskFull, undecodable)
-
-    waitUntil { composeTestRule.onAllNodesWithText(RETRY).fetchSemanticsNodes().size == 2 }
-    composeTestRule.onNodeWithTag(MediaImageTestTags.OFFLINE_MESSAGE).assertDoesNotExist()
   }
 
   @Test
@@ -777,6 +750,8 @@ class MediaImageTest {
     }
     setImages(shown, offline, diskFull, undecodable)
     waitUntil { composeTestRule.onAllNodesWithText(RETRY).fetchSemanticsNodes().size == 3 }
+    // Only the one that failed offline says it will appear once back online
+    composeTestRule.onAllNodesWithTag(MediaImageTestTags.OFFLINE_MESSAGE).assertCountEquals(1)
 
     comeBackOnline()
 
@@ -788,6 +763,7 @@ class MediaImageTest {
     assertEquals(1, repository.requests.count { it == "diskFull" })
     assertEquals(1, repository.requests.count { it == "undecodable" })
     assertEquals(2, composeTestRule.onAllNodesWithText(RETRY).fetchSemanticsNodes().size)
+    composeTestRule.onNodeWithTag(MediaImageTestTags.OFFLINE_MESSAGE).assertDoesNotExist()
   }
 
   @Test
