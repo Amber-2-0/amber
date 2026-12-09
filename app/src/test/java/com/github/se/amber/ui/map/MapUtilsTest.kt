@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.map
 
@@ -33,20 +34,19 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
-import com.github.se.amber.model.location.MediaMarker
-import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.ui.media.MediaCardTestTags
-import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.model.location.LAUSANNE_ADDRESS
+import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.found
 import com.github.se.amber.model.location.toMediaMarkers
 import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.ui.media.MediaCardTestTags
+import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
+import com.google.android.gms.maps.model.LatLng
 import io.mockk.coEvery
 import io.mockk.mockk
-import com.google.android.gms.maps.model.LatLng
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
