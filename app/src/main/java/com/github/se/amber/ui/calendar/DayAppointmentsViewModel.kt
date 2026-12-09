@@ -42,8 +42,8 @@ data class DayAppointmentItem(
  *
  * @property appointments the appointments happening, at least in part, on the day of the popup,
  *   sorted by start.
- * @property isLoading true until the first list or error arrives. The popup then shows nothing, so
- *   that a day still loading isn't read as a day without appointments.
+ * @property isLoading true until the first list or error arrives. The popup then shows a spinner,
+ *   so that a day still loading isn't read as a day without appointments.
  * @property errorMsgRes the loading error to display, as a string resource, if any.
  */
 data class DayAppointmentsUIState(
