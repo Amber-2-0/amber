@@ -18,7 +18,7 @@ internal object PreviewPersonPhotoRepository : PersonPhotoRepository {
   override suspend fun getPhotoFile(circle: CareCircle, storagePath: String) =
       Result.failure<File>(UnsupportedOperationException("Preview"))
 
-  override suspend fun savePendingPhoto(file: File) = Result.success(Unit)
+  override suspend fun savePendingPhoto(file: File) = Result.success(file)
 
   override suspend fun uploadPendingPhoto(circle: CareCircle) = Result.success(Unit)
 

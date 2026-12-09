@@ -38,11 +38,15 @@ interface PersonPhotoRepository {
 
   /**
    * Keeps a prepared JPEG of [file] until [uploadPendingPhoto]. Captured pictures are deleted, so
-   * this has to be a copy.
+   * this has to be a copy. [file] itself is not needed afterwards.
    *
-   * A failed [Result] contains a [PersonPhotoError]. Cancellation is rethrown.
+   * The copy is always written to the same file, which [pendingPhoto] also returns. A failed save
+   * leaves the previous pending photo as it was.
+   *
+   * @return the pending photo, now holding [file]. A failed [Result] contains a [PersonPhotoError].
+   *   Cancellation is rethrown.
    */
-  suspend fun savePendingPhoto(file: File): Result<Unit>
+  suspend fun savePendingPhoto(file: File): Result<File>
 
   /**
    * Uploads the pending photo into [circle] for whoever is signed in, then deletes the local file.

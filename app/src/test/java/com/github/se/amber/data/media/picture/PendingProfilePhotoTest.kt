@@ -8,6 +8,7 @@ import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import java.io.File
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.test.runTest
@@ -23,23 +24,78 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * Covers the escape paths of [PendingProfilePhoto]: a store that throws, a discard that throws, and
- * cancellation that must leave. Also covers the pending copy shown after a relaunch, which only
- * [PendingProfilePhoto.removePending] may delete.
+ * Covers [PendingProfilePhoto]: the photo shown is always the repository's pending copy, a picked
+ * file is dropped once saved, [PendingProfilePhoto.version] counts the changes, and a start-up read
+ * is ignored once the photo changed. Also covers the escape paths: a store that throws, a discard
+ * that throws, and cancellation that must leave.
  */
 class PendingProfilePhotoTest {
   @get:Rule val folder = TemporaryFolder()
 
   private val photos = FakePersonPhotoRepository()
   private val camera = FakeCapturedPictureSource()
+  private lateinit var pendingCopy: File
 
   @Before
   fun setUp() {
     mockkStatic(Log::class)
     every { Log.e(any(), any(), any()) } returns 0
+    every { Log.w(any<String>(), any<String>()) } returns 0
+    pendingCopy = File(folder.root, "pending-person-photo.jpg")
+    photos.pendingCopy = pendingCopy
   }
 
   @After fun tearDown() = unmockkAll()
+
+  @Test
+  fun aSavedGalleryFileShowsThePendingCopyAndIsDeleted() = runTest {
+    val gallery = folder.newFile("gallery.jpg")
+    val pending = PendingProfilePhoto(photos, camera)
+
+    assertTrue(pending.saveGalleryFile(gallery).isSuccess)
+
+    assertEquals(pendingCopy, pending.shown)
+    assertEquals(1, pending.version)
+    assertFalse(gallery.exists())
+  }
+
+  @Test
+  fun aSavedCaptureShowsThePendingCopyAndIsDiscarded() = runTest {
+    val capture = folder.newFile("capture.jpg")
+    val pending = PendingProfilePhoto(photos, camera)
+
+    assertTrue(pending.saveCapture("content://capture/1", capture).isSuccess)
+
+    assertEquals(pendingCopy, pending.shown)
+    assertEquals(1, pending.version)
+    assertEquals(listOf("content://capture/1"), camera.discarded)
+  }
+
+  @Test
+  fun eachSaveKeepsTheSamePathButRaisesTheVersion() = runTest {
+    val pending = PendingProfilePhoto(photos, camera)
+
+    pending.saveGalleryFile(folder.newFile("first.jpg"))
+    pending.saveGalleryFile(folder.newFile("second.jpg"))
+
+    assertEquals(pendingCopy, pending.shown)
+    assertEquals(2, pending.version)
+  }
+
+  @Test
+  fun aRefusedGallerySaveKeepsTheCurrentPhotoAndDeletesTheFile() = runTest {
+    val pending = PendingProfilePhoto(photos, camera)
+    pending.saveGalleryFile(folder.newFile("kept.jpg"))
+    val refused = folder.newFile("refused.jpg")
+    photos.error = PersonPhotoError.CannotPreparePhoto
+
+    val result = pending.saveGalleryFile(refused)
+
+    assertSame(PersonPhotoError.CannotPreparePhoto, result.exceptionOrNull())
+    assertEquals(pendingCopy, pending.shown)
+    assertEquals(1, pending.version)
+    assertFalse(refused.exists())
+  }
 
   @Test
   fun aGallerySaveThatThrowsDeletesTheFileAndReturnsFailure() = runTest {
@@ -52,7 +108,19 @@ class PendingProfilePhotoTest {
 
     assertSame(failure, result.exceptionOrNull())
     assertFalse(file.exists())
-    assertNull(pending.previewPath)
+    assertNull(pending.shown)
+    assertEquals(0, pending.version)
+  }
+
+  @Test
+  fun aGalleryFileThatCannotBeDeletedIsOnlyLogged() = runTest {
+    val stuck = folder.newFolder("stuck.jpg").also { File(it, "inside").createNewFile() }
+    val pending = PendingProfilePhoto(photos, camera)
+
+    assertTrue(pending.saveGalleryFile(stuck).isSuccess)
+
+    assertEquals(pendingCopy, pending.shown)
+    verify { Log.w("PendingProfilePhoto", "Couldn't delete stuck.jpg") }
   }
 
   @Test
@@ -79,7 +147,7 @@ class PendingProfilePhotoTest {
 
     assertSame(failure, result.exceptionOrNull())
     assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertNull(pending.previewPath)
+    assertNull(pending.shown)
   }
 
   @Test
@@ -121,87 +189,59 @@ class PendingProfilePhotoTest {
   }
 
   @Test
-  fun savingTheSameCaptureAgainKeepsIt() = runTest {
-    val file = folder.newFile("same-capture.jpg")
+  fun thePendingCopyReadOnStartIsShownWhileNothingChanged() {
     val pending = PendingProfilePhoto(photos, camera)
 
-    assertTrue(pending.saveCapture("content://capture/1", file).isSuccess)
-    assertTrue(pending.saveCapture("content://capture/1", file).isSuccess)
+    assertTrue(pending.showPending(pendingCopy))
 
-    assertEquals("content://capture/1", pending.savedCaptureUri)
-    assertTrue(camera.discarded.isEmpty())
-    assertTrue(file.exists())
+    assertEquals(pendingCopy, pending.shown)
+    assertEquals(0, pending.version)
   }
 
   @Test
-  fun aShownPendingCopyIsThePreviewAndReleaseKeepsIt() = runTest {
-    val pendingFile = folder.newFile("pending.jpg")
+  fun aReadThatEndsAfterASaveIsIgnored() = runTest {
     val pending = PendingProfilePhoto(photos, camera)
+    pending.saveGalleryFile(folder.newFile("gallery.jpg"))
 
-    assertTrue(pending.showPending(pendingFile))
-    assertEquals(pendingFile.path, pending.previewPath)
-    pending.release()
+    assertFalse(pending.showPending(File(folder.root, "stale.jpg")))
 
-    assertNull(pending.previewPath)
-    assertTrue(pendingFile.exists())
+    assertEquals(pendingCopy, pending.shown)
   }
 
   @Test
-  fun aPictureSavedAfterThePendingCopyKeepsThatCopy() = runTest {
-    val pendingFile = folder.newFile("pending.jpg")
-    val gallery = folder.newFile("gallery.jpg")
+  fun aReadThatEndsAfterARemoveIsIgnored() = runTest {
     val pending = PendingProfilePhoto(photos, camera)
-    pending.showPending(pendingFile)
+    pending.saveGalleryFile(folder.newFile("gallery.jpg"))
+    assertTrue(pending.removePending().isSuccess)
 
-    assertTrue(pending.saveGalleryFile(gallery).isSuccess)
-    assertEquals(gallery.path, pending.previewPath)
-    assertTrue(pendingFile.exists())
+    assertFalse(pending.showPending(pendingCopy))
 
-    pending.release()
-    assertFalse(gallery.exists())
-    assertTrue(pendingFile.exists())
+    assertNull(pending.shown)
   }
 
   @Test
-  fun thePendingCopyIsNotShownOverAPictureAlreadyChosen() = runTest {
-    val gallery = folder.newFile("gallery.jpg")
-    val pendingFile = folder.newFile("pending.jpg")
+  fun removePendingDeletesItAndShowsNoPhoto() = runTest {
     val pending = PendingProfilePhoto(photos, camera)
-    assertTrue(pending.saveGalleryFile(gallery).isSuccess)
-
-    assertFalse(pending.showPending(pendingFile))
-
-    assertEquals(gallery.path, pending.previewPath)
-  }
-
-  @Test
-  fun removePendingDeletesItThenDropsTheCaptureAndThePreview() = runTest {
-    val file = folder.newFile("capture.jpg")
-    val pending = PendingProfilePhoto(photos, camera)
-    assertTrue(pending.saveCapture("content://capture/1", file).isSuccess)
+    pending.showPending(pendingCopy)
 
     assertTrue(pending.removePending().isSuccess)
 
-    assertEquals(listOf("savePendingPhoto", "removePendingPhoto"), photos.calls)
-    assertNull(photos.pendingPhoto)
-    assertNull(pending.previewPath)
-    assertNull(pending.savedCaptureUri)
-    assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertFalse(file.exists())
+    assertEquals(listOf("removePendingPhoto"), photos.calls)
+    assertNull(pending.shown)
+    assertEquals(1, pending.version)
   }
 
   @Test
-  fun aFailedRemoveKeepsThePreview() = runTest {
-    val gallery = folder.newFile("gallery.jpg")
+  fun aFailedRemoveKeepsThePhoto() = runTest {
     val pending = PendingProfilePhoto(photos, camera)
-    assertTrue(pending.saveGalleryFile(gallery).isSuccess)
+    pending.saveGalleryFile(folder.newFile("gallery.jpg"))
     photos.error = PersonPhotoError.Network
 
     val result = pending.removePending()
 
     assertSame(PersonPhotoError.Network, result.exceptionOrNull())
-    assertEquals(gallery.path, pending.previewPath)
-    assertTrue(gallery.exists())
-    assertSame(gallery, photos.pendingPhoto)
+    assertEquals(pendingCopy, pending.shown)
+    assertEquals(1, pending.version)
+    assertSame(pendingCopy, photos.pendingPhoto)
   }
 }

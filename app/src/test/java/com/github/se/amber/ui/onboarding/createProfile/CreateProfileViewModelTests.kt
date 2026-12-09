@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
 import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileCreationError
 import com.github.se.amber.data.profile.ProfileReadError
@@ -25,6 +26,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -250,25 +252,29 @@ class CreateProfileViewModelTests {
   }
 
   @Test
-  fun clearingTheScreenReleasesThePhotoPreview() = runTest {
+  fun clearingTheScreenKeepsTheChosenPhotoForTheUpload() = runTest {
     val file = folder.newFile("create-profile-preview.jpg")
+    val pendingCopy = File(folder.root, "pending-person-photo.jpg")
+    val photos = FakePersonPhotoRepository().apply { this.pendingCopy = pendingCopy }
     val cleanup = Job()
     val vm =
         createProfileViewModel(
             profileRepository = profileRepository,
+            photoRepository = photos,
             pictureReader = SelectedPictureReader { pickedImage(file) },
             cleanupScope = CoroutineScope(Dispatchers.Unconfined + cleanup),
+            ioDispatcher = testDispatcher,
         )
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onGalleryResult("content://gallery/1")
     testDispatcher.scheduler.advanceUntilIdle()
-    assertEquals(file.path, vm.uiState.value.photoPreviewPath)
-    assertTrue(file.exists())
+    assertEquals(pendingCopy.path, vm.uiState.value.photoPreviewPath)
 
     clear(vm)
     awaitCleanup(cleanup)
 
-    assertFalse(file.exists())
+    assertEquals(pendingCopy, photos.pendingPhoto)
+    assertEquals(listOf("savePendingPhoto"), photos.calls)
   }
 
   @Test
@@ -289,13 +295,12 @@ class CreateProfileViewModelTests {
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onTakePhoto()
     testDispatcher.scheduler.advanceUntilIdle()
-    assertEquals(capture.path, vm.uiState.value.photoPreviewPath)
+    assertEquals(listOf("content://capture/1"), camera.discarded)
 
     clear(vm)
     awaitCleanup(cleanup)
 
     assertEquals(listOf("content://capture/1", "content://capture/2"), camera.discarded)
-    assertFalse(capture.exists())
   }
 
   @Test

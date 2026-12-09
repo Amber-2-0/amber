@@ -63,7 +63,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   the role buttons. The photo toast uses [photoErrorMsgRes], so the two messages don't share a
  *   field.
  * @param isPhotoBusy true while a profile photo is being chosen, taken or saved.
- * @param photoPreviewPath local preview file shown in the photo circle, or null when there is none.
+ * @param photoPreviewPath pending photo shown in the photo circle, or null when there is none.
+ * @param photoVersion goes up each time the photo changes. The pending photo keeps the same path,
+ *   so the circle uses this to load the new picture instead of the one it already has.
  * @param photoErrorMsgRes toast message for the last photo failure, or null when there is none.
  */
 data class CreateProfileUIState(
@@ -76,6 +78,7 @@ data class CreateProfileUIState(
     @param:StringRes val errorMsgRes: Int? = null,
     val isPhotoBusy: Boolean = false,
     val photoPreviewPath: String? = null,
+    val photoVersion: Int = 0,
     @param:StringRes val photoErrorMsgRes: Int? = null,
 ) {
   /** Why [name] is refused, or null; a blank or unfinished one only once validation ran. */
@@ -126,9 +129,9 @@ data class CreateProfileUIState(
  * @param photoRepository pending-photo store that keeps the optional profile photo.
  * @param pictureReader reads a picture chosen in the gallery.
  * @param capturedPictureSource creates, reads and discards the files the camera app writes to.
- * @param cleanupScope scope that outlives this screen, used to delete the preview and the capture
- *   files once the screen is gone.
- * @param ioDispatcher dispatcher on which a gallery preview file is deleted.
+ * @param cleanupScope scope that outlives this screen, used to discard a capture the camera has not
+ *   returned once the screen is gone.
+ * @param ioDispatcher dispatcher on which a gallery copy is deleted.
  */
 class CreateProfileViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
@@ -140,10 +143,7 @@ class CreateProfileViewModel(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
-  /**
-   * The gallery copy, the camera capture behind the preview, and the repository's pending copy.
-   * Busy and the error message live on [uiState], not here.
-   */
+  /** The pending photo shown in the circle. Busy and the error message live on [uiState]. */
   private val pendingPhoto =
       PendingProfilePhoto(
           photos = photoRepository,
@@ -186,7 +186,7 @@ class CreateProfileViewModel(
 
   /**
    * Shows the pending photo kept from before a relaunch. Keeps the initial when there is none or
-   * the read fails, and keeps a photo the user picked in the meantime.
+   * the read fails. Ignores the result when the user picked or removed a photo in the meantime.
    */
   private suspend fun loadPendingPhoto() {
     val file =
@@ -470,7 +470,7 @@ class CreateProfileViewModel(
     if (!tryStartBusy()) return
     viewModelScope.launch {
       try {
-        val uri = capturedPictureSource.newCaptureUri(keeping = pendingPhoto.savedCaptureUri)
+        val uri = capturedPictureSource.newCaptureUri()
         inFlightCapture = uri
         captureRequestsChannel.send(uri)
       } catch (e: CancellationException) {
@@ -513,7 +513,7 @@ class CreateProfileViewModel(
   }
 
   /**
-   * Deletes the file of a capture the user cancelled. The current preview stays.
+   * Deletes the file of a capture the user cancelled. The current photo stays.
    *
    * @param uri a URI sent through [captureRequests].
    */
@@ -576,10 +576,14 @@ class CreateProfileViewModel(
     return true
   }
 
-  /** Copies the preview path onto [uiState] after a photo was saved, shown or removed. */
+  /** Copies the photo shown onto [uiState] after a photo was saved, shown or removed. */
   private fun showPreview() {
     _uiState.update {
-      it.copy(photoPreviewPath = pendingPhoto.previewPath, photoErrorMsgRes = null)
+      it.copy(
+          photoPreviewPath = pendingPhoto.shown?.path,
+          photoVersion = pendingPhoto.version,
+          photoErrorMsgRes = null,
+      )
     }
   }
 
@@ -595,16 +599,12 @@ class CreateProfileViewModel(
   }
 
   /**
-   * Deletes the preview and the capture files. The repository's pending copy stays, also when it is
-   * the preview.
+   * Discards the capture the camera has not returned yet. The pending photo stays, so it is still
+   * uploaded with the circle.
    */
   override fun onCleared() {
-    val inFlight = inFlightCapture
-    val saved = pendingPhoto.savedCaptureUri
-    cleanupScope.launch {
-      pendingPhoto.release()
-      if (inFlight != null && inFlight != saved) pendingPhoto.discard(inFlight)
-    }
+    val inFlight = inFlightCapture ?: return
+    cleanupScope.launch { pendingPhoto.discard(inFlight) }
   }
 }
 

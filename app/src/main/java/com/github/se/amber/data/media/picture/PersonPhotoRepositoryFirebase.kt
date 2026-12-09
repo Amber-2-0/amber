@@ -105,11 +105,8 @@ class PersonPhotoRepositoryFirebase(
     }
   }
 
-  override suspend fun savePendingPhoto(file: File): Result<Unit> = photoCall {
-    withContext(ioDispatcher) {
-      writePreparedJpeg(file, pendingPhoto)
-      Unit
-    }
+  override suspend fun savePendingPhoto(file: File): Result<File> = photoCall {
+    withContext(ioDispatcher) { writePreparedJpeg(file, pendingPhoto) }
   }
 
   override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> {

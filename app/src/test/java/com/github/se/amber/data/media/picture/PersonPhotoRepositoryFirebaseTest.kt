@@ -489,7 +489,7 @@ class PersonPhotoRepositoryFirebaseTest {
     val secondCapture = picture(color = Color.BLUE)
     val repo = repository()
 
-    assertTrue(repo.savePendingPhoto(firstCapture).isSuccess)
+    assertEquals(pendingPhoto, repo.savePendingPhoto(firstCapture).getOrThrow())
     firstCapture.delete()
     assertTrue(pendingPhoto.isFile)
     val firstKept = decode(pendingPhoto)

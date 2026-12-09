@@ -127,7 +127,7 @@ class CreateCareCircleInstrumentedTest {
 
     override suspend fun getPhotoFile(circle: CareCircle, storagePath: String) = error("unused")
 
-    override suspend fun savePendingPhoto(file: File) = Result.success(Unit)
+    override suspend fun savePendingPhoto(file: File) = Result.success(file)
 
     override suspend fun uploadPendingPhoto(circle: CareCircle) = Result.success(Unit)
 
