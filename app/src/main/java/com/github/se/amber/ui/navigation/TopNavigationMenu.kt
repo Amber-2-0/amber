@@ -51,6 +51,7 @@ object TopNavigationMenuTestTags {
  */
 enum class TopNavigationAction(@param:StringRes val label: Int) {
   CANCEL(R.string.navigationCancel),
+  GO_BACK(R.string.navigationGoBack),
   SIGN_OUT(R.string.navigationSignOut),
 }
 
@@ -115,18 +116,22 @@ object CancelTopBarTestTags {
 }
 
 /**
- * Top bar of the screens that can be cancelled: the Cancel menu, then the centered title.
- * [showCancel] hides the menu (e.g. while an account is being deleted); the status-bar padding
- * keeps the title below the system bar either way. [showTitle] hides the title itself, so its
- * padding does not keep the bar tall (e.g. while the patient is being guided).
+ * Top bar of the screens that can be left: the navigation menu, then the centered title. The menu
+ * says Cancel by default; screens that only return to the previous screen pass
+ * [TopNavigationAction.GO_BACK]. [showCancel] hides the menu (e.g. while an account is being
+ * deleted); the status-bar padding keeps the title below the system bar either way. [showTitle]
+ * hides the title itself, so its padding does not keep the bar tall (e.g. while the patient is
+ * being guided).
  *
  * @param modifier Modifier applied to the outer column.
- * @param title Text shown under the cancel menu.
+ * @param title Text shown under the navigation menu.
  * @param titleTestTag Test tag applied to the title.
  * @param isPatient When true, uses the patient title style; otherwise the caregiver title.
  * @param showCancel When false, hides [TopNavigationMenu] (e.g. during account deletion).
  * @param showTitle When false, hides the title (e.g. while the patient is being guided).
- * @param onBackClick Called when Cancel is tapped.
+ * @param action Label of the navigation menu: [TopNavigationAction.CANCEL] when the user abandons
+ *   an upload or a form, [TopNavigationAction.GO_BACK] when the screen only returns.
+ * @param onBackClick Called when the back arrow is tapped.
  */
 @Composable
 fun CancelTopBar(
@@ -136,6 +141,7 @@ fun CancelTopBar(
     isPatient: Boolean = false,
     showCancel: Boolean = true,
     showTitle: Boolean = true,
+    action: TopNavigationAction = TopNavigationAction.CANCEL,
     onBackClick: () -> Unit = {},
 ) {
   Column(
@@ -143,7 +149,7 @@ fun CancelTopBar(
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     if (showCancel) {
-      TopNavigationMenu(action = TopNavigationAction.CANCEL, onBackClick = onBackClick)
+      TopNavigationMenu(action = action, onBackClick = onBackClick)
     }
     if (showTitle) {
       if (isPatient) {

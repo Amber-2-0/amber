@@ -7,6 +7,7 @@
     <string name="navigationTabMedias">Médias</string>
     <string name="navigationTabMap">Carte</string>
     <string name="navigationCancel">Annuler</string>
+    <string name="navigationGoBack">Retour</string>
     <string name="navigationSignOut">Déconnexion</string>
     <string name="navigationBack">Retour</string>
 

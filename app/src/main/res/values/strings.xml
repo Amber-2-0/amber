@@ -11,6 +11,7 @@
     <string name="navigationTabMedias">Medias</string>
     <string name="navigationTabMap">Map</string>
     <string name="navigationCancel">Cancel</string>
+    <string name="navigationGoBack">Go back</string>
     <string name="navigationSignOut">Sign out</string>
     <string name="navigationBack">Back</string>
 

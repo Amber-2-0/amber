@@ -2,6 +2,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -59,6 +60,7 @@ import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverIconButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.navigation.CancelTopBar
+import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
@@ -163,6 +165,7 @@ fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick
         CancelTopBar(
             title = stringResource(R.string.savedPlacesTitle),
             titleTestTag = SavedPlacesTestTags.TITLE,
+            action = TopNavigationAction.GO_BACK,
             onBackClick = onBackClick,
         )
       }

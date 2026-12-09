@@ -67,6 +67,18 @@ class TopNavigationMenuRobolectricTest {
   }
 
   @Test
+  fun goBackActionIsDisplayedWhenProvided() {
+    composeTestRule.setContent {
+      AmberAppTheme { TopNavigationMenu(action = TopNavigationAction.GO_BACK) }
+    }
+
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.navigationGoBack))
+  }
+
+  @Test
   fun previewRendersWithoutCrashing() {
     composeTestRule.setContent { TopNavigationMenuPreview() }
 
@@ -82,6 +94,16 @@ class TopNavigationMenuRobolectricTest {
     composeTestRule.setContent { AmberAppTheme { TopNavigationMenu() } }
 
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertTextEquals("Annuler")
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun goBackLabelIsInFrenchWhenThePhoneIsInFrench() {
+    composeTestRule.setContent {
+      AmberAppTheme { TopNavigationMenu(action = TopNavigationAction.GO_BACK) }
+    }
+
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertTextEquals("Retour")
   }
 
   @Test
@@ -140,6 +162,33 @@ class TopNavigationMenuRobolectricTest {
 
     composeTestRule.onNodeWithTag(TITLE_TAG).assertDoesNotExist()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU).assertIsDisplayed()
+  }
+
+  @Test
+  fun cancelTopBar_defaultActionShowsCancel() {
+    composeTestRule.setContent { AmberAppTheme { CancelTopBar() } }
+
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.navigationCancel))
+  }
+
+  @Test
+  fun cancelTopBar_goBackActionShowsGoBack_andInvokesOnBackClick() {
+    var backClicks = 0
+    composeTestRule.setContent {
+      AmberAppTheme {
+        CancelTopBar(action = TopNavigationAction.GO_BACK, onBackClick = { backClicks++ })
+      }
+    }
+
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.navigationGoBack))
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    assertEquals(1, backClicks)
   }
 
   @Test
