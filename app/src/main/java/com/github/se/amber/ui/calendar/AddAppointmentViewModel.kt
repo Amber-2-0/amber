@@ -31,12 +31,11 @@ import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
+import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
+import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.common.location.pickablePlaces
-import com.github.se.amber.ui.theme.MINUTES_PER_HOUR
-import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
-import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
