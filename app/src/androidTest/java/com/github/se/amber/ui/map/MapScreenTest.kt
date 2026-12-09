@@ -36,7 +36,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.app.ActivityOptionsCompat
-import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import com.github.se.amber.R
@@ -317,16 +320,26 @@ class MapScreenTest {
   }
 
   @Test
-  fun stoppingTheMapCallsOnScreenHidden() {
+  fun openingAnotherScreenCallsOnScreenHiddenOnce() {
     val viewModel = spyk(createViewModel())
-    composeTestRule.setContent { AmberAppTheme { MapScreen(viewModel = viewModel) } }
+    lateinit var navController: NavHostController
+    composeTestRule.setContent {
+      navController = rememberNavController()
+      NavHost(navController, startDestination = "map") {
+        composable("map") { AmberAppTheme { MapScreen(viewModel = viewModel) } }
+        composable("other") {}
+      }
+    }
     composeTestRule.waitForIdle()
     verify(exactly = 0) { viewModel.onScreenHidden() }
 
-    // Opening another screen or moving the app to the background stops the map
-    composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+    // The activity stays resumed: only the back stack entry of the map stops
+    composeTestRule.runOnIdle { navController.navigate("other") }
     composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.onScreenHidden() }
 
+    composeTestRule.runOnIdle { navController.popBackStack() }
+    composeTestRule.waitForIdle()
     verify(exactly = 1) { viewModel.onScreenHidden() }
   }
 

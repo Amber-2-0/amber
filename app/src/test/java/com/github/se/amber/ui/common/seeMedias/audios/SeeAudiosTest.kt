@@ -7,24 +7,27 @@
 package com.github.se.amber.ui.common.seeMedias.audios
 
 import android.content.Context
-import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
@@ -69,7 +72,7 @@ import org.robolectric.shadows.ShadowToast
 @Config(sdk = [34])
 class SeeAudiosScreenTest {
   @get:Rule val mainDispatcherRule = UnconfinedMainDispatcherRule()
-  @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+  @get:Rule val composeTestRule = createComposeRule()
 
   private val activeCircleRepository =
       mockk<ActiveCircleRepository> {
@@ -133,19 +136,22 @@ class SeeAudiosScreenTest {
       uiState: MutableStateFlow<SeeGeneralMediasUIState<MediaItem.Audio>> = MutableStateFlow(state),
       playbackStates: MutableStateFlow<Map<String, AudioPlaybackState>> =
           MutableStateFlow(emptyMap()),
+      container: @Composable (screen: @Composable () -> Unit) -> Unit = { it() },
   ): SeeAudiosViewModel {
     val viewModel = mockk<SeeAudiosViewModel>(relaxed = true)
     every { viewModel.uiState } returns uiState
     every { viewModel.playbackStates } returns playbackStates
     composeTestRule.setContent {
-      CompositionLocalProvider(LocalViewModelStoreOwner provides testOwner(viewModel)) {
-        AmberAppTheme(dynamicColor = false) {
-          SeeAudiosScreen(
-              audioViewModel = viewModel,
-              onBackClick = onBackClick,
-              onTabSelected = onTabSelected,
-              onPersonClick = onPersonClick,
-          )
+      container {
+        CompositionLocalProvider(LocalViewModelStoreOwner provides testOwner(viewModel)) {
+          AmberAppTheme(dynamicColor = false) {
+            SeeAudiosScreen(
+                audioViewModel = viewModel,
+                onBackClick = onBackClick,
+                onTabSelected = onTabSelected,
+                onPersonClick = onPersonClick,
+            )
+          }
         }
       }
     }
@@ -205,14 +211,27 @@ class SeeAudiosScreenTest {
   }
 
   @Test
-  fun stopping_the_screen_calls_onScreenHidden() {
-    val viewModel = setContent()
+  fun opening_another_screen_calls_onScreenHidden_once() {
+    lateinit var navController: NavHostController
+    val viewModel =
+        setContent(
+            container = { screen ->
+              navController = rememberNavController()
+              NavHost(navController, startDestination = "screen") {
+                composable("screen") { screen() }
+                composable("other") {}
+              }
+            }
+        )
     verify(exactly = 0) { viewModel.onScreenHidden() }
 
-    // Opening another screen or moving the app to the background stops this one
-    composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+    // The activity stays resumed: only the back stack entry of this screen stops
+    composeTestRule.runOnIdle { navController.navigate("other") }
     composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.onScreenHidden() }
 
+    composeTestRule.runOnIdle { navController.popBackStack() }
+    composeTestRule.waitForIdle()
     verify(exactly = 1) { viewModel.onScreenHidden() }
   }
 

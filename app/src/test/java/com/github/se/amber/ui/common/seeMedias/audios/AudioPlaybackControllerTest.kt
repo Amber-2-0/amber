@@ -3,6 +3,7 @@
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
+import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.media.audio.FakeAudioPlayer
 import com.github.se.amber.model.circle.CareCircle
@@ -17,11 +18,15 @@ import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,8 +56,10 @@ class AudioPlaybackControllerTest {
     scope.cancel()
   }
 
-  private fun createController(circleProvider: () -> CareCircle? = { circle }) =
-      AudioPlaybackController(audioPlayer, mediaRepository, scope, circleProvider)
+  private fun createController(
+      player: AudioPlayer = audioPlayer,
+      circleProvider: () -> CareCircle? = { circle },
+  ) = AudioPlaybackController(player, mediaRepository, scope, circleProvider)
 
   @Test
   fun play_without_circle_does_nothing() {
@@ -674,5 +681,73 @@ class AudioPlaybackControllerTest {
     controller.onScreenHidden()
 
     assertTrue(audioPlayer.state.value.isPlaying)
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Cancelled while the player starts the file
+  // ---------------------------------------------------------------------------------------------
+
+  /** Lets [playerStartingLate] start the file. */
+  private val started = CompletableDeferred<Unit>()
+
+  /**
+   * A player that starts the file once [started] completes, even if the job was cancelled
+   * meanwhile, and only then notices the cancel, as the real player can.
+   */
+  private fun playerStartingLate(): AudioPlayer =
+      object : AudioPlayer by audioPlayer {
+        override suspend fun play(file: File) {
+          withContext(NonCancellable) {
+            started.await()
+            audioPlayer.play(file)
+          }
+          currentCoroutineContext().ensureActive()
+        }
+      }
+
+  /** [audio] is downloaded, and [playerStartingLate] has not started its file yet. */
+  private fun controllerStartingTheAudio(): AudioPlaybackController {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    val controller = createController(playerStartingLate())
+    controller.onPlayPause(audio)
+    return controller
+  }
+
+  @Test
+  fun hiding_screen_while_player_starts_the_file_stops_it_and_shows_the_card_as_idle() {
+    val controller = controllerStartingTheAudio()
+
+    controller.onScreenHidden()
+    started.complete(Unit)
+
+    assertNull(audioPlayer.state.value.file)
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Idle)
+  }
+
+  @Test
+  fun removing_audio_while_player_starts_its_file_stops_it_and_does_not_bring_its_card_back() {
+    val controller = controllerStartingTheAudio()
+
+    controller.onItemsChanged(emptyList())
+    started.complete(Unit)
+
+    assertNull(audioPlayer.state.value.file)
+    assertNull(controller.playbackStates.value[audio.id])
+  }
+
+  @Test
+  fun tapping_the_audio_again_while_the_player_starts_it_keeps_the_new_download_loading() {
+    var downloads = 0
+    coEvery { mediaRepository.getFile(circle, audio) } coAnswers
+        {
+          if (++downloads == 1) File("audio.m4a") else awaitCancellation()
+        }
+    val controller = createController(playerStartingLate())
+    controller.onPlayPause(audio)
+
+    controller.onPlayPause(audio)
+    started.complete(Unit)
+
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Loading)
   }
 }

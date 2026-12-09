@@ -143,7 +143,20 @@ class AudioPlaybackController(
               )
             }
         active = ActiveAudio(audio.id, file)
-        audioPlayer.play(file)
+        try {
+          audioPlayer.play(file)
+        } catch (cancelled: CancellationException) {
+          // The player may have started the file just before the cancel was seen: stop it, and
+          // show the card as Idle again, unless the audio left the list or downloads again
+          if (
+              active?.id == audio.id &&
+                  _playbackStates.value[audio.id] !is AudioPlaybackState.Loading
+          ) {
+            setPlaybackState(audio.id, AudioPlaybackState.Idle(durationMs = audio.durationMs))
+          }
+          audioPlayer.stop(file)
+          throw cancelled
+        }
         loadingAudioId = null
         updatePlaybackState(audioPlayer.state.value)
       } catch (error: CancellationException) {
