@@ -255,6 +255,7 @@
     <string name="caregiverHomeTitle">Home</string>
     <string name="caregiverHomeWelcomePatient">Welcome! You are with %1$s!</string>
     <string name="caregiverHomeWelcomeNoPatient">Welcome! There is no patient linked to this care circle yet.</string>
+    <string name="caregiverHomeWelcomeNoCareCircle">Welcome! You don\'t belong to any community. Create a new community or join an existing one by entering an invitation code.</string>
     <string name="caregiverHomeErrorNoProfile">No profile found.</string>
     <string name="caregiverHomeErrorLoadProfile">Failed to load the profile.</string>
     <string name="caregiverHomeErrorNoCircle">No care circle found for this caregiver.</string>

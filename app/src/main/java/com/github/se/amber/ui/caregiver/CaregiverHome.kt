@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.calendar.Calendar
+import com.github.se.amber.ui.caregiver.upload.DisplayButton
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
@@ -46,6 +50,8 @@ import java.time.LocalDate
 object CaregiverHomeTestTags {
   const val TITLE = "caregiver_home_title"
   const val WELCOME_TEXT = "caregiver_home_welcome_text"
+  const val CREATE_CARE_CIRCLE_BUTTON = "caregiver_home_create_care_circle_button"
+  const val ENTER_INVITATION_BUTTON = "caregiver_home_enter_invitation_button"
 }
 
 /**
@@ -68,6 +74,8 @@ fun CaregiverHomeScreen(
     viewModel: CaregiverHomeViewModel = viewModel(),
     onTabSelected: (Tab) -> Unit = {},
     onAddAppointmentClick: (LocalDate) -> Unit = {},
+    onCreateCareCircleClick: () -> Unit = {},
+    onEnterInvitationClick: () -> Unit = {},
 ) {
 
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -121,6 +129,8 @@ fun CaregiverHomeScreen(
                         R.string.caregiverHomeWelcomePatient,
                         uiState.patient.person.firstName,
                     )
+                  } else if (uiState.careCircle.id.isBlank()) {
+                    stringResource(R.string.caregiverHomeWelcomeNoCareCircle)
                   } else if (shouldShowNoPatient) {
                     stringResource(R.string.caregiverHomeWelcomeNoPatient)
                   } else {
@@ -132,11 +142,30 @@ fun CaregiverHomeScreen(
               style = MaterialTheme.typography.bodyLarge,
               textAlign = TextAlign.Center,
           )
-          Calendar(
-              modifier = Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS),
-              onAddAppointmentClick = onAddAppointmentClick,
-              isPatient = false,
-          )
+          if (uiState.careCircle.id.isBlank()) {
+            DisplayButton(
+                modifier =
+                    Modifier.testTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
+                        .padding(top = CAREGIVER_PADDING_ENORMOUS),
+                icon = Icons.Outlined.Add,
+                text = stringResource(R.string.caregiverParameterCreateCareCircle),
+                description = stringResource(R.string.caregiverParameterCreateCareCircle),
+                onClick = onCreateCareCircleClick,
+            )
+            DisplayButton(
+                modifier = Modifier.testTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON),
+                icon = Icons.Outlined.Mail,
+                text = stringResource(R.string.caregiverParameterEnterInvitation),
+                description = stringResource(R.string.caregiverParameterEnterInvitation),
+                onClick = onEnterInvitationClick,
+            )
+          } else {
+            Calendar(
+                modifier = Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS),
+                onAddAppointmentClick = onAddAppointmentClick,
+                isPatient = false,
+            )
+          }
         }
       },
   )

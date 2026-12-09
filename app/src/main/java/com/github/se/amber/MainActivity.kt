@@ -244,6 +244,12 @@ fun AmberApp(
         CaregiverHomeScreen(
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
             onAddAppointmentClick = navigationActions::navigateToAddAppointment,
+            onCreateCareCircleClick = {
+              navigationActions.navigateTo(OnboardingScreen.CreateCareCircle)
+            },
+            onEnterInvitationClick = {
+              navigationActions.navigateTo(OnboardingScreen.EnterInvitation)
+            },
         )
       }
       composable(
