@@ -766,6 +766,11 @@ class SavedPlacesViewModelTest {
         viewModel.setRenameName(limit + "!")
         assertEquals(limit, viewModel.content.renameName)
         assertTrue(viewModel.content.canSaveRename(home.name))
+
+        // Default originalName is "": any valid rename differs from it.
+        assertTrue(viewModel.content.canSaveRename())
+        viewModel.clearRenameName()
+        assertFalse(viewModel.content.canSaveRename())
       }
 
   @Test
@@ -789,6 +794,10 @@ class SavedPlacesViewModelTest {
         val before = viewModel.content.places.map { it.name }
         viewModel.saveAddPlace(GENEVA)
         assertEquals(before, viewModel.content.places.map { it.name })
+
+        viewModel.setRenameName(" ")
+        viewModel.saveRenamePlace(home)
+        assertEquals("My home", viewModel.content.places.first { it.id == home.id }.name)
       }
 
   @Test
@@ -814,6 +823,14 @@ class SavedPlacesViewModelTest {
         assertFalse(viewModel.content.canSaveRename(home.name))
         viewModel.setRenameName("My home")
         assertTrue(viewModel.content.canSaveRename(home.name))
+        // Reads the preview rename field through formRenameName(); preview has no live list write.
+        viewModel.saveRenamePlace(home)
+        assertEquals("Home", viewModel.content.places.first { it.id == home.id }.name)
+
+        viewModel.setAddName("Preview shop")
+        viewModel.saveAddPlace(GENEVA)
+        assertEquals(listOf(home), viewModel.content.places)
+
         viewModel.clearRenameName()
         assertEquals("", viewModel.content.renameName)
         assertEquals(UiText.Resource(R.string.inputErrorBlank), viewModel.content.renameNameError)

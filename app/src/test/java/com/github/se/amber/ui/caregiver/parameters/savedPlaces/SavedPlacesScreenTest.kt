@@ -552,6 +552,21 @@ class SavedPlacesScreenTest {
   }
 
   @Test
+  fun rename_dismissClearsTheTypedNameWithoutSaving() {
+    val (state, viewModel) = openAddDialog()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_CLOSE).performClick()
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("home")).performClick()
+    field(SavedPlacesTestTags.RENAME_NAME).performTextClearance()
+    field(SavedPlacesTestTags.RENAME_NAME).performTextInput("Temporary")
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_CLOSE).performClick()
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_DIALOG).assertDoesNotExist()
+    verify { viewModel.clearRenameName() }
+    assertEquals("", (state.value as SavedPlacesUIState.Content).renameName)
+  }
+
+  @Test
   fun delete_dismissKeepsThePlace() {
     val repo = FakePlacesRepository(listOf(samplePlaces.first()))
     val viewModel = createViewModel(places = repo)
