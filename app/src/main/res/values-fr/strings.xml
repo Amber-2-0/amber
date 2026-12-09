@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Navigation -->
     <string name="navigationTabHome">Accueil</string>
@@ -309,9 +309,12 @@
     <!-- UploadPicture -->
     <string name="uploadPictureTitle">Ajouter une photo</string>
     <string name="uploadPictureIcon">Photo</string>
-    <string name="uploadPictureTake">Prendre une nouvelle photo</string>
-    <string name="uploadPictureChoose">Appuyez pour choisir une photo existante</string>
+    <string name="uploadPictureTake">Prendre une photo</string>
+    <string name="uploadPictureTakeAnother">Prendre une autre photo</string>
+    <string name="uploadPictureChoose">Choisir une photo existante</string>
+    <string name="uploadPictureChooseAnother">Choisir une autre photo</string>
     <string name="uploadPictureSelected">Photo sélectionnée</string>
+    <string name="uploadPictureReplaceInfo">Prendre ou choisir une autre photo remplacera celle-ci.</string>
     <string name="uploadPictureDescriptionLabel">Description</string>
     <string name="uploadPictureDescriptionPlaceholder">Saisissez une description de la photo</string>
     <string name="uploadPictureDescriptionEmpty">La description ne peut pas être vide</string>
@@ -376,8 +379,12 @@
 
     <!-- UploadMediaLocation -->
     <string name="locationTitle">Lieu - facultatif</string>
-    <string name="locationSearchLabel">Autre lieu</string>
-    <string name="locationSearchPlaceholder">Rechercher une ville, une adresse…</string>
+    <string name="locationSearchLabel">Saisir une adresse</string>
+    <plurals name="locationSearchPlaceholder">
+        <item quantity="one">Ville ou rue, au moins %1$d lettre</item>
+        <item quantity="many">Ville ou rue, au moins %1$d lettres</item>
+        <item quantity="other">Ville ou rue, au moins %1$d lettres</item>
+    </plurals>
     <string name="locationSearching">Recherche…</string>
     <plurals name="locationQueryTooShort">
         <item quantity="one">Saisissez au moins %1$d lettre pour rechercher, ou videz le champ.</item>
@@ -392,9 +399,17 @@
     <string name="datePickerYear">Année</string>
     <string name="datePickerMonth">Mois</string>
     <string name="datePickerDay">Jour</string>
+    <string name="datePickerHour">Heure</string>
+    <string name="datePickerMinute">Minute</string>
+    <string name="datePickerHours">Heures</string>
+    <string name="datePickerMinutes">Minutes</string>
     <string name="datePickerSelectYear">Choisir l\'année</string>
     <string name="datePickerSelectMonth">Choisir le mois</string>
     <string name="datePickerSelectDay">Choisir le jour</string>
+    <string name="datePickerSelectHour">Choisir l\'heure</string>
+    <string name="datePickerSelectMinute">Choisir la minute</string>
+    <string name="datePickerSelectHours">Choisir les heures</string>
+    <string name="datePickerSelectMinutes">Choisir les minutes</string>
     <string name="datePickerUnknown">Inconnu</string>
     <string name="datePickerMonthRequired">Choisissez un mois avant de choisir un jour.</string>
     <string name="datePickerDone">OK</string>
@@ -503,6 +518,7 @@
     <!-- MediaMap -->
     <string name="patientMapSearchHint">Rechercher un lieu</string>
     <string name="patientMapMemories">Souvenirs sur la carte</string>
+    <string name="patientMapClearSearch">Effacer le lieu</string>
     <string name="patientMapOverview">VUE D\'ENSEMBLE</string>
     <string name="patientMapYourPosition">Votre position</string>
     <string name="patientMapPermissionNeeded">Autorisez la localisation pour voir votre position</string>
@@ -595,9 +611,12 @@
     <string name="addAppointmentTitle">Ajouter un événement</string>
     <string name="addAppointmentTitleLabel">Titre</string>
     <string name="addAppointmentTitlePlaceholder">Saisissez un titre</string>
+    <string name="addAppointmentTimeLabel">Heure</string>
+    <string name="addAppointmentDurationLabel">Durée</string>
     <string name="addAppointmentNoteLabel">Note - Optionnel</string>
     <string name="addAppointmentNotePlaceholder">Saisissez une note pour vous ou le patient</string>
     <string name="addAppointmentAddButton">Ajouter l\'événement</string>
+    <string name="addAppointmentSuccess">Événement enregistré</string>
     <string name="addAppointmentErrorTitleEmpty">Le titre ne peut pas être vide</string>
     <string name="addAppointmentErrorNotSignedIn">Connectez-vous pour ajouter un événement</string>
     <string name="addAppointmentErrorInvalidCircle">Le cercle de soins est invalide</string>
@@ -611,6 +630,66 @@
     <string name="addAppointmentErrorPermissionDenied">Vous n\'avez pas la permission d\'ajouter un événement</string>
     <string name="addAppointmentErrorNoCircle">Aucun cercle de soins trouvé.</string>
     <string name="addAppointmentErrorAdd">Impossible d\'ajouter l\'événement</string>
+    <plurals name="addAppointmentReminderUnitDays" tools:ignore="ImpliedQuantity">
+        <item quantity="one">jour</item>
+        <item quantity="many">jours</item>
+        <item quantity="other">jours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderUnitHours" tools:ignore="ImpliedQuantity">
+        <item quantity="one">heure</item>
+        <item quantity="many">heures</item>
+        <item quantity="other">heures</item>
+    </plurals>
+    <plurals name="addAppointmentReminderUnitMinutes" tools:ignore="ImpliedQuantity">
+        <item quantity="one">minute</item>
+        <item quantity="many">minutes</item>
+        <item quantity="other">minutes</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreDays">
+        <item quantity="one">%1$d jour de plus</item>
+        <item quantity="many">%1$d jours de plus</item>
+        <item quantity="other">%1$d jours de plus</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessDays">
+        <item quantity="one">%1$d jour de moins</item>
+        <item quantity="many">%1$d jours de moins</item>
+        <item quantity="other">%1$d jours de moins</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreHours">
+        <item quantity="one">%1$d heure de plus</item>
+        <item quantity="many">%1$d heures de plus</item>
+        <item quantity="other">%1$d heures de plus</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessHours">
+        <item quantity="one">%1$d heure de moins</item>
+        <item quantity="many">%1$d heures de moins</item>
+        <item quantity="other">%1$d heures de moins</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreMinutes">
+        <item quantity="one">%1$d minute de plus</item>
+        <item quantity="many">%1$d minutes de plus</item>
+        <item quantity="other">%1$d minutes de plus</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessMinutes">
+        <item quantity="one">%1$d minute de moins</item>
+        <item quantity="many">%1$d minutes de moins</item>
+        <item quantity="other">%1$d minutes de moins</item>
+    </plurals>
+    <plurals name="addAppointmentReminderDays">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d jours</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderHours">
+        <item quantity="one">%1$d heure</item>
+        <item quantity="many">%1$d heures</item>
+        <item quantity="other">%1$d heures</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMinutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="many">%1$d minutes</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
 
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Mois précédent</string>
@@ -633,6 +712,10 @@
     <!-- DayAppointments -->
     <string name="dayAppointmentsTitle">Événement le</string>
     <string name="dayAppointmentsAdd">Ajouter un événement</string>
+    <string name="dayAppointmentsEmpty">Pas d\'événement planifié</string>
+    <string name="dayAppointmentsAddHint">Vous pouvez en ajouter un en cliquant sur le bouton</string>
+    <string name="dayAppointmentsRetry">Réessayer</string>
+    <string name="dayAppointmentsTime">%1$s – %2$s</string>
 
     <!-- AppointmentDetails -->
     <string name="appointmentDetailsDone">OK</string>
@@ -672,9 +755,8 @@
     <string name="savedPlacesAddButton">Ajouter un lieu</string>
     <string name="savedPlacesAddTitle">Ajouter un lieu enregistré</string>
     <string name="savedPlacesNameLabel">Nom</string>
-    <string name="savedPlacesAddressLabel">Recherche d\'adresse</string>
-    <string name="savedPlacesAddressPlaceholder">Rechercher une adresse</string>
-    <string name="savedPlacesAddressHint">Pour trouver un lieu, saisissez un nom de rue et un numéro (par exemple&#160;: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesAddressLabel">Lieu ou adresse</string>
+    <string name="savedPlacesAddressPlaceholder">ex. Rue du Midi 12</string>
     <string name="savedPlacesUseHere">Je suis ici</string>
     <string name="savedPlacesHereLocating">Localisation en cours…</string>
     <string name="savedPlacesHereFound">Position actuelle sélectionnée.</string>

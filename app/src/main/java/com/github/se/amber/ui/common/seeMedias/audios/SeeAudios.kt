@@ -1,12 +1,14 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
@@ -44,6 +46,7 @@ private val audiosScreenConfig =
 /**
  * Displays approved audios in a scrollable list with playback controls and a media card for each
  * memory. Loading and blocking errors replace the list; playback errors stay on their audio card.
+ * The audio is paused when the screen stops being shown.
  *
  * @param audioViewModel provides list and per-card playback states.
  * @param onBackClick called when the top navigation action is selected.
@@ -60,6 +63,8 @@ fun SeeAudiosScreen(
 ) {
   val uiState by audioViewModel.uiState.collectAsStateWithLifecycle()
   val playbackStates by audioViewModel.playbackStates.collectAsStateWithLifecycle()
+  // The ViewModel outlives the screen while it is in the back stack: pause the audio here
+  LifecycleStartEffect(audioViewModel) { onStopOrDispose { audioViewModel.onScreenHidden() } }
 
   SeeGeneralMedias(
       uiState = uiState,

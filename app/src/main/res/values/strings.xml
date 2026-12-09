@@ -307,9 +307,12 @@
     <!-- UploadPicture -->
     <string name="uploadPictureTitle">Upload Picture</string>
     <string name="uploadPictureIcon">Photo</string>
-    <string name="uploadPictureTake">Take a new Picture</string>
-    <string name="uploadPictureChoose">Click to choose an existing Picture</string>
+    <string name="uploadPictureTake">Take a picture</string>
+    <string name="uploadPictureTakeAnother">Take another picture</string>
+    <string name="uploadPictureChoose">Choose an existing picture</string>
+    <string name="uploadPictureChooseAnother">Choose another picture</string>
     <string name="uploadPictureSelected">Picture selected</string>
+    <string name="uploadPictureReplaceInfo">Taking or choosing another picture will replace this one.</string>
     <string name="uploadPictureDescriptionLabel">Description</string>
     <string name="uploadPictureDescriptionPlaceholder">Enter a description of the picture</string>
     <string name="uploadPictureDescriptionEmpty">Description cannot be empty</string>
@@ -374,8 +377,11 @@
 
     <!-- UploadMediaLocation -->
     <string name="locationTitle">Location - optional</string>
-    <string name="locationSearchLabel">Another place</string>
-    <string name="locationSearchPlaceholder">Search a city, an address…</string>
+    <string name="locationSearchLabel">Enter an address</string>
+    <plurals name="locationSearchPlaceholder">
+        <item quantity="one">City or street, at least %1$d letter</item>
+        <item quantity="other">City or street, at least %1$d letters</item>
+    </plurals>
     <string name="locationSearching">Searching…</string>
     <plurals name="locationQueryTooShort">
         <item quantity="one">Type at least %1$d letter to search, or clear the field.</item>
@@ -389,9 +395,17 @@
     <string name="datePickerYear">Year</string>
     <string name="datePickerMonth">Month</string>
     <string name="datePickerDay">Day</string>
+    <string name="datePickerHour">Hour</string>
+    <string name="datePickerMinute">Minute</string>
+    <string name="datePickerHours">Hours</string>
+    <string name="datePickerMinutes">Minutes</string>
     <string name="datePickerSelectYear">Select Year</string>
     <string name="datePickerSelectMonth">Select Month</string>
     <string name="datePickerSelectDay">Select Day</string>
+    <string name="datePickerSelectHour">Select the hour</string>
+    <string name="datePickerSelectMinute">Select the minute</string>
+    <string name="datePickerSelectHours">Select the hours</string>
+    <string name="datePickerSelectMinutes">Select the minutes</string>
     <string name="datePickerUnknown">Unknown</string>
     <string name="datePickerMonthRequired">Select a month before selecting a day.</string>
     <string name="datePickerDone">Done</string>
@@ -501,6 +515,7 @@
     <!-- MediaMap -->
     <string name="patientMapSearchHint">Look up a place</string>
     <string name="patientMapMemories">Memories on the map</string>
+    <string name="patientMapClearSearch">Clear location</string>
     <string name="patientMapOverview">MAP OVERVIEW</string>
     <string name="patientMapYourPosition">Your position</string>
     <string name="patientMapPermissionNeeded">Allow location to see your position</string>
@@ -596,9 +611,12 @@
     <string name="addAppointmentTitle">Add an event</string>
     <string name="addAppointmentTitleLabel">Title</string>
     <string name="addAppointmentTitlePlaceholder">Enter a title</string>
+    <string name="addAppointmentTimeLabel">Time</string>
+    <string name="addAppointmentDurationLabel">Duration</string>
     <string name="addAppointmentNoteLabel">Note - Optional</string>
     <string name="addAppointmentNotePlaceholder">Enter a note for yourself or the patient</string>
     <string name="addAppointmentAddButton">Add event</string>
+    <string name="addAppointmentSuccess">Event saved</string>
     <string name="addAppointmentErrorTitleEmpty">The title cannot be empty</string>
     <string name="addAppointmentErrorNotSignedIn">Sign in to add an event</string>
     <string name="addAppointmentErrorInvalidCircle">The care circle is invalid</string>
@@ -612,6 +630,54 @@
     <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
     <string name="addAppointmentErrorNoCircle">No care circle found.</string>
     <string name="addAppointmentErrorAdd">Could not add the event</string>
+    <plurals name="addAppointmentReminderUnitDays">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="addAppointmentReminderUnitHours">
+        <item quantity="one">hour</item>
+        <item quantity="other">hours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderUnitMinutes">
+        <item quantity="one">minute</item>
+        <item quantity="other">minutes</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreDays">
+        <item quantity="one">%1$d more day</item>
+        <item quantity="other">%1$d more days</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessDays">
+        <item quantity="one">%1$d day less</item>
+        <item quantity="other">%1$d days less</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreHours">
+        <item quantity="one">%1$d more hour</item>
+        <item quantity="other">%1$d more hours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessHours">
+        <item quantity="one">%1$d hour less</item>
+        <item quantity="other">%1$d hours less</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreMinutes">
+        <item quantity="one">%1$d more minute</item>
+        <item quantity="other">%1$d more minutes</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessMinutes">
+        <item quantity="one">%1$d minute less</item>
+        <item quantity="other">%1$d minutes less</item>
+    </plurals>
+    <plurals name="addAppointmentReminderDays">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="addAppointmentReminderHours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMinutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
 
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>
@@ -634,6 +700,10 @@
     <!-- DayAppointments -->
     <string name="dayAppointmentsTitle">Event on</string>
     <string name="dayAppointmentsAdd">Add an event</string>
+    <string name="dayAppointmentsEmpty">No event planned</string>
+    <string name="dayAppointmentsAddHint">You can add one by clicking on the button</string>
+    <string name="dayAppointmentsRetry">Try again</string>
+    <string name="dayAppointmentsTime">%1$s – %2$s</string>
 
     <!-- AppointmentDetails -->
     <string name="appointmentDetailsDone">OK</string>
@@ -670,9 +740,8 @@
     <string name="savedPlacesAddButton">Add a place</string>
     <string name="savedPlacesAddTitle">Add a saved place</string>
     <string name="savedPlacesNameLabel">Name</string>
-    <string name="savedPlacesAddressLabel">Address search</string>
-    <string name="savedPlacesAddressPlaceholder">Search for an address</string>
-    <string name="savedPlacesAddressHint">To find a place, enter a street name and house number (for example: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesAddressLabel">Place or address</string>
+    <string name="savedPlacesAddressPlaceholder">e.g. Rue du Midi 12</string>
     <string name="savedPlacesUseHere">I\'m here now</string>
     <string name="savedPlacesHereLocating">Locating your position…</string>
     <string name="savedPlacesHereFound">Current position selected.</string>

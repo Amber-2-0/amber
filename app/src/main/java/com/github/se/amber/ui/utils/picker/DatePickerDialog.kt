@@ -2,8 +2,9 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.ui.caregiver.upload.media
+package com.github.se.amber.ui.utils.picker
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,12 +39,13 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.utils.PopupDialog
 
 /**
- * Displays the choices for one [DateField] in a snap-scrolling popup.
+ * Displays the choices for one scrollable picker column in a snap-scrolling popup.
  *
  * The first visible row is the current selection. Tapping a row selects it immediately; the Done
  * action selects the first visible row. The caller handles closing the popup after selection.
  *
- * @param field date component being edited; its label appears in the popup title.
+ * @param title title shown at the top of the popup.
+ * @param tagSuffix suffix of the dialog title test tag, the same as the box that opened it.
  * @param items choices displayed in list order.
  * @param initialIndex index shown when the popup opens.
  * @param onDismiss called when the popup is dismissed or its close button is pressed.
@@ -51,9 +53,10 @@ import com.github.se.amber.ui.utils.PopupDialog
  */
 @Composable
 internal fun ScrollablePickerDialog(
-    field: DateField,
-    items: List<String>,
-    initialIndex: Int,
+    title: String = "",
+    tagSuffix: String = "",
+    items: List<String> = emptyList(),
+    initialIndex: Int = 0,
     onDismiss: () -> Unit = {},
     onSelected: (Int) -> Unit = {},
 ) {
@@ -67,12 +70,12 @@ internal fun ScrollablePickerDialog(
 
   PopupDialog(
       isPatient = false,
-      title = stringResource(field.dialogTitleRes),
+      title = title,
       onDismiss = onDismiss,
       actionText = stringResource(R.string.datePickerDone),
       onAction = { onSelected(selectedIndex) },
       dialogTestTag = DatePickerTestTags.DIALOG,
-      titleTestTag = DatePickerTestTags.dialogTitle(field),
+      titleTestTag = DatePickerTestTags.dialogTitle(tagSuffix),
       dismissTestTag = DatePickerTestTags.DISMISS_BUTTON,
       actionTestTag = DatePickerTestTags.DONE_BUTTON,
   ) {

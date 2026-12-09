@@ -4,6 +4,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver
 
@@ -121,11 +122,28 @@ class CaregiverHomeScreenTest {
 
   @Test
   fun welcomeText_showsNoPatientMessage_whenPatientUidIsBlank() {
-    uiStateFlow.value = uiStateFlow.value.copy(patient = UserProfile())
+    uiStateFlow.value =
+        uiStateFlow.value.copy(
+            careCircle = circle.copy(patientId = ""),
+            patient = UserProfile(),
+        )
     setScreen()
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
         .assertTextEquals(context.getString(R.string.caregiverHomeWelcomeNoPatient))
+  }
+
+  @Test
+  fun welcomeText_staysEmptyWhileLinkedPatientLoads() {
+    uiStateFlow.value = uiStateFlow.value.copy(patient = UserProfile())
+    setScreen()
+
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
+
+    // Before the care circle loads, its blank ID must not show the no-patient message either.
+    uiStateFlow.value = CaregiverHomeUIState()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
   }
 
   @Test

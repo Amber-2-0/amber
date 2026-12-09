@@ -1,9 +1,12 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
@@ -14,10 +17,13 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModel
@@ -25,6 +31,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -45,6 +55,7 @@ import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.media.MEDIA_CARD_LOAD_TIMEOUT_MS
 import com.github.se.amber.ui.media.MediaCardTestTags
 import com.github.se.amber.ui.media.MediaCardViewModel
+import com.github.se.amber.ui.media.TextStoryTestTags
 import com.github.se.amber.ui.media.UnconfinedMainDispatcherRule
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
 import com.github.se.amber.ui.media.audio.AudioPlaybackTestTags
@@ -168,24 +179,27 @@ class SeeMediasSpecificPersonScreenTest {
       onBackClick: () -> Unit = {},
       onTabSelected: (Tab) -> Unit = {},
       onPersonClick: (String) -> Unit = {},
+      container: @Composable (screen: @Composable () -> Unit) -> Unit = { it() },
   ): SeeMediasSpecificPersonViewModel {
     val viewModel = mockk<SeeMediasSpecificPersonViewModel>(relaxed = true)
     every { viewModel.uiState } returns uiState
     every { viewModel.playbackStates } returns playbackStates
     every { viewModel.personName } returns personName
     composeTestRule.setContent {
-      CompositionLocalProvider(LocalViewModelStoreOwner provides mediaCardOwner) {
-        AmberAppTheme(dynamicColor = false) {
-          // Read here: bumping the trigger recomposes this call with unchanged parameters,
-          // so the screen itself is skipped
-          recomposeTrigger.intValue
-          SeeMediasSpecificPersonScreen(
-              personId = "person1",
-              viewModel = viewModel,
-              onBackClick = onBackClick,
-              onTabSelected = onTabSelected,
-              onPersonClick = onPersonClick,
-          )
+      container {
+        CompositionLocalProvider(LocalViewModelStoreOwner provides mediaCardOwner) {
+          AmberAppTheme(dynamicColor = false) {
+            // Read here: bumping the trigger recomposes this call with unchanged parameters,
+            // so the screen itself is skipped
+            recomposeTrigger.intValue
+            SeeMediasSpecificPersonScreen(
+                personId = "person1",
+                viewModel = viewModel,
+                onBackClick = onBackClick,
+                onTabSelected = onTabSelected,
+                onPersonClick = onPersonClick,
+            )
+          }
         }
       }
     }
@@ -323,12 +337,14 @@ class SeeMediasSpecificPersonScreenTest {
   // ---------------------------------------------------------------------------------------------
 
   @Test
-  fun content_shows_pictures_and_audios_with_their_cards() {
+  fun content_shows_pictures_audios_and_texts_with_their_cards() {
+    val text = MediaItem.Text(id = "t1", title = "Market", text = "We went to the market.")
     setContent(
         state =
             contentOf(
                 MediaItem.Picture(id = "p1", width = 400, height = 300),
                 MediaItem.Audio(id = "a1"),
+                text,
             )
     )
 
@@ -336,6 +352,13 @@ class SeeMediasSpecificPersonScreenTest {
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.mediaCard("p1")).assertExists()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("a1")).assertExists()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.mediaCard("a1")).assertExists()
+    composeTestRule
+        .onNode(hasScrollToNodeAction())
+        .performScrollToNode(hasTestTag(SeeMediasSpecificPersonTestTags.media("t1")))
+    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("t1")).assertExists()
+    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.mediaCard("t1")).assertExists()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.title(text.id)).assertTextEquals(text.title)
+    composeTestRule.onNodeWithTag(TextStoryTestTags.body(text.id)).assertTextEquals(text.text)
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.NO_MEDIAS).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.ERROR).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.LOADING).assertDoesNotExist()
@@ -359,14 +382,6 @@ class SeeMediasSpecificPersonScreenTest {
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.LOADING).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.NO_MEDIAS).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.ERROR).assertDoesNotExist()
-  }
-
-  @Test
-  fun a_text_media_is_not_displayed_yet_and_does_not_crash_the_screen() {
-    setContent(state = contentOf(MediaItem.Text(id = "t1"), MediaItem.Audio(id = "a1")))
-
-    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("t1")).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("a1")).assertExists()
   }
 
   @Test
@@ -403,6 +418,31 @@ class SeeMediasSpecificPersonScreenTest {
 
     verify(exactly = 1) { viewModel.onPlayPause(audio) }
     verify(exactly = 1) { viewModel.onRestart(audio) }
+  }
+
+  @Test
+  fun opening_another_screen_calls_onScreenHidden_once() {
+    lateinit var navController: NavHostController
+    val viewModel =
+        setContent(
+            container = { screen ->
+              navController = rememberNavController()
+              NavHost(navController, startDestination = "screen") {
+                composable("screen") { screen() }
+                composable("other") {}
+              }
+            }
+        )
+    verify(exactly = 0) { viewModel.onScreenHidden() }
+
+    // The activity stays resumed: only the back stack entry of this screen stops
+    composeTestRule.runOnIdle { navController.navigate("other") }
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.onScreenHidden() }
+
+    composeTestRule.runOnIdle { navController.popBackStack() }
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.onScreenHidden() }
   }
 
   @Test

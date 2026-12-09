@@ -24,6 +24,7 @@ import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.displayNameOf
 import com.github.se.amber.model.circle.taggableIds
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.media.MediaItem
@@ -727,14 +728,18 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   /**
    * Looks up real places matching what the user types, once they stop typing: Geocoder goes over
    * the network, so not on every key. A newer query cancels the search still running for an older
-   * one, and a result is only kept if the field still shows the query it was searched for.
+   * one, and a result is only kept if the field still shows the query it was searched for. Each
+   * place is named by its address, since the list shows one line per place.
    */
   @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
   private fun searchPlacesAsTyped() {
     placeQueries
         .debounce(PLACE_SEARCH_DEBOUNCE)
         .filter { isPlaceQueryLongEnough(it) }
-        .mapLatest { query -> query to placeRepo.search(query) }
+        .mapLatest { query ->
+          query to
+              placeRepo.searchNear(query, near = null).map { it.map(FoundPlace::withAddressAsName) }
+        }
         .onEach { (query, result) -> showPlaceSearchResult(query, result) }
         .launchIn(viewModelScope)
   }

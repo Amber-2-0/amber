@@ -53,7 +53,6 @@ import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreenTestTags.
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreenTestTags.UPLOAD_BUTTON
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialog
 import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
-import com.github.se.amber.ui.caregiver.upload.media.DisplayScrollableDatePicker
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.media.audio.DisplayAudioRecorder
@@ -68,6 +67,7 @@ import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
 import java.time.LocalDate
 
 /** Test tags used by the caregiver Upload Audio components. */

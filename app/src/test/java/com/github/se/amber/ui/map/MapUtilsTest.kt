@@ -1,6 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -31,16 +31,22 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.R
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.location.DevicePosition
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.media.MediaCardTestTags
 import com.github.se.amber.ui.media.MediaCardViewModel
+import com.github.se.amber.model.location.LAUSANNE_ADDRESS
+import com.github.se.amber.model.location.found
+import com.github.se.amber.model.location.toMediaMarkers
+import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.mockk
+import com.google.android.gms.maps.model.LatLng
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -58,6 +64,20 @@ class MapUtilsTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private val context: Context = ApplicationProvider.getApplicationContext()
+
+  @Test
+  fun searchedPinPositionRequiresAValidPointWithoutAMemoryAtThatPlace() {
+    val place = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
+    val samePlace = listOf(MediaItem.Text(id = "same", location = place)).toMediaMarkers()
+    val farPlace =
+        listOf(MediaItem.Text(id = "far", location = GeoLocation(lat = 47.37, lng = 8.54)))
+            .toMediaMarkers()
+
+    assertEquals(null, searchedPinPosition(GeoLocation(), emptyList()))
+    assertEquals(LatLng(46.52, 6.63), searchedPinPosition(place, emptyList()))
+    assertEquals(null, searchedPinPosition(place, samePlace))
+    assertEquals(LatLng(46.52, 6.63), searchedPinPosition(place, farPlace))
+  }
 
   /** English resources used to detect fallback in tests configured for French. */
   private val englishContext: Context
@@ -175,13 +195,28 @@ class MapUtilsTest {
     state.value =
         MapPlaceSearchState(
             query = "Lausanne",
-            suggestions = listOf(lausanne, geneva),
+            suggestions =
+                listOf(FoundPlace(lausanne, address = LAUSANNE_ADDRESS), FoundPlace(geneva)),
             hasSearched = true,
         )
     composeTestRule
         .onNodeWithText(context.getString(R.string.locationSearching))
         .assertDoesNotExist()
     composeTestRule.onAllNodesWithTag(MapTestTags.SUGGESTION).assertCountEquals(2)
+    // each row's name has its address under it, to tell places of the same name apart; without
+    // one, no empty line
+    composeTestRule
+        .onNodeWithTag(MapTestTags.suggestionName(0), useUnmergedTree = true)
+        .assertTextEquals(lausanne.placeName.orEmpty())
+    composeTestRule
+        .onNodeWithTag(MapTestTags.suggestionAddress(0), useUnmergedTree = true)
+        .assertTextEquals(LAUSANNE_ADDRESS)
+    composeTestRule
+        .onNodeWithTag(MapTestTags.suggestionName(1), useUnmergedTree = true)
+        .assertTextEquals(geneva.placeName.orEmpty())
+    composeTestRule
+        .onNodeWithTag(MapTestTags.suggestionAddress(1), useUnmergedTree = true)
+        .assertDoesNotExist()
     composeTestRule.onAllNodesWithTag(MapTestTags.SUGGESTION)[1].performClick()
     assertEquals(geneva, selected)
 
@@ -194,7 +229,7 @@ class MapUtilsTest {
     val place = GeoLocation(lat = 46.52, lng = 6.63)
     var selected = false
     composeTestRule.setContent {
-      AmberAppTheme { MapPlaceSuggestion(place = place, onClick = { selected = true }) }
+      AmberAppTheme { MapPlaceSuggestion(place = FoundPlace(place), onClick = { selected = true }) }
     }
 
     composeTestRule.onNodeWithTag(MapTestTags.SUGGESTION).performClick()
@@ -250,7 +285,8 @@ class MapUtilsTest {
     state.value =
         MapPlaceSearchState(
             query = "Geneva",
-            suggestions = listOf(GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")),
+            suggestions =
+                listOf(GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")).found(),
             searchFailed = true,
         )
     composeTestRule
