@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -30,9 +31,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.calendar.MINUTES_PER_DAY
 import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.ui.calendar.reminder.reminderSentence
+import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
@@ -53,16 +56,18 @@ internal object AppointmentDetailsTestTags {
   const val LOCATION = "appointment_details_location"
   const val NOTES = "appointment_details_notes"
   const val REMINDERS = "appointment_details_reminders"
+  const val REPEATS = "appointment_details_repeats"
 }
 
 /**
  * A popup showing all the information of an appointment, as held by [viewModel]: its title at the
- * top, then the date, the time and the location, a line, then the note and the reminders. Each
- * information starts with an icon.
+ * top, then the date, the time, how it repeats and the location, a line, then the note and the
+ * reminders. Each information starts with an icon.
  *
  * The date and the times follow the app language. A blank title is replaced by "Event". A missing
  * date, time, location, note or reminder is said in a muted color, so that it isn't read as real
- * information. The attendees aren't shown yet.
+ * information. The repeat line is only shown for a repeating appointment. The attendees aren't
+ * shown yet.
  *
  * The popup shows what [viewModel] holds, so whoever opens it calls
  * [AppointmentDetailsViewModel.showAppointment] first, before showing the popup.
@@ -127,6 +132,26 @@ fun AppointmentDetailsPopup(
           isMissing = start == null,
           testTag = AppointmentDetailsTestTags.TIME,
       )
+      uiState.repeatRhythm?.let { rhythm ->
+        val until = uiState.repeatUntil
+        AppointmentDetailsLine(
+            icon = Icons.Outlined.Repeat,
+            contentDescriptionRes = R.string.appointmentDetailsRepeatIcon,
+            sentences =
+                listOf(
+                    if (until == null) {
+                      stringResource(R.string.appointmentDetailsRepeats, rhythm.asString(resources))
+                    } else {
+                      stringResource(
+                          R.string.appointmentDetailsRepeatsUntil,
+                          rhythm.asString(resources),
+                          dayMonthYearText(until, locale),
+                      )
+                    }
+                ),
+            testTag = AppointmentDetailsTestTags.REPEATS,
+        )
+      }
       AppointmentDetailsLine(
           icon = Icons.Outlined.Place,
           contentDescriptionRes = R.string.appointmentDetailsLocationIcon,
@@ -215,6 +240,8 @@ internal fun AppointmentDetailsPopupPreview() {
                 start = start,
                 end = start.plusMinutes(45),
                 location = UiText.Dynamic("Rue du Lac 3, Lausanne"),
+                repeatRhythm = recurrenceRhythm(RecurrenceUnit.WEEK, 2),
+                repeatUntil = start.toLocalDate().plusMonths(3),
                 notes = UiText.Dynamic("Bring the X-rays"),
                 reminderMinutesBefore = listOf(MINUTES_PER_DAY, MINUTES_PER_HOUR),
             )

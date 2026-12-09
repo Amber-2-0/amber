@@ -40,6 +40,7 @@ import com.github.se.amber.ui.calendar.reminder.AppointmentReminderPopup
 import com.github.se.amber.ui.calendar.reminder.DisplayAppointmentReminders
 import com.github.se.amber.ui.calendar.reminder.openNotificationSettings
 import com.github.se.amber.ui.calendar.reminder.rememberReminderNotificationsAllowed
+import com.github.se.amber.ui.calendar.repeat.DisplayAppointmentRepeat
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.navigation.CancelTopBar
@@ -69,8 +70,8 @@ object AddAppointmentTestTags {
 }
 
 /**
- * Displays the add appointment screen, with a title, start time, duration, note and the reminders.
- * A reminder is added through a popup ([AppointmentReminderPopup]).
+ * Displays the add appointment screen, with a title, start time, duration, note, the reminders and
+ * how the appointment repeats. A reminder is added through a popup ([AppointmentReminderPopup]).
  *
  * What is typed or chosen is sent to [viewModel], and the add button asks it to add the event.
  *
@@ -191,6 +192,21 @@ fun AddAppointmentScreen(
               onAddClick = viewModel::openReminderDraft,
               notificationsOff = !notificationsAllowed,
               onOpenNotificationSettings = context::openNotificationSettings,
+          )
+
+          DisplayAppointmentRepeat(
+              isRecurrent = uiState.repeat.isRecurrent,
+              onRecurrentChange = viewModel::setRecurrent,
+              unit = uiState.repeat.unit,
+              onUnitSelected = viewModel::setRecurrenceUnit,
+              every = uiState.repeat.every,
+              onDecreaseEvery = viewModel::decreaseRecurrenceEvery,
+              onIncreaseEvery = viewModel::increaseRecurrenceEvery,
+              startDate = date,
+              untilDate = uiState.repeat.untilDate,
+              // TODO: the shared date picker can't offer future days yet, so the end date can't be
+              //  picked. Once it can, open it here and send the day to viewModel::setUntilDate.
+              canPickUntilDate = false,
           )
         }
       },

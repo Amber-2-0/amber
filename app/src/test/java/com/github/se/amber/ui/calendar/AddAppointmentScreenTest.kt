@@ -26,13 +26,17 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.ui.calendar.reminder.AppointmentReminderTestTags
 import com.github.se.amber.ui.calendar.reminder.AppointmentRemindersTestTags
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
+import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags
+import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.caregiver.DisplayCaregiverRemovableListTestTags
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
+import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DatePickerTestTags
 import io.mockk.every
 import io.mockk.mockk
@@ -281,6 +285,69 @@ class AddAppointmentScreenTest {
     verify(exactly = 1) { second.confirmReminderDraft() }
     verify(exactly = 1) { second.dismissReminderDraft() }
     verify(exactly = 0) { first.increaseReminderDraft(any()) }
+  }
+
+  // ---------- Repeat ----------
+
+  @Test
+  fun theSwitchTurnsTheRepeatOn() {
+    val viewModel = viewModel()
+    showScreen(viewModel)
+    composeTestRule
+        .onNodeWithTag(AppointmentRepeatTestTags.RECURRENT_SWITCH)
+        .performScrollTo()
+        .performClick()
+    verify(exactly = 1) { viewModel.setRecurrent(true) }
+    composeTestRule.onNodeWithTag(AppointmentRepeatTestTags.OPTIONS).assertDoesNotExist()
+  }
+
+  @Test
+  fun theRepeatChoicesAreSentToTheViewModel() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(repeat = AppointmentRepeatUIState(isRecurrent = true, every = 2))
+        )
+    showScreen(viewModel)
+    composeTestRule
+        .onNodeWithTag(AppointmentRepeatTestTags.unitChip(RecurrenceUnit.MONTH))
+        .performScrollTo()
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(AppointmentRepeatTestTags.INCREASE_EVERY)
+        .performScrollTo()
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(AppointmentRepeatTestTags.DECREASE_EVERY)
+        .performScrollTo()
+        .performClick()
+    verify(exactly = 1) { viewModel.setRecurrenceUnit(RecurrenceUnit.MONTH) }
+    verify(exactly = 1) { viewModel.increaseRecurrenceEvery() }
+    verify(exactly = 1) { viewModel.decreaseRecurrenceEvery() }
+    // The end date can't be picked yet.
+    composeTestRule.onNodeWithTag(AppointmentRepeatTestTags.UNTIL_BUTTON).assertIsNotEnabled()
+  }
+
+  @Test
+  fun theSummaryStartsOnTheCalendarDayWhenAdding() {
+    showScreen(
+        viewModel(AddAppointmentUIState(repeat = AppointmentRepeatUIState(isRecurrent = true)))
+    )
+    assertSummaryStartsOn(day)
+  }
+
+  /** Checks the repeat summary of a weekly series with no end starts on [firstDay]. */
+  private fun assertSummaryStartsOn(firstDay: LocalDate) {
+    val resources = ApplicationProvider.getApplicationContext<Context>().resources
+    val locale = resources.configuration.locales[0]
+    composeTestRule
+        .onNodeWithTag(AppointmentRepeatTestTags.SUMMARY)
+        .assertTextEquals(
+            resources.getString(
+                R.string.addAppointmentRepeatSummaryNoEnd,
+                recurrenceRhythm(RecurrenceUnit.WEEK, 1).asString(resources),
+                dayMonthYearText(firstDay, locale),
+            )
+        )
   }
 
   @Test
