@@ -1,6 +1,8 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload
 
@@ -29,10 +31,12 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestT
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModelErrorMessage
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.asString
 import io.mockk.every
 import io.mockk.mockk
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -40,7 +44,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /**
  * Checks that the caregiver upload screens show their text, their errors and their toasts in
@@ -68,7 +71,7 @@ class UploadTranslationTest {
   }
 
   @Test
-  fun uploadMenuAndItsToastAreInFrench() {
+  fun uploadMenuAndItsErrorPopupAreInFrench() {
     val viewModel = UploadViewModel()
     composeTestRule.setContent { UploadScreen(viewModel = viewModel) }
 
@@ -79,7 +82,9 @@ class UploadTranslationTest {
 
     composeTestRule.runOnIdle { viewModel.setErrorMsg(R.string.uploadMediaErrorUploadFailed) }
     composeTestRule.waitForIdle()
-    assertEquals("L'envoi a échoué, réessayez", ShadowToast.getTextOfLatestToast())
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals("L'envoi a échoué, réessayez")
   }
 
   @Test
@@ -89,15 +94,35 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithTag(UploadPictureScreenTestTags.TITLE)
         .assertTextEquals("Ajouter une photo")
-    composeTestRule.onNodeWithText("Prendre une nouvelle photo").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Appuyez pour choisir une photo existante").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Prendre une photo").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Choisir une photo existante").assertIsDisplayed()
     composeTestRule.onNodeWithText("Qui est concerné - facultatif").assertExists()
     composeTestRule.onNodeWithText("Lieu - facultatif").assertExists()
     composeTestRule.onNodeWithText("Ajouter la photo").assertExists()
   }
 
   @Test
-  fun pictureScreenErrorToastIsInFrench() {
+  fun pictureScreenWithAPictureIsInFrench() {
+    setPictureScreen(
+        UploadPictureUIState(
+            pictureFile = File("picture.jpg"),
+            pictureWidth = 640,
+            pictureHeight = 480,
+        )
+    )
+
+    composeTestRule.onNodeWithText("Prendre une autre photo").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Choisir une autre photo").assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED)
+        .assertContentDescriptionEquals("Photo sélectionnée")
+    composeTestRule
+        .onNodeWithText("Prendre ou choisir une autre photo remplacera celle-ci.")
+        .assertExists()
+  }
+
+  @Test
+  fun pictureScreenErrorPopupIsInFrench() {
     setPictureScreen(
         UploadPictureUIState(
             common =
@@ -107,10 +132,9 @@ class UploadTranslationTest {
         )
     )
 
-    assertEquals(
-        "Veuillez d'abord sélectionner une photo",
-        ShadowToast.getTextOfLatestToast(),
-    )
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals("Veuillez d'abord sélectionner une photo")
   }
 
   @Test

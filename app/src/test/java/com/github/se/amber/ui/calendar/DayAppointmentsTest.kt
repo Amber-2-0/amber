@@ -435,9 +435,10 @@ class DayAppointmentsTest {
     composeTestRule.onNodeWithTag(PARENT).onChild().assertIsDisplayed()
   }
 
+  // The preview loads its appointments with a fake observer, so they are listed, not an empty day.
   @Test
-  fun previewDisplaysThePopup() {
+  fun previewDisplaysThePopupWithItsAppointments() {
     composeTestRule.setContent { DayAppointmentsPopupPreview() }
-    composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(0)).assertIsDisplayed()
   }
 }

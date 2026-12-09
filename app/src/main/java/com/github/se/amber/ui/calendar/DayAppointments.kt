@@ -30,6 +30,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.data.appointment.AppointmentWindow
+import com.github.se.amber.data.appointment.UserAppointmentsObserver
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.patient.DisplayPatientButton
@@ -44,6 +46,8 @@ import com.github.se.amber.ui.utils.PopupDialog
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 internal object DayAppointmentsTestTags {
   const val DIALOG = "day_appointments_dialog"
@@ -306,13 +310,22 @@ private fun previewAppointments(): List<Appointment> {
   )
 }
 
+/** Gives the preview appointments without any repository, so the preview never uses Firebase. */
+private object PreviewAppointmentsObserver : UserAppointmentsObserver() {
+  override fun observeUserAppointments(
+      isPatient: Boolean,
+      windows: Flow<AppointmentWindow>,
+  ): Flow<Result<List<Appointment>>> = flowOf(Result.success(previewAppointments()))
+}
+
 private val previewDayAppointmentsViewModel =
     DayAppointmentsViewModel(
+        appointmentsObserver = PreviewAppointmentsObserver,
         initialState =
             DayAppointmentsUIState(
                 appointments = previewAppointments().map { dayAppointmentItem(it) },
                 isLoading = false,
-            )
+            ),
     )
 
 /** Preview of the popup of a caregiver on today, with two appointments. */
