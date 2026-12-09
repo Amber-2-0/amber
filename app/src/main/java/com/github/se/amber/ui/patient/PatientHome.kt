@@ -42,6 +42,8 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.Calendar
+import com.github.se.amber.ui.calendar.calendarBodyTextStyle
+import com.github.se.amber.ui.calendar.calendarIconSize
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
@@ -50,7 +52,9 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.utils.DisplayInformation
 
 /** No-op [ProfileRepository] used by Compose previews (and preview-driven tests). */
 private object PreviewPatientHomeProfileRepository : ProfileRepository {
@@ -70,6 +74,8 @@ object PatientHomeTestTags {
   const val TITLE = "patient_home_title"
   const val BOARD_OF_PEOPLE_BUTTON = "patient_home_board_of_people_button"
   const val GO_SOMEWHERE = "patient_home_go_somewhere"
+  const val CALENDAR_TITLE = "patient_home_calendar_title"
+  const val CALENDAR_HINT = "patient_home_calendar_hint"
 }
 
 /**
@@ -151,9 +157,27 @@ fun PatientHomeScreen(
               onClick = onGoSomewhere,
               testTag = PatientHomeTestTags.GO_SOMEWHERE,
           )
-          Calendar(
+          DisplayPatientTitle(
               modifier = Modifier.padding(top = PATIENT_PADDING_MEDIUM),
+              title = stringResource(R.string.calendarTitle),
+              titleStyle = MaterialTheme.typography.headlineMedium,
+              testTag = PatientHomeTestTags.CALENDAR_TITLE,
+          )
+          Calendar(
               isPatient = true,
+          )
+          DisplayInformation(
+              modifier =
+                  Modifier.fillMaxWidth()
+                      .padding(top = PATIENT_PADDING_MINI)
+                      .testTag(PatientHomeTestTags.CALENDAR_HINT),
+              sentences =
+                  listOf(
+                      stringResource(R.string.calendarHintCircle),
+                      stringResource(R.string.calendarHintClickPatient),
+                  ),
+              style = calendarBodyTextStyle(isPatient = true),
+              size = calendarIconSize(isPatient = true),
           )
         }
       },

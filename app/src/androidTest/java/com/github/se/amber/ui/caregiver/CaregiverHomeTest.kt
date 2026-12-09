@@ -13,8 +13,10 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
@@ -39,6 +41,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -190,10 +193,13 @@ class CaregiverHomeScreenTest {
   }
 
   /** Font size of the month title of the calendar, as it is drawn. */
-  private fun monthTitleFontSize(): TextUnit {
+  private fun monthTitleFontSize(): TextUnit = fontSizeOf(CalendarTestTags.MONTH_TITLE)
+
+  /** Font size of the text tagged [tag], as it is drawn. */
+  private fun fontSizeOf(tag: String): TextUnit {
     val results = mutableListOf<TextLayoutResult>()
     composeTestRule
-        .onNodeWithTag(CalendarTestTags.MONTH_TITLE)
+        .onNodeWithTag(tag)
         .fetchSemanticsNode()
         .config[SemanticsActions.GetTextLayoutResult]
         .action
@@ -207,5 +213,37 @@ class CaregiverHomeScreenTest {
     setScreen()
     composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
     assertEquals(Typography().titleLarge.fontSize, monthTitleFontSize())
+  }
+
+  // The screen is launched once: the title says what the calendar is for, with the caregiver
+  // title size, right above the calendar.
+  @Test
+  fun displaysTheCalendarTitleAboveTheCalendar() {
+    setScreen()
+    val title = composeTestRule.onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
+    title.assertIsDisplayed().assertTextEquals(context.getString(R.string.calendarTitle))
+    assertEquals(
+        Typography().headlineSmall.fontSize,
+        fontSizeOf(CaregiverHomeTestTags.CALENDAR_TITLE),
+    )
+    val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()
+    assertTrue(title.getBoundsInRoot().bottom <= calendar.top)
+  }
+
+  // The screen is launched once: the hint explains the circles and says that a day can be used to
+  // add an appointment, right under the calendar.
+  @Test
+  fun displaysTheCalendarHintUnderTheCalendar() {
+    setScreen()
+    val hint = composeTestRule.onNodeWithTag(CaregiverHomeTestTags.CALENDAR_HINT)
+    hint.assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.calendarHintCircle))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.calendarHintClickCaregiver))
+        .assertIsDisplayed()
+    val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()
+    assertTrue(hint.getBoundsInRoot().top >= calendar.bottom)
   }
 }
