@@ -1986,6 +1986,55 @@ class MediaViewModelTest {
   }
 
   @Test
+  fun galleryResultWithoutOpeningThePickerStillSetsAPreview() {
+    val file = folder.newFile("unrequested-gallery.jpg")
+    val gate = CompletableDeferred<PickedImage>()
+    val vm = createViewModel(pictureReader = SelectedPictureReader { gate.await() })
+    vm.onAddPerson()
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+
+    vm.onPersonGalleryResult("content://gallery/1")
+    assertTrue(vm.uiState.value.common.isPersonPhotoBusy)
+    gate.complete(pickedImage(file))
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+  }
+
+  @Test
+  fun choosingTheSameGalleryFileAgainKeepsIt() {
+    val file = folder.newFile("same-draft.jpg")
+    val vm = createViewModel(pictureReader = SelectedPictureReader { pickedImage(file) })
+    vm.choosePersonPhoto("content://gallery/1")
+    assertTrue(vm.onOpenPersonGallery())
+    vm.onPersonGalleryResult("content://gallery/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
+    assertTrue(file.exists())
+  }
+
+  @Test
+  fun captureResultAfterTheDialogClosedIsDiscarded() {
+    val file = folder.newFile("closed-capture.jpg")
+    val camera = FakeCapturedPictureSource()
+    camera.files["content://capture/1"] = file
+    val vm = createViewModel(capturedPictureSource = camera)
+    vm.onAddPerson()
+    vm.onTakePersonPhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    vm.closeAddPersonDialog()
+    vm.onPersonPictureCaptured("content://capture/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(listOf("content://capture/1"), camera.discarded)
+    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+  }
+
+  @Test
   fun cancellingMismatchedCaptureKeepsActiveCaptureBusy() {
     val camera = FakeCapturedPictureSource()
     val vm = createViewModel(capturedPictureSource = camera)
@@ -2228,6 +2277,11 @@ private class FakeMediaViewModel(
 
   fun setContent(file: File) {
     _uiState.update { it.copy(contentFile = file) }
+  }
+
+  /** Closes the add-person dialog through the subclass's own state, skipping the draft cleanup. */
+  fun closeAddPersonDialog() {
+    _uiState.update { it.copy(common = it.common.copy(isAddPersonOpen = false)) }
   }
 
   override fun checkContent(state: FakeMediaUIState): Int? =

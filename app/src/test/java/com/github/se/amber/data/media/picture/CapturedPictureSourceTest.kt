@@ -140,6 +140,18 @@ class CapturedPictureSourceTest {
   }
 
   @Test
+  fun aUriWithExtraPathSegmentsIsRejectedAndNothingIsDeleted() = runTest {
+    val uri = source.newCaptureUri()
+    val name = Uri.parse(uri).lastPathSegment
+    val nested = "content://${context.packageName}.fileprovider/nested/captured_pictures/$name"
+
+    val failure = runCatching { source.discard(nested) }.exceptionOrNull()
+
+    assertTrue(failure is IllegalArgumentException)
+    assertTrue(captureFile(uri).exists())
+  }
+
+  @Test
   fun aUriLeadingOutOfTheCaptureFolderIsRejectedAndNothingIsDeleted() = runTest {
     val outside = File(context.cacheDir, "outside.txt").apply { writeText("keep me") }
     val escaping =
