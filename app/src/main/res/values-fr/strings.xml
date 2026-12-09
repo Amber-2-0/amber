@@ -1,5 +1,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Shared: the space between words joined in code, such as "2 heures 30 minutes" -->
+    <string name="wordSeparator">" "</string>
+
     <!-- Navigation -->
     <string name="navigationTabHome">Accueil</string>
     <string name="navigationTabUpload">Ajouter</string>
@@ -267,6 +270,7 @@
     <string name="caregiverButtonDefaultText">Texte</string>
     <!-- CaregiverIconButton: preview description (ui/caregiver/CaregiverUtils.kt) -->
     <string name="caregiverIconButtonAdd">Ajouter</string>
+    <!-- CaregiverStepper: default button descriptions (ui/caregiver/CaregiverUtils.kt) -->
     <string name="caregiverStepperLess">Moins</string>
     <string name="caregiverStepperMore">Plus</string>
     <!-- CaregiverRemovableList: default description of a remove button (ui/caregiver/CaregiverUtils.kt) -->

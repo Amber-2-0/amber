@@ -49,12 +49,13 @@ internal fun reminderSentence(
     @StringRes sentenceRes: Int = R.string.addAppointmentReminderBefore,
 ): String {
   if (minutesBefore <= 0) return stringResource(R.string.addAppointmentReminderAtStart)
+  val separator = stringResource(R.string.wordSeparator)
   val duration =
       ReminderStep.entries
           .map { it to it.valueIn(minutesBefore) }
           .filter { (_, value) -> value > 0 }
           .map { (step, value) -> pluralStringResource(step.partRes, value, value) }
-          .joinToString(" ")
+          .joinToString(separator)
   return stringResource(sentenceRes, duration)
 }
 
