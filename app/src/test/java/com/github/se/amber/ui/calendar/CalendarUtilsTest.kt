@@ -256,35 +256,19 @@ class CalendarUtilsTest {
   // ---------- appointmentDetailsSpacing ----------
 
   @Test
-  fun detailsSpacingIsThePatientOneByDefault() {
-    assertEquals(PATIENT_PADDING_MEDIUM, appointmentDetailsSpacing())
-  }
-
-  @Test
-  fun detailsSpacingOfAPatientIsThePatientMediumPadding() {
+  fun detailsSpacingDependsOnTheUser() {
     assertEquals(PATIENT_PADDING_MEDIUM, appointmentDetailsSpacing(isPatient = true))
-  }
-
-  @Test
-  fun detailsSpacingOfACaregiverIsTheCaregiverMediumPadding() {
     assertEquals(CAREGIVER_PADDING_MEDIUM, appointmentDetailsSpacing(isPatient = false))
+    assertEquals(PATIENT_PADDING_MEDIUM, appointmentDetailsSpacing())
   }
 
   // ---------- appointmentDetailsDividerThickness ----------
 
   @Test
-  fun dividerThicknessIsThePatientOneByDefault() {
-    assertEquals(DIVIDER_THICKNESS_PATIENT, appointmentDetailsDividerThickness())
-  }
-
-  @Test
-  fun dividerThicknessOfAPatientIsThePatientDividerThickness() {
+  fun dividerThicknessDependsOnTheUser() {
     assertEquals(DIVIDER_THICKNESS_PATIENT, appointmentDetailsDividerThickness(isPatient = true))
-  }
-
-  @Test
-  fun dividerThicknessOfACaregiverIsTheDividerThickness() {
     assertEquals(DIVIDER_THICKNESS, appointmentDetailsDividerThickness(isPatient = false))
+    assertEquals(DIVIDER_THICKNESS_PATIENT, appointmentDetailsDividerThickness())
   }
 
   // ---------- appointmentDays ----------
@@ -417,6 +401,38 @@ class CalendarUtilsTest {
       assertEquals(wanted, actual)
     }
 
+    /**
+     * Asserts, in a single composition, that a helper gives [expectedPatient] for a patient,
+     * [expectedCaregiver] for a caregiver, and the patient style by default. All the styles are
+     * read inside [testTypography].
+     */
+    private fun assertStylesDependOnTheUser(
+        expectedPatient: Typography.() -> TextStyle,
+        expectedCaregiver: Typography.() -> TextStyle,
+        patient: @Composable () -> TextStyle,
+        caregiver: @Composable () -> TextStyle,
+        default: @Composable () -> TextStyle,
+    ) {
+      var patientStyle: TextStyle? = null
+      var caregiverStyle: TextStyle? = null
+      var defaultStyle: TextStyle? = null
+      var wantedPatient: TextStyle? = null
+      var wantedCaregiver: TextStyle? = null
+      composeTestRule.setContent {
+        MaterialTheme(typography = testTypography) {
+          patientStyle = patient()
+          caregiverStyle = caregiver()
+          defaultStyle = default()
+          wantedPatient = MaterialTheme.typography.expectedPatient()
+          wantedCaregiver = MaterialTheme.typography.expectedCaregiver()
+        }
+      }
+      composeTestRule.waitForIdle()
+      assertEquals(wantedPatient, patientStyle)
+      assertEquals(wantedCaregiver, caregiverStyle)
+      assertEquals(wantedPatient, defaultStyle)
+    }
+
     // ---------- calendarTitleTextStyle ----------
 
     @Test
@@ -454,35 +470,27 @@ class CalendarUtilsTest {
     // ---------- appointmentDetailsDateTextStyle ----------
 
     @Test
-    fun detailsDateStyleOfAPatientIsHeadlineSmall() {
-      assertStyle({ headlineSmall }) { appointmentDetailsDateTextStyle(isPatient = true) }
-    }
-
-    @Test
-    fun detailsDateStyleOfACaregiverIsTitleMedium() {
-      assertStyle({ titleMedium }) { appointmentDetailsDateTextStyle(isPatient = false) }
-    }
-
-    @Test
-    fun detailsDateStyleIsThePatientOneByDefault() {
-      assertStyle({ headlineSmall }) { appointmentDetailsDateTextStyle() }
+    fun detailsDateStyleDependsOnTheUser() {
+      assertStylesDependOnTheUser(
+          expectedPatient = { headlineSmall },
+          expectedCaregiver = { titleMedium },
+          patient = { appointmentDetailsDateTextStyle(isPatient = true) },
+          caregiver = { appointmentDetailsDateTextStyle(isPatient = false) },
+          default = { appointmentDetailsDateTextStyle() },
+      )
     }
 
     // ---------- appointmentDetailsTextStyle ----------
 
     @Test
-    fun detailsStyleOfAPatientIsTitleLarge() {
-      assertStyle({ titleLarge }) { appointmentDetailsTextStyle(isPatient = true) }
-    }
-
-    @Test
-    fun detailsStyleOfACaregiverIsBodyLarge() {
-      assertStyle({ bodyLarge }) { appointmentDetailsTextStyle(isPatient = false) }
-    }
-
-    @Test
-    fun detailsStyleIsThePatientOneByDefault() {
-      assertStyle({ titleLarge }) { appointmentDetailsTextStyle() }
+    fun detailsStyleDependsOnTheUser() {
+      assertStylesDependOnTheUser(
+          expectedPatient = { titleLarge },
+          expectedCaregiver = { bodyLarge },
+          patient = { appointmentDetailsTextStyle(isPatient = true) },
+          caregiver = { appointmentDetailsTextStyle(isPatient = false) },
+          default = { appointmentDetailsTextStyle() },
+      )
     }
   }
 }

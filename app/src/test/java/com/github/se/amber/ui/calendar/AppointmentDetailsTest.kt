@@ -222,7 +222,7 @@ class AppointmentDetailsTest {
   }
 
   @Test
-  fun patientPreviewsIsDisplayed() {
+  fun patientPreviewIsDisplayed() {
     composeTestRule.setContent { AppointmentDetailsPopupPreview() }
     composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
   }

@@ -1,9 +1,9 @@
 // Written by LaMaier.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.theme
 
@@ -69,8 +69,7 @@ val PATIENT_BUTTON_HEIGHT_BIG = 120.dp
 
 val PATIENT_BUTTON_PADDING_BETWEEN = 15.dp
 
-// It may be necessary to add some Small, Medium, Big Width.
-// If it's the case, do a specific Pr for this and remove this comment
+// TODO: rename to PATIENT_BUTTON_WIDTH_MEDIUM
 const val PATIENT_BUTTON_WIDTH = 0.7f
 const val PATIENT_BUTTON_WIDTH_BIG = 1f
 
@@ -80,13 +79,11 @@ const val TEXT_STORY_COLLAPSED_MAX_LINES = 4
 // ------- BOX -------
 val ROUND_CORNER = 12.dp
 
-// This constant will be renamed DIVIDER_THICKNESS_CAREGIVER when less Pr are open.
-// Currently, this would create too much conflicts.
+// TODO: rename to DIVIDER_THICKNESS_CAREGIVER
 val DIVIDER_THICKNESS = 1.dp
 val DIVIDER_THICKNESS_PATIENT = 2.dp
 
-// This constant will be renamed BORDER_THICKNESS_CAREGIVER when less Pr are open.
-// Currently, this would create too much conflicts.
+// TODO: rename to BORDER_THICKNESS_CAREGIVER
 val BORDER_THICKNESS = 3.dp
 val BORDER_THICKNESS_PATIENT = 3.dp
 
