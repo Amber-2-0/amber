@@ -20,7 +20,7 @@ import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.media.picture.CapturedPictureSource
 import com.github.se.amber.data.media.picture.SelectedPictureReader
-import com.github.se.amber.data.media.picture.capturedPictures
+import com.github.se.amber.data.media.picture.capturedPersonPictures
 import com.github.se.amber.data.media.picture.reader
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
@@ -329,7 +329,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
   private val personPictureReader by lazy { pictureReader ?: reader }
-  private val personCaptures by lazy { capturedPictureSource ?: capturedPictures }
+  private val personCaptures by lazy { capturedPictureSource ?: capturedPersonPictures }
 
   /** Writable state, for the subclass to update its own fields. */
   protected val _uiState = MutableStateFlow(initialState)
@@ -951,6 +951,10 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     viewModelScope.launch {
       try {
         val file = personPictureReader.read(uri).file
+        if (!_uiState.value.common.isAddPersonOpen) {
+          deletePersonPhotoFile(file)
+          return@launch
+        }
         rememberPersonPhotoDraft(file = file, captureUri = null)
       } catch (e: CancellationException) {
         throw e
@@ -972,6 +976,10 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     viewModelScope.launch {
       try {
         val uri = personCaptures.newCaptureUri(keeping = personPhotoDraftCaptureUri)
+        if (!_uiState.value.common.isAddPersonOpen) {
+          cleanupScope.launch { discardPersonCapture(uri) }
+          return@launch
+        }
         personPhotoInFlightCapture = uri
         personCaptureRequestsChannel.send(uri)
       } catch (e: CancellationException) {
@@ -990,12 +998,14 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   }
 
   /**
-   * Stores the picture the camera app just saved as the add-person draft.
+   * Stores the picture the camera app just saved as the add-person draft. Ignored unless [uri] is
+   * the capture the camera was last launched with.
    *
    * @param uri a URI sent through [personCaptureRequests].
    */
   fun onPersonPictureCaptured(uri: String) {
-    if (personPhotoInFlightCapture == uri) personPhotoInFlightCapture = null
+    if (personPhotoInFlightCapture != uri) return
+    personPhotoInFlightCapture = null
     if (!acceptPersonPhotoResult()) {
       viewModelScope.launch { discardPersonCapture(uri) }
       return
@@ -1016,12 +1026,14 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   }
 
   /**
-   * Deletes the file of an add-person capture the user cancelled. The current draft stays.
+   * Deletes the file of an add-person capture the user cancelled. The current draft stays. Ignored
+   * unless [uri] is the capture the camera was last launched with.
    *
    * @param uri a URI sent through [personCaptureRequests].
    */
   fun onPersonCaptureCancelled(uri: String) {
-    if (personPhotoInFlightCapture == uri) personPhotoInFlightCapture = null
+    if (personPhotoInFlightCapture != uri) return
+    personPhotoInFlightCapture = null
     viewModelScope.launch {
       try {
         discardPersonCapture(uri)
@@ -1037,6 +1049,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * @param uri a URI sent through [personCaptureRequests].
    */
   fun onPersonCameraUnavailable(uri: String) {
+    if (personPhotoInFlightCapture != uri) return
     Log.e(TAG, "Couldn't open the camera for the add-person photo")
     updateCommon { it.copy(personPhotoErrorMsgRes = R.string.createProfileErrorCamera) }
     onPersonCaptureCancelled(uri)
@@ -1056,7 +1069,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
               return
             }
     val state = _uiState.value.common
-    if (state.isAddingPerson) return
+    if (state.isAddingPerson || state.isPersonPhotoBusy) return
     if (state.personFirstName.isBlank()) {
       setErrorMsg(MediaViewModelErrorMessage.FIRST_NAME_REQUIRED.messageRes)
       return
@@ -1140,17 +1153,22 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     return true
   }
 
-  /** Keeps [file] as the local draft preview, replacing any previous draft. */
-  private suspend fun rememberPersonPhotoDraft(file: File, captureUri: String?) {
+  /**
+   * Keeps [file] as the local draft preview, replacing any previous draft. The previous draft is
+   * deleted on [cleanupScope].
+   */
+  private fun rememberPersonPhotoDraft(file: File, captureUri: String?) {
     val previousCapture = personPhotoDraftCaptureUri
     val previousFile = personPhotoDraftFile
     personPhotoDraftCaptureUri = captureUri
     personPhotoDraftFile = file
     updateCommon { it.copy(personPhotoPreviewPath = file.path, personPhotoErrorMsgRes = null) }
-    if (previousCapture != null && previousCapture != captureUri) {
-      discardPersonCapture(previousCapture)
-    } else if (previousCapture == null && previousFile != null && previousFile != file) {
-      deletePersonPhotoFile(previousFile)
+    cleanupScope.launch {
+      if (previousCapture != null && previousCapture != captureUri) {
+        discardPersonCapture(previousCapture)
+      } else if (previousCapture == null && previousFile != null && previousFile != file) {
+        deletePersonPhotoFile(previousFile)
+      }
     }
   }
 
@@ -1169,6 +1187,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     }
   }
 
+  /** Deletes the add-person capture behind [uri]. A failure is only logged: the user can't act. */
   private suspend fun discardPersonCapture(uri: String) {
     try {
       personCaptures.discard(uri)
@@ -1179,10 +1198,12 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     }
   }
 
+  /** Deletes a gallery draft [file] on [ioDispatcher]. */
   private suspend fun deletePersonPhotoFile(file: File) {
     withContext(ioDispatcher) { file.delete() }
   }
 
+  /** Logs [error] and shows the generic add-person photo toast. */
   private fun showPersonPhotoError(error: Throwable) {
     Log.e(TAG, "Couldn't keep the add-person photo", error)
     updateCommon { it.copy(personPhotoErrorMsgRes = R.string.createProfileErrorPhoto) }

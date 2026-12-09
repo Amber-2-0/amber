@@ -1709,7 +1709,7 @@ class MediaViewModelTest {
   }
 
   @Test
-  fun dismissAddPersonClearsPhotoDraftPreview() {
+  fun dismissAddPersonClearsPhotoDraftPreviewAndDeletesDraftFile() {
     val file = folder.newFile("dismiss-draft.jpg")
     val vm = createViewModel(pictureReader = SelectedPictureReader { pickedImage(file) })
     vm.choosePersonPhoto("content://gallery/1")
@@ -1722,6 +1722,7 @@ class MediaViewModelTest {
     assertNull(vm.uiState.value.common.personPhotoPreviewPath)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
     assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertFalse(file.exists())
   }
 
   @Test
@@ -1789,7 +1790,7 @@ class MediaViewModelTest {
 
     assertNull(vm.uiState.value.common.personPhotoPreviewPath)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertEquals(listOf("content://capture/1"), camera.discarded)
+    assertTrue(camera.discarded.isEmpty())
 
     personReply.complete(Result.success(Person(id = "person1", firstName = "Anne")))
     testDispatcher.scheduler.advanceUntilIdle()
@@ -1822,7 +1823,7 @@ class MediaViewModelTest {
   }
 
   @Test
-  fun unreadableGalleryChoiceSetsPhotoErrorWithoutAPreview() {
+  fun galleryReadFailureExposesAnErrorThatCanBeCleared() {
     val vm = createViewModel(pictureReader = SelectedPictureReader { throw IOException("bad") })
     vm.onAddPerson()
     assertTrue(vm.onOpenPersonGallery())
@@ -1832,6 +1833,10 @@ class MediaViewModelTest {
     assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
     assertNull(vm.uiState.value.common.personPhotoPreviewPath)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+
+    vm.clearPersonPhotoErrorMsg()
+
+    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
   }
 
   @Test
@@ -1848,20 +1853,6 @@ class MediaViewModelTest {
     assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
     assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-  }
-
-  @Test
-  fun clearPersonPhotoErrorMsgRemovesTheToastResource() {
-    val vm = createViewModel(pictureReader = SelectedPictureReader { throw IOException("bad") })
-    vm.onAddPerson()
-    assertTrue(vm.onOpenPersonGallery())
-    vm.onPersonGalleryResult("content://gallery/1")
-    testDispatcher.scheduler.advanceUntilIdle()
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
-
-    vm.clearPersonPhotoErrorMsg()
-
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
   }
 
   @Test
@@ -1995,7 +1986,7 @@ class MediaViewModelTest {
   }
 
   @Test
-  fun cancelWithAMismatchedCaptureUriStillClearsBusy() {
+  fun cancellingMismatchedCaptureKeepsActiveCaptureBusy() {
     val camera = FakeCapturedPictureSource()
     val vm = createViewModel(capturedPictureSource = camera)
     vm.onAddPerson()
@@ -2003,25 +1994,93 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     vm.onPersonCaptureCancelled("content://capture/other")
+    vm.onPersonCameraUnavailable("content://capture/other")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(listOf("content://capture/other"), camera.discarded)
+    assertTrue(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertTrue(camera.discarded.isEmpty())
+    assertFalse(vm.onOpenPersonGallery())
+
+    vm.onPersonCaptureCancelled("content://capture/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertEquals(listOf("content://capture/1"), camera.discarded)
+    assertTrue(vm.onOpenPersonGallery())
   }
 
   @Test
-  fun captureResultWithoutBusyStillAcceptsTheDraft() {
+  fun unrequestedCaptureResultIsIgnored() {
     val file = folder.newFile("late-capture.jpg")
     val camera = FakeCapturedPictureSource()
     camera.files["content://capture/1"] = file
     val vm = createViewModel(capturedPictureSource = camera)
     vm.onAddPerson()
-    // Result arrives without going through onTakePersonPhoto first (busy was never set).
+
     vm.onPersonPictureCaptured("content://capture/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
+    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+  }
+
+  @Test
+  fun galleryReadFinishingAfterDismissDeletesTheFileAndKeepsNoPreview() {
+    val gate = CompletableDeferred<PickedImage>()
+    val file = folder.newFile("late-gallery.jpg")
+    val vm = createViewModel(pictureReader = SelectedPictureReader { gate.await() })
+    vm.onAddPerson()
+    assertTrue(vm.onOpenPersonGallery())
+    vm.onPersonGalleryResult("content://gallery/1")
+
+    vm.dismissAddPerson()
+    gate.complete(pickedImage(file))
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onAddPerson()
+
+    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertFalse(file.exists())
+  }
+
+  @Test
+  fun capturePreparedAfterDismissIsDiscardedAndNotRequested() {
+    val gate = CompletableDeferred<Unit>()
+    val camera = FakeCapturedPictureSource().apply { createGate = gate }
+    val requests = mutableListOf<String>()
+    val vm = createViewModel(capturedPictureSource = camera)
+    val collectJob =
+        CoroutineScope(testDispatcher).launch {
+          vm.personCaptureRequests.collect { requests += it }
+        }
+    vm.onAddPerson()
+    vm.onTakePersonPhoto()
+
+    vm.dismissAddPerson()
+    gate.complete(Unit)
+    testDispatcher.scheduler.advanceUntilIdle()
+    collectJob.cancel()
+
+    assertTrue(requests.isEmpty())
+    assertEquals(listOf("content://capture/1"), camera.discarded)
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+  }
+
+  @Test
+  fun addPersonIsIgnoredWhileThePhotoIsBusy() {
+    loadCircle(CareCircle(id = "circle1"))
+    val vm = createViewModel()
+    vm.onAddPerson()
+    vm.setPersonFirstName("Anne")
+    assertTrue(vm.onOpenPersonGallery())
+
+    vm.addPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertFalse(vm.uiState.value.common.isAddingPerson)
+    assertTrue(vm.uiState.value.common.isAddPersonOpen)
+    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
   }
 
   @Test
@@ -2031,11 +2090,16 @@ class MediaViewModelTest {
     vm.capturePersonPhoto(camera, saved = true)
     vm.dismissAddPerson()
     testDispatcher.scheduler.advanceUntilIdle()
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
 
     vm.onAddPerson()
     camera.failCreate = CancellationException("stop")
     vm.onTakePersonPhoto()
     testDispatcher.scheduler.advanceUntilIdle()
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
 
     camera.failCreate = null
     camera.failReadWith = CancellationException("stop")
@@ -2043,6 +2107,9 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onPersonPictureCaptured("content://capture/2")
     testDispatcher.scheduler.advanceUntilIdle()
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
 
     camera.failReadWith = null
     camera.failDiscard = CancellationException("stop")
@@ -2050,6 +2117,9 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onPersonCaptureCancelled("content://capture/3")
     testDispatcher.scheduler.advanceUntilIdle()
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertTrue(camera.discarded.contains("content://capture/3"))
 
     camera.failDiscard = IOException("busy")
     vm.onTakePersonPhoto()
@@ -2057,6 +2127,8 @@ class MediaViewModelTest {
     vm.onPersonCaptureCancelled("content://capture/4")
     testDispatcher.scheduler.advanceUntilIdle()
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertTrue(camera.discarded.contains("content://capture/4"))
   }
 
   // ---------- hooks supplied by the subclass ----------

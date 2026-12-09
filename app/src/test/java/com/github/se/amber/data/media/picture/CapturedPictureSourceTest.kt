@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.data.media.picture
 
@@ -49,7 +50,8 @@ class CapturedPictureSourceTest {
     every { FileProvider.getUriForFile(any(), any(), any()) } answers
         {
           Uri.parse(
-              "content://${secondArg<String>()}/$CAPTURED_PICTURES_DIR/${thirdArg<File>().name}"
+              "content://${secondArg<String>()}/${thirdArg<File>().parentFile!!.name}/" +
+                  thirdArg<File>().name
           )
         }
     source = CapturedPictureSourceAndroid(context, UnconfinedTestDispatcher())
@@ -59,6 +61,7 @@ class CapturedPictureSourceTest {
   fun tearDown() {
     unmockkStatic(FileProvider::class)
     captureDir.deleteRecursively()
+    File(context.cacheDir, CAPTURED_PERSON_PICTURES_DIR).deleteRecursively()
   }
 
   private fun captureFile(uri: String) = File(captureDir, Uri.parse(uri).lastPathSegment!!)
@@ -147,6 +150,27 @@ class CapturedPictureSourceTest {
     assertTrue(failure is IllegalArgumentException)
     assertTrue(outside.exists())
     outside.delete()
+  }
+
+  @Test
+  fun aPersonCaptureNeitherDeletesNorAcceptsAMemoryCapture() = runTest {
+    val personSource =
+        CapturedPictureSourceAndroid(
+            context,
+            UnconfinedTestDispatcher(),
+            captureDirectory = CAPTURED_PERSON_PICTURES_DIR,
+        )
+    val memoryUri = source.newCaptureUri()
+
+    val personUri = personSource.newCaptureUri()
+    personSource.discard(personUri)
+
+    assertTrue(captureFile(memoryUri).exists())
+    assertTrue(
+        runCatching { personSource.discard(memoryUri) }.exceptionOrNull()
+            is IllegalArgumentException
+    )
+    assertTrue(captureFile(memoryUri).exists())
   }
 
   private fun File.toUri() = Uri.fromFile(this).toString()
