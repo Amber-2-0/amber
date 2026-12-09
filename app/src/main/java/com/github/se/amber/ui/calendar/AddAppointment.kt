@@ -136,7 +136,6 @@ fun AddAppointmentScreen(
                 maxChar = MAX_CHAR_DESCRIPTION,
             )
           }
-          // TODO: a location field and the attendee chips might come here later, as in Figma.
           DisplayAppointmentReminders(
               reminderMinutesBefore = uiState.reminders.minutesBefore,
               onRemove = viewModel::removeReminder,
