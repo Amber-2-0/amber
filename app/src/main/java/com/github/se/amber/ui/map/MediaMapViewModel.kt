@@ -1,6 +1,7 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -414,6 +415,9 @@ class MediaMapViewModel(
    * @param audio the audio whose restart control was pressed.
    */
   fun onRestart(audio: MediaItem.Audio) = playback.onRestart(audio)
+
+  /** Pauses the audio and cancels the pending download when the map is no longer shown. */
+  fun onScreenHidden() = playback.onScreenHidden()
 
   /**
    * Reads again whether the user allows the location. The screen calls it once the permission

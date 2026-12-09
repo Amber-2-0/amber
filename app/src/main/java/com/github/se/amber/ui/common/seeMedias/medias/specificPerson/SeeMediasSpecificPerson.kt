@@ -1,6 +1,8 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
@@ -11,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -24,6 +27,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMedias
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasConfig
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
+import com.github.se.amber.ui.media.DisplayTextStory
 import com.github.se.amber.ui.media.MediaImage
 import com.github.se.amber.ui.media.aspectRatioOf
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
@@ -59,7 +63,8 @@ private val specificPersonScreenConfig =
     )
 
 /**
- * Displays the approved pictures and audios in which the given person is credited.
+ * Displays the approved pictures, audios and texts in which the given person is credited. The audio
+ * is paused when the screen stops being shown.
  *
  * @param personId id of the person whose medias are displayed.
  * @param viewModel provides the list and the playback state of each audio.
@@ -82,6 +87,8 @@ fun SeeMediasSpecificPersonScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val playbackStates by viewModel.playbackStates.collectAsStateWithLifecycle()
+  // The ViewModel outlives the screen while it is in the back stack: pause the audio here
+  LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onScreenHidden() } }
   val name by viewModel.personName.collectAsStateWithLifecycle()
   val personName = name ?: stringResource(R.string.seeMediasSpecificPersonUnknownName)
 
@@ -106,6 +113,11 @@ fun SeeMediasSpecificPersonScreen(
               onRestart = @DontMemoize { viewModel.onRestart(item) },
               onRetry = @DontMemoize { viewModel.onPlayPause(item) },
           )
+      is MediaItem.Text ->
+          DisplayTextStory(
+              modifier = modifier.testTag(SeeMediasSpecificPersonTestTags.media(item.id)),
+              text = item,
+          )
       is MediaItem.Picture ->
           MediaImage(
               circle = circle,
@@ -117,8 +129,6 @@ fun SeeMediasSpecificPersonScreen(
                       .testTag(SeeMediasSpecificPersonTestTags.media(item.id)),
               loading = { CircularProgressIndicator() },
           )
-      // TODO: display the text medias once their screen exists
-      else -> Unit
     }
   }
 }

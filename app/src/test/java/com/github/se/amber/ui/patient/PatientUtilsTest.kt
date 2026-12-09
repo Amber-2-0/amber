@@ -10,11 +10,14 @@ import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -47,6 +50,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
@@ -413,19 +417,37 @@ class PatientUtilsTest {
     assertEquals(1, clickCount)
   }
 
-  // ---------- Custom height ----------
+  // ---------- Custom height (fixed by default, minimum with growWithText) ----------
+
+  @Composable
+  private fun WrappingButton(tag: String, text: String, growWithText: Boolean) {
+    DisplayPatientButton(
+        text = text,
+        fillWidth = false,
+        growWithText = growWithText,
+        buttonHeight = 80.dp,
+        modifier = Modifier.width(100.dp),
+        testTag = tag,
+    )
+  }
 
   @Test
-  fun buttons_useCustomHeight() {
+  fun buttons_customHeight_isFixedByDefault_andAMinimumWithGrowWithText() {
+    val longText = "Alexandro Esmeralda Donna"
     composeTestRule.setContent {
       AmberAppTheme {
-        Column {
+        // Scrollable so that the screen height does not squeeze the last buttons
+        Column(Modifier.verticalScroll(rememberScrollState())) {
           DisplayPatientButton(text = "Go", buttonHeight = 80.dp)
           DisplayPatientButton(text = "Add", icon = Icons.Default.Add, buttonHeight = 80.dp)
+          WrappingButton("fixed_long", longText, growWithText = false)
+          WrappingButton("grow_short", "Go", growWithText = true)
+          WrappingButton("grow_long", longText, growWithText = true)
         }
       }
     }
 
+    // Fixed (default): the button keeps buttonHeight, with or without an icon.
     composeTestRule
         .onNodeWithTag(PatientUtilsTestTags.BUTTON)
         .assertIsDisplayed()
@@ -436,6 +458,11 @@ class PatientUtilsTest {
         .assertIsDisplayed()
         .assertTextEquals("Add")
         .assertHeightIsEqualTo(80.dp)
+    // Fixed (default): the height doesn't change, even when the label wraps.
+    composeTestRule.onNodeWithTag("fixed_long").assertHeightIsEqualTo(80.dp)
+    // growWithText: a short label keeps buttonHeight, a wrapped label makes the button taller.
+    composeTestRule.onNodeWithTag("grow_short").assertHeightIsEqualTo(80.dp)
+    assertTrue(composeTestRule.onNodeWithTag("grow_long").getUnclippedBoundsInRoot().height > 80.dp)
   }
 
   // ---------- Padding between the text and the border (textCloseToButton) ----------

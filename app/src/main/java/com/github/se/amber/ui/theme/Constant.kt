@@ -1,9 +1,9 @@
 // Written by LaMaier.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.theme
 
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.github.se.amber.model.validation.InputValidation
@@ -22,6 +23,7 @@ import com.github.se.amber.model.validation.InputValidation
  */
 
 // ------- PADDING -------
+val PADDING_NULL = 0.dp
 val PADDING_MINI = 4.dp
 
 val CAREGIVER_PADDING_SMALL = 8.dp
@@ -197,6 +199,15 @@ val CAREGIVER_ICON_SIZE = 24.dp
 /** Icon size for patient tabs. */
 val PATIENT_ICON_SIZE = 32.dp
 
+/** Large enough for the searched place to remain visible over map tiles. */
+val PATIENT_SEARCH_PIN_SIZE = 48.dp
+
+/** Place icon's tip sits at y=22 of its 24-unit viewport. */
+val PATIENT_SEARCH_PIN_ANCHOR = Offset(0.5f, 22f / 24f)
+
+/** Keep the searched place behind memory markers when both share a location. */
+const val PATIENT_SEARCH_PIN_Z_INDEX = -1f
+
 // ------- CALENDAR -------
 const val CALENDAR_WIDTH_FRACTION = 1f
 
@@ -218,6 +229,11 @@ const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
  * cells at least this wide.
  */
 val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp
+
+// ------- RelatedPersonButton -------
+
+/** Maximum width of the button of a related person: the name wraps beyond it. */
+val RELATED_PERSON_BUTTON_MAX_WIDTH = 120.dp
 
 // ------- GUIDANCE -------
 /** Zoom of the route map: a few streets around the patient, so the turns can be seen. */

@@ -1,7 +1,8 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.map
 
@@ -21,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Search
@@ -29,6 +31,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,7 +52,10 @@ import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
+import com.github.se.amber.model.location.isSamePlace
+import com.github.se.amber.model.location.pointOrNull
 import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.ui.media.DisplayTextStory
 import com.github.se.amber.ui.media.MediaCard
 import com.github.se.amber.ui.media.MediaImage
 import com.github.se.amber.ui.media.aspectRatioOf
@@ -73,6 +79,7 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.PopupDialog
+import com.google.android.gms.maps.model.LatLng
 
 /** Stable tags for the place popup and each media/card pair. */
 object MapMediaPopupTestTags {
@@ -91,6 +98,17 @@ internal fun MediaMarker.title(): String =
     placeName?.takeIf { it.isNotBlank() }
         // Map pins always have both coordinates, so this formatter cannot return null here.
         ?: geoLocationIntoString(GeoLocation(lat = lat, lng = lng))!!
+
+/**
+ * Where to pin the searched [place], or null if it has no point or a memory pin is already there.
+ *
+ * @param place the place selected from the search.
+ * @param markers the memory pins on the map.
+ */
+internal fun searchedPinPosition(place: GeoLocation, markers: List<MediaMarker>): LatLng? {
+  val (lat, lng) = place.pointOrNull() ?: return null
+  return LatLng(lat, lng).takeIf { markers.none { isSamePlace(it.lat, it.lng, lat, lng) } }
+}
 
 /**
  * Renders every memory of one place and its matching information card. [PopupDialog] provides the
@@ -161,18 +179,12 @@ fun MapMediaPopup(
                         onRetry = { onPlayPause(media) },
                     )
 
-                // FIXME call the see text helper when the corresponding PR will be merged
                 is MediaItem.Text ->
-                    Column(
+                    DisplayTextStory(
                         modifier =
                             Modifier.fillMaxWidth().testTag(MapMediaPopupTestTags.media(media.id)),
-                        verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
-                    ) {
-                      if (media.title.isNotBlank()) {
-                        Text(text = media.title, style = MaterialTheme.typography.titleMedium)
-                      }
-                      Text(text = media.text, style = MaterialTheme.typography.bodyMedium)
-                    }
+                        text = media,
+                    )
               }
               MediaCard(
                   modifier = Modifier.fillMaxWidth(),
@@ -213,6 +225,7 @@ internal fun autoCenterStep(position: DevicePosition?, centeredOnFresh: Boolean)
 /** Stable identifiers for the search controls and position card in UI tests. */
 object MapTestTags {
   const val SEARCH = "map_search"
+  const val CLEAR_SEARCH = "map_clear_search"
   const val SEARCH_POPUP = "map_search_popup"
   const val SUGGESTION = "map_search_suggestion"
   const val POSITION_CARD = "map_position_card"
@@ -229,10 +242,11 @@ object MapTestTags {
  *
  * The parent owns [state] and handles every event. The popup appears for a nonblank query until a
  * place is selected; it shows query guidance, loading, failure, empty, or suggestion content.
+ * Clearing the field leaves the keyboard open, for example if the patient wants to type again.
  *
  * @param modifier Positions the search field and popup over the map.
  * @param state Current query, suggestions, selection, and search status supplied by the ViewModel.
- * @param onQueryChange Called whenever the user edits the search text.
+ * @param onQueryChange Called when the user edits the search text or taps Clear, which passes "".
  * @param onSuggestionClick Called with the place the user taps in the popup.
  * @param onRetrySearch Called when the user retries a failed place search.
  * @param onSearch Called when the user presses Search on the keyboard.
@@ -258,6 +272,22 @@ internal fun MapSearchField(
             ),
         placeholder = stringResource(R.string.patientMapSearchHint),
         leadingIcon = Icons.Outlined.Search,
+        // Patient can click on the Close icon to clear the search field
+        trailingIcon =
+            if (state.query.isNotEmpty()) {
+              {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.testTag(MapTestTags.CLEAR_SEARCH),
+                ) {
+                  Icon(
+                      imageVector = Icons.Filled.Close,
+                      contentDescription = stringResource(R.string.patientMapClearSearch),
+                      tint = MaterialTheme.colorScheme.onSurface,
+                  )
+                }
+              }
+            } else null,
         maxChar = MAX_CHAR_PLACE_SEARCH,
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
