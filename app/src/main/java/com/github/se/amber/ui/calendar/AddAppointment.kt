@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -46,6 +47,7 @@ import com.github.se.amber.ui.theme.MAX_CHAR_NAME
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.TEXT_FIELD_DEFAULT
+import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.picker.DisplayScrollableHourMinutePicker
 import com.github.se.amber.ui.utils.picker.HourMinutePickerMode
@@ -128,6 +130,28 @@ fun AddAppointmentScreen(
                     .imePadding(),
             verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
         ) {
+          Row(horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) {
+            Column(Modifier.weight(WEIGHT_ONE).testTag(AddAppointmentTestTags.TIME_FIELD)) {
+              AppointmentFieldLabel(stringResource(R.string.addAppointmentTimeLabel))
+              DisplayScrollableHourMinutePicker(
+                  mode = HourMinutePickerMode.TIME,
+                  initialHour = uiState.startTime.hour,
+                  initialMinute = uiState.startTime.minute,
+                  onHourMinuteSelected = viewModel::setStartTime,
+              )
+            }
+
+            Column(Modifier.weight(WEIGHT_ONE).testTag(AddAppointmentTestTags.DURATION_FIELD)) {
+              AppointmentFieldLabel(stringResource(R.string.addAppointmentDurationLabel))
+              DisplayScrollableHourMinutePicker(
+                  mode = HourMinutePickerMode.DURATION,
+                  initialHour = uiState.durationHourPart,
+                  initialMinute = uiState.durationMinutePart,
+                  onHourMinuteSelected = viewModel::setDuration,
+              )
+            }
+          }
+
           Column(Modifier.testTag(AddAppointmentTestTags.TITLE_FIELD)) {
             DisplayTextField(
                 modifier = Modifier.height(TEXT_FIELD_DEFAULT),
@@ -138,26 +162,6 @@ fun AddAppointmentScreen(
                 emptyErrorMessage = stringResource(R.string.addAppointmentErrorTitleEmpty),
                 maxChar = MAX_CHAR_NAME,
                 singleLine = true,
-            )
-          }
-
-          Column(Modifier.testTag(AddAppointmentTestTags.TIME_FIELD)) {
-            AppointmentFieldLabel(stringResource(R.string.addAppointmentTimeLabel))
-            DisplayScrollableHourMinutePicker(
-                mode = HourMinutePickerMode.TIME,
-                initialHour = uiState.startTime.hour,
-                initialMinute = uiState.startTime.minute,
-                onHourMinuteSelected = viewModel::setStartTime,
-            )
-          }
-
-          Column(Modifier.testTag(AddAppointmentTestTags.DURATION_FIELD)) {
-            AppointmentFieldLabel(stringResource(R.string.addAppointmentDurationLabel))
-            DisplayScrollableHourMinutePicker(
-                mode = HourMinutePickerMode.DURATION,
-                initialHour = uiState.durationHourPart,
-                initialMinute = uiState.durationMinutePart,
-                onHourMinuteSelected = viewModel::setDuration,
             )
           }
 
