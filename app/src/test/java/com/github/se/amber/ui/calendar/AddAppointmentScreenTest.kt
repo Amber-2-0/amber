@@ -32,6 +32,7 @@ import java.time.LocalTime
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -275,7 +276,12 @@ class AddAppointmentScreenTest {
 
   @Test
   fun choosingATimeSendsEachChangeToTheViewModel() {
-    val viewModel = viewModel(AddAppointmentUIState(startTime = LocalTime.of(0, 0)))
+    val state = MutableStateFlow(AddAppointmentUIState(startTime = LocalTime.of(0, 0)))
+    val viewModel = viewModel(state)
+    every { viewModel.setStartTime(any(), any()) } answers
+        {
+          state.update { it.copy(startTime = LocalTime.of(firstArg(), secondArg())) }
+        }
     showScreen(viewModel)
 
     selectIndex(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR, index = 14)
@@ -287,27 +293,37 @@ class AddAppointmentScreenTest {
   }
 
   @Test
+  fun theTimeShownIsAlwaysTheViewModelTime() {
+    val state = MutableStateFlow(AddAppointmentUIState(startTime = LocalTime.of(0, 0)))
+    val viewModel = viewModel(state)
+    showScreen(viewModel)
+
+    selectIndex(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR, index = 14)
+    verify { viewModel.setStartTime(14, 0) }
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR).assertTextEquals("00")
+
+    state.update { it.copy(startTime = LocalTime.of(8, 15)) }
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR).assertTextEquals("08")
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.MINUTE).assertTextEquals("15")
+  }
+
+  @Test
   fun choosingADurationSendsEachChangeToTheViewModel() {
-    val viewModel = viewModel(AddAppointmentUIState(durationMinutes = 60))
+    val state = MutableStateFlow(AddAppointmentUIState(durationMinutes = 60))
+    val viewModel = viewModel(state)
+    every { viewModel.setDuration(any(), any()) } answers
+        {
+          state.update { it.copy(durationMinutes = firstArg<Int>() * 60 + secondArg<Int>()) }
+        }
     showScreen(viewModel)
 
     selectIndex(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.HOUR, index = 2)
     verify { viewModel.setDuration(2, 0) }
     selectIndex(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.MINUTE, index = 15)
     verify { viewModel.setDuration(2, 15) }
-  }
-
-  @Test
-  fun zeroHoursOfDurationCannotBeCombinedWithZeroMinutes() {
-    val viewModel = viewModel(AddAppointmentUIState(durationMinutes = 60))
-    showScreen(viewModel)
-
-    selectIndex(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.HOUR, index = 0)
-
-    verify { viewModel.setDuration(0, 1) }
-    verify(exactly = 0) { viewModel.setDuration(0, 0) }
+    boxValue(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.HOUR).assertTextEquals("02")
     boxValue(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.MINUTE)
-        .assertTextEquals("01")
+        .assertTextEquals("15")
   }
 
   private fun viewModel(

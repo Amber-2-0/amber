@@ -355,4 +355,14 @@ class DatePickerTest {
         .onNodeWithTag(DatePickerTestTags.boxValue(DateField.DAY), useUnmergedTree = true)
         .assertTextEquals(DateField.DAY.format(DateField.DAY.valueIn(initialDate)!!, appLocale))
   }
+
+  // ---------- preview ----------
+
+  @Test
+  fun preview_showsTheDatePicker() {
+    composeRule.setContent { DisplayScrollableDatePickerPreview() }
+    composeRule.onNodeWithTag(DatePickerTestTags.box(DateField.YEAR)).assertIsDisplayed()
+    composeRule.onNodeWithTag(DatePickerTestTags.box(DateField.MONTH)).assertIsDisplayed()
+    composeRule.onNodeWithTag(DatePickerTestTags.box(DateField.DAY)).assertIsDisplayed()
+  }
 }

@@ -135,8 +135,8 @@ fun AddAppointmentScreen(
               AppointmentFieldLabel(stringResource(R.string.addAppointmentTimeLabel))
               DisplayScrollableHourMinutePicker(
                   mode = HourMinutePickerMode.TIME,
-                  initialHour = uiState.startTime.hour,
-                  initialMinute = uiState.startTime.minute,
+                  hour = uiState.startTime.hour,
+                  minute = uiState.startTime.minute,
                   onHourMinuteSelected = viewModel::setStartTime,
               )
             }
@@ -145,8 +145,8 @@ fun AddAppointmentScreen(
               AppointmentFieldLabel(stringResource(R.string.addAppointmentDurationLabel))
               DisplayScrollableHourMinutePicker(
                   mode = HourMinutePickerMode.DURATION,
-                  initialHour = uiState.durationHourPart,
-                  initialMinute = uiState.durationMinutePart,
+                  hour = uiState.durationHourPart,
+                  minute = uiState.durationMinutePart,
                   onHourMinuteSelected = viewModel::setDuration,
               )
             }

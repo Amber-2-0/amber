@@ -4,10 +4,6 @@ package com.github.se.amber.ui.utils.picker
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -32,25 +28,28 @@ enum class HourMinutePickerMode {
  * There is no Unknown choice. In [HourMinutePickerMode.DURATION], choosing 24 hours forces minutes
  * to 0 and the minute list then only offers 00; choosing 0 hours removes 00 from the minute list.
  *
+ * The picker keeps no value of its own: it always shows [hour] and [minute], so the caller stays
+ * the single owner of the value and must pass back what it stores from [onHourMinuteSelected].
+ *
  * @param modifier The layout and styling applied to the picker.
  * @param mode Whether the columns edit a time of day or a duration.
- * @param initialHour The hour shown before the user makes a selection.
- * @param initialMinute The minute shown before the user makes a selection.
- * @param onHourMinuteSelected Receives the current hour and minute when a column is confirmed.
+ * @param hour The hour to display, clamped to the hours allowed by [mode].
+ * @param minute The minute to display, clamped to the minutes allowed for [hour].
+ * @param onHourMinuteSelected Receives the chosen hour and minute when a column is confirmed.
  */
 @Composable
 fun DisplayScrollableHourMinutePicker(
     modifier: Modifier = Modifier,
     mode: HourMinutePickerMode = HourMinutePickerMode.TIME,
-    initialHour: Int = 0,
-    initialMinute: Int = 0,
+    hour: Int = 0,
+    minute: Int = 0,
     onHourMinuteSelected: (hour: Int, minute: Int) -> Unit = { _, _ -> },
 ) {
   val isTime = mode == HourMinutePickerMode.TIME
   val hourRange = MIN_HOUR_MINUTE..if (isTime) MAX_TIME_HOUR else MAX_DURATION_HOUR
-  var hour by remember { mutableIntStateOf(initialHour.coerceIn(hourRange)) }
-  var minute by remember { mutableIntStateOf(initialMinute.coerceIn(minuteRange(mode, hour))) }
-  val minuteRange = minuteRange(mode, hour)
+  val shownHour = hour.coerceIn(hourRange)
+  val minuteRange = minuteRange(mode, shownHour)
+  val shownMinute = minute.coerceIn(minuteRange)
 
   ScrollablePickerRow(
       modifier = modifier,
@@ -66,14 +65,13 @@ fun DisplayScrollableHourMinutePicker(
                           if (isTime) R.string.datePickerSelectHour
                           else R.string.datePickerSelectHours
                       ),
-                  value = formatHourMinute(hour),
+                  value = formatHourMinute(shownHour),
                   items = hourRange.map(::formatHourMinute),
-                  selectedIndex = hour - hourRange.first,
+                  selectedIndex = shownHour - hourRange.first,
                   tagSuffix = DatePickerTestTags.HOUR,
                   onSelected = { index ->
-                    hour = hourRange.first + index
-                    minute = minute.coerceIn(minuteRange(mode, hour))
-                    onHourMinuteSelected(hour, minute)
+                    val newHour = hourRange.first + index
+                    onHourMinuteSelected(newHour, shownMinute.coerceIn(minuteRange(mode, newHour)))
                   },
               ),
               PickerColumn(
@@ -86,13 +84,12 @@ fun DisplayScrollableHourMinutePicker(
                           if (isTime) R.string.datePickerSelectMinute
                           else R.string.datePickerSelectMinutes
                       ),
-                  value = formatHourMinute(minute),
+                  value = formatHourMinute(shownMinute),
                   items = minuteRange.map(::formatHourMinute),
-                  selectedIndex = minute - minuteRange.first,
+                  selectedIndex = shownMinute - minuteRange.first,
                   tagSuffix = DatePickerTestTags.MINUTE,
                   onSelected = { index ->
-                    minute = minuteRange.first + index
-                    onHourMinuteSelected(hour, minute)
+                    onHourMinuteSelected(shownHour, minuteRange.first + index)
                   },
               ),
           ),

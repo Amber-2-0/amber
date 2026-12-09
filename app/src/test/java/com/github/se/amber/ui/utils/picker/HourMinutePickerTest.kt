@@ -3,7 +3,10 @@
 package com.github.se.amber.ui.utils.picker
 
 import android.content.Context
-import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -48,52 +51,48 @@ class HourMinutePickerTest {
 
   @Test
   fun confirmingAnHourAndAMinuteReportsThatPair() {
-    val selections = mutableListOf<Pair<Int, Int>>()
-    composeTestRule.setContent {
-      DisplayScrollableHourMinutePicker(
-          mode = HourMinutePickerMode.TIME,
-          initialHour = 0,
-          initialMinute = 0,
-          onHourMinuteSelected = { hour, minute -> selections += hour to minute },
-      )
-    }
+    val selections = showStoringPicker(HourMinutePickerMode.TIME, hour = 0, minute = 0)
 
     selectColumnValue(DatePickerTestTags.HOUR, index = 14)
     selectColumnValue(DatePickerTestTags.MINUTE, index = 30)
 
     assertEquals(listOf(14 to 0, 14 to 30), selections)
-    composeTestRule
-        .onNodeWithTag(DatePickerTestTags.boxValue(DatePickerTestTags.HOUR), useUnmergedTree = true)
-        .assertTextEquals("14")
-    composeTestRule
-        .onNodeWithTag(
-            DatePickerTestTags.boxValue(DatePickerTestTags.MINUTE),
-            useUnmergedTree = true,
-        )
-        .assertTextEquals("30")
+    boxValue(DatePickerTestTags.HOUR).assertTextEquals("14")
+    boxValue(DatePickerTestTags.MINUTE).assertTextEquals("30")
   }
 
   @Test
-  fun durationModeAt24HoursReportsZeroMinutes() {
+  fun showsTheGivenValuesInsteadOfTheLastSelection() {
     val selections = mutableListOf<Pair<Int, Int>>()
+    var shown by mutableStateOf(9 to 5)
     composeTestRule.setContent {
       DisplayScrollableHourMinutePicker(
-          mode = HourMinutePickerMode.DURATION,
-          initialHour = 1,
-          initialMinute = 45,
+          mode = HourMinutePickerMode.TIME,
+          hour = shown.first,
+          minute = shown.second,
           onHourMinuteSelected = { hour, minute -> selections += hour to minute },
       )
     }
 
+    selectColumnValue(DatePickerTestTags.HOUR, index = 14)
+
+    assertEquals(listOf(14 to 5), selections)
+    boxValue(DatePickerTestTags.HOUR).assertTextEquals("09")
+    boxValue(DatePickerTestTags.MINUTE).assertTextEquals("05")
+
+    shown = 18 to 45
+    boxValue(DatePickerTestTags.HOUR).assertTextEquals("18")
+    boxValue(DatePickerTestTags.MINUTE).assertTextEquals("45")
+  }
+
+  @Test
+  fun durationModeAt24HoursReportsZeroMinutes() {
+    val selections = showStoringPicker(HourMinutePickerMode.DURATION, hour = 1, minute = 45)
+
     selectColumnValue(DatePickerTestTags.HOUR, index = 24)
 
     assertEquals(listOf(24 to 0), selections)
-    composeTestRule
-        .onNodeWithTag(
-            DatePickerTestTags.boxValue(DatePickerTestTags.MINUTE),
-            useUnmergedTree = true,
-        )
-        .assertTextEquals("00")
+    boxValue(DatePickerTestTags.MINUTE).assertTextEquals("00")
   }
 
   @Test
@@ -101,19 +100,14 @@ class HourMinutePickerTest {
     composeTestRule.setContent {
       DisplayScrollableHourMinutePicker(
           mode = HourMinutePickerMode.DURATION,
-          initialHour = 24,
-          initialMinute = 30,
+          hour = 24,
+          minute = 30,
       )
     }
 
     composeTestRule.onNodeWithText(string(R.string.datePickerHours)).assertIsDisplayed()
     composeTestRule.onNodeWithText(string(R.string.datePickerMinutes)).assertIsDisplayed()
-    composeTestRule
-        .onNodeWithTag(
-            DatePickerTestTags.boxValue(DatePickerTestTags.MINUTE),
-            useUnmergedTree = true,
-        )
-        .assertTextEquals("00")
+    boxValue(DatePickerTestTags.MINUTE).assertTextEquals("00")
 
     composeTestRule.onNodeWithTag(DatePickerTestTags.box(DatePickerTestTags.MINUTE)).performClick()
     composeTestRule.onNodeWithTag(DatePickerTestTags.DIALOG).assertIsDisplayed()
@@ -126,15 +120,7 @@ class HourMinutePickerTest {
 
   @Test
   fun durationModeAtZeroHoursStartsMinutesAtOne() {
-    val selections = mutableListOf<Pair<Int, Int>>()
-    composeTestRule.setContent {
-      DisplayScrollableHourMinutePicker(
-          mode = HourMinutePickerMode.DURATION,
-          initialHour = 1,
-          initialMinute = 0,
-          onHourMinuteSelected = { hour, minute -> selections += hour to minute },
-      )
-    }
+    val selections = showStoringPicker(HourMinutePickerMode.DURATION, hour = 1, minute = 0)
 
     selectColumnValue(DatePickerTestTags.HOUR, index = 0)
     assertEquals(listOf(0 to 1), selections)
@@ -147,17 +133,41 @@ class HourMinutePickerTest {
   }
 
   @Test
-  fun previewsShowTheDateAndHourMinutePickers() {
-    composeTestRule.setContent {
-      Column {
-        DisplayScrollableDatePickerPreview()
-        DisplayScrollableHourMinutePickerPreview()
-      }
-    }
+  fun previewShowsTheHourMinutePicker() {
+    composeTestRule.setContent { DisplayScrollableHourMinutePickerPreview() }
 
-    composeTestRule.onNodeWithTag(DatePickerTestTags.box(DateField.YEAR)).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DatePickerTestTags.box(DatePickerTestTags.HOUR)).assertExists()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.box(DatePickerTestTags.MINUTE)).assertExists()
   }
+
+  /**
+   * Shows a picker whose host stores every selection and passes it back, like a ViewModel would.
+   *
+   * @return The selections reported by the picker, in order.
+   */
+  private fun showStoringPicker(
+      mode: HourMinutePickerMode,
+      hour: Int,
+      minute: Int,
+  ): List<Pair<Int, Int>> {
+    val selections = mutableListOf<Pair<Int, Int>>()
+    composeTestRule.setContent {
+      var current by remember { mutableStateOf(hour to minute) }
+      DisplayScrollableHourMinutePicker(
+          mode = mode,
+          hour = current.first,
+          minute = current.second,
+          onHourMinuteSelected = { newHour, newMinute ->
+            selections += newHour to newMinute
+            current = newHour to newMinute
+          },
+      )
+    }
+    return selections
+  }
+
+  private fun boxValue(tagSuffix: String) =
+      composeTestRule.onNodeWithTag(DatePickerTestTags.boxValue(tagSuffix), useUnmergedTree = true)
 
   private fun selectColumnValue(tagSuffix: String, index: Int) {
     composeTestRule.onNodeWithTag(DatePickerTestTags.box(tagSuffix)).performClick()
