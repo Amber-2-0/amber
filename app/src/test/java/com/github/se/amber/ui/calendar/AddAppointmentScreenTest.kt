@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -18,6 +19,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -53,6 +55,7 @@ class AddAppointmentScreenTest {
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.TITLE_FIELD).assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.NOTE_FIELD).assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test
@@ -140,6 +143,35 @@ class AddAppointmentScreenTest {
   }
 
   @Test
+  fun aSuccessfulAddShowsTheSuccessToast() {
+    ShadowToast.reset()
+    val events = MutableSharedFlow<AddAppointmentEvent>(extraBufferCapacity = 1)
+    val viewModel = viewModel()
+    every { viewModel.events } returns events
+    showScreen(viewModel)
+
+    composeTestRule.waitForIdle()
+    events.tryEmit(AddAppointmentEvent.Added)
+    composeTestRule.waitForIdle()
+    assertEquals(string(R.string.addAppointmentSuccess), ShadowToast.getTextOfLatestToast())
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun aSuccessfulAddShowsTheFrenchSuccessToast() {
+    ShadowToast.reset()
+    val events = MutableSharedFlow<AddAppointmentEvent>(extraBufferCapacity = 1)
+    val viewModel = viewModel()
+    every { viewModel.events } returns events
+    showScreen(viewModel)
+
+    composeTestRule.waitForIdle()
+    events.tryEmit(AddAppointmentEvent.Added)
+    composeTestRule.waitForIdle()
+    assertEquals(string(R.string.addAppointmentSuccess), ShadowToast.getTextOfLatestToast())
+  }
+
+  @Test
   fun theAddedEventDoesNotCallGoBack() {
     var wentBack = false
     val events = MutableSharedFlow<AddAppointmentEvent>(extraBufferCapacity = 1)
@@ -155,31 +187,38 @@ class AddAppointmentScreenTest {
 
   @Test
   fun aFailedAddShowsTheErrorAndDoesNotCallOnAddEventNorGoBack() {
-    ShadowToast.reset()
     var addEventCalled = false
     var wentBack = false
     val viewModel =
         viewModel(AddAppointmentUIState(errorMsgRes = R.string.addAppointmentErrorPermissionDenied))
     showScreen(viewModel, goBack = { wentBack = true }, onAddEvent = { addEventCalled = true })
-    composeTestRule.waitForIdle()
-    assertEquals(
-        string(R.string.addAppointmentErrorPermissionDenied),
-        ShadowToast.getTextOfLatestToast(),
-    )
+
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.addAppointmentErrorPermissionDenied))
     assertFalse(addEventCalled || wentBack)
   }
 
   @Test
-  fun anErrorIsShownInAToastThenCleared() {
-    ShadowToast.reset()
+  fun anErrorIsShownInAPopup() {
     val viewModel =
         viewModel(AddAppointmentUIState(errorMsgRes = R.string.addAppointmentErrorTitleEmpty))
     showScreen(viewModel)
-    composeTestRule.waitForIdle()
-    assertEquals(
-        string(R.string.addAppointmentErrorTitleEmpty),
-        ShadowToast.getTextOfLatestToast(),
-    )
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.addAppointmentErrorTitleEmpty))
+  }
+
+  @Test
+  fun closingTheErrorPopupClearsTheError() {
+    val viewModel =
+        viewModel(AddAppointmentUIState(errorMsgRes = R.string.addAppointmentErrorTitleEmpty))
+    showScreen(viewModel)
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
     verify(exactly = 1) { viewModel.clearErrorMsg() }
   }
 

@@ -1,14 +1,17 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +22,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.BlurOn
@@ -29,11 +34,12 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,15 +48,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -310,47 +319,77 @@ fun DisplayTextField(
   assert(maxChar > 0)
   assert(minLines > 0)
 
-  var isFocused by remember { mutableStateOf(false) }
   var hasBeenFocused by remember { mutableStateOf(false) }
+  val interactionSource = remember { MutableInteractionSource() }
+  val isFocused by interactionSource.collectIsFocusedAsState()
+  val isError = error != null
+  val shape = RoundedCornerShape(ROUND_CORNER)
+  // The field draws its own outline, rather than a border around the whole field: that border
+  // also went around the room kept above the outline for the floating label, so the empty field's
+  // label sat too low, and the floating label crossed the border instead of sitting in a gap.
+  val colors =
+      OutlinedTextFieldDefaults.colors(
+          focusedBorderColor = MaterialTheme.colorScheme.secondary,
+          unfocusedBorderColor = MaterialTheme.colorScheme.tertiary,
+      )
+  val textColor =
+      when {
+        isError -> colors.errorTextColor
+        isFocused -> colors.focusedTextColor
+        else -> colors.unfocusedTextColor
+      }
+  // Half the floating label's height, the room OutlinedTextField keeps above its outline
+  val floatingLabelRoom =
+      with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() / 2 }
 
-  OutlinedTextField(
-      value = value,
-      onValueChange = onValueChange,
-      label = {
-        Text(
-            text = label,
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-      },
-      placeholder = placeholder?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
-      modifier =
-          modifier
-              .fillMaxWidth()
-              .border(
-                  width = BORDER_THICKNESS,
-                  color =
-                      if (isFocused) MaterialTheme.colorScheme.secondary
-                      else MaterialTheme.colorScheme.tertiary,
-                  shape = RoundedCornerShape(ROUND_CORNER),
-              )
-              .onFocusChanged { focusState ->
-                isFocused = focusState.isFocused
-                if (focusState.isFocused) hasBeenFocused = true
-              }
-              .testTag(TEXT),
-      shape = RoundedCornerShape(ROUND_CORNER),
-      // necessary, otherwise a double back border is visible
-      colors =
-          OutlinedTextFieldDefaults.colors(
-              focusedBorderColor = Color.Transparent,
-              unfocusedBorderColor = Color.Transparent,
-          ),
-      singleLine = singleLine,
-      minLines = minLines,
-      maxLines = if (singleLine) 1 else maxLines,
-      isError = error != null,
-  )
+  // OutlinedTextField can't take a border thickness, so this is its body with a thicker outline.
+  CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .onFocusChanged { focusState -> if (focusState.isFocused) hasBeenFocused = true }
+                .testTag(TEXT)
+                // Like OutlinedTextField, so accessibility services say the field has an error
+                .semantics(mergeDescendants = true) { if (error != null) error(error) }
+                .padding(top = floatingLabelRoom),
+        textStyle = LocalTextStyle.current.copy(color = textColor),
+        cursorBrush = SolidColor(if (isError) colors.errorCursorColor else colors.cursorColor),
+        interactionSource = interactionSource,
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = if (singleLine) 1 else maxLines,
+        decorationBox = { innerTextField ->
+          OutlinedTextFieldDefaults.DecorationBox(
+              value = value,
+              visualTransformation = VisualTransformation.None,
+              innerTextField = innerTextField,
+              // No fixed text style, so the label shrinks when it floats and fits in the gap
+              label = { Text(text = label, color = MaterialTheme.colorScheme.onSurface) },
+              placeholder =
+                  placeholder?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
+              singleLine = singleLine,
+              enabled = true,
+              isError = isError,
+              interactionSource = interactionSource,
+              colors = colors,
+              container = {
+                OutlinedTextFieldDefaults.Container(
+                    enabled = true,
+                    isError = isError,
+                    interactionSource = interactionSource,
+                    colors = colors,
+                    shape = shape,
+                    focusedBorderThickness = BORDER_THICKNESS,
+                    unfocusedBorderThickness = BORDER_THICKNESS,
+                )
+              },
+          )
+        },
+    )
+  }
 
   Column {
     if (value.length >= maxChar && hasBeenFocused) {
@@ -395,6 +434,7 @@ object DisplayBoxWithIconTextTestTags {
  * @param icon The icon shown inside the button.
  * @param contentDescription The accessibility description of the icon.
  * @param text The text displayed next to the button.
+ * @param iconTextSpacing The space between the icon and the text.
  * @param onClick The callback invoked when the box is pressed.
  */
 @Composable
@@ -404,6 +444,7 @@ fun DisplayBoxWithIconText(
     contentDescription: String = "",
     text: String = "",
     style: TextStyle = MaterialTheme.typography.bodyMedium,
+    iconTextSpacing: Dp = CAREGIVER_PADDING_BIG,
     onClick: () -> Unit = {},
 ) {
   Row(
@@ -419,7 +460,7 @@ fun DisplayBoxWithIconText(
               .clickable(role = Role.Button, onClick = onClick)
               .padding(CAREGIVER_PADDING_MEDIUM),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_BIG),
+      horizontalArrangement = Arrangement.spacedBy(iconTextSpacing),
   ) {
     Box(
         modifier =

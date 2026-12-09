@@ -1,8 +1,8 @@
 // Written by LaMaier.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.theme
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.github.se.amber.model.validation.InputValidation
@@ -22,6 +23,7 @@ import com.github.se.amber.model.validation.InputValidation
  */
 
 // ------- PADDING -------
+val PADDING_NULL = 0.dp
 val PADDING_MINI = 4.dp
 
 val CAREGIVER_PADDING_SMALL = 8.dp
@@ -139,6 +141,8 @@ const val WEIGHT_TWO = 2f
 // ------- DIALOG - POPUP --------
 const val DIALOG_WIDTH = 0.8f
 
+const val POPUP_DIALOG_MIN_HEIGHT_FOR_ERRORS = 0.2f
+
 /**
  * Shortest a popup gets, as a fraction of the screen height. A popup whose content needs more is
  * taller.
@@ -157,6 +161,10 @@ const val PICTURE_MAX_ZOOM = 4f
 
 /** How far a double tap zooms a picture. */
 const val PICTURE_DOUBLE_TAP_ZOOM = 2f
+
+// ------- UPLOAD PICTURE -------
+/** Smallest height of the picture shown beside the upload picture buttons once one is picked. */
+val UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT = 200.dp
 
 // ------- AUDIO PLAYBACK -------
 /** Opacity Material uses for a disabled control. */
@@ -187,6 +195,15 @@ val CAREGIVER_ICON_SIZE = 24.dp
 /** Icon size for patient tabs. */
 val PATIENT_ICON_SIZE = 32.dp
 
+/** Large enough for the searched place to remain visible over map tiles. */
+val PATIENT_SEARCH_PIN_SIZE = 48.dp
+
+/** Place icon's tip sits at y=22 of its 24-unit viewport. */
+val PATIENT_SEARCH_PIN_ANCHOR = Offset(0.5f, 22f / 24f)
+
+/** Keep the searched place behind memory markers when both share a location. */
+const val PATIENT_SEARCH_PIN_Z_INDEX = -1f
+
 // ------- CALENDAR -------
 const val CALENDAR_WIDTH_FRACTION = 1f
 
@@ -208,3 +225,24 @@ const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
  * cells at least this wide.
  */
 val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp
+
+// ------- RelatedPersonButton -------
+
+/** Maximum width of the button of a related person: the name wraps beyond it. */
+val RELATED_PERSON_BUTTON_MAX_WIDTH = 120.dp
+
+// ------- GUIDANCE -------
+/** Zoom of the route map: a few streets around the patient, so the turns can be seen. */
+const val GUIDANCE_MAP_ZOOM = 17f
+
+/** Width of the route line on the map, in pixels. */
+const val GUIDANCE_ROUTE_WIDTH = 16f
+
+/** How many rows of memories show before their box scrolls: the half row shows there are more. */
+const val MEMORY_ROWS_SHOWN = 3.5f
+
+/** Icon box of a place's row; the memories' card guesses a row's height from it too. */
+val GUIDANCE_PLACE_ICON_SIZE = SURFACE_MEDIUM
+
+/** Padding around a place's row; the memories' card guesses a row's height from it too. */
+val GUIDANCE_PLACE_ROW_PADDING = PATIENT_PADDING_SMALL
