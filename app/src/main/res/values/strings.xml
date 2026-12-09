@@ -267,6 +267,10 @@
     <string name="caregiverButtonDefaultText">Text</string>
     <!-- CaregiverIconButton: preview description (ui/caregiver/CaregiverUtils.kt) -->
     <string name="caregiverIconButtonAdd">Add</string>
+    <string name="caregiverStepperLess">Less</string>
+    <string name="caregiverStepperMore">More</string>
+    <!-- CaregiverRemovableList: default description of a remove button (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverRemovableListRemove">Remove %1$s</string>
 
     <!-- TextField: limits under the caregiver text fields (ui/caregiver/CaregiverUtils.kt) -->
     <plurals name="textFieldMaxCharReached">
@@ -618,6 +622,15 @@
     <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
     <string name="addAppointmentErrorNoCircle">No care circle found.</string>
     <string name="addAppointmentErrorAdd">Could not add the event</string>
+    <string name="addAppointmentReminders">Reminders</string>
+    <string name="addAppointmentReminderAdd">Add a reminder</string>
+    <plurals name="addAppointmentReminderHint">
+        <item quantity="one">Attendees get a notification before each time. Up to %1$d reminder.</item>
+        <item quantity="other">Attendees get a notification before each time. Up to %1$d reminders.</item>
+    </plurals>
+    <string name="addAppointmentReminderBefore">%1$s before</string>
+    <string name="addAppointmentReminderBeforeStart">%1$s before the start</string>
+    <string name="addAppointmentReminderAtStart">At the start</string>
     <plurals name="addAppointmentReminderUnitDays">
         <item quantity="one">day</item>
         <item quantity="other">days</item>

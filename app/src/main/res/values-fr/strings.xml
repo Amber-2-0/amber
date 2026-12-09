@@ -267,6 +267,10 @@
     <string name="caregiverButtonDefaultText">Texte</string>
     <!-- CaregiverIconButton: preview description (ui/caregiver/CaregiverUtils.kt) -->
     <string name="caregiverIconButtonAdd">Ajouter</string>
+    <string name="caregiverStepperLess">Moins</string>
+    <string name="caregiverStepperMore">Plus</string>
+    <!-- CaregiverRemovableList: default description of a remove button (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverRemovableListRemove">Retirer %1$s</string>
 
     <!-- TextField: limits under the caregiver text fields (ui/caregiver/CaregiverUtils.kt) -->
     <plurals name="textFieldMaxCharReached">
@@ -618,6 +622,16 @@
     <string name="addAppointmentErrorPermissionDenied">Vous n\'avez pas la permission d\'ajouter un événement</string>
     <string name="addAppointmentErrorNoCircle">Aucun cercle de soins trouvé.</string>
     <string name="addAppointmentErrorAdd">Impossible d\'ajouter l\'événement</string>
+    <string name="addAppointmentReminders">Rappels</string>
+    <string name="addAppointmentReminderAdd">Ajouter un rappel</string>
+    <plurals name="addAppointmentReminderHint">
+        <item quantity="one">Les participants reçoivent une notification avant chaque horaire. Jusqu\'à %1$d rappel.</item>
+        <item quantity="many">Les participants reçoivent une notification avant chaque horaire. Jusqu\'à %1$d rappels.</item>
+        <item quantity="other">Les participants reçoivent une notification avant chaque horaire. Jusqu\'à %1$d rappels.</item>
+    </plurals>
+    <string name="addAppointmentReminderBefore">%1$s avant</string>
+    <string name="addAppointmentReminderBeforeStart">%1$s avant le début</string>
+    <string name="addAppointmentReminderAtStart">Au début</string>
     <plurals name="addAppointmentReminderUnitDays" tools:ignore="ImpliedQuantity">
         <item quantity="one">jour</item>
         <item quantity="many">jours</item>
