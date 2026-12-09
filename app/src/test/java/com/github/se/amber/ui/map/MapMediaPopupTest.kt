@@ -1,4 +1,5 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
@@ -10,7 +11,6 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
@@ -33,6 +33,7 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.ui.media.TextStoryTestTags
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
 import com.github.se.amber.ui.media.audio.AudioPlaybackTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -131,7 +132,11 @@ class MapMediaPopupTest {
         .onNodeWithTag(MapMediaPopupTestTags.card(text.id))
         .performScrollTo()
         .assertIsDisplayed()
-    composeRule.onNodeWithText(text.text).assertIsDisplayed()
+    composeRule.onNodeWithTag(TextStoryTestTags.title(text.id)).assertTextEquals(text.title)
+    composeRule
+        .onNodeWithTag(TextStoryTestTags.body(text.id))
+        .assertTextEquals(text.text)
+        .assertIsDisplayed()
   }
 
   @Test
@@ -175,7 +180,8 @@ class MapMediaPopupTest {
   fun textWithoutTitleStillShowsItsBody() {
     val text = MediaItem.Text(id = "story", text = "Body only")
     show(MediaMarker("place", 46.52, 6.63, null, listOf(text)))
-    composeRule.onNodeWithText(text.text).assertIsDisplayed()
+    composeRule.onNodeWithTag(TextStoryTestTags.title(text.id)).assertDoesNotExist()
+    composeRule.onNodeWithTag(TextStoryTestTags.body(text.id)).assertTextEquals(text.text)
     composeRule.onNodeWithTag(MapMediaPopupTestTags.card(text.id)).assertExists()
   }
 

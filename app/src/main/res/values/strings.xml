@@ -377,8 +377,11 @@
 
     <!-- UploadMediaLocation -->
     <string name="locationTitle">Location - optional</string>
-    <string name="locationSearchLabel">Another place</string>
-    <string name="locationSearchPlaceholder">Search a city, an address…</string>
+    <string name="locationSearchLabel">Enter an address</string>
+    <plurals name="locationSearchPlaceholder">
+        <item quantity="one">City or street, at least %1$d letter</item>
+        <item quantity="other">City or street, at least %1$d letters</item>
+    </plurals>
     <string name="locationSearching">Searching…</string>
     <plurals name="locationQueryTooShort">
         <item quantity="one">Type at least %1$d letter to search, or clear the field.</item>
@@ -504,6 +507,7 @@
     <!-- MediaMap -->
     <string name="patientMapSearchHint">Look up a place</string>
     <string name="patientMapMemories">Memories on the map</string>
+    <string name="patientMapClearSearch">Clear location</string>
     <string name="patientMapOverview">MAP OVERVIEW</string>
     <string name="patientMapYourPosition">Your position</string>
     <string name="patientMapPermissionNeeded">Allow location to see your position</string>
@@ -602,6 +606,7 @@
     <string name="addAppointmentNoteLabel">Note - Optional</string>
     <string name="addAppointmentNotePlaceholder">Enter a note for yourself or the patient</string>
     <string name="addAppointmentAddButton">Add event</string>
+    <string name="addAppointmentSuccess">Event saved</string>
     <string name="addAppointmentErrorTitleEmpty">The title cannot be empty</string>
     <string name="addAppointmentErrorNotSignedIn">Sign in to add an event</string>
     <string name="addAppointmentErrorInvalidCircle">The care circle is invalid</string>
@@ -637,6 +642,10 @@
     <!-- DayAppointments -->
     <string name="dayAppointmentsTitle">Event on</string>
     <string name="dayAppointmentsAdd">Add an event</string>
+    <string name="dayAppointmentsEmpty">No event planned</string>
+    <string name="dayAppointmentsAddHint">You can add one by clicking on the button</string>
+    <string name="dayAppointmentsRetry">Try again</string>
+    <string name="dayAppointmentsTime">%1$s – %2$s</string>
 
     <!-- AppointmentDetails -->
     <string name="appointmentDetailsDone">OK</string>

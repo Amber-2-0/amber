@@ -3,6 +3,7 @@
 
 package com.github.se.amber.ui.calendar
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,7 +63,8 @@ object AddAppointmentTestTags {
  * @param viewModel the view model that owns the appointment being typed.
  * @param date the day of the appointment, the day clicked on the calendar. Today by default.
  * @param goBack called when the caregiver clicks cancel.
- * @param onAddEvent called once the appointment has been added, never when the add fails.
+ * @param onAddEvent called once the appointment has been added, right after the success toast;
+ *   never when the add fails.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,6 +75,8 @@ fun AddAppointmentScreen(
     onAddEvent: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val context = LocalContext.current
+  val resources = LocalResources.current
 
   uiState.errorMsgRes?.let { errorMsgRes ->
     PopupDialogForErrors(
@@ -84,7 +90,15 @@ fun AddAppointmentScreen(
   LaunchedEffect(Unit) {
     viewModel.events.collect { event ->
       when (event) {
-        AddAppointmentEvent.Added -> currentOnAddEvent()
+        AddAppointmentEvent.Added -> {
+          Toast.makeText(
+                  context,
+                  resources.getString(R.string.addAppointmentSuccess),
+                  Toast.LENGTH_SHORT,
+              )
+              .show()
+          currentOnAddEvent()
+        }
       }
     }
   }
