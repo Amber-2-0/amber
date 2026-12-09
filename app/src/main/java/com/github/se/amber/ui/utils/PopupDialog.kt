@@ -54,8 +54,8 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
  *
  * The surface uses the theme colors and applies IME padding so form content remains accessible
  * while the keyboard is open. It is at least [POPUP_DIALOG_MIN_HEIGHT_FRACTION] of the screen high,
- * and taller if its content needs more, up to the screen height. The header stays visible while
- * the content and action scroll beneath it. Dismissal and action callbacks are owned by the caller.
+ * and taller if its content needs more, up to the screen height. The header stays visible while the
+ * content and action scroll beneath it. Dismissal and action callbacks are owned by the caller.
  *
  * The title, the close icon and the action button use the patient helpers and sizes when
  * [isPatient] is true, and the caregiver ones otherwise.
@@ -137,8 +137,7 @@ fun PopupDialog(
             Icon(
                 Icons.Default.Close,
                 contentDescription = stringResource(R.string.popupDialogClose),
-                modifier =
-                    Modifier.size(if (isPatient) PATIENT_ICON_SIZE else CAREGIVER_ICON_SIZE),
+                modifier = Modifier.size(if (isPatient) PATIENT_ICON_SIZE else CAREGIVER_ICON_SIZE),
                 tint = MaterialTheme.colorScheme.onSurface,
             )
           }
