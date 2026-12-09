@@ -126,7 +126,7 @@ data class InputRule(
  */
 object InputValidation {
   // Lengths as constants, for the UI to show them (see theme/Constant.kt)
-  const val NAME_MAX_LENGTH = 20
+  const val NAME_MAX_LENGTH = 50
   const val SHORT_TEXT_MAX_LENGTH = 50
   const val DESCRIPTION_MAX_LENGTH = 750
   const val TEXT_MAX_LENGTH = 5000

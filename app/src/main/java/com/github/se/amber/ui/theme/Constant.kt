@@ -124,7 +124,7 @@ const val MAX_CHAR_DEFAULT = 20
 const val MAX_CHAR_DESCRIPTION = InputValidation.DESCRIPTION_MAX_LENGTH
 const val MAX_CHAR_TEXT = InputValidation.TEXT_MAX_LENGTH
 const val MAX_CHAR_PLACE_SEARCH = InputValidation.PLACE_QUERY_MAX_LENGTH
-const val MAX_CHAR_NAME = InputValidation.SHORT_TEXT_MAX_LENGTH
+const val MAX_CHAR_NAME = InputValidation.NAME_MAX_LENGTH
 const val MAX_VISIBLE_ITEM = 5 // Number of items visible at once in the Date Pickers
 
 // ------- DATE PICKER CONSTANTS -------
