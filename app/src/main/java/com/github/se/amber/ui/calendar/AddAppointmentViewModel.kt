@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -15,6 +16,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
@@ -23,6 +26,9 @@ import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.Place
+import com.github.se.amber.ui.common.location.LocationField
+import com.github.se.amber.ui.common.location.MediaLocationUIState
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -44,16 +50,24 @@ import kotlinx.coroutines.launch
  * @property note the note of the appointment typed by the caregiver.
  * @property isAdding whether the appointment is being saved, so it is not added twice.
  * @property errorMsgRes the error to display as a message, as a string resource, if any.
+ * @property location where the appointment takes place: the place typed, searched, and picked.
+ * @property savedPlaceNamesById the active circle's saved places that can be picked, by id, shown
+ *   by name. Empty until they are loaded, or if they can't be.
  */
 data class AddAppointmentUIState(
     val title: String = "",
     val note: String = "",
     val isAdding: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
+    val location: MediaLocationUIState = MediaLocationUIState(),
+    val savedPlaceNamesById: Map<String, String> = emptyMap(),
 ) {
-  /** Whether the event has a title and is not being added already, so the button can be pressed. */
+  /**
+   * Whether the event has a title, is not being added already, and has no typed place left
+   * unpicked, so the button can be pressed.
+   */
   val canAdd: Boolean
-    get() = title.isNotBlank() && !isAdding
+    get() = title.isNotBlank() && !isAdding && location.hasValidPlace
 }
 
 /** One-shot events sent by [AddAppointmentViewModel] to the add appointment screen. */
@@ -65,16 +79,17 @@ sealed interface AddAppointmentEvent {
 /**
  * Holds the add appointment screen state.
  *
- * The screen only asks for a title and a note. Until it asks for the rest, the other fields of the
- * [Appointment] take the defaults below: it starts on the chosen day at the current time, lasts
- * [DEFAULT_DURATION_MINUTES] minutes, has an empty [GeoLocation] and no attendee. Leaving the
- * screen stays in the composable: this class does not navigate.
+ * The screen asks for a title, a note and a place. Until it asks for the rest, the other fields of
+ * the [Appointment] take the defaults below: it starts on the chosen day at the current time, lasts
+ * [DEFAULT_DURATION_MINUTES] minutes and has no attendee. Without a picked place, its location is
+ * an empty [GeoLocation]. Leaving the screen stays in the composable: this class does not navigate.
  *
  * @param appointmentRepo The repository used to save the appointment.
  * @param authRepo The repository used to access the currently authenticated user.
  * @param profileRepo The repository used to load the authenticated user's profile.
  * @param activeCircleRepo The repository used to find the care circle the user is working in.
  * @param careCircleRepo The repository used to load that care circle, which the appointment needs.
+ * @param placeRepo The repository used to find real places from what the user types.
  */
 open class AddAppointmentViewModel(
     private val appointmentRepo: AppointmentRepository =
@@ -85,6 +100,7 @@ open class AddAppointmentViewModel(
         ActiveCircleRepositoryProvider.default.repository,
     private val careCircleRepo: CareCircleRepository =
         CareCircleRepositoryProvider.default.repository,
+    placeRepo: PlaceSearchRepository = PlaceSearchRepositoryProvider.default.repository,
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(AddAppointmentUIState())
 
@@ -95,6 +111,19 @@ open class AddAppointmentViewModel(
 
   /** The one-shot events of the screen, such as [AddAppointmentEvent.Added]. */
   val events: Flow<AddAppointmentEvent> = _events.receiveAsFlow()
+
+  /** The place field: what the user types, the places it matches, and the place picked. */
+  private val locationField = LocationField(placeRepo, viewModelScope)
+
+  /** The active circle's saved places that are real points on the map, keyed by id. */
+  private var savedPlaces: Map<String, Place> = emptyMap()
+
+  init {
+    viewModelScope.launch {
+      locationField.state.collect { location -> _uiState.update { it.copy(location = location) } }
+    }
+    loadSavedPlaces()
+  }
 
   /** Stores [title] as the title of the appointment. */
   fun setTitle(title: String) {
@@ -112,11 +141,72 @@ open class AddAppointmentViewModel(
   }
 
   /**
+   * Updates the place search typed by the user; it is looked up once they stop typing. Any place
+   * picked before is dropped: the text no longer names it.
+   *
+   * @param query The text typed in the place field.
+   */
+  fun setPlaceQuery(query: String) {
+    locationField.setQuery(query)
+  }
+
+  /**
+   * Searches the typed place again after its search failed, e.g. once the network is back: the text
+   * didn't change, so [setPlaceQuery] doesn't search it again.
+   */
+  fun retryPlaceSearch() {
+    locationField.retry()
+  }
+
+  /**
+   * Picks a real place as where the appointment takes place.
+   *
+   * @param place One of [MediaLocationUIState.suggestions].
+   */
+  fun selectPlace(place: GeoLocation) {
+    locationField.select(place)
+  }
+
+  /**
+   * Picks one of the circle's saved places, or drops it if it was already picked. An unknown id is
+   * ignored.
+   *
+   * @param placeId One of the keys of [AddAppointmentUIState.savedPlaceNamesById].
+   */
+  fun selectPlace(placeId: String) {
+    val place = savedPlaces[placeId] ?: return
+    locationField.toggleSaved(placeId, place.location.copy(placeName = place.name))
+  }
+
+  /**
+   * Loads the active circle's saved places to show as chips. A failure only leaves the chips empty:
+   * the place can still be searched, and the add reports its own errors.
+   */
+  private fun loadSavedPlaces() {
+    viewModelScope.launch {
+      try {
+        val circleId = activeCircleId().getOrNull() ?: return@launch
+        val circle = careCircleRepo.getCircle(circleId).getOrNull() ?: return@launch
+        savedPlaces =
+            circle.places.filterValues { it.location.lat != null && it.location.lng != null }
+        _uiState.update { state ->
+          state.copy(savedPlaceNamesById = savedPlaces.mapValues { it.value.name })
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.e(TAG, "Loading the saved places failed", e)
+      }
+    }
+  }
+
+  /**
    * Adds the typed event to the appointments of the active care circle, starting on [date] at the
    * current time.
    *
-   * Does nothing while an earlier add is still running or while the title is empty: the screen
-   * already disables its button then ([AddAppointmentUIState.canAdd]). Any problem is shown through
+   * Does nothing while an earlier add is still running, while the title is empty, or while a typed
+   * place was not picked: the screen already disables its button then
+   * ([AddAppointmentUIState.canAdd]). Any problem is shown through
    * [AddAppointmentUIState.errorMsgRes]. On success, [AddAppointmentEvent.Added] is sent.
    *
    * @param date the day of the appointment, the day clicked on the calendar. Today by default.
@@ -133,8 +223,7 @@ open class AddAppointmentViewModel(
             // TODO: will need to add a field allowing the user to select
             //  1. a date
             //  2. a duration
-            //  3. a location
-            //  4. chips for all the attendees
+            //  3. chips for all the attendees
             startAt =
                 date
                     .atTime(LocalTime.now())
@@ -142,7 +231,7 @@ open class AddAppointmentViewModel(
                     .toInstant()
                     .toEpochMilli(),
             durationMinutes = DEFAULT_DURATION_MINUTES,
-            location = GeoLocation(),
+            location = state.location.pickedPlace ?: GeoLocation(),
             attendeeIds = emptyList(),
         )
 

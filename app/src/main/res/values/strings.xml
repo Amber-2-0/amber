@@ -620,6 +620,8 @@
     <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
     <string name="addAppointmentErrorNoCircle">No care circle found.</string>
     <string name="addAppointmentErrorAdd">Could not add the event</string>
+    <string name="addAppointmentLocationSearchFailed">Couldn\'t search places. Check your connection and try again, or clear the field to add the appointment without a location.</string>
+    <string name="addAppointmentLocationNoPlaceFound">No places found. Try another search, or clear the field to add the appointment without a location.</string>
 
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>

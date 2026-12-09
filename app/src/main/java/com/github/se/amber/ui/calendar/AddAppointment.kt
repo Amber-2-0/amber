@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -34,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
+import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
@@ -56,7 +58,7 @@ object AddAppointmentTestTags {
 }
 
 /**
- * Displays the add appointment screen, with a title field and a note field.
+ * Displays the add appointment screen, with a title field, a note field and an optional place.
  *
  * What is typed is sent to [viewModel], and the add button asks it to add the event.
  *
@@ -146,6 +148,17 @@ fun AddAppointmentScreen(
                 maxChar = MAX_CHAR_DESCRIPTION,
             )
           }
+
+          DisplayLocation(
+              savedPlaceNamesById = uiState.savedPlaceNamesById,
+              state = uiState.location,
+              onSavedPlaceClick = viewModel::selectPlace,
+              onQueryChange = viewModel::setPlaceQuery,
+              onSuggestionClick = viewModel::selectPlace,
+              onRetrySearch = viewModel::retryPlaceSearch,
+              searchFailedText = stringResource(R.string.addAppointmentLocationSearchFailed),
+              noPlaceFoundText = stringResource(R.string.addAppointmentLocationNoPlaceFound),
+          )
         }
       },
       bottomBar = {

@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -14,10 +15,14 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
+import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.common.location.MediaLocationUIState
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
@@ -235,6 +240,74 @@ class AddAppointmentScreenTest {
     composeTestRule
         .onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON)
         .assertTextEquals(string(R.string.addAppointmentAddButton))
+  }
+
+  @Test
+  fun locationSectionIsShownUnderTheNote() {
+    showScreen()
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.SECTION)
+        .performScrollTo()
+        .assertIsDisplayed()
+  }
+
+  @Test
+  fun typedAddressIsSentToTheViewModel() {
+    val viewModel = viewModel()
+    showScreen(viewModel)
+    field(UploadMediaLocationTestTags.SEARCH_FIELD).performScrollTo().performTextInput("Lausanne")
+    verify { viewModel.setPlaceQuery("Lausanne") }
+  }
+
+  @Test
+  fun tappingASavedPlacePicksItById() {
+    val viewModel = viewModel(AddAppointmentUIState(savedPlaceNamesById = mapOf("home" to "Home")))
+    showScreen(viewModel)
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.SAVED_PLACE)
+        .performScrollTo()
+        .assertTextEquals("Home")
+        .performClick()
+    verify(exactly = 1) { viewModel.selectPlace("home") }
+  }
+
+  @Test
+  fun addButtonIsDisabledWhileATypedPlaceIsNotPicked() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(
+                title = "Dr. Martin",
+                location = MediaLocationUIState(query = "Lausanne", pickedPlace = null),
+            )
+        )
+    showScreen(viewModel)
+    composeTestRule.onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON).assertIsNotEnabled()
+  }
+
+  @Test
+  fun searchProblemsSayTheAppointmentCanBeAddedWithoutAPlace() {
+    val state =
+        MutableStateFlow(
+            AddAppointmentUIState(
+                location = MediaLocationUIState(query = "Grandma's house", searchFailed = true)
+            )
+        )
+    val viewModel = viewModel()
+    every { viewModel.uiState } returns state
+    showScreen(viewModel)
+
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.SEARCH_FAILED)
+        .assertTextEquals(string(R.string.addAppointmentLocationSearchFailed))
+    state.value = state.value.copy(location = state.value.location.copy(searchFailed = false))
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT)
+        .assertTextEquals(string(R.string.addAppointmentLocationNoPlaceFound))
+    Espresso.pressBack()
+    composeTestRule
+        .onNodeWithTag(DisplayTextFieldTestTags.ERROR_MESSAGE)
+        .assertTextEquals(string(R.string.addAppointmentLocationNoPlaceFound))
   }
 
   @Test
