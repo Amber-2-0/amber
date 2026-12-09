@@ -22,7 +22,7 @@ import androidx.test.espresso.Espresso
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
-import com.github.se.amber.ui.common.location.MediaLocationUIState
+import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
@@ -277,7 +277,7 @@ class AddAppointmentScreenTest {
         viewModel(
             AddAppointmentUIState(
                 title = "Dr. Martin",
-                location = MediaLocationUIState(query = "Lausanne", pickedPlace = null),
+                location = LocationUIState(query = "Lausanne", pickedPlace = null),
             )
         )
     showScreen(viewModel)
@@ -289,7 +289,7 @@ class AddAppointmentScreenTest {
     val state =
         MutableStateFlow(
             AddAppointmentUIState(
-                location = MediaLocationUIState(query = "Grandma's house", searchFailed = true)
+                location = LocationUIState(query = "Grandma's house", searchFailed = true)
             )
         )
     val viewModel = viewModel()

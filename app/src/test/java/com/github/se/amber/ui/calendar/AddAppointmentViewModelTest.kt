@@ -24,7 +24,7 @@ import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.user.UserProfile
-import com.github.se.amber.ui.common.location.MediaLocationUIState
+import com.github.se.amber.ui.common.location.LocationUIState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -230,8 +230,7 @@ class AddAppointmentViewModelTest {
 
   @Test
   fun cannotAddWithATypedPlaceThatWasNotPicked() {
-    val state =
-        AddAppointmentUIState(title = TITLE, location = MediaLocationUIState(query = "Lausanne"))
+    val state = AddAppointmentUIState(title = TITLE, location = LocationUIState(query = "Lausanne"))
     assertFalse(state.canAdd)
   }
 

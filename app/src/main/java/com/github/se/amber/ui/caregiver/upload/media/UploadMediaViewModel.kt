@@ -26,7 +26,6 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.displayNameOf
 import com.github.se.amber.model.circle.taggableIds
 import com.github.se.amber.model.location.GeoLocation
-import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MediaRepositoryProvider
@@ -35,6 +34,8 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.common.location.LocationField
+import com.github.se.amber.ui.common.location.LocationUIState
+import com.github.se.amber.ui.common.location.pickablePlaces
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
 import java.io.File
@@ -105,8 +106,8 @@ class PersonNotTaggedException(val error: MediaViewModelErrorMessage) : Exceptio
 fun unknownMemberLabel(number: Int): UiText =
     UiText.Resource(R.string.unknownMember, listOf(number))
 
-/** Kept so the upload code can still import it from here; new code imports it from location. */
-typealias MediaLocationUIState = com.github.se.amber.ui.common.location.MediaLocationUIState
+/** The upload screens' name for [LocationUIState], so their code keeps importing it from here. */
+typealias MediaLocationUIState = LocationUIState
 
 /**
  * What every upload screen state (text, picture, audio) holds. A screen state keeps it in one
@@ -382,11 +383,6 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   protected open fun onUploaded() {
     // Nothing to do by default: only a screen that keeps files of its own (the picture's camera
     // captures) needs to know the upload took its file
-  }
-
-  /** This circle's saved places that are real points on the map. */
-  private fun CareCircle.pickablePlaces(): Map<String, Place> = places.filterValues {
-    it.location.lat != null && it.location.lng != null
   }
 
   /** Loads the care circle associated with the authenticated user. */

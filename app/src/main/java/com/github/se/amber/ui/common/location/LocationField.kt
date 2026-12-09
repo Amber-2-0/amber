@@ -1,12 +1,14 @@
-// Written by Alaabrine, with assistance from Cursor.
-// MediaLocationUIState and the place search were moved here from UploadMediaViewModel.kt; their
-// authors are credited there.
+// Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Moved by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.location
 
 import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import kotlin.time.Duration.Companion.milliseconds
@@ -26,9 +28,9 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 
 /**
- * Represents where the media was made: the place the user searches for, and the place picked.
+ * Represents a place field: the place the user searches for, and the place picked.
  *
- * @param query What the user typed to search for where the media was made.
+ * @param query What the user typed to search for a place.
  * @param suggestions Real places matching [query], to pick from.
  * @param isSearching Whether a search for [query] is waiting or running, so the screen can tell
  *   "searching" from "no places found".
@@ -39,7 +41,7 @@ import kotlinx.coroutines.flow.update
  * @param selectedPlaceId The id of the saved place picked as [pickedPlace]; null if it wasn't one
  *   of the circle's saved places.
  */
-data class MediaLocationUIState(
+data class LocationUIState(
     val query: String = "",
     val suggestions: List<GeoLocation> = emptyList(),
     val isSearching: Boolean = false,
@@ -56,6 +58,11 @@ data class MediaLocationUIState(
     get() = isPlaceQueryLongEnough(query)
 }
 
+/** This circle's saved places that are real points on the map, so they can be picked. */
+fun CareCircle.pickablePlaces(): Map<String, Place> = places.filterValues {
+  it.location.lat != null && it.location.lng != null
+}
+
 /**
  * A place field: what the user types, the real places it matches, and the place picked. Any
  * ViewModel can hold one and show its [state].
@@ -68,10 +75,10 @@ data class MediaLocationUIState(
 class LocationField(
     private val placeRepo: PlaceSearchRepository,
     scope: CoroutineScope,
-    initial: MediaLocationUIState = MediaLocationUIState(),
+    initial: LocationUIState = LocationUIState(),
 ) {
   private val _state = MutableStateFlow(initial)
-  val state: StateFlow<MediaLocationUIState> = _state.asStateFlow()
+  val state: StateFlow<LocationUIState> = _state.asStateFlow()
 
   /**
    * What the user types, searched once they stop typing. Not a StateFlow: a retry sends the same
@@ -95,7 +102,7 @@ class LocationField(
     // Nothing changed: no new search will come, so it mustn't look like one is running
     if (cleaned == _state.value.query) return
     _state.update {
-      val next = MediaLocationUIState(query = cleaned, suggestions = it.suggestions)
+      val next = LocationUIState(query = cleaned, suggestions = it.suggestions)
       val willSearch = next.isLongEnoughToSearch
       next.copy(
           isSearching = willSearch,
@@ -119,11 +126,11 @@ class LocationField(
   /**
    * Picks a real place.
    *
-   * @param place One of [MediaLocationUIState.suggestions], or a saved place.
+   * @param place One of [LocationUIState.suggestions], or a saved place.
    */
   fun select(place: GeoLocation) {
     if (place.lat == null || place.lng == null) return // not a point on the map
-    _state.value = MediaLocationUIState(query = place.placeName.orEmpty(), pickedPlace = place)
+    _state.value = LocationUIState(query = place.placeName.orEmpty(), pickedPlace = place)
   }
 
   /**

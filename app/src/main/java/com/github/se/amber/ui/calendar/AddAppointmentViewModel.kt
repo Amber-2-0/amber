@@ -28,7 +28,8 @@ import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.ui.common.location.LocationField
-import com.github.se.amber.ui.common.location.MediaLocationUIState
+import com.github.se.amber.ui.common.location.LocationUIState
+import com.github.se.amber.ui.common.location.pickablePlaces
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -59,7 +60,7 @@ data class AddAppointmentUIState(
     val note: String = "",
     val isAdding: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
-    val location: MediaLocationUIState = MediaLocationUIState(),
+    val location: LocationUIState = LocationUIState(),
     val savedPlaceNamesById: Map<String, String> = emptyMap(),
 ) {
   /**
@@ -161,7 +162,7 @@ open class AddAppointmentViewModel(
   /**
    * Picks a real place as where the appointment takes place.
    *
-   * @param place One of [MediaLocationUIState.suggestions].
+   * @param place One of [LocationUIState.suggestions].
    */
   fun selectPlace(place: GeoLocation) {
     locationField.select(place)
@@ -187,8 +188,7 @@ open class AddAppointmentViewModel(
       try {
         val circleId = activeCircleId().getOrNull() ?: return@launch
         val circle = careCircleRepo.getCircle(circleId).getOrNull() ?: return@launch
-        savedPlaces =
-            circle.places.filterValues { it.location.lat != null && it.location.lng != null }
+        savedPlaces = circle.pickablePlaces()
         _uiState.update { state ->
           state.copy(savedPlaceNamesById = savedPlaces.mapValues { it.value.name })
         }

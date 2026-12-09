@@ -163,7 +163,7 @@ class LocationFieldTest {
 
   @Test
   fun aRestoredStateIsKeptAndNotSearched() {
-    val restored = MediaLocationUIState(query = "Lausanne", pickedPlace = lausanne)
+    val restored = LocationUIState(query = "Lausanne", pickedPlace = lausanne)
     val field = LocationField(search, scope, restored)
     advanceUntilIdle()
 
@@ -175,6 +175,6 @@ class LocationFieldTest {
   fun selectIgnoresAPlaceWithoutCoordinates() {
     val field = newField()
     field.select(GeoLocation(lat = 46.52, placeName = "Grandma's house"))
-    assertEquals(MediaLocationUIState(), field.state.value)
+    assertEquals(LocationUIState(), field.state.value)
   }
 }
