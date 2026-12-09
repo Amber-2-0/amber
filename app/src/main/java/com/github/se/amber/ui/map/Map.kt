@@ -1,7 +1,8 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -16,8 +17,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
@@ -57,6 +64,9 @@ import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.theme.PATIENT_SEARCH_PIN_ANCHOR
+import com.github.se.amber.ui.theme.PATIENT_SEARCH_PIN_SIZE
+import com.github.se.amber.ui.theme.PATIENT_SEARCH_PIN_Z_INDEX
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -66,6 +76,7 @@ import com.google.maps.android.compose.GoogleMapComposable
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlinx.coroutines.launch
@@ -86,7 +97,8 @@ private const val SEARCH_ZOOM = 16f
  * Patient map centered on the first available device position.
  *
  * The ViewModel supplies location and place search state. This composable handles Android's
- * permission launcher and Google Maps camera.
+ * permission launcher and Google Maps camera. The audio of the place popup is paused when the
+ * screen stops being shown.
  *
  * @param modifier modifier applied to the screen
  * @param onTabSelected Called when the user selects a patient navigation tab.
@@ -94,6 +106,7 @@ private const val SEARCH_ZOOM = 16f
  * @param viewModel Handles location, place search, and recenter actions.
  * @param cameraPositionState Camera state shared with the map; callers can observe camera moves.
  * @param mediaPin Draws one place-group pin and forwards taps to its selection callback.
+ * @param searchedPlacePin Draws the place selected from the location search field.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,10 +131,31 @@ fun MapScreen(
               onClick = { selectMapMarker(select) },
           )
         },
+    searchedPlacePin: @Composable @GoogleMapComposable (LatLng, String?) -> Unit =
+        { position, title ->
+          val pinColor = MaterialTheme.colorScheme.secondary
+          MarkerComposable(
+              pinColor,
+              state = rememberUpdatedMarkerState(position = position),
+              title = title,
+              contentDescription = title,
+              anchor = PATIENT_SEARCH_PIN_ANCHOR,
+              zIndex = PATIENT_SEARCH_PIN_Z_INDEX,
+          ) {
+            Icon(
+                imageVector = Icons.Filled.Place,
+                contentDescription = null,
+                modifier = Modifier.size(PATIENT_SEARCH_PIN_SIZE),
+                tint = pinColor,
+            )
+          }
+        },
 ) {
   val mediaState by viewModel.uiState.collectAsStateWithLifecycle()
   val careCircle by viewModel.careCircle.collectAsStateWithLifecycle()
   val playbackStates by viewModel.playbackStates.collectAsStateWithLifecycle()
+  // The ViewModel outlives the screen while it is in the back stack: pause the audio here
+  LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onScreenHidden() } }
   val content = mediaState as? MediaMapUIState.Content
   val placeSearchState by viewModel.placeSearchState.collectAsStateWithLifecycle()
   val locationState by viewModel.locationState.collectAsStateWithLifecycle()
@@ -247,6 +281,12 @@ fun MapScreen(
                     bottom = cardHeight + recenterButtonHeight + PATIENT_PADDING_SMALL,
                 ),
         ) {
+          // A memory pin takes the searched place's spot when both represent the same place.
+          placeSearchState.selectedPlace?.let { place ->
+            searchedPinPosition(place, markers)?.let { position ->
+              key("searched-place") { searchedPlacePin(position, place.placeName) }
+            }
+          }
           // Each place group has one pin and one selection, even when its media have nearby points.
           for (marker in markers) {
             key(marker.id) {

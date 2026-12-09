@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
@@ -39,6 +40,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -550,6 +552,18 @@ class SeeAudiosViewModelTest {
 
     assertEquals(otherFile, audioPlayer.state.value.file)
     assertTrue(audioPlayer.state.value.isPlaying)
+  }
+
+  @Test
+  fun hiding_the_screen_pauses_the_playing_audio() {
+    coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(audio))
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    val viewModel = createViewModel()
+    viewModel.onPlayPause(audio)
+
+    viewModel.onScreenHidden()
+
+    assertFalse(audioPlayer.state.value.isPlaying)
   }
 
   @Test

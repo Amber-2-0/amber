@@ -1,10 +1,12 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
@@ -29,6 +31,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -173,24 +179,27 @@ class SeeMediasSpecificPersonScreenTest {
       onBackClick: () -> Unit = {},
       onTabSelected: (Tab) -> Unit = {},
       onPersonClick: (String) -> Unit = {},
+      container: @Composable (screen: @Composable () -> Unit) -> Unit = { it() },
   ): SeeMediasSpecificPersonViewModel {
     val viewModel = mockk<SeeMediasSpecificPersonViewModel>(relaxed = true)
     every { viewModel.uiState } returns uiState
     every { viewModel.playbackStates } returns playbackStates
     every { viewModel.personName } returns personName
     composeTestRule.setContent {
-      CompositionLocalProvider(LocalViewModelStoreOwner provides mediaCardOwner) {
-        AmberAppTheme(dynamicColor = false) {
-          // Read here: bumping the trigger recomposes this call with unchanged parameters,
-          // so the screen itself is skipped
-          recomposeTrigger.intValue
-          SeeMediasSpecificPersonScreen(
-              personId = "person1",
-              viewModel = viewModel,
-              onBackClick = onBackClick,
-              onTabSelected = onTabSelected,
-              onPersonClick = onPersonClick,
-          )
+      container {
+        CompositionLocalProvider(LocalViewModelStoreOwner provides mediaCardOwner) {
+          AmberAppTheme(dynamicColor = false) {
+            // Read here: bumping the trigger recomposes this call with unchanged parameters,
+            // so the screen itself is skipped
+            recomposeTrigger.intValue
+            SeeMediasSpecificPersonScreen(
+                personId = "person1",
+                viewModel = viewModel,
+                onBackClick = onBackClick,
+                onTabSelected = onTabSelected,
+                onPersonClick = onPersonClick,
+            )
+          }
         }
       }
     }
@@ -409,6 +418,31 @@ class SeeMediasSpecificPersonScreenTest {
 
     verify(exactly = 1) { viewModel.onPlayPause(audio) }
     verify(exactly = 1) { viewModel.onRestart(audio) }
+  }
+
+  @Test
+  fun opening_another_screen_calls_onScreenHidden_once() {
+    lateinit var navController: NavHostController
+    val viewModel =
+        setContent(
+            container = { screen ->
+              navController = rememberNavController()
+              NavHost(navController, startDestination = "screen") {
+                composable("screen") { screen() }
+                composable("other") {}
+              }
+            }
+        )
+    verify(exactly = 0) { viewModel.onScreenHidden() }
+
+    // The activity stays resumed: only the back stack entry of this screen stops
+    composeTestRule.runOnIdle { navController.navigate("other") }
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.onScreenHidden() }
+
+    composeTestRule.runOnIdle { navController.popBackStack() }
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.onScreenHidden() }
   }
 
   @Test

@@ -167,9 +167,26 @@ internal fun appointmentEndText(
     start: LocalDateTime = LocalDateTime.now(),
     end: LocalDateTime = start,
     locale: Locale = Locale.getDefault(),
+): String = appointmentTimeOnDayText(end, start.toLocalDate(), locale)
+
+/**
+ * A time of an appointment shown on [day], as the language of [locale] writes it. It is the clock
+ * time alone when it falls on [day] ("10:00 AM" / "10:00"). Otherwise the day is written too ("Dec
+ * 5, 2026, 1:00 AM" / "5 déc. 2026, 01:00"), so that an appointment starting the day before or
+ * ending the day after isn't read as fitting inside [day].
+ *
+ * @param dateTime the time to write.
+ * @param day the day the time is shown on.
+ * @param locale the app language.
+ * @return the time, with its day when it isn't [day].
+ */
+internal fun appointmentTimeOnDayText(
+    dateTime: LocalDateTime = LocalDateTime.now(),
+    day: LocalDate = dateTime.toLocalDate(),
+    locale: Locale = Locale.getDefault(),
 ): String =
-    if (end.toLocalDate() == start.toLocalDate()) appointmentClockText(end, locale)
+    if (dateTime.toLocalDate() == day) appointmentClockText(dateTime, locale)
     else
         DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
             .withLocale(locale)
-            .format(end)
+            .format(dateTime)
