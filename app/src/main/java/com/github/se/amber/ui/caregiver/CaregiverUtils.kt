@@ -343,14 +343,16 @@ fun DisplayTextField(
       with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() / 2 }
 
   // One Column so a parent Box cannot stack the field and its error on top of each other.
-  Column(modifier = modifier.fillMaxWidth()) {
+  // Keep [modifier] on the focusable field so caller testTags still hit RequestFocus / Error.
+  Column(modifier = Modifier.fillMaxWidth()) {
     // OutlinedTextField can't take a border thickness, so this is its body with a thicker outline.
     CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
       BasicTextField(
           value = value,
           onValueChange = onValueChange,
           modifier =
-              Modifier.fillMaxWidth()
+              modifier
+                  .fillMaxWidth()
                   .onFocusChanged { focusState -> if (focusState.isFocused) hasBeenFocused = true }
                   .testTag(TEXT)
                   // Like OutlinedTextField, so accessibility services say the field has an error
