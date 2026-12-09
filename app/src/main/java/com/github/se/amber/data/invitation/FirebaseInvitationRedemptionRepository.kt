@@ -1,7 +1,9 @@
 // Written by Neha Chakraborty and Copilot, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.media.causedByConnection
 import com.github.se.amber.model.user.Role
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
@@ -56,6 +58,14 @@ class FirebaseInvitationRedemptionRepository(
       )
 
   private fun FirebaseFunctionsException.toInvitationError(): InvitationError =
+      when {
+        // Offline, the call never reaches the server and Firebase reports it as INTERNAL, with
+        // the network error as its cause.
+        causedByConnection() -> InvitationError.Network
+        else -> toCodeError()
+      }
+
+  private fun FirebaseFunctionsException.toCodeError(): InvitationError =
       when (code) {
         FirebaseFunctionsException.Code.INVALID_ARGUMENT -> InvitationError.InvalidCode
         FirebaseFunctionsException.Code.NOT_FOUND -> InvitationError.InvitationNotFound
