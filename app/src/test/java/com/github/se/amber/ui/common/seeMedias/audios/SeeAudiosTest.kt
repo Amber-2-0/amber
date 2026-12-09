@@ -2,10 +2,12 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
 import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,6 +24,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
@@ -130,19 +136,22 @@ class SeeAudiosScreenTest {
       uiState: MutableStateFlow<SeeGeneralMediasUIState<MediaItem.Audio>> = MutableStateFlow(state),
       playbackStates: MutableStateFlow<Map<String, AudioPlaybackState>> =
           MutableStateFlow(emptyMap()),
+      container: @Composable (screen: @Composable () -> Unit) -> Unit = { it() },
   ): SeeAudiosViewModel {
     val viewModel = mockk<SeeAudiosViewModel>(relaxed = true)
     every { viewModel.uiState } returns uiState
     every { viewModel.playbackStates } returns playbackStates
     composeTestRule.setContent {
-      CompositionLocalProvider(LocalViewModelStoreOwner provides testOwner(viewModel)) {
-        AmberAppTheme(dynamicColor = false) {
-          SeeAudiosScreen(
-              audioViewModel = viewModel,
-              onBackClick = onBackClick,
-              onTabSelected = onTabSelected,
-              onPersonClick = onPersonClick,
-          )
+      container {
+        CompositionLocalProvider(LocalViewModelStoreOwner provides testOwner(viewModel)) {
+          AmberAppTheme(dynamicColor = false) {
+            SeeAudiosScreen(
+                audioViewModel = viewModel,
+                onBackClick = onBackClick,
+                onTabSelected = onTabSelected,
+                onPersonClick = onPersonClick,
+            )
+          }
         }
       }
     }
@@ -199,6 +208,31 @@ class SeeAudiosScreenTest {
     composeTestRule.runOnIdle { uiState.value = empty() }
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audio("a2")).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.NO_AUDIOS).assertIsDisplayed()
+  }
+
+  @Test
+  fun opening_another_screen_calls_onScreenHidden_once() {
+    lateinit var navController: NavHostController
+    val viewModel =
+        setContent(
+            container = { screen ->
+              navController = rememberNavController()
+              NavHost(navController, startDestination = "screen") {
+                composable("screen") { screen() }
+                composable("other") {}
+              }
+            }
+        )
+    verify(exactly = 0) { viewModel.onScreenHidden() }
+
+    // The activity stays resumed: only the back stack entry of this screen stops
+    composeTestRule.runOnIdle { navController.navigate("other") }
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.onScreenHidden() }
+
+    composeTestRule.runOnIdle { navController.popBackStack() }
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.onScreenHidden() }
   }
 
   @Test

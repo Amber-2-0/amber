@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -16,16 +17,19 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.DEFAULT_REMINDER_MINUTES
 import com.github.se.amber.model.appointment.MAX_REMINDERS
+import com.github.se.amber.model.appointment.MAX_REMINDER_DAYS
 import com.github.se.amber.model.appointment.MAX_REMINDER_MINUTES
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
+import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MINUTES_PER_DAY
 import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
+import com.github.se.amber.ui.calendar.reminder.REMINDER_MINUTE_STEP
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -33,6 +37,7 @@ import io.mockk.every
 import io.mockk.mockk
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -199,6 +204,56 @@ class AddAppointmentViewModelTest {
   fun savedAppointmentHasTheDefaultDuration() {
     addWithTitle(TITLE)
     assertEquals(DEFAULT_DURATION_MINUTES, saved().durationMinutes)
+  }
+
+  @Test
+  fun savedAppointmentStartsAtTheChosenTimeOnTheGivenDay() {
+    val start = LocalTime.of(14, 30)
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setStartTime(14, 30)
+    viewModel.addAppointment(day)
+    val zoned = Instant.ofEpochMilli(saved().startAt).atZone(ZoneId.systemDefault())
+    assertEquals(day, zoned.toLocalDate())
+    assertEquals(start, zoned.toLocalTime())
+  }
+
+  @Test
+  fun defaultStartTimeHasNoSecondsSoItMatchesTheShownTime() {
+    val startTime = viewModel().uiState.value.startTime
+    assertEquals(0, startTime.second)
+    assertEquals(0, startTime.nano)
+  }
+
+  @Test
+  fun savedAppointmentHasTheChosenDuration() {
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setDuration(1, 30)
+    viewModel.addAppointment(day)
+    assertEquals(90, saved().durationMinutes)
+  }
+
+  @Test
+  fun durationIsSplitIntoHoursAndMinutes() {
+    val viewModel = viewModel()
+    viewModel.setDuration(2, 15)
+    val state = viewModel.uiState.value
+    assertEquals(135, state.durationMinutes)
+    assertEquals(2, state.durationHourPart)
+    assertEquals(15, state.durationMinutePart)
+  }
+
+  @Test
+  fun durationOutsideTheAllowedRangeIsIgnored() {
+    val viewModel = viewModel()
+    viewModel.setDuration(1, 30)
+    viewModel.setDuration(0, 0)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
+    viewModel.setDuration(0, MAX_DURATION_MINUTES + 1)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
+    viewModel.setDuration(0, -1)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
   }
 
   @Test
@@ -427,7 +482,7 @@ class AddAppointmentViewModelTest {
 
   @Test
   fun thePopupDoesNotOpenWhenTheListIsFull() {
-    val viewModel = viewModelWithReminders(List(MAX_REMINDERS) { (it + 1) * 15 })
+    val viewModel = viewModelWithReminders(List(MAX_REMINDERS) { (it + 1) * REMINDER_MINUTE_STEP })
     viewModel.openReminderDraft()
     assertNull(viewModel.uiState.value.reminders.draftMinutes)
   }
@@ -448,7 +503,10 @@ class AddAppointmentViewModelTest {
     viewModel.increaseReminderDraft(ReminderStep.HOURS)
     viewModel.increaseReminderDraft(ReminderStep.MINUTES)
     viewModel.decreaseReminderDraft(ReminderStep.DAYS)
-    assertEquals(MINUTES_PER_HOUR + 15, viewModel.uiState.value.reminders.draftMinutes)
+    assertEquals(
+        MINUTES_PER_HOUR + REMINDER_MINUTE_STEP,
+        viewModel.uiState.value.reminders.draftMinutes,
+    )
   }
 
   @Test
@@ -459,8 +517,22 @@ class AddAppointmentViewModelTest {
     viewModel.decreaseReminderDraft(ReminderStep.MINUTES)
     assertEquals(MINUTES_PER_DAY, viewModel.uiState.value.reminders.draftMinutes)
     // Up to 7 days, then the days can't go up any more.
-    repeat(10) { viewModel.increaseReminderDraft(ReminderStep.DAYS) }
+    repeat(MAX_REMINDER_DAYS + 1) { viewModel.increaseReminderDraft(ReminderStep.DAYS) }
     assertEquals(MAX_REMINDER_MINUTES, viewModel.uiState.value.reminders.draftMinutes)
+  }
+
+  @Test
+  fun aStepPastItsColumnLimitLeavesTheDraftAsItIs() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    // One click per hour of a day: the last one would carry into the days, so it does nothing.
+    repeat(MINUTES_PER_DAY / MINUTES_PER_HOUR) {
+      viewModel.increaseReminderDraft(ReminderStep.HOURS)
+    }
+    assertEquals(
+        DEFAULT_REMINDER_DRAFT_MINUTES + MINUTES_PER_DAY - MINUTES_PER_HOUR,
+        viewModel.uiState.value.reminders.draftMinutes,
+    )
   }
 
   @Test
@@ -522,13 +594,13 @@ class AddAppointmentViewModelTest {
     viewModel.removeReminder(DEFAULT_REMINDER_MINUTES.single())
     minutesBefore.forEach { target ->
       viewModel.openReminderDraft()
-      // From 1 day, down to 0, then up to the target in 15 minutes steps.
+      // From 1 day, down to 0, then up to the target, column by column.
       viewModel.decreaseReminderDraft(ReminderStep.DAYS)
       repeat(target / MINUTES_PER_DAY) { viewModel.increaseReminderDraft(ReminderStep.DAYS) }
       repeat(target % MINUTES_PER_DAY / MINUTES_PER_HOUR) {
         viewModel.increaseReminderDraft(ReminderStep.HOURS)
       }
-      repeat(target % MINUTES_PER_HOUR / 15) {
+      repeat(target % MINUTES_PER_HOUR / REMINDER_MINUTE_STEP) {
         viewModel.increaseReminderDraft(ReminderStep.MINUTES)
       }
       viewModel.confirmReminderDraft()
