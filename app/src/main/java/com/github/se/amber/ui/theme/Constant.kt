@@ -1,9 +1,9 @@
 // Written by LaMaier.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.theme
 
@@ -23,6 +23,7 @@ import com.github.se.amber.model.validation.InputValidation
  */
 
 // ------- PADDING -------
+val PADDING_NULL = 0.dp
 val PADDING_MINI = 4.dp
 
 val CAREGIVER_PADDING_SMALL = 8.dp
@@ -228,6 +229,11 @@ const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
  * cells at least this wide.
  */
 val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp
+
+// ------- RelatedPersonButton -------
+
+/** Maximum width of the button of a related person: the name wraps beyond it. */
+val RELATED_PERSON_BUTTON_MAX_WIDTH = 120.dp
 
 // ------- GUIDANCE -------
 /** Zoom of the route map: a few streets around the patient, so the turns can be seen. */
