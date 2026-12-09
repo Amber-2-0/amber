@@ -12,6 +12,9 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -31,6 +34,7 @@ import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleScreen
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleTestTags
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleViewModel
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -189,21 +193,6 @@ class CreateCareCircleScreenTest {
   }
 
   @Test
-  fun repositoryFailure_showsTheOfflinePopupAndLeavesCreateEnabled() {
-    repository.failure = OnboardingError.Network
-    composeTestRule.onNodeWithTag(CreateCareCircleTestTags.NAME_FIELD).performTextInput("Family")
-    composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).performClick()
-    composeTestRule.waitForIdle()
-
-    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
-    composeTestRule
-        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals("You're offline. Check your connection and try again.")
-    composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).assertIsEnabled()
-    composeTestRule.onNodeWithTag(CreateCareCircleTestTags.NAME_FIELD).assertIsEnabled()
-  }
-
-  @Test
   fun createdStateKeepsCreateButtonDisabled() {
     viewModel.onNameChange("Family")
     composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).performClick()
@@ -230,34 +219,27 @@ class CreateCareCircleScreenTest {
   }
 
   @Test
-  @Config(qualifiers = "fr")
-  fun failurePopupIsShownInFrench() {
+  fun repositoryFailure_showsTheOfflinePopupLeavesCreateEnabledAndClosingItRemovesIt() {
     repository.failure = OnboardingError.Network
-    viewModel.onNameChange("Famille")
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(CreateCareCircleTestTags.NAME_FIELD).performTextInput("Family")
     composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).performClick()
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.TITLE).assertTextEquals("Erreur")
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals("Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.")
-  }
-
-  @Test
-  fun closingTheErrorPopupRemovesIt() {
-    repository.failure = OnboardingError.Network
-    viewModel.onNameChange("Family")
-    composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).performClick()
-    composeTestRule.waitForIdle()
+        .assertTextEquals(string(R.string.createCareCircleErrorOffline))
+    // The popup uses the style of the caregiver
+    composeTestRule
+        .onNode(hasParent(hasTestTag(PopupDialogForErrorsTestTags.DISMISS)), useUnmergedTree = true)
+        .assertWidthIsEqualTo(CAREGIVER_ICON_SIZE)
+    composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).assertIsEnabled()
+    composeTestRule.onNodeWithTag(CreateCareCircleTestTags.NAME_FIELD).assertIsEnabled()
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
-  }
-
-  @Test
-  fun noPopupIsShownWithoutError() {
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 

@@ -478,7 +478,7 @@ class CreateProfileUITests {
   }
 
   @Test
-  fun signOutFailure_showsTheSignOutErrorPopupAndStaysOnCreateProfile() {
+  fun signOutFailure_showsTheSignOutErrorPopupStaysOnCreateProfileAndClosingItRemovesIt() {
     var signedOutCount = 0
     setCreateProfile(
         signOutViewModel =
@@ -491,6 +491,7 @@ class CreateProfileUITests {
             ),
         onSignedOut = { signedOutCount++ },
     )
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
 
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
     composeTestRule.waitForIdle()
@@ -501,32 +502,9 @@ class CreateProfileUITests {
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
         .assertTextEquals(string(R.string.signOutError))
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).assertIsDisplayed()
-  }
-
-  @Test
-  fun closingTheSignOutErrorPopupRemovesIt() {
-    setCreateProfile(
-        signOutViewModel =
-            viewModelFor(
-                countingAuthRepository(
-                    signOutResult = Result.failure(IllegalStateException("offline")),
-                    currentUser = AuthUser("uid"),
-                ),
-                PreviewActiveCircleRepository,
-            ),
-    )
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
-    composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     composeTestRule.waitForIdle()
-
-    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
-  }
-
-  @Test
-  fun noPopupIsShownWithoutError() {
-    setCreateProfile()
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }

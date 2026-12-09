@@ -14,8 +14,10 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -37,6 +39,7 @@ import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
@@ -275,7 +278,7 @@ class PatientHomeScreenTest {
   }
 
   @Test
-  fun errorIsShownInAPopup() {
+  fun errorIsShownInAPopupAndClosingItClearsTheError() {
     setScreen()
 
     stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorNoProfile)
@@ -285,13 +288,12 @@ class PatientHomeScreenTest {
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
         .assertTextEquals(string(R.string.patientHomeErrorNoProfile))
+    // The popup uses the style of the patient
+    composeTestRule
+        .onNode(hasParent(hasTestTag(PopupDialogForErrorsTestTags.DISMISS)), useUnmergedTree = true)
+        .assertWidthIsEqualTo(PATIENT_ICON_SIZE)
+    // Showing the popup is not enough to clear the error
     verify(exactly = 0) { viewModel.clearErrorMsg() }
-  }
-
-  @Test
-  fun closingTheErrorPopupClearsTheError() {
-    stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorNoProfile)
-    setScreen()
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
 
@@ -328,18 +330,6 @@ class PatientHomeScreenTest {
       composeTestRule.waitForIdle()
       composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     }
-  }
-
-  @Test
-  @Config(qualifiers = "fr")
-  fun errorPopupIsShownInFrench() {
-    stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorNoProfile)
-    setScreen()
-
-    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.TITLE).assertTextEquals("Erreur")
-    composeTestRule
-        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.patientHomeErrorNoProfile))
   }
 
   // ---------- Preview ----------

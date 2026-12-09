@@ -603,7 +603,7 @@ class SeeMediasSpecificPersonScreenTest {
   // ---------------------------------------------------------------------------------------------
 
   @Test
-  fun media_error_is_shown_in_a_popup_without_hiding_the_screen() {
+  fun media_error_is_shown_in_a_popup_without_hiding_the_screen_and_closing_it_clears_the_error() {
     val viewModel =
         setContent(
             state =

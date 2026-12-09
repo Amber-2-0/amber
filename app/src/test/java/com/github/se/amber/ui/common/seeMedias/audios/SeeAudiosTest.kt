@@ -240,7 +240,7 @@ class SeeAudiosScreenTest {
   }
 
   @Test
-  fun empty_and_content_errors_show_popup_without_hiding_the_screen() {
+  fun empty_and_content_errors_show_popup_without_hiding_the_screen_and_closing_it_clears_the_error() {
     val uiState =
         MutableStateFlow<SeeGeneralMediasUIState<MediaItem.Audio>>(
             empty(errorMsgRes = R.string.seeAudiosErrorLoadMedia)

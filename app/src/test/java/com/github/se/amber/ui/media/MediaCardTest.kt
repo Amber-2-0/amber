@@ -40,7 +40,6 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -54,6 +53,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -112,7 +112,8 @@ class MediaCardTest {
       modifier: Modifier = Modifier,
       fontScale: Float = 1f,
       onPersonClick: (String) -> Unit = {},
-  ) {
+      onError: (Int) -> Unit = {},
+  ): MediaCardViewModel {
     val viewModel = MediaCardViewModel(profileRepository, circleRepository, activeCircleRepository)
     composeTestRule.setContent {
       val density = LocalDensity.current
@@ -123,12 +124,14 @@ class MediaCardTest {
               media = media,
               testTag = testTag,
               onPersonClick = onPersonClick,
+              onError = onError,
               mediaCardViewModel = viewModel,
           )
         }
       }
     }
     composeTestRule.waitForIdle()
+    return viewModel
   }
 
   private fun picture(
@@ -506,59 +509,17 @@ class MediaCardTest {
   // ---------- errors ----------
 
   @Test
-  fun authorNotFound_showsErrorPopup() {
+  fun authorNotFound_isForwardedOnceAndClearedFromTheCardWithoutLoadingIndicator() {
     coEvery { profileRepository.getProfile("author") } returns Result.success(null)
-
-    setCard(picture())
-    toggle()
-
-    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
-    composeTestRule
-        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.mediaCardErrorAuthorNotFound))
-  }
-
-  @Test
-  fun closingTheErrorPopup_removesIt() {
-    coEvery { profileRepository.getProfile("author") } returns Result.success(null)
-    setCard(picture())
-    toggle()
-
-    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
-    composeTestRule.waitForIdle()
-
-    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
-  }
-
-  @Test
-  fun noError_showsNoPopup() {
-    setCard(picture())
-    toggle()
-
-    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
-  }
-
-  @Test
-  @Config(qualifiers = "fr")
-  fun errorPopupIsShownInFrench() {
-    coEvery { profileRepository.getProfile("author") } returns Result.success(null)
-
-    setCard(picture())
-    toggle()
-
-    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.TITLE).assertTextEquals("Erreur")
-    composeTestRule
-        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.mediaCardErrorAuthorNotFound))
-  }
-
-  @Test
-  fun error_whenExpanded_noLoadingIndicator() {
-    coEvery { profileRepository.getProfile("author") } returns Result.success(null)
-    setCard(picture())
+    val errors = mutableListOf<Int>()
+    val viewModel = setCard(picture(), onError = { errors.add(it) })
+    // Nothing is forwarded before the card is expanded
+    assertTrue(errors.isEmpty())
 
     toggle()
 
+    assertEquals(listOf(R.string.mediaCardErrorAuthorNotFound), errors)
+    assertNull(viewModel.uiState.value.errorMsgRes)
     composeTestRule.onNodeWithTag(MediaCardTestTags.loading("m1")).assertDoesNotExist()
   }
 

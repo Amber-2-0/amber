@@ -38,7 +38,6 @@ import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
-import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /**
  * Test tags used to identify the elements of the [MediaCard]. Each tag is made unique by the id of
@@ -77,6 +76,7 @@ object MediaCardTestTags {
  * @param testTag test tag of the card
  * @param onPersonClick navigation function called with the id of a related person when its button
  *   is clicked.
+ * @param onError called with the error message of the card, which is then cleared from the card.
  * @param mediaCardViewModel view model of the card, which loads the author and the persons related
  *   to the media. One instance per media id.
  */
@@ -86,6 +86,7 @@ fun MediaCard(
     media: MediaItem = MediaItem.Picture(),
     testTag: String = PatientUtilsTestTags.TITLE,
     onPersonClick: (String) -> Unit = {},
+    onError: (Int) -> Unit = {},
     mediaCardViewModel: MediaCardViewModel = viewModel(key = media.id),
 ) {
   var expanded by rememberSaveable { mutableStateOf(false) }
@@ -93,11 +94,11 @@ fun MediaCard(
 
   LaunchedEffect(media, expanded) { if (expanded) mediaCardViewModel.load(media) }
 
-  uiState.errorMsgRes?.let { errorMsgRes ->
-    PopupDialogForErrors(
-        errorMsgRes = errorMsgRes,
-        onDismiss = mediaCardViewModel::clearErrorMsg,
-    )
+  LaunchedEffect(uiState.errorMsgRes) {
+    uiState.errorMsgRes?.let { errorMsgRes ->
+      onError(errorMsgRes)
+      mediaCardViewModel.clearErrorMsg()
+    }
   }
 
   Column(modifier = modifier.fillMaxWidth().testTag(testTag)) {

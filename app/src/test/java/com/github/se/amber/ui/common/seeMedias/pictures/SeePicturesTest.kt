@@ -307,7 +307,7 @@ class SeePicturesScreenTest {
   }
 
   @Test
-  fun media_error_after_pictures_is_shown_in_a_popup_and_keeps_the_pictures() {
+  fun media_error_after_pictures_is_shown_in_a_popup_keeps_the_pictures_and_closing_it_clears_the_error() {
     val picture = MediaItem.Picture(id = "1", width = 400, height = 300)
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flow {

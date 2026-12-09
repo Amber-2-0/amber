@@ -22,6 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -86,7 +90,8 @@ data class SeeGeneralMediasConfig(
  * @param uiState the state to display.
  * @param config texts and test tags of this kind of media.
  * @param onRetry called when the Retry button of the blocking error is pressed.
- * @param onErrorShown called once the non-blocking error was shown in a popup.
+ * @param onErrorDismissed called when the user closes the popup of the non-blocking error of the
+ *   state. The errors of the cards have their own popup state, so they do not call it.
  * @param onBackClick called when the top navigation action is selected.
  * @param onTabSelected called when a bottom navigation tab is selected.
  * @param onPersonClick navigation function called with the id of a related person when its button
@@ -101,7 +106,7 @@ fun <T : MediaItem> SeeGeneralMedias(
     uiState: SeeGeneralMediasUIState<T>,
     config: SeeGeneralMediasConfig,
     onRetry: () -> Unit = {},
-    onErrorShown: () -> Unit = {},
+    onErrorDismissed: () -> Unit = {},
     onBackClick: () -> Unit = {},
     onTabSelected: (Tab) -> Unit = {},
     onPersonClick: (String) -> Unit = {},
@@ -118,6 +123,9 @@ fun <T : MediaItem> SeeGeneralMedias(
         is SeeGeneralMediasUIState.BlockingError -> null
       }
 
+  // Error forwarded by a MediaCard: one popup for the whole list, the first error is kept
+  var cardErrorRes by rememberSaveable { mutableStateOf<Int?>(null) }
+
   // The role is known once the profile is loaded, in every state but Loading, and in a blocking
   // error that happened after it. Until then the patient layout is shown.
   val roleFromState: Boolean? =
@@ -130,10 +138,11 @@ fun <T : MediaItem> SeeGeneralMedias(
   val isRoleKnown = roleFromState != null
   val isPatient = roleFromState ?: true
 
-  errorMsgRes?.let { errorMsgRes ->
+  // The error of the state has priority, so there is never more than one popup
+  (errorMsgRes ?: cardErrorRes)?.let { shownErrorRes ->
     PopupDialogForErrors(
-        errorMsgRes = errorMsgRes,
-        onDismiss = onErrorShown,
+        errorMsgRes = shownErrorRes,
+        onDismiss = { if (errorMsgRes != null) onErrorDismissed() else cardErrorRes = null },
         isPatient = isPatient,
     )
   }
@@ -230,6 +239,7 @@ fun <T : MediaItem> SeeGeneralMedias(
                       media = item,
                       testTag = config.cardTag(item.id),
                       onPersonClick = onPersonClick,
+                      onError = { res -> if (cardErrorRes == null) cardErrorRes = res },
                   )
                 }
               }

@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.patient.parameters
 
@@ -13,7 +14,7 @@ import kotlinx.coroutines.flow.update
 /**
  * UI state displayed by the patient parameters screen.
  *
- * @property errorMsgRes the error to show in a toast, as a string resource, or null for none.
+ * @property errorMsgRes the error to show in a popup, as a string resource, or null for none.
  */
 data class PatientParameterUIState(
     @param:StringRes val errorMsgRes: Int? = null,

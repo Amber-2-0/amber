@@ -7,9 +7,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,6 +35,7 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
+import com.github.se.amber.ui.media.MediaCardTestTags
 import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.ui.media.UnconfinedMainDispatcherRule
 import com.github.se.amber.ui.media.clickRelatedPerson
@@ -40,10 +46,12 @@ import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -134,7 +142,7 @@ class SeeGeneralMediasTest {
    * @param state the state the screen starts with; a test can change [uiState] afterwards to check
    *   that the screen follows it.
    * @param onRetry called when the Retry button of the blocking error is pressed.
-   * @param onErrorShown called once the non-blocking error was shown in a popup.
+   * @param onErrorDismissed called when the user closes the popup of the non-blocking error.
    * @param onBackClick called when the top navigation action is selected.
    * @param onTabSelected called when a bottom navigation tab is selected.
    * @param onPersonClick called with the id of a related person when its button is clicked.
@@ -144,7 +152,7 @@ class SeeGeneralMediasTest {
   private fun setContent(
       state: SeeGeneralMediasUIState<MediaItem.Audio> = SeeGeneralMediasUIState.Loading,
       onRetry: () -> Unit = {},
-      onErrorShown: () -> Unit = {},
+      onErrorDismissed: () -> Unit = {},
       onBackClick: () -> Unit = {},
       onTabSelected: (Tab) -> Unit = {},
       onPersonClick: (String) -> Unit = {},
@@ -159,7 +167,7 @@ class SeeGeneralMediasTest {
               uiState = uiState.value,
               config = config.copy(titleRes = titleRes),
               onRetry = onRetry,
-              onErrorShown = onErrorShown,
+              onErrorDismissed = onErrorDismissed,
               onBackClick = onBackClick,
               onTabSelected = onTabSelected,
               onPersonClick = onPersonClick,
@@ -476,12 +484,10 @@ class SeeGeneralMediasTest {
   // ---------------------------------------------------------------------------------------------
 
   @Test
-  fun no_popup_and_no_callback_without_an_error() {
-    var dismissed = 0
-    setContent(content(first), onErrorShown = { dismissed++ })
+  fun no_popup_without_an_error() {
+    setContent(content(first))
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
-    assertEquals(0, dismissed)
   }
 
   @Test
@@ -489,7 +495,7 @@ class SeeGeneralMediasTest {
     var dismissed = 0
     setContent(
         empty(errorMsgRes = R.string.seeAudiosErrorLoadMedia),
-        onErrorShown = { dismissed++ },
+        onErrorDismissed = { dismissed++ },
     )
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
@@ -511,19 +517,52 @@ class SeeGeneralMediasTest {
     var dismissed = 0
     setContent(
         content(first, isPatient = false, errorMsgRes = R.string.seeAudiosErrorLoadMedia),
-        onErrorShown = { dismissed++ },
+        onErrorDismissed = { dismissed++ },
     )
 
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
         .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
     composeTestRule.onNodeWithTag(Tags.item("a1")).assertIsDisplayed()
+    // The popup uses the style of the caregiver
+    composeTestRule
+        .onNode(hasParent(hasTestTag(PopupDialogForErrorsTestTags.DISMISS)), useUnmergedTree = true)
+        .assertWidthIsEqualTo(CAREGIVER_ICON_SIZE)
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     assertEquals(1, dismissed)
 
     // The popup disappears once the state no longer has the error
     composeTestRule.runOnIdle { uiState.value = content(first, isPatient = false) }
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  fun errors_of_several_cards_are_shown_in_a_single_popup_with_the_style_of_the_role() {
+    // Both cards load at the same time, as after a restore while offline
+    val gate = CompletableDeferred<Unit>()
+    coEvery { profileRepository.getProfile(any()) } coAnswers
+        {
+          gate.await()
+          Result.success(null)
+        }
+    setContent(content(first, second, isPatient = false))
+    composeTestRule.onNodeWithTag(MediaCardTestTags.toggleButtonTextShow("a1")).performClick()
+    composeTestRule.onNodeWithTag(MediaCardTestTags.toggleButtonTextShow("a2")).performClick()
+
+    gate.complete(Unit)
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onAllNodesWithTag(PopupDialogForErrorsTestTags.DIALOG).assertCountEquals(1)
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.mediaCardErrorAuthorNotFound))
+    composeTestRule
+        .onNode(hasParent(hasTestTag(PopupDialogForErrorsTestTags.DISMISS)), useUnmergedTree = true)
+        .assertWidthIsEqualTo(CAREGIVER_ICON_SIZE)
+
+    // The second error was dropped: closing the popup leaves none
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
@@ -553,7 +592,7 @@ class SeeGeneralMediasTest {
         }
       }
     }
-    // Closing the popup calls the default onErrorShown
+    // Closing the popup calls the default onErrorDismissed
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     // The default callback does not clear the error, so the test does it to close the popup
     composeTestRule.runOnIdle { uiState.value = content(first) }
