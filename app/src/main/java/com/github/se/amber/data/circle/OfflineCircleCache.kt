@@ -67,10 +67,7 @@ class OfflineCircleCache(
 
   private suspend fun loadCircle(uid: String, circleId: String) {
     val circle =
-        circles().getCircle(circleId).getOrElse { e ->
-          Log.w(TAG, "Couldn't read the circle $circleId", e)
-          return
-        }
+        readOrLog("the circle $circleId") { circles().getCircle(circleId).getOrThrow() } ?: return
     coroutineScope {
       // The user's own profile was read to find their circles
       (circle.memberIds + circle.patientId)
@@ -78,9 +75,7 @@ class OfflineCircleCache(
           .distinct()
           .forEach { memberId ->
             launch {
-              profiles().getProfile(memberId).onFailure { e ->
-                Log.w(TAG, "Couldn't read the profile $memberId", e)
-              }
+              readOrLog("the profile $memberId") { profiles().getProfile(memberId).getOrThrow() }
             }
           }
       launch { loadMedia(circleId) }
@@ -89,32 +84,34 @@ class OfflineCircleCache(
   }
 
   /** Reads this month's appointments and the next ones', from the server when online. */
-  private suspend fun loadAppointments(circleId: String) {
-    try {
-      val repository = appointments()
-      val firstDay = LocalDate.now(repository.zone()).withDayOfMonth(1)
-      repository.getOccurrences(circleId, firstDay, APPOINTMENT_DAYS).onFailure { e ->
-        Log.w(TAG, "Couldn't read the appointments of $circleId", e)
+  private suspend fun loadAppointments(circleId: String) =
+      readOrLog("the appointments of $circleId") {
+        val repository = appointments()
+        val firstDay = LocalDate.now(repository.zone()).withDayOfMonth(1)
+        repository.getOccurrences(circleId, firstDay, APPOINTMENT_DAYS).getOrThrow()
       }
-    } catch (exception: CancellationException) {
-      throw exception
-    } catch (exception: Exception) {
-      Log.w(TAG, "Couldn't read the appointments of $circleId", exception)
-    }
-  }
 
   /**
    * Reads the first list of approved media. On a phone that has none yet, it comes from the server.
    */
-  private suspend fun loadMedia(circleId: String) {
-    try {
-      withTimeoutOrNull(MEDIA_WAIT) { media().observeApprovedMedia(circleId).first() }
-    } catch (exception: CancellationException) {
-      throw exception
-    } catch (exception: Exception) {
-      Log.w(TAG, "Couldn't read the media of $circleId", exception)
-    }
-  }
+  private suspend fun loadMedia(circleId: String) =
+      readOrLog("the media of $circleId") {
+        withTimeoutOrNull(MEDIA_WAIT) { media().observeApprovedMedia(circleId).first() }
+      }
+
+  /**
+   * Runs [read] and returns its answer, or logs its failure and returns null, so one failing read,
+   * even one that throws, doesn't stop the others. Cancellation still stops it.
+   */
+  private suspend fun <T> readOrLog(what: String, read: suspend () -> T): T? =
+      try {
+        read()
+      } catch (exception: CancellationException) {
+        throw exception
+      } catch (exception: Exception) {
+        Log.w(TAG, "Couldn't read $what", exception)
+        null
+      }
 
   companion object {
     private const val TAG = "OfflineCircleCache"

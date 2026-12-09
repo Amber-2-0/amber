@@ -6,7 +6,6 @@ import android.util.Log
 import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.OccurrencesRead
-import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaRepository
@@ -41,9 +40,13 @@ class OfflineCircleCacheTest {
           patientId = "patient",
       )
 
-  private val circles = mockk<CareCircleRepository>()
-  private val profiles = mockk<ProfileRepository>()
-  private val media = mockk<MediaRepository>()
+  // Every read answers, unless a test says otherwise
+  private val circles =
+      mockk<CareCircleRepository> { coEvery { getCircle("c1") } returns Result.success(circle) }
+  private val profiles =
+      mockk<ProfileRepository> { coEvery { getProfile(any()) } returns Result.success(null) }
+  private val media =
+      mockk<MediaRepository> { every { observeApprovedMedia("c1") } returns flowOf(emptyList()) }
   private val appointments =
       mockk<AppointmentRepository> {
         every { zone() } returns ZoneOffset.UTC
@@ -56,10 +59,6 @@ class OfflineCircleCacheTest {
 
   @Test
   fun load_readsTheCircleItsOtherMembersItsMediaAndItsAppointmentsOnce() = runTest {
-    coEvery { circles.getCircle("c1") } returns Result.success(circle)
-    coEvery { profiles.getProfile(any()) } returns Result.success(null)
-    every { media.observeApprovedMedia("c1") } returns flowOf(emptyList())
-
     cacheIn(backgroundScope).load(user).join()
 
     // A blank id is skipped and a repeated one read once
@@ -90,23 +89,23 @@ class OfflineCircleCacheTest {
 
   @Test
   fun load_failingReadsDontStopTheOthersOrTheCaller() = runTest {
-    coEvery { circles.getCircle("c1") } returns Result.success(circle)
-    coEvery { profiles.getProfile("caregiver-a") } returns Result.failure(ProfileReadError.Network)
-    coEvery { profiles.getProfile("caregiver-b") } returns Result.success(null)
+    // A read that throws, rather than returning a failure, must not cancel its siblings either
+    coEvery { profiles.getProfile("caregiver-a") } throws IllegalStateException("x")
     every { media.observeApprovedMedia("c1") } returns flow { throw IllegalStateException("x") }
-    every { appointments.zone() } throws IllegalStateException("no zone")
+    coEvery { appointments.getOccurrences(any(), any(), any()) } returns
+        Result.failure(AppointmentError.PermissionDenied())
 
     val job = cacheIn(backgroundScope).load(user)
     job.join()
 
     assertFalse(job.isCancelled)
     coVerify(exactly = 1) { profiles.getProfile("caregiver-b") }
+    verify(exactly = 1) { media.observeApprovedMedia("c1") }
+    coVerify(exactly = 1) { appointments.getOccurrences(any(), any(), any()) }
   }
 
   @Test
   fun load_aMediaListThatNeverAnswersIsLeftAfterTheWait() = runTest {
-    coEvery { circles.getCircle("c1") } returns Result.success(circle)
-    coEvery { profiles.getProfile(any()) } returns Result.success(null)
     // A flow that never emits, like a listener waiting for a server it can't reach
     every { media.observeApprovedMedia("c1") } returns flow { awaitCancellation() }
 
@@ -128,8 +127,6 @@ class OfflineCircleCacheTest {
   @Test
   fun load_aCircleWithoutItsPatientYetReadsOnlyItsMembers() = runTest {
     coEvery { circles.getCircle("c1") } returns Result.success(circle.copy(patientId = ""))
-    coEvery { profiles.getProfile(any()) } returns Result.success(null)
-    every { media.observeApprovedMedia("c1") } returns flowOf(emptyList())
 
     cacheIn(backgroundScope).load(user).join()
 
@@ -138,28 +135,10 @@ class OfflineCircleCacheTest {
   }
 
   @Test
-  fun load_appointmentsItCannotReadDontStopTheOtherReads() = runTest {
-    coEvery { circles.getCircle("c1") } returns Result.success(circle)
-    coEvery { profiles.getProfile(any()) } returns Result.success(null)
-    every { media.observeApprovedMedia("c1") } returns flowOf(emptyList())
-    coEvery { appointments.getOccurrences(any(), any(), any()) } returns
-        Result.failure(AppointmentError.PermissionDenied())
-
-    val job = cacheIn(backgroundScope).load(user)
-    job.join()
-
-    assertFalse(job.isCancelled)
-    coVerify(exactly = 2) { profiles.getProfile(any()) }
-    verify(exactly = 1) { media.observeApprovedMedia("c1") }
-  }
-
-  @Test
   fun load_cancelledReadsStopWithoutBeingLoggedAsFailures() = runTest {
     mockkStatic(Log::class)
     every { Log.w(any(), any<String>(), any()) } returns 0
     try {
-      coEvery { circles.getCircle("c1") } returns Result.success(circle)
-      coEvery { profiles.getProfile(any()) } returns Result.success(null)
       // Reads still waiting for the server when the app stops them
       every { media.observeApprovedMedia("c1") } returns flow { awaitCancellation() }
       coEvery { appointments.getOccurrences(any(), any(), any()) } coAnswers { awaitCancellation() }
