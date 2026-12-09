@@ -27,8 +27,11 @@ import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.LAUSANNE_ADDRESS
 import com.github.se.amber.model.location.found
+import com.github.se.amber.model.location.toMediaMarkers
+import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
+import com.google.android.gms.maps.model.LatLng
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -46,6 +49,20 @@ class MapUtilsTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private val context: Context = ApplicationProvider.getApplicationContext()
+
+  @Test
+  fun searchedPinPositionRequiresAValidPointWithoutAMemoryAtThatPlace() {
+    val place = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
+    val samePlace = listOf(MediaItem.Text(id = "same", location = place)).toMediaMarkers()
+    val farPlace =
+        listOf(MediaItem.Text(id = "far", location = GeoLocation(lat = 47.37, lng = 8.54)))
+            .toMediaMarkers()
+
+    assertEquals(null, searchedPinPosition(GeoLocation(), emptyList()))
+    assertEquals(LatLng(46.52, 6.63), searchedPinPosition(place, emptyList()))
+    assertEquals(null, searchedPinPosition(place, samePlace))
+    assertEquals(LatLng(46.52, 6.63), searchedPinPosition(place, farPlace))
+  }
 
   /** English resources used to detect fallback in tests configured for French. */
   private val englishContext: Context
