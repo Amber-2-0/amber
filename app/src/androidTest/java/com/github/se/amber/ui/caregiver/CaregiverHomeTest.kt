@@ -139,6 +139,12 @@ class CaregiverHomeScreenTest {
     setScreen()
 
     composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
+
+    // Before the care circle loads, its blank ID must not show the no-patient message either.
+    uiStateFlow.value = CaregiverHomeUIState()
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
   }
 
   @Test
@@ -150,23 +156,8 @@ class CaregiverHomeScreenTest {
   }
 
   @Test
-  fun noCareCircle_showsTheMessageAndTheButtons_andHidesTheCalendar() {
-    uiStateFlow.value = CaregiverHomeUIState(caregiver = caregiver)
-    setScreen()
-
-    composeTestRule
-        .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
-        .assertTextEquals(context.getString(R.string.caregiverHomeWelcomeNoCareCircle))
-    composeTestRule
-        .onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
-        .assertIsDisplayed()
-    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertDoesNotExist()
-  }
-
-  @Test
-  fun noCareCircle_buttonsCallTheirCallbacks() {
-    uiStateFlow.value = CaregiverHomeUIState(caregiver = caregiver)
+  fun noCareCircle_showsTheMessageAndTheButtons_whichCallTheirCallbacks() {
+    uiStateFlow.value = CaregiverHomeUIState(caregiver = caregiver, hasNoCircle = true)
     var created = 0
     var entered = 0
     composeTestRule.setContent {
@@ -177,13 +168,39 @@ class CaregiverHomeScreenTest {
       )
     }
 
-    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
+        .assertTextEquals(context.getString(R.string.caregiverHomeWelcomeNoCareCircle))
+    composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertDoesNotExist()
+
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
+        .assertIsDisplayed()
+        .performClick()
     assertEquals(1, created)
     assertEquals(0, entered)
 
-    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON)
+        .assertIsDisplayed()
+        .performClick()
     assertEquals(1, created)
     assertEquals(1, entered)
+  }
+
+  @Test
+  fun circleNotLoaded_showsTheCalendar_andHidesTheButtons() {
+    uiStateFlow.value = CaregiverHomeUIState(caregiver = caregiver)
+    setScreen()
+
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
+    composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
+        .assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON)
+        .assertDoesNotExist()
   }
 
   @Test

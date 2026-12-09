@@ -258,7 +258,6 @@
     <string name="caregiverHomeWelcomeNoCareCircle">Bienvenue&#160;! Vous ne faites partie d\'aucune communauté. Créez une nouvelle communauté ou rejoignez-en une déjà existante en entrant une invitation.</string>
     <string name="caregiverHomeErrorNoProfile">Aucun profil trouvé.</string>
     <string name="caregiverHomeErrorLoadProfile">Impossible de charger le profil.</string>
-    <string name="caregiverHomeErrorNoCircle">Aucun cercle de soins trouvé pour cet aidant.</string>
     <string name="caregiverHomeErrorLoadCircle">Impossible de charger le cercle de soins.</string>
     <string name="caregiverHomeErrorNoPatient">Aucun patient n\'est encore lié à ce cercle de soins.</string>
     <string name="caregiverHomeErrorNoPatientProfile">Aucun profil de patient trouvé.</string>

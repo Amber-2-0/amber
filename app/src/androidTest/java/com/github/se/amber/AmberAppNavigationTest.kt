@@ -64,6 +64,7 @@ import com.github.se.amber.ui.patient.PatientHomeTestTags
 import com.github.se.amber.ui.patient.guidance.GuidanceTestTags
 import com.github.se.amber.ui.patient.parameters.PatientParameterTestTags
 import com.github.se.amber.ui.patient.seeMedias.SeeMediasTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -306,6 +307,38 @@ class AmberAppNavigationTest {
     }
   }
 
+  /**
+   * Runs [block] with a caregiver who belongs to no care circle (so the Home shows the two
+   * buttons).
+   */
+  private fun withCaregiverWithoutCircle(block: () -> Unit) {
+    val caregiver =
+        UserProfile(
+            uid = "caregiver1",
+            role = Role.CAREGIVER,
+            person = Person(id = "caregiver1", firstName = "Alice"),
+            circleIds = emptyList(),
+        )
+    val activeCircleRepository = mockk<ActiveCircleRepository>()
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf<String?>(null)
+
+    mockkObject(
+        ProfileRepositoryProvider.default,
+        ActiveCircleRepositoryProvider.default,
+    )
+    try {
+      every { ProfileRepositoryProvider.default.repository } returns
+          FakeProfileRepository(caregiver)
+      every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
+      block()
+    } finally {
+      unmockkObject(
+          ProfileRepositoryProvider.default,
+          ActiveCircleRepositoryProvider.default,
+      )
+    }
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Start destination of each implemented graph
   // ---------------------------------------------------------------------------------------------
@@ -417,17 +450,20 @@ class AmberAppNavigationTest {
 
   @Test
   fun caregiverHome_noCircle_buttonsNavigateToCreateCareCircleAndEnterInvitation() {
-    // Without a signed-in user, the Home has no care circle: it shows the two buttons.
-    launch(NavGraphs.CAREGIVER)
+    withCaregiverWithoutCircle {
+      launch(NavGraphs.CAREGIVER)
+      // Having no care circle is not an error: no popup covers the buttons.
+      composeRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
 
-    click(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
-    assertRoute(OnboardingScreen.CreateCareCircle.route)
+      click(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
+      assertRoute(OnboardingScreen.CreateCareCircle.route)
 
-    click(TopNavigationMenuTestTags.BACK_BUTTON)
-    waitForRoute(CaregiverScreen.Home.route)
+      click(TopNavigationMenuTestTags.BACK_BUTTON)
+      waitForRoute(CaregiverScreen.Home.route)
 
-    click(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON)
-    assertRoute(OnboardingScreen.EnterInvitation.route)
+      click(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON)
+      assertRoute(OnboardingScreen.EnterInvitation.route)
+    }
   }
 
   // ---------------------------------------------------------------------------------------------

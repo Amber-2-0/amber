@@ -88,7 +88,7 @@ class CaregiverHomeTranslationTest {
 
   @Test
   fun welcomeWithoutACareCircleIsInFrench() {
-    setScreen(CaregiverHomeUIState())
+    setScreen(CaregiverHomeUIState(hasNoCircle = true))
 
     val context: Context = ApplicationProvider.getApplicationContext()
     val french = context.getString(R.string.caregiverHomeWelcomeNoCareCircle)

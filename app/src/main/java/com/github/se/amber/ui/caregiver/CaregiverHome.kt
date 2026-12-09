@@ -60,13 +60,20 @@ object CaregiverHomeTestTags {
  * It will evolve over the coming weeks. This basic structure is here to enable the implementation
  * of navigation. Sign-out is available from the parameters screen.
  *
- * A click on a day of the calendar opens the popup of that day, from which an appointment can be
- * added on that day.
+ * When the caregiver belongs to no care circle, the calendar is replaced by two buttons: one to
+ * create a care circle and one to enter an invitation.
+ *
+ * Otherwise, a click on a day of the calendar opens the popup of that day, from which an
+ * appointment can be added on that day.
  *
  * @param viewModel ViewModel providing the patient information displayed on the screen.
  * @param onTabSelected Callback invoked when the user selects a bottom navigation tab.
  * @param onAddAppointmentClick Callback invoked with the day of the popup when its add button is
  *   clicked, the day of the appointment to add.
+ * @param onCreateCareCircleClick Callback invoked when the user clicks the button to create a care
+ *   circle.
+ * @param onEnterInvitationClick Callback invoked when the user clicks the button to enter an
+ *   invitation.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -124,25 +131,23 @@ fun CaregiverHomeScreen(
         ) {
           Text(
               text =
-                  if (uiState.patient.uid.isNotBlank()) {
-                    stringResource(
-                        R.string.caregiverHomeWelcomePatient,
-                        uiState.patient.person.firstName,
-                    )
-                  } else if (uiState.careCircle.id.isBlank()) {
-                    stringResource(R.string.caregiverHomeWelcomeNoCareCircle)
-                  } else if (shouldShowNoPatient) {
-                    stringResource(R.string.caregiverHomeWelcomeNoPatient)
-                  } else {
+                  when {
+                    uiState.patient.uid.isNotBlank() ->
+                        stringResource(
+                            R.string.caregiverHomeWelcomePatient,
+                            uiState.patient.person.firstName,
+                        )
+                    uiState.hasNoCircle -> stringResource(R.string.caregiverHomeWelcomeNoCareCircle)
+                    shouldShowNoPatient -> stringResource(R.string.caregiverHomeWelcomeNoPatient)
                     // Keep the welcome area empty until a linked patient's profile has loaded.
-                    ""
+                    else -> ""
                   },
               modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.WELCOME_TEXT),
               color = MaterialTheme.colorScheme.onBackground,
               style = MaterialTheme.typography.bodyLarge,
               textAlign = TextAlign.Center,
           )
-          if (uiState.careCircle.id.isBlank()) {
+          if (uiState.hasNoCircle) {
             DisplayButton(
                 modifier =
                     Modifier.testTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
