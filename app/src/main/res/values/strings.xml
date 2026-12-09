@@ -18,8 +18,8 @@
     <string name="screenTitleAuth">Authentication</string>
     <string name="screenTitleRoleLoading">Role loading</string>
     <string name="screenTitleCreateProfile">Create a profile</string>
-    <string name="screenTitleCaregiverChoice">Create CareCircle or Enter Invitation</string>
-    <string name="screenTitleCreateCareCircle">Create a CareCircle</string>
+    <string name="screenTitleCaregiverChoice">Create Community or Enter Invitation</string>
+    <string name="screenTitleCreateCareCircle">Create a Community</string>
     <string name="screenTitleEnterInvitation">Enter an invitation</string>
     <string name="screenTitleCaregiverHome">Home</string>
     <string name="screenTitleCaregiverUpload">Upload Pictures, Audios or Texts</string>
@@ -30,7 +30,7 @@
     <string name="screenTitleSignOut">Sign out</string>
     <string name="screenTitleCaregiverCreateInvitationCode">Create an invitation code</string>
     <string name="screenTitleDeleteAccount">Delete account</string>
-    <string name="screenTitleCaregiverChangeCareCircle">Switch Care Circle</string>
+    <string name="screenTitleCaregiverChangeCareCircle">Switch community</string>
     <string name="screenTitleCaregiverSavedPlaces">Saved places</string>
     <string name="screenTitleCaregiverAddAppointment">Add an event</string>
     <string name="screenTitlePatientHome">Home</string>
@@ -38,7 +38,7 @@
     <string name="screenTitlePatientMap">Map</string>
     <string name="screenTitlePatientGuidance">Go somewhere</string>
     <string name="screenTitlePatientParameters">Parameters</string>
-    <string name="screenTitleCommonBoardOfPeople">See people in my care circle</string>
+    <string name="screenTitleCommonBoardOfPeople">See people in my community</string>
     <string name="screenTitleCommonSeePictures">See Pictures</string>
     <string name="screenTitleCommonSeeAudios">See Audios</string>
     <string name="screenTitleCommonSeeTexts">See Texts</string>
@@ -46,7 +46,7 @@
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Your memories, close at hand</string>
-    <string name="signInDescription">Photos, voices, places and appointments, kept close with the people who care for you.</string>
+    <string name="signInDescription">Photos, voices, places and appointments, kept close with your loved ones.</string>
     <string name="signInGoogle">Sign in with Google</string>
     <string name="signInGoogleLoading">Signing in…</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
@@ -57,12 +57,12 @@
     <string name="termsOfServiceTitle">Terms of Service</string>
     <string name="privacyPolicyTitle">Privacy Policy</string>
     <string name="termsClose">Close</string>
-    <string name="termsOfServiceBody">Amber is a student project made at EPFL. It helps people living with memory loss, and the people who care for them, share memories and plan daily life.\n\nYou need a Google account to use Amber. Keep it safe: anyone who can sign in with it can see your care circles.\n\nOnly add photos, voice messages and texts you have the right to share, and that the people in them would be happy to share with the care circle.\n\nAmber helps, but it doesn\'t replace medical care or a person\'s judgement. For example, guidance to a place can be wrong, so it shouldn\'t be relied on alone.\n\nAmber is provided as it is, without any guarantee. As a student project, it can change or stop at any time.\n\nYou can stop using Amber and delete your account at any time from the settings.</string>
-    <string name="privacyPolicyBody">What Amber keeps: your profile (name, nickname and role), your care circles, and what you add to them: photos, voice messages, texts, places and appointments.\n\nWho can see it: only the members of the care circle it belongs to. Amber doesn\'t sell your data or show you ads.\n\nYour location: when you use the map or guidance, your phone\'s location shows where you are and is used to find a walking route. Amber sends it to Google to find the route.\n\nWhere it\'s kept: with Google Firebase, which Amber uses for signing in and for keeping your data.\n\nOn your phone: Amber keeps some data so it still works offline, such as the last route and the care circle you chose.\n\nDeleting your data: deleting your account in the settings permanently deletes your account and the photos, voice messages, texts and appointments you added.</string>
+    <string name="termsOfServiceBody">Amber is a student project made at EPFL. It helps people with memory loss, and their loved ones, share memories and plan daily life.\n\nYou need a Google account to use Amber. Keep it safe: anyone who can sign in with it can see your communities.\n\nOnly add photos, voice messages and texts you have the right to share, and that the people in them would be happy to share with the community.\n\nAmber helps, but it doesn\'t replace medical care or a person\'s judgement. For example, guidance to a place can be imprecise, so it is recommended to check by yourself in case of doubts.\n\nAmber is provided as it is, without any guarantee. As a student project, it can change or stop at any time.\n\nYou can stop using Amber and delete your account whenever you wish to from the settings.</string>
+    <string name="privacyPolicyBody">What Amber keeps: your profile (name, nickname and role), your communities, and what you add to them: photos, voice messages, texts, places and appointments.\n\nWho can see it: only the members of the community it belongs to. Amber doesn\'t sell your data or show you ads.\n\nYour location: when you use the map or guidance, your phone\'s location shows where you are and is used to find a walking route. Amber sends it to Google to find the route.\n\nWhere it\'s kept: with Google Firebase, which Amber uses for signing in and for keeping your data.\n\nOn your phone: Amber keeps some data so it still works offline, such as the last route and the community you chose.\n\nDeleting your data: deleting your account in the settings permanently deletes your account and the photos, voice messages, texts and appointments you added.</string>
     <string name="consentTitle">Before you start</string>
     <string name="consentIntro">By using Amber, you agree that:</string>
-    <string name="consentPointData">Your profile and what you add are kept for your care circle.</string>
-    <string name="consentPointShare">Photos, voice messages and texts you add are shared with the people in the circle.</string>
+    <string name="consentPointData">Your profile and what you add are kept for your community.</string>
+    <string name="consentPointShare">Photos, voice messages and texts you add are shared with the people in the community.</string>
     <string name="consentPointLocation">Your location is used when you use the map or guidance.</string>
     <string name="consentPointDelete">You can delete your account and its data at any time.</string>
     <string name="consentAccept">Accept and continue</string>
@@ -111,12 +111,12 @@
     <!-- CaregiverChoice -->
     <string name="caregiverChoiceWelcome">Welcome</string>
     <string name="caregiverChoiceWelcomeName">Welcome, %1$s</string>
-    <string name="caregiverChoiceQuestion">How will you enter your Care Circle?</string>
-    <string name="caregiverChoiceCreateCircle">Create a new care circle</string>
-    <string name="caregiverChoiceJoinCircle">Join an existing care circle</string>
+    <string name="caregiverChoiceQuestion">How will you enter your community?</string>
+    <string name="caregiverChoiceCreateCircle">Create a new community</string>
+    <string name="caregiverChoiceJoinCircle">Join an existing community</string>
     <string name="caregiverChoiceInfo">Info</string>
-    <string name="caregiverChoiceInviteHintCondition">To join an existing care circle, you must have an invite link.</string>
-    <string name="caregiverChoiceInviteHintSolution">Any caregiver belonging to the circle can create a link for you.</string>
+    <string name="caregiverChoiceInviteHintCondition">To join an existing community, you must have an invite link.</string>
+    <string name="caregiverChoiceInviteHintSolution">Any loved one belonging to the community can create a link for you.</string>
 
     <!-- CreateProfile -->
     <string name="createProfileTitle">Create an account</string>
@@ -125,8 +125,8 @@
     <string name="createProfileSurname">Surname</string>
     <string name="createProfileNickname">Nickname - optional</string>
     <string name="createProfileSelectRole">Please select your role</string>
-    <string name="createProfilePatient">Patient</string>
-    <string name="createProfileCaregiver">Caregiver</string>
+    <string name="createProfilePatient">Main character</string>
+    <string name="createProfileCaregiver">Loved one</string>
     <string name="createProfileTakePhoto">Take a photo</string>
     <string name="createProfileChoosePhoto">Choose a photo</string>
     <string name="createProfilePhoto">Profile photo</string>
@@ -137,7 +137,7 @@
     <string name="createProfileErrorInvalidName">Enter your first and last name and try again.</string>
     <string name="createProfileErrorSessionExpired">Your session expired. Sign in and try again.</string>
     <string name="createProfileErrorExists">A profile already exists for this account.</string>
-    <string name="createProfileErrorAlreadyInCircle">You\'ve already joined a care circle, so your role can\'t be changed.</string>
+    <string name="createProfileErrorAlreadyInCircle">You\'ve already joined a community, so your role can\'t be changed.</string>
     <string name="createProfileErrorPermissionDenied">You don\'t have permission to save your profile.</string>
     <string name="createProfileErrorUnknown">Couldn\'t create your profile. Please try again.</string>
     <string name="createProfileErrorCannotPreparePhoto">This photo can\'t be used. Choose a different one.</string>
@@ -145,20 +145,20 @@
     <string name="createProfileErrorCamera">Couldn\'t open the camera.</string>
 
     <!-- CreateCareCircle -->
-    <string name="createCareCircleTitle">New care circle</string>
-    <string name="createCareCircleNameLabel">Circle name</string>
-    <string name="createCareCircleNamePlaceholder">Name your care circle</string>
+    <string name="createCareCircleTitle">New community</string>
+    <string name="createCareCircleNameLabel">Community name</string>
+    <string name="createCareCircleNamePlaceholder">Name your community</string>
     <string name="createCareCircleCreate">Create</string>
     <string name="createCareCircleCreating">Creating…</string>
-    <string name="createCareCircleInviteLater">You will be able to invite members to the circle after its creation.</string>
-    <string name="createCareCircleNameRequired">Circle name cannot be empty</string>
-    <string name="createCareCircleErrorInvalidName">Enter a care circle name and try again.</string>
+    <string name="createCareCircleInviteLater">You will be able to invite members to the community after its creation.</string>
+    <string name="createCareCircleNameRequired">Community name cannot be empty</string>
+    <string name="createCareCircleErrorInvalidName">Enter a community name and try again.</string>
     <string name="createCareCircleErrorSessionExpired">Your session expired. Sign in and try again.</string>
     <string name="createCareCircleErrorProfileMissing">Your profile could not be found. Complete your profile and try again.</string>
-    <string name="createCareCircleErrorNotCaregiver">Only caregivers can create a care circle. Check your profile and try again.</string>
-    <string name="createCareCircleErrorAlreadyExists">You already have a care circle. Return to your home screen.</string>
+    <string name="createCareCircleErrorNotCaregiver">Only loved ones can create a community. Check your profile and try again.</string>
+    <string name="createCareCircleErrorAlreadyExists">You already have a community. Return to your home screen.</string>
     <string name="createCareCircleErrorPermissionDenied">Creation was denied. Check your account and try again.</string>
-    <string name="createCareCircleErrorUnknown">Couldn\'t create your care circle. Please try again.</string>
+    <string name="createCareCircleErrorUnknown">Couldn\'t create your community. Please try again.</string>
 
     <!-- InvitationRedemption -->
     <string name="invitationRedemptionTitle">Enter your invitation code</string>
@@ -170,47 +170,47 @@
     <string name="invitationRedemptionErrorNotFound">No invitation matches this code. Check it and try again.</string>
     <string name="invitationRedemptionErrorExpired">This invitation has expired. Ask for a new one.</string>
     <string name="invitationRedemptionErrorAlreadyUsed">This invitation was already used. Ask for a new one.</string>
-    <string name="invitationRedemptionErrorAlreadyInCircle">You\'re already in a care circle.</string>
+    <string name="invitationRedemptionErrorAlreadyInCircle">You\'re already in a community.</string>
     <string name="invitationRedemptionErrorProfileMissing">Complete your profile, then try again.</string>
-    <string name="invitationRedemptionErrorCircleUnavailable">This care circle is unavailable. Ask for a new invitation.</string>
-    <string name="invitationRedemptionErrorPatientSlotTaken">This circle already has a patient. Ask the caregiver for help.</string>
+    <string name="invitationRedemptionErrorCircleUnavailable">This community is unavailable. Ask for a new invitation.</string>
+    <string name="invitationRedemptionErrorPatientSlotTaken">This community already has a main character. Ask the loved one for help.</string>
     <string name="invitationRedemptionErrorUnknown">Couldn\'t redeem this invitation. Please try again.</string>
 
     <!-- CaregiverParameter -->
     <string name="caregiverParameterTitle">Parameters</string>
-    <string name="caregiverParameterBoardOfPeople">All people in my care circle</string>
-    <string name="caregiverParameterCreateCareCircle">Create a new care circle</string>
-    <string name="caregiverParameterSwitchCareCircle">Switch Care Circle</string>
+    <string name="caregiverParameterBoardOfPeople">All people in my community</string>
+    <string name="caregiverParameterCreateCareCircle">Create a new community</string>
+    <string name="caregiverParameterSwitchCareCircle">Switch community</string>
     <string name="caregiverParameterSavedPlaces">Saved places</string>
     <string name="caregiverParameterCreateInvitation">Create Invitation</string>
     <string name="caregiverParameterEnterInvitation">Enter Invitation</string>
     <string name="caregiverParameterSignOut">Sign out</string>
-    <string name="caregiverParameterInvitationHint">To add someone to your circle, tap %1$s and send them the code.</string>
+    <string name="caregiverParameterInvitationHint">To add someone to your community, tap %1$s and send them the code.</string>
     <string name="caregiverParameterDeleteAccount">Delete account</string>
 
     <!-- ChangeCareCircle -->
-    <string name="changeCareCircleTitle">Switch Care Circle</string>
-    <string name="changeCareCircleCurrent">Current care circle:</string>
-    <string name="changeCareCircleAll">All care circles:</string>
-    <string name="changeCareCircleNone">No active care circle</string>
-    <string name="changeCareCircleInfo">Click on any circle in the list to switch to that Care Circle.</string>
-    <string name="changeCareCircleEmpty">You are not linked to any care circle.\nYou can create one from %1$s &gt; %2$s, or join one from %1$s &gt; %3$s.</string>
+    <string name="changeCareCircleTitle">Switch community</string>
+    <string name="changeCareCircleCurrent">Current community:</string>
+    <string name="changeCareCircleAll">All communities:</string>
+    <string name="changeCareCircleNone">No active community</string>
+    <string name="changeCareCircleInfo">Click on any community in the list to switch to that community.</string>
+    <string name="changeCareCircleEmpty">You are not linked to any community.\nYou can create one from %1$s &gt; %2$s, or join one from %1$s &gt; %3$s.</string>
     <string name="changeCareCircleErrorLoadProfile">Could not load your profile.</string>
-    <string name="changeCareCircleErrorLoadCircle">Could not load your care circles.</string>
-    <string name="changeCareCircleErrorChange">Could not change the active care circle. Try again.</string>
+    <string name="changeCareCircleErrorLoadCircle">Could not load your communities.</string>
+    <string name="changeCareCircleErrorChange">Could not change the active community. Try again.</string>
     <string name="changeCareCircleRetry">Retry</string>
 
     <!-- DeleteAccount -->
     <string name="deleteAccountTitle">Delete account</string>
-    <string name="deleteAccountCaregiverExplanation">Deletion is permanent.\nEverything you uploaded and your stories are deleted for the whole family, including from other people\'s stories. What others uploaded stays, even if you\'re in it. You\'re also removed from appointments.</string>
+    <string name="deleteAccountCaregiverExplanation">Deletion is permanent.\nEverything you uploaded and your memories are deleted for the whole community, including from other people\'s stories. What others uploaded stays, even if you\'re in it. You\'re also removed from appointments.</string>
     <string name="deleteAccountPatientExplanation">Deletion is permanent. You won\'t be able to recover your account.\nEverything you uploaded will be deleted.</string>
     <string name="deleteAccountProgress">Deleting your account. This may take a few minutes.</string>
     <string name="deleteAccountCleanupLabel">Finish deleting</string>
-    <string name="deleteAccountCheckingLabel">Checking your families…</string>
+    <string name="deleteAccountCheckingLabel">Checking your communities…</string>
     <string name="deleteAccountRetryLabel">Retry</string>
-    <string name="deleteAccountLastMemberWarning">You are the last member of %1$s. This family and all its media will be deleted.</string>
-    <string name="deleteAccountLastCaregiverWarning">You are the last caregiver of %1$s. This family will continue with no one to manage it.</string>
-    <string name="deleteAccountCheckFamiliesError">Could not check your families. Please try again.</string>
+    <string name="deleteAccountLastMemberWarning">You are the last member of %1$s. This community and all its media will be deleted.</string>
+    <string name="deleteAccountLastCaregiverWarning">You are the last loved one of %1$s. This community will continue with no one to manage it.</string>
+    <string name="deleteAccountCheckFamiliesError">Could not check your communities. Please try again.</string>
     <string name="deleteAccountCleanupError">Your account was deleted, but this device could not be cleared. Tap Finish deleting to retry.</string>
     <string name="deleteAccountUnknownError">Could not delete the account. Please try again.</string>
     <string name="deleteAccountWrongAccountError">Use the Google account you\'re signed in with.</string>
@@ -246,19 +246,19 @@
     <string name="createInvitationErrorLoadProfile">Could not load your profile</string>
     <string name="createInvitationErrorLoadCircle">Could not load your community</string>
     <string name="createInvitationErrorProfileNotFound">Your profile was not found</string>
-    <string name="createInvitationErrorNoCircle">No care circle</string>
+    <string name="createInvitationErrorNoCircle">No community</string>
 
     <!-- CaregiverHome -->
     <string name="caregiverHomeTitle">Home</string>
     <string name="caregiverHomeWelcomePatient">Welcome! You are with %1$s!</string>
-    <string name="caregiverHomeWelcomeNoPatient">Welcome! There is no patient linked to this care circle yet.</string>
+    <string name="caregiverHomeWelcomeNoPatient">Welcome! There is no main character linked to this community yet.</string>
     <string name="caregiverHomeErrorNoProfile">No profile found.</string>
     <string name="caregiverHomeErrorLoadProfile">Failed to load the profile.</string>
-    <string name="caregiverHomeErrorNoCircle">No care circle found for this caregiver.</string>
-    <string name="caregiverHomeErrorLoadCircle">Failed to load the care circle.</string>
-    <string name="caregiverHomeErrorNoPatient">No patient is linked to this care circle yet.</string>
-    <string name="caregiverHomeErrorNoPatientProfile">No patient profile found.</string>
-    <string name="caregiverHomeErrorLoadPatientProfile">Failed to load the patient profile.</string>
+    <string name="caregiverHomeErrorNoCircle">No community found for this loved one.</string>
+    <string name="caregiverHomeErrorLoadCircle">Failed to load the community.</string>
+    <string name="caregiverHomeErrorNoPatient">No main character is linked to this community yet.</string>
+    <string name="caregiverHomeErrorNoPatientProfile">No main character profile found.</string>
+    <string name="caregiverHomeErrorLoadPatientProfile">Failed to load the main character profile.</string>
 
     <!-- CaregiverButton: default label of the caregiver buttons (ui/caregiver/CaregiverUtils.kt) -->
     <string name="caregiverButtonDefaultText">Text</string>
@@ -279,9 +279,9 @@
     <string name="unknownMember">Unknown member %1$d</string>
     <string name="uploadMediaErrorUnverified">Your identity can\'t be verified</string>
     <string name="uploadMediaErrorLoadProfile">Could not load your profile</string>
-    <string name="uploadMediaErrorLoadCircle">Could not load your care circle</string>
-    <string name="uploadMediaErrorStillLoading">Your care circle is still loading, try again</string>
-    <string name="uploadMediaErrorNoCircle">Your care circle isn\'t set up</string>
+    <string name="uploadMediaErrorLoadCircle">Could not load your community</string>
+    <string name="uploadMediaErrorStillLoading">Your community is still loading, try again</string>
+    <string name="uploadMediaErrorNoCircle">Your community isn\'t set up</string>
     <string name="uploadMediaErrorUploadFailed">Upload failed, try again</string>
     <string name="uploadMediaErrorDescriptionEmpty">The description is empty</string>
     <string name="uploadMediaErrorSelectDate">The date can\'t be empty</string>
@@ -290,7 +290,7 @@
     <string name="uploadMediaErrorInvalidPersonName">Check the names: use only letters, spaces, hyphens (-) and apostrophes (\')</string>
     <string name="uploadMediaErrorAddPerson">Could not add person</string>
     <string name="uploadMediaErrorPersonWithoutId">This person wasn\'t saved, try again</string>
-    <string name="uploadMediaErrorCannotTagPerson">This person was saved but can\'t be tagged: your care circle isn\'t loaded</string>
+    <string name="uploadMediaErrorCannotTagPerson">This person was saved but can\'t be tagged: your community isn\'t loaded</string>
 
     <!-- Upload -->
     <string name="uploadTitle">Upload Media</string>
@@ -342,17 +342,17 @@
     <string name="uploadAudioMicrophoneSettingsTextSecond">To record an audio, enable microphone access for this app in your phone\'s settings.</string>
     <string name="uploadAudioErrorMaxLength">Maximum recording length reached. The app was forced to cut your audio, but it has been kept.</string>
     <string name="uploadAudioInfoIcon">Information</string>
-    <string name="uploadAudioRecordingInfoFirst">Your story is being recorded</string>
+    <string name="uploadAudioRecordingInfoFirst">Your audio is being recorded</string>
     <string name="uploadAudioRecordingInfoSecond">Click on the square to finish the record</string>
     <string name="uploadAudioRecordedInfo">Your audio is recorded!</string>
 
     <!-- UploadText -->
     <string name="uploadTextTitle">Upload Text</string>
     <string name="uploadTextTitleLabel">Title</string>
-    <string name="uploadTextTitlePlaceholder">Enter a title for the story.</string>
+    <string name="uploadTextTitlePlaceholder">Enter a title for the text.</string>
     <string name="uploadTextTitleEmpty">Title cannot be empty</string>
     <string name="uploadTextDescriptionLabel">Description</string>
-    <string name="uploadTextDescriptionPlaceholder">Enter a description of the story.</string>
+    <string name="uploadTextDescriptionPlaceholder">Enter a description of the text.</string>
     <string name="uploadTextDescriptionEmpty">Description cannot be empty</string>
     <string name="uploadTextUpload">Upload Text</string>
 
@@ -374,7 +374,7 @@
 
     <!-- PersonInvolved -->
     <string name="personInvolvedTitle">Who is involved - optional</string>
-    <string name="personInvolvedEmpty">No one is part of your care circle</string>
+    <string name="personInvolvedEmpty">No one is part of your community</string>
 
     <!-- UploadMediaLocation -->
     <string name="locationTitle">Location - optional</string>
@@ -455,8 +455,8 @@
     <string name="seePicturesRetry">Retry</string>
     <string name="seePicturesErrorNoProfile">No profile found.</string>
     <string name="seePicturesErrorLoadProfile">Failed to load the profile.</string>
-    <string name="seePicturesErrorNoCircle">No care circle found for this patient.</string>
-    <string name="seePicturesErrorLoadCircle">Failed to load the care circle.</string>
+    <string name="seePicturesErrorNoCircle">No community found for this main character.</string>
+    <string name="seePicturesErrorLoadCircle">Failed to load the community.</string>
     <string name="seePicturesErrorLoadMedia">Failed to load the media.</string>
 
     <!-- SeeAudios -->
@@ -465,8 +465,8 @@
     <string name="seeAudiosRetry">Retry</string>
     <string name="seeAudiosErrorNoProfile">No profile found.</string>
     <string name="seeAudiosErrorLoadProfile">Failed to load the profile.</string>
-    <string name="seeAudiosErrorNoCircle">You\'re not in a care circle yet..</string>
-    <string name="seeAudiosErrorLoadCircle">Failed to load the care circle.</string>
+    <string name="seeAudiosErrorNoCircle">You\'re not in a community yet..</string>
+    <string name="seeAudiosErrorLoadCircle">Failed to load the community.</string>
     <string name="seeAudiosErrorLoadMedia">Failed to load the media.</string>
 
     <!-- SeeTexts -->
@@ -475,8 +475,8 @@
     <string name="seeTextsRetry">Retry</string>
     <string name="seeTextsErrorNoProfile">No profile found.</string>
     <string name="seeTextsErrorLoadProfile">Failed to load the profile.</string>
-    <string name="seeTextsErrorNoCircle">No care circle found for this patient.</string>
-    <string name="seeTextsErrorLoadCircle">Failed to load the care circle.</string>
+    <string name="seeTextsErrorNoCircle">No community found for this main character.</string>
+    <string name="seeTextsErrorLoadCircle">Failed to load the community.</string>
     <string name="seeTextsErrorLoadMedia">Failed to load the media.</string>
 
     <!-- SeeMediasSpecificPerson -->
@@ -486,8 +486,8 @@
     <string name="seeMediasSpecificPersonRetry">Retry</string>
     <string name="seeMediasSpecificPersonErrorNoProfile">No profile found.</string>
     <string name="seeMediasSpecificPersonErrorLoadProfile">Failed to load the profile.</string>
-    <string name="seeMediasSpecificPersonErrorNoCircle">You\'re not in a care circle yet.</string>
-    <string name="seeMediasSpecificPersonErrorLoadCircle">Failed to load the care circle.</string>
+    <string name="seeMediasSpecificPersonErrorNoCircle">You\'re not in a community yet.</string>
+    <string name="seeMediasSpecificPersonErrorLoadCircle">Failed to load the community.</string>
     <string name="seeMediasSpecificPersonErrorLoadMedia">Failed to load the media.</string>
 
     <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
@@ -504,8 +504,8 @@
     <string name="mediaCardErrorLoadAuthor">Failed to load the author profile.</string>
     <string name="mediaCardErrorAuthorNotFound">Author not found.</string>
     <string name="mediaCardErrorLoadProfile">Failed to load your profile.</string>
-    <string name="mediaCardErrorNoCircle">No care circle found.</string>
-    <string name="mediaCardErrorLoadCircle">Failed to load the care circle.</string>
+    <string name="mediaCardErrorNoCircle">No community found.</string>
+    <string name="mediaCardErrorLoadCircle">Failed to load the community.</string>
 
     <!-- AudioPlayback -->
     <string name="audioPlaybackPlay">Play</string>
@@ -532,8 +532,8 @@
     <string name="patientMapNoPlaceFound">No places found. Try another search.</string>
     <string name="mediaMapErrorNoProfile">No profile found.</string>
     <string name="mediaMapErrorLoadProfile">Failed to load the profile.</string>
-    <string name="mediaMapErrorNoCircle">No care circle found.</string>
-    <string name="mediaMapErrorLoadCircle">Failed to load the care circle.</string>
+    <string name="mediaMapErrorNoCircle">No community found.</string>
+    <string name="mediaMapErrorLoadCircle">Failed to load the community.</string>
     <string name="mediaMapErrorLoadMedia">Failed to load the memories of the map.</string>
 
     <!-- Guidance -->
@@ -617,21 +617,21 @@
     <string name="addAppointmentTimeLabel">Time</string>
     <string name="addAppointmentDurationLabel">Duration</string>
     <string name="addAppointmentNoteLabel">Note - Optional</string>
-    <string name="addAppointmentNotePlaceholder">Enter a note for yourself or the patient</string>
+    <string name="addAppointmentNotePlaceholder">Enter a note for yourself or the main character</string>
     <string name="addAppointmentAddButton">Add event</string>
     <string name="addAppointmentSuccess">Event saved</string>
     <string name="addAppointmentErrorTitleEmpty">The title cannot be empty</string>
     <string name="addAppointmentErrorNotSignedIn">Sign in to add an event</string>
-    <string name="addAppointmentErrorInvalidCircle">The care circle is invalid</string>
+    <string name="addAppointmentErrorInvalidCircle">The community is invalid</string>
     <string name="addAppointmentErrorInvalidId">The event identifier is invalid</string>
     <string name="addAppointmentErrorMissingStart">The event needs a start date</string>
-    <string name="addAppointmentErrorInvalidDuration">The event couldn\'t be added: its duration must be between 1 minute and 24 hours.</string>
-    <string name="addAppointmentErrorInvalidReminders">The event couldn\'t be added: its reminders aren\'t valid.</string>
-    <string name="addAppointmentErrorInvalidRecurrence">The event couldn\'t be added: how it repeats isn\'t valid.</string>
-    <string name="addAppointmentErrorNoPatient">The patient hasn\'t joined the care circle yet.</string>
+    <string name="addAppointmentErrorInvalidDuration">We couldn\'t add the event: its duration must be between 1 minute and 24 hours.</string>
+    <string name="addAppointmentErrorInvalidReminders">We couldn\'t add the event: its reminders aren\'t valid.</string>
+    <string name="addAppointmentErrorInvalidRecurrence">We couldn\'t add the event: how it repeats isn\'t valid.</string>
+    <string name="addAppointmentErrorNoPatient">The main character hasn\'t joined the community yet.</string>
     <string name="addAppointmentErrorNotFound">This event no longer exists</string>
     <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
-    <string name="addAppointmentErrorNoCircle">No care circle found.</string>
+    <string name="addAppointmentErrorNoCircle">No community found.</string>
     <string name="addAppointmentErrorAdd">Could not add the event</string>
     <string name="addAppointmentLocationSearchFailed">Couldn\'t search places. Check your connection and try again, or clear the field to add the appointment without a location.</string>
     <string name="addAppointmentLocationNoPlaceFound">No places found. Try another search, or clear the field to add the appointment without a location.</string>
@@ -694,17 +694,17 @@
     <string name="calendarHintClickCaregiver">Click on a day to see its appointments or to add one.</string>
 
     <!-- BoardOfPeople -->
-    <string name="boardOfPeopleTitle">All people in the care circle</string>
-    <string name="boardOfPeopleEmpty">You don\'t belong to any care circle.</string>
+    <string name="boardOfPeopleTitle">All people in the community</string>
+    <string name="boardOfPeopleEmpty">You don\'t belong to any community.</string>
     <string name="boardOfPeopleRetry">Retry</string>
-    <string name="boardOfPeoplePatientSection">Patient:</string>
+    <string name="boardOfPeoplePatientSection">Main character:</string>
     <string name="boardOfPeoplePatientSectionForPatient">Me:</string>
-    <string name="boardOfPeopleCaregiversSection">All caregivers:</string>
+    <string name="boardOfPeopleCaregiversSection">All loved ones:</string>
     <string name="boardOfPeopleOthersSection">Other people:</string>
     <string name="boardOfPeopleErrorNoProfile">No profile found.</string>
     <string name="boardOfPeopleErrorLoadProfile">Failed to load the profile.</string>
-    <string name="boardOfPeopleErrorLoadCircle">Failed to load the care circle.</string>
-    <string name="boardOfPeopleErrorLoadMembers">Failed to load the people of the care circle.</string>
+    <string name="boardOfPeopleErrorLoadCircle">Failed to load the community.</string>
+    <string name="boardOfPeopleErrorLoadMembers">Failed to load the people of the community.</string>
 
     <!-- DayAppointments -->
     <string name="dayAppointmentsTitle">Event on</string>
@@ -771,7 +771,7 @@
     <!-- Saved places (caregiver): errors -->
     <string name="savedPlacesErrorNoProfile">No profile found.</string>
     <string name="savedPlacesErrorLoadProfile">Failed to load the profile.</string>
-    <string name="savedPlacesErrorNoCircle">No care circle found.</string>
+    <string name="savedPlacesErrorNoCircle">No community found.</string>
     <string name="savedPlacesErrorLoad">Failed to load the saved places.</string>
     <string name="savedPlacesErrorSave">Failed to save the place.</string>
     <string name="savedPlacesErrorDelete">Failed to delete the place.</string>

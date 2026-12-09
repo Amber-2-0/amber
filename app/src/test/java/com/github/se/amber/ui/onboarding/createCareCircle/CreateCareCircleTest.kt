@@ -4,8 +4,9 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
-package com.github.se.amber.ui.onboarding
+package com.github.se.amber.ui.onboarding.createCareCircle
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
@@ -31,9 +32,6 @@ import com.github.se.amber.data.onboarding.OnboardingRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
-import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleScreen
-import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleTestTags
-import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleViewModel
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -148,7 +146,7 @@ class CreateCareCircleScreenTest {
 
   @Test
   fun cancelWhileTheFormIsIdle_callsOnBackOnceAndDoesNotCreate() {
-    composeTestRule.onNodeWithText("Cancel").assertExists()
+    composeTestRule.onNodeWithText(string(R.string.navigationCancel)).assertExists()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
 
     assertEquals(1, backCount)
@@ -207,7 +205,7 @@ class CreateCareCircleScreenTest {
     composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).performClick()
     composeTestRule
         .onNodeWithTag(CreateCareCircleTestTags.NAME_ERROR, useUnmergedTree = true)
-        .assertTextEquals("Le nom du cercle ne peut pas être vide")
+        .assertTextEquals(string(R.string.createCareCircleNameRequired))
   }
 
   @Test
@@ -216,7 +214,7 @@ class CreateCareCircleScreenTest {
     repository.gate = CompletableDeferred()
     viewModel.onNameChange("Famille")
     composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).performClick()
-    composeTestRule.onNodeWithText("Création…").assertExists()
+    composeTestRule.onNodeWithText(string(R.string.createCareCircleCreating)).assertExists()
   }
 
   @Test

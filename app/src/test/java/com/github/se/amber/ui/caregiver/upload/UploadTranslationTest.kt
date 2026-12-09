@@ -9,6 +9,8 @@
 package com.github.se.amber.ui.caregiver.upload
 
 import android.content.Context
+import android.content.res.Configuration
+import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -40,8 +42,10 @@ import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,7 +53,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Checks that the caregiver upload screens show their text, their errors and their toasts in
+ * Checks that the caregiver upload screens show their text and error dialogs in
  * French. The ViewModels are mocked, so no repository is called.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -58,6 +62,24 @@ class UploadTranslationTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private val context: Context = ApplicationProvider.getApplicationContext()
+
+  /** English resources reveal when a French assertion silently uses the default value. */
+  private val englishContext: Context
+    get() =
+        context.createConfigurationContext(
+            Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+        )
+
+  /**
+   * Confirms that a French resource differs from its English fallback, so a missing translation
+   * cannot make a UI assertion pass unnoticed.
+   *
+   * @param id the string resource checked in the French test.
+   * @param args formatting values shared by the French and English strings.
+   */
+  private fun assertTranslated(@StringRes id: Int, vararg args: Any) {
+    assertNotEquals(englishContext.getString(id, *args), context.getString(id, *args))
+  }
 
   /** Shows the picture upload screen with [state] and the people [options]. */
   private fun setPictureScreen(
@@ -78,16 +100,24 @@ class UploadTranslationTest {
     val viewModel = UploadViewModel()
     composeTestRule.setContent { UploadScreen(viewModel = viewModel) }
 
-    composeTestRule.onNodeWithTag(UploadTestTags.TITLE).assertTextEquals("Ajouter un média")
-    composeTestRule.onNodeWithText("Ajouter une photo").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Ajouter un audio").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Ajouter un texte").assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(UploadTestTags.TITLE)
+        .assertTextEquals(context.getString(R.string.uploadTitle))
+    assertTranslated(R.string.uploadTitle)
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadChoosePicture))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadChooseAudio))
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithText(context.getString(R.string.uploadChooseText)).assertIsDisplayed()
 
     composeTestRule.runOnIdle { viewModel.setErrorMsg(R.string.uploadMediaErrorUploadFailed) }
     composeTestRule.waitForIdle()
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals("L'envoi a échoué, réessayez")
+        .assertTextEquals(context.getString(R.string.uploadMediaErrorUploadFailed))
+    assertTranslated(R.string.uploadMediaErrorUploadFailed)
   }
 
   @Test
@@ -96,12 +126,17 @@ class UploadTranslationTest {
 
     composeTestRule
         .onNodeWithTag(UploadPictureScreenTestTags.TITLE)
-        .assertTextEquals("Ajouter une photo")
-    composeTestRule.onNodeWithText("Prendre une photo").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Choisir une photo existante").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Qui est concerné - facultatif").assertExists()
-    composeTestRule.onNodeWithText("Lieu - facultatif").assertExists()
-    composeTestRule.onNodeWithText("Ajouter la photo").assertExists()
+        .assertTextEquals(context.getString(R.string.uploadPictureTitle))
+    assertTranslated(R.string.uploadPictureTitle)
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadPictureTake))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadPictureChoose))
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithText(context.getString(R.string.personInvolvedTitle)).assertExists()
+    composeTestRule.onNodeWithText(context.getString(R.string.locationTitle)).assertExists()
+    composeTestRule.onNodeWithText(context.getString(R.string.uploadPictureUpload)).assertExists()
   }
 
   @Test
@@ -114,14 +149,19 @@ class UploadTranslationTest {
         )
     )
 
-    composeTestRule.onNodeWithText("Prendre une autre photo").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Choisir une autre photo").assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadPictureTakeAnother))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadPictureChooseAnother))
+        .assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED)
-        .assertContentDescriptionEquals("Photo sélectionnée")
+        .assertContentDescriptionEquals(context.getString(R.string.uploadPictureSelected))
     composeTestRule
-        .onNodeWithText("Prendre ou choisir une autre photo remplacera celle-ci.")
+        .onNodeWithText(context.getString(R.string.uploadPictureReplaceInfo))
         .assertExists()
+    assertTranslated(R.string.uploadPictureSelected)
   }
 
   @Test
@@ -137,7 +177,8 @@ class UploadTranslationTest {
 
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals("Veuillez d'abord sélectionner une photo")
+        .assertTextEquals(context.getString(R.string.uploadPictureErrorSelect))
+    assertTranslated(R.string.uploadPictureErrorSelect)
   }
 
   @Test
@@ -150,7 +191,8 @@ class UploadTranslationTest {
         .onNodeWithTag(DisplayWhoIsInvolvedTestTags.personInvolved("p1"), useUnmergedTree = true)
         .assertExists()
     composeTestRule.onNodeWithText("Mamie Jo").assertExists()
-    composeTestRule.onNodeWithText("Membre inconnu 2").assertExists()
+    composeTestRule.onNodeWithText(context.getString(R.string.unknownMember, 2)).assertExists()
+    assertTranslated(R.string.unknownMember, 2)
   }
 
   @Test
@@ -167,19 +209,22 @@ class UploadTranslationTest {
     )
 
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertIsDisplayed()
-    composeTestRule.onNodeWithText("Ajouter une personne").assertIsDisplayed()
+    composeTestRule.onNodeWithText(context.getString(R.string.addPersonTitle)).assertIsDisplayed()
+    assertTranslated(R.string.addPersonTitle)
     composeTestRule
         .onNodeWithTag(AddPersonDialogTestTags.CLOSE)
-        .assertContentDescriptionEquals("Fermer")
-    composeTestRule.onNodeWithText("Prénom").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Surnom - facultatif").assertIsDisplayed()
+        .assertContentDescriptionEquals(context.getString(R.string.popupDialogClose))
     composeTestRule
-        .onNodeWithText(
-            "Utilisez uniquement des lettres, des espaces, des traits d'union (-) et des " +
-                "apostrophes (')"
-        )
+        .onNodeWithText(context.getString(R.string.addPersonFirstName))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.addPersonNickname))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.inputErrorNameFormat))
         .performScrollTo()
         .assertIsDisplayed()
+    assertTranslated(R.string.inputErrorNameFormat)
   }
 
   @Test
@@ -187,21 +232,23 @@ class UploadTranslationTest {
     composeTestRule.setContent { DisplayWhoIsInvolved() }
 
     composeTestRule
-        .onNodeWithText("Personne ne fait partie de votre cercle de soins")
+        .onNodeWithText(context.getString(R.string.personInvolvedEmpty))
         .assertIsDisplayed()
+    assertTranslated(R.string.personInvolvedEmpty)
   }
 
   @Test
   fun datePickerLabelsAndMonthErrorAreInFrench() {
     composeTestRule.setContent { DisplayScrollableDatePicker(initialDate = MemoryDate(2020)) }
 
-    composeTestRule.onNodeWithText("Année").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Mois").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Jour").assertIsDisplayed()
+    composeTestRule.onNodeWithText(context.getString(R.string.datePickerYear)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(context.getString(R.string.datePickerMonth)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(context.getString(R.string.datePickerDay)).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DatePickerTestTags.box(DateField.DAY)).performClick()
     composeTestRule
         .onNodeWithTag(DatePickerTestTags.MONTH_REQUIRED_ERROR)
-        .assertTextEquals("Choisissez un mois avant de choisir un jour.")
+        .assertTextEquals(context.getString(R.string.datePickerMonthRequired))
+    assertTranslated(R.string.datePickerMonthRequired)
   }
 
   @Test
@@ -212,48 +259,64 @@ class UploadTranslationTest {
 
     composeTestRule
         .onNodeWithTag(DatePickerTestTags.dialogTitle(DateField.MONTH))
-        .assertTextEquals("Choisir le mois")
+        .assertTextEquals(context.getString(R.string.datePickerSelectMonth))
+    assertTranslated(R.string.datePickerSelectMonth)
   }
 
   @Test
   fun cameraErrorsAreInFrench() {
     assertEquals(
-        "Impossible d'ouvrir l'appareil photo",
+        context.getString(R.string.uploadPictureErrorCamera),
         context.getString(UploadPictureViewModelErrorMessage.COULD_NOT_OPEN_CAMERA.messageRes),
     )
     assertEquals(
-        "Seules les photos peuvent être envoyées. Touchez l'appareil photo pour prendre une photo.",
+        context.getString(R.string.uploadPictureErrorNotAPhoto),
         context.getString(UploadPictureViewModelErrorMessage.NOT_A_PHOTO.messageRes),
     )
+    assertTranslated(R.string.uploadPictureErrorCamera)
+    assertTranslated(R.string.uploadPictureErrorNotAPhoto)
   }
 
   @Test
   fun unknownMemberAndSharedErrorsResolveInFrench() {
-    assertEquals("Membre inconnu 3", unknownMemberLabel(3).asString(context.resources))
     assertEquals(
-        "Votre cercle de soins est encore en cours de chargement, réessayez",
+        context.getString(R.string.unknownMember, 3),
+        unknownMemberLabel(3).asString(context.resources),
+    )
+    assertEquals(
+        context.getString(R.string.uploadMediaErrorStillLoading),
         context.getString(MediaViewModelErrorMessage.STILL_LOADING.messageRes),
     )
+    assertTranslated(R.string.unknownMember, 3)
+    assertTranslated(R.string.uploadMediaErrorStillLoading)
   }
 
   @Test
   fun countedHintsUseTheFrenchPluralForms() {
     val resources = context.resources
-    assertEquals(
-        "Maximum de 1 caractère atteint",
+    // Keep the displayed number fixed so only the selected plural form can differ.
+    assertNotEquals(
         resources.getQuantityString(R.plurals.textFieldMaxCharReached, 1, 1),
+        resources.getQuantityString(R.plurals.textFieldMaxCharReached, 50, 1),
     )
-    assertEquals(
-        "Maximum de 50 caractères atteint",
-        resources.getQuantityString(R.plurals.textFieldMaxCharReached, 50, 50),
-    )
-    assertEquals(
-        "Maximum de 1 ligne atteint",
+    assertNotEquals(
         resources.getQuantityString(R.plurals.textFieldMaxLinesReached, 1, 1),
+        resources.getQuantityString(R.plurals.textFieldMaxLinesReached, 50, 1),
     )
-    assertEquals(
-        "Saisissez au moins 1 lettre pour rechercher, ou videz le champ.",
+    assertNotEquals(
         resources.getQuantityString(R.plurals.locationQueryTooShort, 1, 1),
+        resources.getQuantityString(R.plurals.locationQueryTooShort, 50, 1),
     )
+    listOf(
+            R.plurals.textFieldMaxCharReached,
+            R.plurals.textFieldMaxLinesReached,
+            R.plurals.locationQueryTooShort,
+        )
+        .forEach { id ->
+          assertNotEquals(
+              englishContext.resources.getQuantityString(id, 1, 1),
+              resources.getQuantityString(id, 1, 1),
+          )
+        }
   }
 }

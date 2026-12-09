@@ -1,10 +1,10 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Lou-Anne Maier, with assistance from Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver.parameters
 
@@ -378,16 +378,19 @@ class CaregiverParameterScreenTest {
   fun screenIsShownInFrench() {
     setScreen()
 
-    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.TITLE).assertTextEquals("Paramètres")
-    composeTestRule.onNodeWithText("Créer un nouveau cercle de soins").assertExists()
-    composeTestRule.onNodeWithText("Saisir une invitation").assertExists()
-    composeTestRule.onNodeWithText("Se déconnecter").assertExists()
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.TITLE)
+        .assertTextEquals(string(R.string.caregiverParameterTitle))
+    composeTestRule
+        .onNodeWithText(string(R.string.caregiverParameterCreateCareCircle))
+        .assertExists()
+    composeTestRule
+        .onNodeWithText(string(R.string.caregiverParameterEnterInvitation))
+        .assertExists()
+    composeTestRule.onNodeWithText(string(R.string.caregiverParameterSignOut)).assertExists()
     composeTestRule
         .onNodeWithTag(CaregiverParametersTestTags.INVITATION_HINT)
-        .assertTextEquals(
-            "Pour ajouter quelqu'un à votre cercle, appuyez sur «\u00A0Créer une invitation\u00A0» et " +
-                "envoyez-lui le code."
-        )
+        .assertTextEquals(invitationHint)
   }
 
   @Test

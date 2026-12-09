@@ -5,11 +5,13 @@
 
 package com.github.se.amber.ui.caregiver
 
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
@@ -36,6 +38,7 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "fr")
 class CaregiverHomeTranslationTest {
   @get:Rule val composeTestRule = createComposeRule()
+  private val context: Context = ApplicationProvider.getApplicationContext()
 
   @Before
   fun setUp() {
@@ -67,16 +70,18 @@ class CaregiverHomeTranslationTest {
         )
     )
 
-    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.TITLE).assertTextEquals("Accueil")
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.TITLE)
+        .assertTextEquals(context.getString(R.string.caregiverHomeTitle))
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
-        .assertTextEquals("Bienvenue\u00A0! Vous êtes avec Arthur\u00A0!")
+        .assertTextEquals(context.getString(R.string.caregiverHomeWelcomePatient, "Arthur"))
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
-        .assertTextEquals("Vos rendez-vous")
-    composeTestRule.onNodeWithText("Un jour entouré a un rendez-vous.").assertExists()
+        .assertTextEquals(context.getString(R.string.calendarTitle))
+    composeTestRule.onNodeWithText(context.getString(R.string.calendarHintCircle)).assertExists()
     composeTestRule
-        .onNodeWithText("Cliquez sur un jour pour voir ses rendez-vous ou en ajouter un.")
+        .onNodeWithText(context.getString(R.string.calendarHintClickCaregiver))
         .assertExists()
   }
 
@@ -86,7 +91,7 @@ class CaregiverHomeTranslationTest {
 
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
-        .assertTextEquals("Bienvenue\u00A0! Aucun patient n'est encore lié à ce cercle de soins.")
+        .assertTextEquals(context.getString(R.string.caregiverHomeWelcomeNoPatient))
   }
 
   @Test
@@ -94,9 +99,11 @@ class CaregiverHomeTranslationTest {
     setScreen(CaregiverHomeUIState(errorMsgRes = R.string.caregiverHomeErrorLoadCircle))
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.TITLE).assertTextEquals("Erreur")
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.TITLE)
+        .assertTextEquals(context.getString(R.string.popupDialogErrorTitle))
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals("Impossible de charger le cercle de soins.")
+        .assertTextEquals(context.getString(R.string.caregiverHomeErrorLoadCircle))
   }
 }
