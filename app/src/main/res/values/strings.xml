@@ -632,6 +632,54 @@
     <string name="addAppointmentErrorAdd">Could not add the event</string>
     <string name="addAppointmentLocationSearchFailed">Couldn\'t search places. Check your connection and try again, or clear the field to add the appointment without a location.</string>
     <string name="addAppointmentLocationNoPlaceFound">No places found. Try another search, or clear the field to add the appointment without a location.</string>
+    <plurals name="addAppointmentReminderUnitDays">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="addAppointmentReminderUnitHours">
+        <item quantity="one">hour</item>
+        <item quantity="other">hours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderUnitMinutes">
+        <item quantity="one">minute</item>
+        <item quantity="other">minutes</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreDays">
+        <item quantity="one">%1$d more day</item>
+        <item quantity="other">%1$d more days</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessDays">
+        <item quantity="one">%1$d day less</item>
+        <item quantity="other">%1$d days less</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreHours">
+        <item quantity="one">%1$d more hour</item>
+        <item quantity="other">%1$d more hours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessHours">
+        <item quantity="one">%1$d hour less</item>
+        <item quantity="other">%1$d hours less</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreMinutes">
+        <item quantity="one">%1$d more minute</item>
+        <item quantity="other">%1$d more minutes</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessMinutes">
+        <item quantity="one">%1$d minute less</item>
+        <item quantity="other">%1$d minutes less</item>
+    </plurals>
+    <plurals name="addAppointmentReminderDays">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="addAppointmentReminderHours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMinutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
 
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>

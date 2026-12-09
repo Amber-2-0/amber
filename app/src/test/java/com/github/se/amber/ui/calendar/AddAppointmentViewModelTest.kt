@@ -16,15 +16,24 @@ import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
+import com.github.se.amber.model.appointment.DEFAULT_REMINDER_MINUTES
+import com.github.se.amber.model.appointment.MAX_REMINDERS
+import com.github.se.amber.model.appointment.MAX_REMINDER_DAYS
+import com.github.se.amber.model.appointment.MAX_REMINDER_MINUTES
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
+import com.github.se.amber.model.calendar.MINUTES_PER_DAY
+import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
+import com.github.se.amber.ui.calendar.reminder.REMINDER_MINUTE_STEP
+import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import com.github.se.amber.ui.common.location.LocationUIState
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -592,6 +601,152 @@ class AddAppointmentViewModelTest {
         R.string.addAppointmentErrorAdd,
         messageFor(AppointmentError.Unknown(RuntimeException("boom"))),
     )
+  }
+
+  // ---- Reminders ----
+
+  @Test
+  fun aNewAppointmentStartsWithTheDefaultReminder() {
+    assertEquals(DEFAULT_REMINDER_MINUTES, viewModel().uiState.value.reminders.minutesBefore)
+  }
+
+  @Test
+  fun openingThePopupStartsOnTheDefaultDraft() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    assertEquals(DEFAULT_REMINDER_DRAFT_MINUTES, viewModel.uiState.value.reminders.draftMinutes)
+  }
+
+  @Test
+  fun thePopupDoesNotOpenWhenTheListIsFull() {
+    val viewModel = viewModelWithReminders(List(MAX_REMINDERS) { (it + 1) * REMINDER_MINUTE_STEP })
+    viewModel.openReminderDraft()
+    assertNull(viewModel.uiState.value.reminders.draftMinutes)
+  }
+
+  @Test
+  fun dismissingThePopupAddsNothing() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    viewModel.dismissReminderDraft()
+    assertNull(viewModel.uiState.value.reminders.draftMinutes)
+    assertEquals(DEFAULT_REMINDER_MINUTES, viewModel.uiState.value.reminders.minutesBefore)
+  }
+
+  @Test
+  fun theStepsChangeTheDraft() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    viewModel.increaseReminderDraft(ReminderStep.HOURS)
+    viewModel.increaseReminderDraft(ReminderStep.MINUTES)
+    viewModel.decreaseReminderDraft(ReminderStep.DAYS)
+    assertEquals(
+        MINUTES_PER_HOUR + REMINDER_MINUTE_STEP,
+        viewModel.uiState.value.reminders.draftMinutes,
+    )
+  }
+
+  @Test
+  fun aStepThatCannotMoveLeavesTheDraftAsItIs() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    // 1 day: the minutes are at 0, so they can't go down.
+    viewModel.decreaseReminderDraft(ReminderStep.MINUTES)
+    assertEquals(MINUTES_PER_DAY, viewModel.uiState.value.reminders.draftMinutes)
+    // Up to 7 days, then the days can't go up any more.
+    repeat(MAX_REMINDER_DAYS + 1) { viewModel.increaseReminderDraft(ReminderStep.DAYS) }
+    assertEquals(MAX_REMINDER_MINUTES, viewModel.uiState.value.reminders.draftMinutes)
+  }
+
+  @Test
+  fun aStepPastItsColumnLimitLeavesTheDraftAsItIs() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    // One click per hour of a day: the last one would carry into the days, so it does nothing.
+    repeat(MINUTES_PER_DAY / MINUTES_PER_HOUR) {
+      viewModel.increaseReminderDraft(ReminderStep.HOURS)
+    }
+    assertEquals(
+        DEFAULT_REMINDER_DRAFT_MINUTES + MINUTES_PER_DAY - MINUTES_PER_HOUR,
+        viewModel.uiState.value.reminders.draftMinutes,
+    )
+  }
+
+  @Test
+  fun theStepsDoNothingWhileThePopupIsClosed() {
+    val viewModel = viewModel()
+    viewModel.increaseReminderDraft(ReminderStep.HOURS)
+    viewModel.decreaseReminderDraft(ReminderStep.DAYS)
+    assertNull(viewModel.uiState.value.reminders.draftMinutes)
+  }
+
+  @Test
+  fun confirmingAddsTheDraftEarliestFirstAndClosesThePopup() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    repeat(2) { viewModel.increaseReminderDraft(ReminderStep.DAYS) }
+    viewModel.confirmReminderDraft()
+    assertEquals(
+        AppointmentRemindersUIState(minutesBefore = listOf(3 * MINUTES_PER_DAY, MINUTES_PER_DAY)),
+        viewModel.uiState.value.reminders,
+    )
+  }
+
+  @Test
+  fun aDraftAlreadyInTheListIsNotAddedTwice() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    viewModel.confirmReminderDraft()
+    // The popup stays open, so the caregiver can change the draft.
+    assertEquals(DEFAULT_REMINDER_MINUTES, viewModel.uiState.value.reminders.minutesBefore)
+    assertEquals(DEFAULT_REMINDER_DRAFT_MINUTES, viewModel.uiState.value.reminders.draftMinutes)
+  }
+
+  @Test
+  fun confirmingWithThePopupClosedDoesNothing() {
+    val viewModel = viewModel()
+    viewModel.confirmReminderDraft()
+    assertEquals(AppointmentRemindersUIState(), viewModel.uiState.value.reminders)
+  }
+
+  @Test
+  fun removeReminderRemovesOnlyThatOne() {
+    val viewModel = viewModelWithReminders(listOf(MINUTES_PER_DAY, MINUTES_PER_HOUR))
+    viewModel.removeReminder(MINUTES_PER_DAY)
+    assertEquals(listOf(MINUTES_PER_HOUR), viewModel.uiState.value.reminders.minutesBefore)
+  }
+
+  @Test
+  fun theRemindersAreSavedWithTheAppointment() {
+    val viewModel = viewModelWithReminders(listOf(MINUTES_PER_DAY, MINUTES_PER_HOUR))
+    viewModel.removeReminder(MINUTES_PER_DAY)
+    viewModel.setTitle(TITLE)
+    viewModel.addAppointment(day)
+    assertEquals(listOf(MINUTES_PER_HOUR), saved().reminderMinutesBefore)
+  }
+
+  /** A view model whose reminders are [minutesBefore], added through the popup. */
+  private fun viewModelWithReminders(minutesBefore: List<Int>): AddAppointmentViewModel {
+    val viewModel = viewModel()
+    viewModel.removeReminder(DEFAULT_REMINDER_MINUTES.single())
+    minutesBefore.forEach { target ->
+      viewModel.openReminderDraft()
+      // From 1 day, down to 0, then up to the target, column by column.
+      viewModel.decreaseReminderDraft(ReminderStep.DAYS)
+      repeat(target / MINUTES_PER_DAY) { viewModel.increaseReminderDraft(ReminderStep.DAYS) }
+      repeat(target % MINUTES_PER_DAY / MINUTES_PER_HOUR) {
+        viewModel.increaseReminderDraft(ReminderStep.HOURS)
+      }
+      repeat(target % MINUTES_PER_HOUR / REMINDER_MINUTE_STEP) {
+        viewModel.increaseReminderDraft(ReminderStep.MINUTES)
+      }
+      viewModel.confirmReminderDraft()
+    }
+    assertEquals(
+        minutesBefore.sortedDescending(),
+        viewModel.uiState.value.reminders.minutesBefore,
+    )
+    return viewModel
   }
 
   /** Makes the repository fail with [error] and returns the message the screen would show. */
