@@ -606,6 +606,7 @@
     <string name="addAppointmentNoteLabel">Note - Optionnel</string>
     <string name="addAppointmentNotePlaceholder">Saisissez une note pour vous ou le patient</string>
     <string name="addAppointmentAddButton">Ajouter l\'événement</string>
+    <string name="addAppointmentSuccess">Événement enregistré</string>
     <string name="addAppointmentErrorTitleEmpty">Le titre ne peut pas être vide</string>
     <string name="addAppointmentErrorNotSignedIn">Connectez-vous pour ajouter un événement</string>
     <string name="addAppointmentErrorInvalidCircle">Le cercle de soins est invalide</string>

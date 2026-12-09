@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -34,6 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 /** Tests what [AddAppointmentScreen] shows and what it sends to [AddAppointmentViewModel]. */
 @RunWith(RobolectricTestRunner::class)
@@ -138,6 +140,35 @@ class AddAppointmentScreenTest {
     events.tryEmit(AddAppointmentEvent.Added)
     composeTestRule.waitForIdle()
     assertEquals(1, addEventCalls)
+  }
+
+  @Test
+  fun aSuccessfulAddShowsTheSuccessToast() {
+    ShadowToast.reset()
+    val events = MutableSharedFlow<AddAppointmentEvent>(extraBufferCapacity = 1)
+    val viewModel = viewModel()
+    every { viewModel.events } returns events
+    showScreen(viewModel)
+
+    composeTestRule.waitForIdle()
+    events.tryEmit(AddAppointmentEvent.Added)
+    composeTestRule.waitForIdle()
+    assertEquals(string(R.string.addAppointmentSuccess), ShadowToast.getTextOfLatestToast())
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun aSuccessfulAddShowsTheFrenchSuccessToast() {
+    ShadowToast.reset()
+    val events = MutableSharedFlow<AddAppointmentEvent>(extraBufferCapacity = 1)
+    val viewModel = viewModel()
+    every { viewModel.events } returns events
+    showScreen(viewModel)
+
+    composeTestRule.waitForIdle()
+    events.tryEmit(AddAppointmentEvent.Added)
+    composeTestRule.waitForIdle()
+    assertEquals(string(R.string.addAppointmentSuccess), ShadowToast.getTextOfLatestToast())
   }
 
   @Test
