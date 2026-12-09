@@ -307,9 +307,12 @@
     <!-- UploadPicture -->
     <string name="uploadPictureTitle">Upload Picture</string>
     <string name="uploadPictureIcon">Photo</string>
-    <string name="uploadPictureTake">Take a new Picture</string>
-    <string name="uploadPictureChoose">Click to choose an existing Picture</string>
+    <string name="uploadPictureTake">Take a picture</string>
+    <string name="uploadPictureTakeAnother">Take another picture</string>
+    <string name="uploadPictureChoose">Choose an existing picture</string>
+    <string name="uploadPictureChooseAnother">Choose another picture</string>
     <string name="uploadPictureSelected">Picture selected</string>
+    <string name="uploadPictureReplaceInfo">Taking or choosing another picture will replace this one.</string>
     <string name="uploadPictureDescriptionLabel">Description</string>
     <string name="uploadPictureDescriptionPlaceholder">Enter a description of the picture</string>
     <string name="uploadPictureDescriptionEmpty">Description cannot be empty</string>
@@ -374,8 +377,11 @@
 
     <!-- UploadMediaLocation -->
     <string name="locationTitle">Location - optional</string>
-    <string name="locationSearchLabel">Another place</string>
-    <string name="locationSearchPlaceholder">Search a city, an address…</string>
+    <string name="locationSearchLabel">Enter an address</string>
+    <plurals name="locationSearchPlaceholder">
+        <item quantity="one">City or street, at least %1$d letter</item>
+        <item quantity="other">City or street, at least %1$d letters</item>
+    </plurals>
     <string name="locationSearching">Searching…</string>
     <plurals name="locationQueryTooShort">
         <item quantity="one">Type at least %1$d letter to search, or clear the field.</item>
@@ -670,9 +676,8 @@
     <string name="savedPlacesAddButton">Add a place</string>
     <string name="savedPlacesAddTitle">Add a saved place</string>
     <string name="savedPlacesNameLabel">Name</string>
-    <string name="savedPlacesAddressLabel">Address search</string>
-    <string name="savedPlacesAddressPlaceholder">Search for an address</string>
-    <string name="savedPlacesAddressHint">To find a place, enter a street name and house number (for example: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesAddressLabel">Place or address</string>
+    <string name="savedPlacesAddressPlaceholder">e.g. Rue du Midi 12</string>
     <string name="savedPlacesUseHere">I\'m here now</string>
     <string name="savedPlacesHereLocating">Locating your position…</string>
     <string name="savedPlacesHereFound">Current position selected.</string>

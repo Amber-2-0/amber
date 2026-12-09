@@ -4,6 +4,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver
 
@@ -70,6 +71,8 @@ fun CaregiverHomeScreen(
 ) {
 
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val shouldShowNoPatient =
+      uiState.careCircle.id.isNotBlank() && uiState.careCircle.patientId.isBlank()
 
   uiState.errorMsgRes?.let { errorMsgRes ->
     PopupDialogForErrors(
@@ -118,8 +121,11 @@ fun CaregiverHomeScreen(
                         R.string.caregiverHomeWelcomePatient,
                         uiState.patient.person.firstName,
                     )
-                  } else {
+                  } else if (shouldShowNoPatient) {
                     stringResource(R.string.caregiverHomeWelcomeNoPatient)
+                  } else {
+                    // Keep the welcome area empty until a linked patient's profile has loaded.
+                    ""
                   },
               modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.WELCOME_TEXT),
               color = MaterialTheme.colorScheme.onBackground,

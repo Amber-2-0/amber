@@ -1,4 +1,5 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
@@ -14,10 +15,13 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModel
@@ -45,6 +49,7 @@ import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.media.MEDIA_CARD_LOAD_TIMEOUT_MS
 import com.github.se.amber.ui.media.MediaCardTestTags
 import com.github.se.amber.ui.media.MediaCardViewModel
+import com.github.se.amber.ui.media.TextStoryTestTags
 import com.github.se.amber.ui.media.UnconfinedMainDispatcherRule
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
 import com.github.se.amber.ui.media.audio.AudioPlaybackTestTags
@@ -323,12 +328,14 @@ class SeeMediasSpecificPersonScreenTest {
   // ---------------------------------------------------------------------------------------------
 
   @Test
-  fun content_shows_pictures_and_audios_with_their_cards() {
+  fun content_shows_pictures_audios_and_texts_with_their_cards() {
+    val text = MediaItem.Text(id = "t1", title = "Market", text = "We went to the market.")
     setContent(
         state =
             contentOf(
                 MediaItem.Picture(id = "p1", width = 400, height = 300),
                 MediaItem.Audio(id = "a1"),
+                text,
             )
     )
 
@@ -336,6 +343,13 @@ class SeeMediasSpecificPersonScreenTest {
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.mediaCard("p1")).assertExists()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("a1")).assertExists()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.mediaCard("a1")).assertExists()
+    composeTestRule
+        .onNode(hasScrollToNodeAction())
+        .performScrollToNode(hasTestTag(SeeMediasSpecificPersonTestTags.media("t1")))
+    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("t1")).assertExists()
+    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.mediaCard("t1")).assertExists()
+    composeTestRule.onNodeWithTag(TextStoryTestTags.title(text.id)).assertTextEquals(text.title)
+    composeTestRule.onNodeWithTag(TextStoryTestTags.body(text.id)).assertTextEquals(text.text)
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.NO_MEDIAS).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.ERROR).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.LOADING).assertDoesNotExist()
@@ -359,14 +373,6 @@ class SeeMediasSpecificPersonScreenTest {
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.LOADING).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.NO_MEDIAS).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.ERROR).assertDoesNotExist()
-  }
-
-  @Test
-  fun a_text_media_is_not_displayed_yet_and_does_not_crash_the_screen() {
-    setContent(state = contentOf(MediaItem.Text(id = "t1"), MediaItem.Audio(id = "a1")))
-
-    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("t1")).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.media("a1")).assertExists()
   }
 
   @Test

@@ -12,8 +12,11 @@ import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.LAUSANNE_ADDRESS
 import com.github.se.amber.model.location.Place
+import com.github.se.amber.model.location.found
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MemoryDate
@@ -96,7 +99,7 @@ class MediaViewModelTest {
     stubProfile(listOf("circle1"))
     coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
     coEvery { mediaRepo.newMediaId(any()) } returns "media1"
-    coEvery { placeRepo.search(any()) } returns Result.success(listOf(lausanne))
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.success(listOf(lausanne).found())
   }
 
   @After
@@ -891,12 +894,28 @@ class MediaViewModelTest {
   fun typedPlaceIsSearchedAfterAPause() {
     val vm = createViewModel()
     vm.setPlaceQuery("Lausanne")
-    coVerify(exactly = 0) { placeRepo.search(any()) }
+    coVerify(exactly = 0) { placeRepo.searchNear(any(), any()) }
 
     testDispatcher.scheduler.advanceUntilIdle()
 
-    coVerify(exactly = 1) { placeRepo.search("Lausanne") }
+    coVerify(exactly = 1) { placeRepo.searchNear("Lausanne", any()) }
     assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+  }
+
+  @Test
+  fun eachPlaceFound_isSuggestedByItsAddress_orByItsNameWithoutOne_searchingAroundNothing() {
+    val migros = lausanne.copy(placeName = "Migros")
+    coEvery { placeRepo.searchNear(any(), any()) } returns
+        Result.success(listOf(FoundPlace(migros, LAUSANNE_ADDRESS), FoundPlace(geneva)))
+    val vm = createViewModel()
+
+    vm.searchPlace("Migros")
+
+    assertEquals(
+        listOf(migros.copy(placeName = LAUSANNE_ADDRESS), geneva),
+        vm.uiState.value.common.location.suggestions,
+    )
+    coVerify(exactly = 1) { placeRepo.searchNear("Migros", null) }
   }
 
   @Test
@@ -906,8 +925,8 @@ class MediaViewModelTest {
     vm.setPlaceQuery("Lausa")
     vm.searchPlace("Lausanne")
 
-    coVerify(exactly = 1) { placeRepo.search(any()) }
-    coVerify { placeRepo.search("Lausanne") }
+    coVerify(exactly = 1) { placeRepo.searchNear(any(), any()) }
+    coVerify { placeRepo.searchNear("Lausanne", any()) }
   }
 
   @Test
@@ -917,12 +936,12 @@ class MediaViewModelTest {
     vm.searchPlace("  ")
 
     assertTrue(vm.uiState.value.common.location.suggestions.isEmpty())
-    coVerify(exactly = 1) { placeRepo.search(any()) }
+    coVerify(exactly = 1) { placeRepo.searchNear(any(), any()) }
   }
 
   @Test
   fun failedPlaceSearchShowsNoSuggestionsAndLeavesTheErrorMessageAlone() {
-    coEvery { placeRepo.search(any()) } returns Result.failure(IOException("offline"))
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
 
@@ -973,31 +992,31 @@ class MediaViewModelTest {
 
   @Test
   fun retryAfterAFailedSearchSearchesTheSameTextAgain() {
-    coEvery { placeRepo.search(any()) } returns Result.failure(IOException("offline"))
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
 
-    coEvery { placeRepo.search(any()) } returns Result.success(listOf(lausanne))
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.success(listOf(lausanne).found())
     vm.retryPlaceSearch()
     assertTrue(vm.uiState.value.common.location.isSearching)
     assertFalse(vm.uiState.value.common.location.searchFailed)
 
     testDispatcher.scheduler.advanceUntilIdle()
 
-    coVerify(exactly = 2) { placeRepo.search("Lausanne") }
+    coVerify(exactly = 2) { placeRepo.searchNear("Lausanne", any()) }
     assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
     assertFalse(vm.uiState.value.common.location.isSearching)
   }
 
   @Test
   fun retryThatFailsAgainIsFlaggedAgain() {
-    coEvery { placeRepo.search(any()) } returns Result.failure(IOException("offline"))
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
     vm.retryPlaceSearch()
     testDispatcher.scheduler.advanceUntilIdle()
 
-    coVerify(exactly = 2) { placeRepo.search("Lausanne") }
+    coVerify(exactly = 2) { placeRepo.searchNear("Lausanne", any()) }
     assertTrue(vm.uiState.value.common.location.searchFailed)
     assertFalse(vm.uiState.value.common.location.isSearching)
   }
@@ -1009,7 +1028,7 @@ class MediaViewModelTest {
     vm.retryPlaceSearch()
     testDispatcher.scheduler.advanceUntilIdle()
 
-    coVerify(exactly = 1) { placeRepo.search(any()) }
+    coVerify(exactly = 1) { placeRepo.searchNear(any(), any()) }
     assertFalse(vm.uiState.value.common.location.isSearching)
   }
 
@@ -1034,7 +1053,7 @@ class MediaViewModelTest {
 
   @Test
   fun aSearchWithNoResultsIsNotInProgress() {
-    coEvery { placeRepo.search(any()) } returns Result.success(emptyList())
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.success(emptyList())
     val vm = createViewModel()
     vm.searchPlace("Grandma's house")
 
@@ -1053,7 +1072,7 @@ class MediaViewModelTest {
     vm.selectPlace(lausanne)
     assertFalse(vm.uiState.value.common.location.isSearching)
 
-    coEvery { placeRepo.search(any()) } returns Result.failure(IOException("offline"))
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
     vm.searchPlace("Geneva")
     assertFalse(vm.uiState.value.common.location.isSearching)
   }
@@ -1094,7 +1113,7 @@ class MediaViewModelTest {
     val vm = createViewModel()
     vm.searchPlace("La")
 
-    coVerify(exactly = 0) { placeRepo.search(any()) }
+    coVerify(exactly = 0) { placeRepo.searchNear(any(), any()) }
     assertFalse(vm.uiState.value.common.location.isSearching)
     assertTrue(vm.uiState.value.common.location.suggestions.isEmpty())
   }
@@ -1106,17 +1125,17 @@ class MediaViewModelTest {
     vm.searchPlace("La")
 
     assertTrue(vm.uiState.value.common.location.suggestions.isEmpty())
-    coVerify(exactly = 1) { placeRepo.search(any()) }
+    coVerify(exactly = 1) { placeRepo.searchNear(any(), any()) }
   }
 
   @Test
   fun aNewerQueryReplacesTheSearchStillRunning() {
-    coEvery { placeRepo.search("Lausanne") } coAnswers
+    coEvery { placeRepo.searchNear("Lausanne", any()) } coAnswers
         {
           delay(SLOW_SEARCH)
-          Result.success(listOf(lausanne))
+          Result.success(listOf(lausanne).found())
         }
-    coEvery { placeRepo.search("Geneva") } returns Result.success(listOf(geneva))
+    coEvery { placeRepo.searchNear("Geneva", any()) } returns Result.success(listOf(geneva).found())
     val vm = createViewModel()
     vm.setPlaceQuery("Lausanne")
     testDispatcher.scheduler.advanceTimeBy(AFTER_DEBOUNCE) // Lausanne's search is running
@@ -1128,10 +1147,10 @@ class MediaViewModelTest {
 
   @Test
   fun aResultArrivingAfterAPlaceIsPickedIsIgnored() {
-    coEvery { placeRepo.search(any()) } coAnswers
+    coEvery { placeRepo.searchNear(any(), any()) } coAnswers
         {
           delay(SLOW_SEARCH)
-          Result.success(listOf(lausanne))
+          Result.success(listOf(lausanne).found())
         }
     val vm = createViewModel()
     vm.setPlaceQuery("Lausanne")
@@ -1151,7 +1170,7 @@ class MediaViewModelTest {
     vm.selectPlace(lausanne)
     vm.searchPlace("Lausanne")
 
-    coVerify(exactly = 2) { placeRepo.search("Lausanne") }
+    coVerify(exactly = 2) { placeRepo.searchNear("Lausanne", any()) }
     assertFalse(vm.uiState.value.common.location.isSearching)
     assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
   }
@@ -1167,7 +1186,7 @@ class MediaViewModelTest {
 
   @Test
   fun failedPlaceSearchIsFlaggedSoTheScreenCanTellItFromNoResults() {
-    coEvery { placeRepo.search(any()) } returns Result.failure(IOException("offline"))
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
 
@@ -1176,11 +1195,11 @@ class MediaViewModelTest {
 
   @Test
   fun aNewQueryClearsThePreviousSearchFailure() {
-    coEvery { placeRepo.search(any()) } returns Result.failure(IOException("offline"))
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
 
-    coEvery { placeRepo.search(any()) } returns Result.success(emptyList())
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.success(emptyList())
     vm.searchPlace("Grandma's house")
 
     assertFalse(vm.uiState.value.common.location.searchFailed)
@@ -1188,7 +1207,7 @@ class MediaViewModelTest {
 
   @Test
   fun pickingAPlaceClearsThePreviousSearchFailure() {
-    coEvery { placeRepo.search(any()) } returns Result.failure(IOException("offline"))
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
     vm.selectPlace(lausanne)

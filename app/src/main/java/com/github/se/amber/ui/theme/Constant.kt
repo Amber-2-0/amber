@@ -1,8 +1,8 @@
 // Written by LaMaier.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.theme
@@ -164,6 +164,10 @@ const val PICTURE_MAX_ZOOM = 4f
 
 /** How far a double tap zooms a picture. */
 const val PICTURE_DOUBLE_TAP_ZOOM = 2f
+
+// ------- UPLOAD PICTURE -------
+/** Smallest height of the picture shown beside the upload picture buttons once one is picked. */
+val UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT = 200.dp
 
 // ------- AUDIO PLAYBACK -------
 /** Opacity Material uses for a disabled control. */
