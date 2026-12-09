@@ -9,9 +9,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -23,7 +21,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
-import com.github.se.amber.ui.picker.DatePickerTestTags
+import com.github.se.amber.ui.utils.picker.DatePickerTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -54,11 +52,26 @@ class AddAppointmentScreenTest {
 
   @Test
   fun screenShowsTheTitleTheFieldsTheButtonAndCancel() {
-    showScreen()
+    showScreen(
+        viewModel(AddAppointmentUIState(startTime = LocalTime.of(9, 45), durationMinutes = 90))
+    )
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.TITLE_FIELD).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.NOTE_FIELD).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.addAppointmentTimeLabel)).assertIsDisplayed()
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR).assertTextEquals("09")
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.MINUTE).assertTextEquals("45")
+    composeTestRule
+        .onNodeWithText(string(R.string.addAppointmentDurationLabel))
+        .performScrollTo()
+        .assertIsDisplayed()
+    boxValue(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.HOUR).assertTextEquals("01")
+    boxValue(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.MINUTE)
+        .assertTextEquals("30")
+    composeTestRule
+        .onNodeWithTag(AddAppointmentTestTags.NOTE_FIELD)
+        .performScrollTo()
+        .assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON).assertIsDisplayed()
   }
 
@@ -214,123 +227,48 @@ class AddAppointmentScreenTest {
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.TITLE_FIELD).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.NOTE_FIELD).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(AddAppointmentTestTags.NOTE_FIELD)
+        .performScrollTo()
+        .assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON).assertIsDisplayed()
   }
 
   @Test
-  fun timeAndDurationRowsShowTheViewModelValues() {
-    showScreen(
-        viewModel(
-            AddAppointmentUIState(
-                startTime = LocalTime.of(9, 45),
-                durationMinutes = 90,
-            )
-        )
-    )
-
-    composeTestRule
-        .onNodeWithText(string(R.string.addAppointmentTimeValue, 9, 45))
-        .assertIsDisplayed()
-    composeTestRule
-        .onNodeWithText(string(R.string.addAppointmentDurationValue, 1, 30))
-        .assertIsDisplayed()
-  }
-
-  @Test
-  fun confirmingSetTimeUpdatesTheRowAndTheViewModel() {
-    val state =
-        MutableStateFlow(
-            AddAppointmentUIState(startTime = LocalTime.of(0, 0), durationMinutes = 60)
-        )
-    val viewModel = viewModel(state)
-    every { viewModel.setStartTime(any()) } answers
-        {
-          state.value = state.value.copy(startTime = args[0] as LocalTime)
-        }
+  fun choosingATimeSendsEachChangeToTheViewModel() {
+    val viewModel = viewModel(AddAppointmentUIState(startTime = LocalTime.of(0, 0)))
     showScreen(viewModel)
 
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.TIME_FIELD).performClick()
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.TIME_DIALOG).assertIsDisplayed()
-    selectHourAndMinute(hour = 14, minute = 30)
-    dialogDone(AddAppointmentTestTags.TIME_DIALOG).performClick()
-    composeTestRule.waitForIdle()
-
-    verify { viewModel.setStartTime(LocalTime.of(14, 30)) }
-    composeTestRule
-        .onNodeWithText(string(R.string.addAppointmentTimeValue, 14, 30))
-        .assertIsDisplayed()
+    selectIndex(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR, index = 14)
+    verify { viewModel.setStartTime(14, 0) }
+    selectIndex(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.MINUTE, index = 30)
+    verify { viewModel.setStartTime(14, 30) }
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR).assertTextEquals("14")
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.MINUTE).assertTextEquals("30")
   }
 
   @Test
-  fun closingSetTimeDoesNotUpdateTheViewModel() {
-    val viewModel = viewModel(AddAppointmentUIState(startTime = LocalTime.of(10, 0)))
-    showScreen(viewModel)
-
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.TIME_FIELD).performClick()
-    selectHourAndMinute(hour = 14, minute = 30)
-    composeTestRule.onNode(hasContentDescription(string(R.string.popupDialogClose))).performClick()
-    composeTestRule.waitForIdle()
-
-    verify(exactly = 0) { viewModel.setStartTime(any()) }
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.TIME_DIALOG).assertDoesNotExist()
-  }
-
-  @Test
-  fun confirmingSetDurationUpdatesTheRowAndTheViewModel() {
-    val state =
-        MutableStateFlow(
-            AddAppointmentUIState(startTime = LocalTime.of(10, 0), durationMinutes = 60)
-        )
-    val viewModel = viewModel(state)
-    every { viewModel.setDurationMinutes(any()) } answers
-        {
-          state.value = state.value.copy(durationMinutes = args[0] as Int)
-        }
-    showScreen(viewModel)
-
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.DURATION_FIELD).performClick()
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.DURATION_DIALOG).assertIsDisplayed()
-    selectHourAndMinute(hour = 2, minute = 15)
-    dialogDone(AddAppointmentTestTags.DURATION_DIALOG).performClick()
-    composeTestRule.waitForIdle()
-
-    verify { viewModel.setDurationMinutes(135) }
-    composeTestRule
-        .onNodeWithText(string(R.string.addAppointmentDurationValue, 2, 15))
-        .assertIsDisplayed()
-  }
-
-  @Test
-  fun closingSetDurationDoesNotUpdateTheViewModel() {
+  fun choosingADurationSendsEachChangeToTheViewModel() {
     val viewModel = viewModel(AddAppointmentUIState(durationMinutes = 60))
     showScreen(viewModel)
 
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.DURATION_FIELD).performClick()
-    selectHourAndMinute(hour = 2, minute = 15)
-    composeTestRule.onNode(hasContentDescription(string(R.string.popupDialogClose))).performClick()
-    composeTestRule.waitForIdle()
-
-    verify(exactly = 0) { viewModel.setDurationMinutes(any()) }
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.DURATION_DIALOG).assertDoesNotExist()
+    selectIndex(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.HOUR, index = 2)
+    verify { viewModel.setDuration(2, 0) }
+    selectIndex(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.MINUTE, index = 15)
+    verify { viewModel.setDuration(2, 15) }
   }
 
   @Test
-  fun durationPopupDoneIsDisabledAtZeroHoursAndZeroMinutes() {
-    showScreen(viewModel(AddAppointmentUIState(durationMinutes = 0)))
+  fun zeroHoursOfDurationCannotBeCombinedWithZeroMinutes() {
+    val viewModel = viewModel(AddAppointmentUIState(durationMinutes = 60))
+    showScreen(viewModel)
 
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.DURATION_FIELD).performClick()
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.DURATION_DIALOG).assertIsDisplayed()
-    dialogDone(AddAppointmentTestTags.DURATION_DIALOG).assertIsNotEnabled()
-  }
+    selectIndex(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.HOUR, index = 0)
 
-  @Test
-  fun durationPopupDoneIsEnabledAtZeroHoursAndNonZeroMinutes() {
-    showScreen(viewModel(AddAppointmentUIState(durationMinutes = 0)))
-
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.DURATION_FIELD).performClick()
-    selectHourAndMinute(hour = 0, minute = 15)
-    dialogDone(AddAppointmentTestTags.DURATION_DIALOG).assertIsEnabled()
+    verify { viewModel.setDuration(0, 1) }
+    verify(exactly = 0) { viewModel.setDuration(0, 0) }
+    boxValue(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.MINUTE)
+        .assertTextEquals("01")
   }
 
   private fun viewModel(
@@ -344,20 +282,24 @@ class AddAppointmentScreenTest {
     return viewModel
   }
 
-  private fun selectHourAndMinute(hour: Int, minute: Int) {
-    composeTestRule.onNodeWithTag(DatePickerTestTags.box(DatePickerTestTags.HOUR)).performClick()
-    composeTestRule.onNodeWithTag(DatePickerTestTags.DIALOG_LIST).performScrollToIndex(hour)
-    composeTestRule.onNodeWithTag(DatePickerTestTags.item(hour)).performClick()
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(DatePickerTestTags.box(DatePickerTestTags.MINUTE)).performClick()
-    composeTestRule.onNodeWithTag(DatePickerTestTags.DIALOG_LIST).performScrollToIndex(minute)
-    composeTestRule.onNodeWithTag(DatePickerTestTags.item(minute)).performClick()
+  /** Opens the [tagSuffix] box of the picker in [sectionTag] and picks the row at [index]. */
+  private fun selectIndex(sectionTag: String, tagSuffix: String, index: Int) {
+    composeTestRule
+        .onNode(
+            hasTestTag(DatePickerTestTags.box(tagSuffix)) and hasAnyAncestor(hasTestTag(sectionTag))
+        )
+        .performScrollTo()
+        .performClick()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.DIALOG_LIST).performScrollToIndex(index)
+    composeTestRule.onNodeWithTag(DatePickerTestTags.item(index)).performClick()
     composeTestRule.waitForIdle()
   }
 
-  private fun dialogDone(dialogTag: String) =
+  private fun boxValue(sectionTag: String, tagSuffix: String) =
       composeTestRule.onNode(
-          hasText(string(R.string.datePickerDone)) and hasAnyAncestor(hasTestTag(dialogTag))
+          hasTestTag(DatePickerTestTags.boxValue(tagSuffix)) and
+              hasAnyAncestor(hasTestTag(sectionTag)),
+          useUnmergedTree = true,
       )
 
   private fun showScreen(

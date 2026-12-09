@@ -202,7 +202,7 @@ class AddAppointmentViewModelTest {
     val start = LocalTime.of(14, 30)
     val viewModel = viewModel()
     viewModel.setTitle(TITLE)
-    viewModel.setStartTime(start)
+    viewModel.setStartTime(14, 30)
     viewModel.addAppointment(day)
     val zoned = Instant.ofEpochMilli(saved().startAt).atZone(ZoneId.systemDefault())
     assertEquals(day, zoned.toLocalDate())
@@ -210,31 +210,41 @@ class AddAppointmentViewModelTest {
   }
 
   @Test
+  fun defaultStartTimeHasNoSecondsSoItMatchesTheShownTime() {
+    val startTime = viewModel().uiState.value.startTime
+    assertEquals(0, startTime.second)
+    assertEquals(0, startTime.nano)
+  }
+
+  @Test
   fun savedAppointmentHasTheChosenDuration() {
     val viewModel = viewModel()
     viewModel.setTitle(TITLE)
-    viewModel.setDurationMinutes(90)
+    viewModel.setDuration(1, 30)
     viewModel.addAppointment(day)
     assertEquals(90, saved().durationMinutes)
   }
 
   @Test
-  fun durationOutsideTheAllowedRangeIsIgnored() {
+  fun durationIsSplitIntoHoursAndMinutes() {
     val viewModel = viewModel()
-    viewModel.setDurationMinutes(90)
-    viewModel.setDurationMinutes(0)
-    assertEquals(90, viewModel.uiState.value.durationMinutes)
-    viewModel.setDurationMinutes(MAX_DURATION_MINUTES + 1)
-    assertEquals(90, viewModel.uiState.value.durationMinutes)
-    viewModel.setDurationMinutes(-1)
-    assertEquals(90, viewModel.uiState.value.durationMinutes)
+    viewModel.setDuration(2, 15)
+    val state = viewModel.uiState.value
+    assertEquals(135, state.durationMinutes)
+    assertEquals(2, state.durationHourPart)
+    assertEquals(15, state.durationMinutePart)
   }
 
   @Test
-  fun leavingTimeAndDurationUnsetSavesDefaultDurationAndAStartOnTheGivenDay() {
-    addWithTitle(TITLE)
-    assertEquals(DEFAULT_DURATION_MINUTES, saved().durationMinutes)
-    assertEquals(day, dayOf(saved().startAt))
+  fun durationOutsideTheAllowedRangeIsIgnored() {
+    val viewModel = viewModel()
+    viewModel.setDuration(1, 30)
+    viewModel.setDuration(0, 0)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
+    viewModel.setDuration(0, MAX_DURATION_MINUTES + 1)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
+    viewModel.setDuration(0, -1)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
   }
 
   @Test

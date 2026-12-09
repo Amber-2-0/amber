@@ -3,7 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.ui.picker
+package com.github.se.amber.ui.utils.picker
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -21,8 +21,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,8 +32,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
+import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DATE_PICKER_WIDTH_FRACTION
@@ -161,15 +163,6 @@ enum class DateField(
       else format(value, locale)
 }
 
-/** Whether the hour/minute picker edits a clock time or a duration. */
-enum class HourMinutePickerMode {
-  /** Hours from 0 to 23, labeled Hour and Minute. */
-  TIME,
-
-  /** Hours from 0 to 24, labeled Hours and Minutes. 24 hours forces minutes to 0. */
-  DURATION,
-}
-
 /** Keeps a known day valid when the selected month or year changes. */
 private fun MemoryDate.withValidDay(): MemoryDate =
     if (month == null) copy(day = null)
@@ -189,48 +182,49 @@ fun DisplayScrollableDatePicker(
     onDateSelected: (MemoryDate) -> Unit = {},
 ) {
   var date by remember { mutableStateOf(initialDate) }
-  var openField by remember { mutableStateOf<DateField?>(null) }
   // Month names follow the app language
   val locale = LocalConfiguration.current.locales[0]
+  val unknown = stringResource(R.string.datePickerUnknown)
 
   // Day cannot be chosen until month is specified
   var showMonthRequiredError by remember { mutableStateOf(false) }
 
   // Displays the date field (c.f year, month, and day)
   Column(modifier = modifier) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth(DATE_PICKER_WIDTH_FRACTION)
-                .border(
-                    width = BORDER_THICKNESS,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    shape = RoundedCornerShape(size = ROUND_CORNER),
-                )
-                .clip(shape = RoundedCornerShape(size = ROUND_CORNER))
-                .padding(CAREGIVER_PADDING_SMALL),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-      DateField.entries.forEach { field ->
-        DateBox(
-            label = stringResource(field.labelRes),
-            tagSuffix = field.name,
-            value =
-                field.valueIn(date)?.let { field.formatCompact(it, locale) }
-                    ?: stringResource(R.string.datePickerUnknown),
-            // Disabling the day button when month is not selected would not detect tentative clicks
-            // On the day button, so we use onClick to show an error instead
-            onClick = {
-              if (field == DateField.DAY && date.month == null) {
-                showMonthRequiredError = true
-              } else {
-                openField = field
-              }
+    ScrollablePickerRow(
+        columns =
+            DateField.entries.map { field ->
+              val range = field.range(date)
+              val allowsUnknown = field != DateField.YEAR // Month and day can be unknown
+              val choices = range.map { field.format(it, locale) }
+              PickerColumn(
+                  label = stringResource(field.labelRes),
+                  dialogTitle = stringResource(field.dialogTitleRes),
+                  value = field.valueIn(date)?.let { field.formatCompact(it, locale) } ?: unknown,
+                  items = if (allowsUnknown) listOf(unknown) + choices else choices,
+                  selectedIndex =
+                      field.valueIn(date)?.let { it - range.first + if (allowsUnknown) 1 else 0 }
+                          ?: 0,
+                  tagSuffix = field.name,
+                  // Disabling the day button when month is not selected would not detect tentative
+                  // clicks on the day button, so we show an error instead
+                  canOpen = field != DateField.DAY || date.month != null,
+                  onBlockedClick = { showMonthRequiredError = true },
+                  onSelected = { index ->
+                    val value =
+                        if (allowsUnknown && index == 0) null
+                        else range.first + index - if (allowsUnknown) 1 else 0
+                    date = field.applyTo(date, value)
+
+                    // Clear error state
+                    if (date.month != null) {
+                      showMonthRequiredError = false
+                    }
+                    onDateSelected(date)
+                  },
+              )
             },
-            modifier = Modifier.weight(WEIGHT_ONE).testTag(DatePickerTestTags.box(field.name)),
-        )
-      }
-    }
+    )
     // Day cannot be selected before the month is
     if (showMonthRequiredError) {
       Text(
@@ -244,170 +238,90 @@ fun DisplayScrollableDatePicker(
       )
     }
   }
-
-  // Displayed a window when a date field is clicked.
-  // This window allows you to select a value for the field in question
-  openField?.let { field ->
-    val range = field.range(date)
-    val allowsUnknown = field != DateField.YEAR // Month and day can be unknown
-    val unknown = stringResource(R.string.datePickerUnknown)
-    ScrollablePickerDialog(
-        title = stringResource(field.dialogTitleRes),
-        items =
-            if (allowsUnknown) listOf(unknown) + range.map { field.format(it, locale) }
-            else range.map { field.format(it, locale) },
-        initialIndex =
-            field.valueIn(date)?.let { it - range.first + if (allowsUnknown) 1 else 0 } ?: 0,
-        dialogTestTag = DatePickerTestTags.DIALOG,
-        titleTestTag = DatePickerTestTags.dialogTitle(field.name),
-        listTestTag = DatePickerTestTags.DIALOG_LIST,
-        doneTestTag = DatePickerTestTags.DONE_BUTTON,
-        cancelTestTag = DatePickerTestTags.CANCEL_BUTTON,
-        itemTestTag = DatePickerTestTags::item,
-        onDismiss = { openField = null },
-        onSelected = { index ->
-          val value =
-              if (allowsUnknown && index == 0) null
-              else range.first + index - if (allowsUnknown) 1 else 0
-          date = field.applyTo(date, value)
-
-          // Clear error state
-          if (date.month != null) {
-            showMonthRequiredError = false
-          }
-          onDateSelected(date)
-          openField = null
-        },
-    )
-  }
 }
 
 /**
- * Displays a picker for an hour and a minute: a clock time, or a duration.
+ * One box of a [ScrollablePickerRow], with the choices of the dialog it opens.
  *
- * There is no Unknown choice. In [HourMinutePickerMode.DURATION], choosing 24 hours forces minutes
- * to 0 and the minute list then only offers 00.
+ * @property label The name shown on the box.
+ * @property dialogTitle The title of the dialog that picks the value.
+ * @property value The formatted current value shown in the box.
+ * @property items The choices of the dialog, in list order.
+ * @property selectedIndex The index of the current value in [items].
+ * @property tagSuffix Suffix of the box and dialog title test tags.
+ * @property canOpen Whether clicking the box opens its dialog; otherwise [onBlockedClick] is
+ *   called.
+ * @property onBlockedClick Called when the box is clicked while [canOpen] is false.
+ * @property onSelected Receives the index of the chosen item in [items].
+ */
+internal data class PickerColumn(
+    val label: String = "",
+    val dialogTitle: String = "",
+    val value: String = "",
+    val items: List<String> = emptyList(),
+    val selectedIndex: Int = 0,
+    val tagSuffix: String = "",
+    val canOpen: Boolean = true,
+    val onBlockedClick: () -> Unit = {},
+    val onSelected: (Int) -> Unit = {},
+)
+
+/**
+ * Displays [columns] as a bordered row of boxes. Clicking a box opens a [ScrollablePickerDialog]
+ * with its choices, and the chosen index is sent to that column.
  *
- * @param modifier The layout and styling applied to the picker.
- * @param mode Whether the columns edit a time of day or a duration.
- * @param initialHour The hour shown before the user makes a selection.
- * @param initialMinute The minute shown before the user makes a selection.
- * @param onHourMinuteSelected Receives the current hour and minute when a column is confirmed.
+ * @param modifier The layout and styling applied to the row.
+ * @param columns The boxes of the row, from left to right.
  */
 @Composable
-fun DisplayScrollableHourMinutePicker(
+internal fun ScrollablePickerRow(
     modifier: Modifier = Modifier,
-    mode: HourMinutePickerMode = HourMinutePickerMode.TIME,
-    initialHour: Int = 0,
-    initialMinute: Int = 0,
-    onHourMinuteSelected: (hour: Int, minute: Int) -> Unit = { _, _ -> },
+    columns: List<PickerColumn> = emptyList(),
 ) {
-  val maxHour = if (mode == HourMinutePickerMode.DURATION) MAX_DURATION_HOUR else MAX_TIME_HOUR
-  var hour by remember { mutableIntStateOf(initialHour.coerceIn(MIN_HOUR_MINUTE, maxHour)) }
-  var minute by remember {
-    mutableIntStateOf(
-        if (hour == MAX_DURATION_HOUR) MIN_HOUR_MINUTE
-        else initialMinute.coerceIn(MIN_HOUR_MINUTE, MAX_MINUTE)
-    )
-  }
-  var openColumn by remember { mutableStateOf<HourMinuteColumn?>(null) }
+  var openIndex by remember { mutableStateOf<Int?>(null) }
 
-  val hourLabelRes =
-      if (mode == HourMinutePickerMode.TIME) R.string.datePickerHour else R.string.datePickerHours
-  val minuteLabelRes =
-      if (mode == HourMinutePickerMode.TIME) R.string.datePickerMinute
-      else R.string.datePickerMinutes
-  val hourTitleRes =
-      if (mode == HourMinutePickerMode.TIME) R.string.datePickerSelectHour
-      else R.string.datePickerSelectHours
-  val minuteTitleRes =
-      if (mode == HourMinutePickerMode.TIME) R.string.datePickerSelectMinute
-      else R.string.datePickerSelectMinutes
-
-  Column(modifier = modifier) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth(DATE_PICKER_WIDTH_FRACTION)
-                .border(
-                    width = BORDER_THICKNESS,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    shape = RoundedCornerShape(size = ROUND_CORNER),
-                )
-                .clip(shape = RoundedCornerShape(size = ROUND_CORNER))
-                .padding(CAREGIVER_PADDING_SMALL),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
+  Row(
+      modifier =
+          modifier
+              .fillMaxWidth(DATE_PICKER_WIDTH_FRACTION)
+              .border(
+                  width = BORDER_THICKNESS,
+                  color = MaterialTheme.colorScheme.tertiary,
+                  shape = RoundedCornerShape(size = ROUND_CORNER),
+              )
+              .clip(shape = RoundedCornerShape(size = ROUND_CORNER))
+              .padding(CAREGIVER_PADDING_SMALL),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+  ) {
+    columns.forEachIndexed { index, column ->
       DateBox(
-          label = stringResource(hourLabelRes),
-          tagSuffix = DatePickerTestTags.HOUR,
-          value = formatHourMinute(hour),
-          onClick = { openColumn = HourMinuteColumn.HOUR },
-          modifier =
-              Modifier.weight(WEIGHT_ONE).testTag(DatePickerTestTags.box(DatePickerTestTags.HOUR)),
-      )
-      DateBox(
-          label = stringResource(minuteLabelRes),
-          tagSuffix = DatePickerTestTags.MINUTE,
-          value = formatHourMinute(minute),
-          onClick = { openColumn = HourMinuteColumn.MINUTE },
-          modifier =
-              Modifier.weight(WEIGHT_ONE)
-                  .testTag(DatePickerTestTags.box(DatePickerTestTags.MINUTE)),
+          label = column.label,
+          tagSuffix = column.tagSuffix,
+          value = column.value,
+          onClick = { if (column.canOpen) openIndex = index else column.onBlockedClick() },
+          modifier = Modifier.weight(WEIGHT_ONE).testTag(DatePickerTestTags.box(column.tagSuffix)),
       )
     }
   }
 
-  openColumn?.let { column ->
-    val hourRange = MIN_HOUR_MINUTE..maxHour
-    val minuteRange =
-        if (hour == MAX_DURATION_HOUR) MIN_HOUR_MINUTE..MIN_HOUR_MINUTE
-        else MIN_HOUR_MINUTE..MAX_MINUTE
-    val range = if (column == HourMinuteColumn.HOUR) hourRange else minuteRange
-    val titleRes = if (column == HourMinuteColumn.HOUR) hourTitleRes else minuteTitleRes
-    val tagSuffix =
-        if (column == HourMinuteColumn.HOUR) DatePickerTestTags.HOUR else DatePickerTestTags.MINUTE
-    val currentValue = if (column == HourMinuteColumn.HOUR) hour else minute
-
+  // Displayed a window when a box is clicked.
+  // This window allows you to select a value for the column in question
+  openIndex?.let { index ->
+    val column = columns[index]
     ScrollablePickerDialog(
-        title = stringResource(titleRes),
-        items = range.map(::formatHourMinute),
-        initialIndex = (currentValue - range.first).coerceIn(0, range.count() - 1),
-        dialogTestTag = DatePickerTestTags.DIALOG,
-        titleTestTag = DatePickerTestTags.dialogTitle(tagSuffix),
-        listTestTag = DatePickerTestTags.DIALOG_LIST,
-        doneTestTag = DatePickerTestTags.DONE_BUTTON,
-        cancelTestTag = DatePickerTestTags.CANCEL_BUTTON,
-        itemTestTag = DatePickerTestTags::item,
-        onDismiss = { openColumn = null },
-        onSelected = { index ->
-          val value = range.first + index
-          if (column == HourMinuteColumn.HOUR) {
-            hour = value
-            if (value == MAX_DURATION_HOUR) {
-              minute = MIN_HOUR_MINUTE
-            }
-          } else {
-            minute = value
-          }
-          onHourMinuteSelected(hour, minute)
-          openColumn = null
+        title = column.dialogTitle,
+        tagSuffix = column.tagSuffix,
+        items = column.items,
+        initialIndex = column.selectedIndex,
+        onDismiss = { openIndex = null },
+        onSelected = { selected ->
+          column.onSelected(selected)
+          openIndex = null
         },
     )
   }
 }
-
-private enum class HourMinuteColumn {
-  HOUR,
-  MINUTE,
-}
-
-private fun formatHourMinute(value: Int): String = value.toString().padStart(2, '0')
-
-private const val MIN_HOUR_MINUTE = 0
-private const val MAX_TIME_HOUR = 23
-private const val MAX_DURATION_HOUR = 24
-private const val MAX_MINUTE = 59
 
 /**
  * Displays one labeled value box in a scrollable picker row.
@@ -421,8 +335,8 @@ private const val MAX_MINUTE = 59
 @Composable
 private fun DateBox(
     modifier: Modifier = Modifier,
-    label: String,
-    tagSuffix: String,
+    label: String = "",
+    tagSuffix: String = "",
     value: String = "",
     onClick: () -> Unit = {},
 ) {
@@ -465,4 +379,14 @@ private fun DateBox(
         style = MaterialTheme.typography.bodyMedium,
     )
   }
+}
+
+/** Preview of [DisplayScrollableDatePicker] using the Amber application theme. */
+// Not restartable: the restart code that Compose generates adds branches the tests can't reach,
+// which lowers the coverage. For the preview, this aspect doesn't matter.
+@NonRestartableComposable
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+internal fun DisplayScrollableDatePickerPreview() {
+  AmberAppTheme(dynamicColor = false) { DisplayScrollableDatePicker() }
 }

@@ -6,18 +6,14 @@ package com.github.se.amber.ui.calendar
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -27,18 +23,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,22 +37,18 @@ import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.navigation.CancelTopBar
-import com.github.se.amber.ui.picker.DisplayScrollableHourMinutePicker
-import com.github.se.amber.ui.picker.HourMinutePickerMode
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_CHAR_DESCRIPTION
 import com.github.se.amber.ui.theme.MAX_CHAR_NAME
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
-import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.TEXT_FIELD_DEFAULT
-import com.github.se.amber.ui.utils.PopupDialog
+import com.github.se.amber.ui.utils.picker.DisplayScrollableHourMinutePicker
+import com.github.se.amber.ui.utils.picker.HourMinutePickerMode
 import java.time.LocalDate
-import java.time.LocalTime
 
 /** Test tags used by the Add appointment screen. */
 object AddAppointmentTestTags {
@@ -69,8 +56,6 @@ object AddAppointmentTestTags {
   const val TITLE_FIELD = "add_appointment_title_field"
   const val TIME_FIELD = "add_appointment_time_field"
   const val DURATION_FIELD = "add_appointment_duration_field"
-  const val TIME_DIALOG = "add_appointment_time_dialog"
-  const val DURATION_DIALOG = "add_appointment_duration_dialog"
   const val NOTE_FIELD = "add_appointment_note_field"
   const val ADD_BUTTON = "add_appointment_add_button"
 }
@@ -97,11 +82,6 @@ fun AddAppointmentScreen(
   val errorMsgRes = uiState.errorMsgRes
   val context = LocalContext.current
   val resources = LocalResources.current
-
-  var showTimeDialog by remember { mutableStateOf(false) }
-  var showDurationDialog by remember { mutableStateOf(false) }
-  var draftHour by remember { mutableIntStateOf(0) }
-  var draftMinute by remember { mutableIntStateOf(0) }
 
   LaunchedEffect(errorMsgRes) {
     if (errorMsgRes != null) {
@@ -151,37 +131,25 @@ fun AddAppointmentScreen(
             )
           }
 
-          AppointmentValueField(
-              modifier = Modifier.testTag(AddAppointmentTestTags.TIME_FIELD),
-              label = stringResource(R.string.addAppointmentTimeLabel),
-              value =
-                  stringResource(
-                      R.string.addAppointmentTimeValue,
-                      uiState.startTime.hour,
-                      uiState.startTime.minute,
-                  ),
-              onClick = {
-                draftHour = uiState.startTime.hour
-                draftMinute = uiState.startTime.minute
-                showTimeDialog = true
-              },
-          )
+          Column(Modifier.testTag(AddAppointmentTestTags.TIME_FIELD)) {
+            AppointmentFieldLabel(stringResource(R.string.addAppointmentTimeLabel))
+            DisplayScrollableHourMinutePicker(
+                mode = HourMinutePickerMode.TIME,
+                initialHour = uiState.startTime.hour,
+                initialMinute = uiState.startTime.minute,
+                onHourMinuteSelected = viewModel::setStartTime,
+            )
+          }
 
-          AppointmentValueField(
-              modifier = Modifier.testTag(AddAppointmentTestTags.DURATION_FIELD),
-              label = stringResource(R.string.addAppointmentDurationLabel),
-              value =
-                  stringResource(
-                      R.string.addAppointmentDurationValue,
-                      uiState.durationMinutes / 60,
-                      uiState.durationMinutes % 60,
-                  ),
-              onClick = {
-                draftHour = uiState.durationMinutes / 60
-                draftMinute = uiState.durationMinutes % 60
-                showDurationDialog = true
-              },
-          )
+          Column(Modifier.testTag(AddAppointmentTestTags.DURATION_FIELD)) {
+            AppointmentFieldLabel(stringResource(R.string.addAppointmentDurationLabel))
+            DisplayScrollableHourMinutePicker(
+                mode = HourMinutePickerMode.DURATION,
+                initialHour = uiState.durationHourPart,
+                initialMinute = uiState.durationMinutePart,
+                onHourMinuteSelected = viewModel::setDuration,
+            )
+          }
 
           Column(Modifier.testTag(AddAppointmentTestTags.NOTE_FIELD)) {
             DisplayTextField(
@@ -209,97 +177,21 @@ fun AddAppointmentScreen(
         )
       },
   )
-
-  if (showTimeDialog) {
-    PopupDialog(
-        isPatient = false,
-        title = stringResource(R.string.addAppointmentSetTime),
-        onDismiss = { showTimeDialog = false },
-        actionText = stringResource(R.string.datePickerDone),
-        onAction = {
-          viewModel.setStartTime(LocalTime.of(draftHour, draftMinute))
-          showTimeDialog = false
-        },
-        dialogTestTag = AddAppointmentTestTags.TIME_DIALOG,
-    ) {
-      DisplayScrollableHourMinutePicker(
-          mode = HourMinutePickerMode.TIME,
-          initialHour = draftHour,
-          initialMinute = draftMinute,
-          onHourMinuteSelected = { hour, minute ->
-            draftHour = hour
-            draftMinute = minute
-          },
-      )
-    }
-  }
-
-  if (showDurationDialog) {
-    PopupDialog(
-        isPatient = false,
-        title = stringResource(R.string.addAppointmentSetDuration),
-        onDismiss = { showDurationDialog = false },
-        actionText = stringResource(R.string.datePickerDone),
-        onAction = {
-          viewModel.setDurationMinutes(draftHour * 60 + draftMinute)
-          showDurationDialog = false
-        },
-        actionEnabled = draftHour != 0 || draftMinute != 0,
-        dialogTestTag = AddAppointmentTestTags.DURATION_DIALOG,
-    ) {
-      DisplayScrollableHourMinutePicker(
-          mode = HourMinutePickerMode.DURATION,
-          initialHour = draftHour,
-          initialMinute = draftMinute,
-          onHourMinuteSelected = { hour, minute ->
-            draftHour = hour
-            draftMinute = minute
-          },
-      )
-    }
-  }
 }
 
 /**
- * A full-width bordered row that shows a label and the current time or duration value.
+ * The name shown above the time or duration picker.
  *
- * @param modifier the layout and test tag applied to the row.
- * @param label the field name shown above the value.
- * @param value the formatted time or duration shown in the row.
- * @param onClick opens the matching set-time or set-duration popup.
+ * @param label the field name.
  */
 @Composable
-private fun AppointmentValueField(
-    modifier: Modifier = Modifier,
-    label: String = "",
-    value: String = "",
-    onClick: () -> Unit = {},
-) {
-  Column(
-      modifier =
-          modifier
-              .fillMaxWidth()
-              .border(
-                  width = BORDER_THICKNESS,
-                  color = MaterialTheme.colorScheme.tertiary,
-                  shape = RoundedCornerShape(ROUND_CORNER),
-              )
-              .clip(RoundedCornerShape(ROUND_CORNER))
-              .clickable(role = Role.Button, onClick = onClick)
-              .padding(CAREGIVER_PADDING_SMALL),
-      verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
-  ) {
-    Text(
-        text = label,
-        color = MaterialTheme.colorScheme.onSurface,
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    Text(
-        text = value,
-        color = MaterialTheme.colorScheme.onSurface,
-        style = MaterialTheme.typography.bodyMedium,
-    )
-  }
+private fun AppointmentFieldLabel(label: String = "") {
+  Text(
+      modifier = Modifier.padding(bottom = CAREGIVER_PADDING_SMALL),
+      text = label,
+      color = MaterialTheme.colorScheme.onSurface,
+      style = MaterialTheme.typography.bodyMedium,
+  )
 }
 
 /** Preview of [AddAppointmentScreen] in light mode. */

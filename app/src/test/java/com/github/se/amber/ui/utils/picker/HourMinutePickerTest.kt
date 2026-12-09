@@ -1,8 +1,9 @@
 // Written by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.ui.picker
+package com.github.se.amber.ui.utils.picker
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -40,6 +41,9 @@ class HourMinutePickerTest {
     composeTestRule.onNodeWithTag(DatePickerTestTags.box(DatePickerTestTags.HOUR)).performClick()
     composeTestRule.onNodeWithTag(DatePickerTestTags.DIALOG).assertIsDisplayed()
     composeTestRule.onNodeWithText(string(R.string.datePickerUnknown)).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.CANCEL_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test
@@ -54,8 +58,8 @@ class HourMinutePickerTest {
       )
     }
 
-    selectColumnValue(DatePickerTestTags.HOUR, hour = 14)
-    selectColumnValue(DatePickerTestTags.MINUTE, minute = 30)
+    selectColumnValue(DatePickerTestTags.HOUR, index = 14)
+    selectColumnValue(DatePickerTestTags.MINUTE, index = 30)
 
     assertEquals(listOf(14 to 0, 14 to 30), selections)
     composeTestRule
@@ -81,7 +85,7 @@ class HourMinutePickerTest {
       )
     }
 
-    selectColumnValue(DatePickerTestTags.HOUR, hour = 24)
+    selectColumnValue(DatePickerTestTags.HOUR, index = 24)
 
     assertEquals(listOf(24 to 0), selections)
     composeTestRule
@@ -102,6 +106,8 @@ class HourMinutePickerTest {
       )
     }
 
+    composeTestRule.onNodeWithText(string(R.string.datePickerHours)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.datePickerMinutes)).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(
             DatePickerTestTags.boxValue(DatePickerTestTags.MINUTE),
@@ -118,8 +124,42 @@ class HourMinutePickerTest {
     composeTestRule.onNodeWithTag(DatePickerTestTags.DIALOG).assertDoesNotExist()
   }
 
-  private fun selectColumnValue(tagSuffix: String, hour: Int = 0, minute: Int = 0) {
-    val index = if (tagSuffix == DatePickerTestTags.HOUR) hour else minute
+  @Test
+  fun durationModeAtZeroHoursStartsMinutesAtOne() {
+    val selections = mutableListOf<Pair<Int, Int>>()
+    composeTestRule.setContent {
+      DisplayScrollableHourMinutePicker(
+          mode = HourMinutePickerMode.DURATION,
+          initialHour = 1,
+          initialMinute = 0,
+          onHourMinuteSelected = { hour, minute -> selections += hour to minute },
+      )
+    }
+
+    selectColumnValue(DatePickerTestTags.HOUR, index = 0)
+    assertEquals(listOf(0 to 1), selections)
+
+    composeTestRule.onNodeWithTag(DatePickerTestTags.box(DatePickerTestTags.MINUTE)).performClick()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.item(0)).assertTextEquals("01")
+    composeTestRule.onNodeWithTag(DatePickerTestTags.item(1)).performClick()
+    composeTestRule.waitForIdle()
+    assertEquals(listOf(0 to 1, 0 to 2), selections)
+  }
+
+  @Test
+  fun previewsShowTheDateAndHourMinutePickers() {
+    composeTestRule.setContent {
+      Column {
+        DisplayScrollableDatePickerPreview()
+        DisplayScrollableHourMinutePickerPreview()
+      }
+    }
+
+    composeTestRule.onNodeWithTag(DatePickerTestTags.box(DateField.YEAR)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.box(DatePickerTestTags.HOUR)).assertExists()
+  }
+
+  private fun selectColumnValue(tagSuffix: String, index: Int) {
     composeTestRule.onNodeWithTag(DatePickerTestTags.box(tagSuffix)).performClick()
     composeTestRule.onNodeWithTag(DatePickerTestTags.DIALOG_LIST).performScrollToIndex(index)
     composeTestRule.onNodeWithTag(DatePickerTestTags.item(index)).performClick()

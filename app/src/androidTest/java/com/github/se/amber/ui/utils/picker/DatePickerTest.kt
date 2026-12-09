@@ -1,8 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.ui.caregiver.upload.media
+package com.github.se.amber.ui.utils.picker
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -14,9 +15,6 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
-import com.github.se.amber.ui.picker.DateField
-import com.github.se.amber.ui.picker.DatePickerTestTags
-import com.github.se.amber.ui.picker.DisplayScrollableDatePicker
 import com.github.se.amber.ui.theme.AmberAppTheme
 import java.time.Month
 import java.time.format.TextStyle
@@ -35,11 +33,10 @@ private class FakeDateSelectionListener {
 }
 
 /**
- * UI tests for [com.github.se.amber.ui.picker.DisplayScrollableDatePicker]. Everything is located
- * through test tags, and expected values are derived from the date under test (never from displayed
- * strings).
+ * UI tests for [DisplayScrollableDatePicker]. Everything is located through test tags, and expected
+ * values are derived from the date under test (never from displayed strings).
  */
-class CaregiverUtilsAndroidTest {
+class DatePickerTest {
 
   // ------------------DisplayScrollableDatePickerTest-------------------------
 

@@ -25,9 +25,11 @@ import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.ui.theme.MINUTES_PER_HOUR
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -52,11 +54,21 @@ import kotlinx.coroutines.launch
 data class AddAppointmentUIState(
     val title: String = "",
     val note: String = "",
-    val startTime: LocalTime = LocalTime.now(),
+    val startTime: LocalTime = LocalTime.now().truncatedTo(ChronoUnit.MINUTES),
     val durationMinutes: Int = DEFAULT_DURATION_MINUTES,
     val isAdding: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
 ) {
+  /** The whole hours of [durationMinutes], shown in the duration picker. */
+  val durationHourPart: Int
+    get() = durationMinutes / MINUTES_PER_HOUR
+
+  /**
+   * The minutes of [durationMinutes] left after [durationHourPart], shown in the duration picker.
+   */
+  val durationMinutePart: Int
+    get() = durationMinutes % MINUTES_PER_HOUR
+
   /** Whether the event has a title and is not being added already, so the button can be pressed. */
   val canAdd: Boolean
     get() = title.isNotBlank() && !isAdding
@@ -112,17 +124,18 @@ open class AddAppointmentViewModel(
     _uiState.update { it.copy(note = note) }
   }
 
-  /** Stores [startTime] as the start time of the appointment. */
-  fun setStartTime(startTime: LocalTime) {
-    _uiState.update { it.copy(startTime = startTime) }
+  /** Stores [hour]:[minute] as the start time of the appointment. */
+  fun setStartTime(hour: Int, minute: Int) {
+    _uiState.update { it.copy(startTime = LocalTime.of(hour, minute)) }
   }
 
   /**
-   * Stores [durationMinutes] as the duration of the appointment.
+   * Stores [hours] h [minutes] as the duration of the appointment.
    *
-   * Does nothing when [durationMinutes] is outside `1..[MAX_DURATION_MINUTES]`.
+   * Does nothing when the total is outside `1..[MAX_DURATION_MINUTES]` minutes.
    */
-  fun setDurationMinutes(durationMinutes: Int) {
+  fun setDuration(hours: Int, minutes: Int) {
+    val durationMinutes = hours * MINUTES_PER_HOUR + minutes
     if (durationMinutes !in 1..MAX_DURATION_MINUTES) return
     _uiState.update { it.copy(durationMinutes = durationMinutes) }
   }

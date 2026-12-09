@@ -54,7 +54,6 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestT
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags.UPLOAD_BUTTON
 import com.github.se.amber.ui.media.rememberCameraActions
 import com.github.se.amber.ui.navigation.CancelTopBar
-import com.github.se.amber.ui.picker.DisplayScrollableDatePicker
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -63,6 +62,7 @@ import com.github.se.amber.ui.theme.MAX_CHAR_DESCRIPTION
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
 import java.time.LocalDate
 
 /** Test tags used by the caregiver Upload Picture components. */

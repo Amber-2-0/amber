@@ -4,7 +4,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.ui.picker
+package com.github.se.amber.ui.utils.picker
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,30 +45,20 @@ import com.github.se.amber.ui.utils.PopupDialog
  * action selects the first visible row. The caller handles closing the popup after selection.
  *
  * @param title title shown at the top of the popup.
+ * @param tagSuffix suffix of the dialog title test tag, the same as the box that opened it.
  * @param items choices displayed in list order.
  * @param initialIndex index shown when the popup opens.
- * @param dialogTestTag test tag for the dialog root.
- * @param titleTestTag test tag for the dialog title.
- * @param listTestTag test tag for the scrollable list.
- * @param doneTestTag test tag for the Done action.
- * @param cancelTestTag test tag for the Cancel / dismiss action.
- * @param itemTestTag builds the test tag for the choice at [index].
  * @param onDismiss called when the popup is dismissed or its close button is pressed.
  * @param onSelected called with the selected index, either from a row tap or Done.
  */
 @Composable
 internal fun ScrollablePickerDialog(
-    title: String,
-    items: List<String>,
-    initialIndex: Int,
-    dialogTestTag: String,
-    titleTestTag: String,
-    listTestTag: String,
-    doneTestTag: String,
-    cancelTestTag: String,
-    itemTestTag: (Int) -> String = DatePickerTestTags::item,
-    onDismiss: () -> Unit,
-    onSelected: (Int) -> Unit,
+    title: String = "",
+    tagSuffix: String = "",
+    items: List<String> = emptyList(),
+    initialIndex: Int = 0,
+    onDismiss: () -> Unit = {},
+    onSelected: (Int) -> Unit = {},
 ) {
   val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
   val snapFling = rememberSnapFlingBehavior(listState)
@@ -84,10 +74,10 @@ internal fun ScrollablePickerDialog(
       onDismiss = onDismiss,
       actionText = stringResource(R.string.datePickerDone),
       onAction = { onSelected(selectedIndex) },
-      dialogTestTag = dialogTestTag,
-      titleTestTag = titleTestTag,
-      dismissTestTag = cancelTestTag,
-      actionTestTag = doneTestTag,
+      dialogTestTag = DatePickerTestTags.DIALOG,
+      titleTestTag = DatePickerTestTags.dialogTitle(tagSuffix),
+      dismissTestTag = DatePickerTestTags.DISMISS_BUTTON,
+      actionTestTag = DatePickerTestTags.DONE_BUTTON,
   ) {
     Box(
         modifier =
@@ -102,7 +92,7 @@ internal fun ScrollablePickerDialog(
           state = listState,
           flingBehavior = snapFling,
           contentPadding = PaddingValues(vertical = (listHeight - itemHeight) / 2),
-          modifier = Modifier.fillMaxWidth().testTag(listTestTag),
+          modifier = Modifier.fillMaxWidth().testTag(DatePickerTestTags.DIALOG_LIST),
       ) {
         itemsIndexed(items) { index, item ->
           val isSelected = index == selectedIndex
@@ -112,7 +102,7 @@ internal fun ScrollablePickerDialog(
                       .height(itemHeight)
                       .clickable { onSelected(index) }
                       .wrapContentHeight(Alignment.CenterVertically)
-                      .testTag(itemTestTag(index)),
+                      .testTag(DatePickerTestTags.item(index)),
               text = item,
               style =
                   if (isSelected) MaterialTheme.typography.bodyLarge

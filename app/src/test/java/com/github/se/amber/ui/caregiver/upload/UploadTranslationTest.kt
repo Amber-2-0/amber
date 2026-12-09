@@ -1,6 +1,7 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload
 
@@ -26,11 +27,11 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestT
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModelErrorMessage
-import com.github.se.amber.ui.picker.DateField
-import com.github.se.amber.ui.picker.DatePickerTestTags
-import com.github.se.amber.ui.picker.DisplayScrollableDatePicker
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.picker.DateField
+import com.github.se.amber.ui.utils.picker.DatePickerTestTags
+import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
