@@ -1,14 +1,15 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
 import androidx.lifecycle.ViewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.calendar.MINUTES_PER_DAY
+import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.model.calendar.endDateTime
 import com.github.se.amber.model.calendar.startDateTime
-import com.github.se.amber.ui.theme.MINUTES_PER_DAY
-import com.github.se.amber.ui.theme.MINUTES_PER_HOUR
 import com.github.se.amber.ui.utils.UiText
 import java.time.LocalDateTime
 import java.time.ZoneId
