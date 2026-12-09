@@ -1,4 +1,5 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
@@ -429,6 +430,17 @@ class SeeMediasSpecificPersonViewModelTest {
     media.value = listOf(audioWithPerson, withPerson)
 
     verify(exactly = 0) { audioPlayer.stop(any()) }
+  }
+
+  @Test
+  fun `hiding the screen pauses the playing audio`() {
+    playerStartsPlayingTheFile()
+    val viewModel = viewModelWithAnAudio()
+    viewModel.onPlayPause(audioWithPerson)
+
+    viewModel.onScreenHidden()
+
+    verify(exactly = 1) { audioPlayer.pause() }
   }
 
   // ---------------------------------------------------------------------------------------------

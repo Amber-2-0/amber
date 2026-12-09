@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -24,12 +25,15 @@ import com.github.se.amber.model.appointment.MAX_REMINDERS
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
+import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
+import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -67,6 +71,8 @@ data class AppointmentRemindersUIState(
  *
  * @property title the title of the appointment typed by the caregiver.
  * @property note the note of the appointment typed by the caregiver.
+ * @property startTime the start time of the appointment on the chosen day.
+ * @property durationMinutes how long the appointment lasts, in minutes.
  * @property reminders the reminders of the appointment, with the "Add a reminder" popup.
  * @property isAdding whether the appointment is being saved, so it is not added twice.
  * @property errorMsgRes the error to display as a message, as a string resource, if any.
@@ -74,10 +80,22 @@ data class AppointmentRemindersUIState(
 data class AddAppointmentUIState(
     val title: String = "",
     val note: String = "",
+    val startTime: LocalTime = LocalTime.now().truncatedTo(ChronoUnit.MINUTES),
+    val durationMinutes: Int = DEFAULT_DURATION_MINUTES,
     val reminders: AppointmentRemindersUIState = AppointmentRemindersUIState(),
     val isAdding: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
 ) {
+  /** The whole hours of [durationMinutes], shown in the duration picker. */
+  val durationHourPart: Int
+    get() = durationMinutes / MINUTES_PER_HOUR
+
+  /**
+   * The minutes of [durationMinutes] left after [durationHourPart], shown in the duration picker.
+   */
+  val durationMinutePart: Int
+    get() = durationMinutes % MINUTES_PER_HOUR
+
   /** Whether the event has a title and is not being added already, so the button can be pressed. */
   val canAdd: Boolean
     get() = title.isNotBlank() && !isAdding
@@ -92,9 +110,10 @@ sealed interface AddAppointmentEvent {
 /**
  * Holds the add appointment screen state.
  *
- * The screen asks for a title, a note and the reminders. Until it asks for the rest, the other
- * fields of the [Appointment] take the defaults below: it starts on the chosen day at the current
- * time, lasts [DEFAULT_DURATION_MINUTES] minutes, has an empty [GeoLocation] and no attendee.
+ * The screen asks for a title, a note, a start time and a duration. This class also holds the
+ * reminders of the appointment and the state of the "Add a reminder" popup. Until the screen asks
+ * for the rest, the other fields of the [Appointment] take the defaults below: an empty
+ * [GeoLocation] and no attendee. The day comes from the calendar tap passed to [addAppointment].
  * Leaving the screen stays in the composable: this class does not navigate.
  *
  * @param appointmentRepo The repository used to save the appointment.
@@ -131,6 +150,22 @@ open class AddAppointmentViewModel(
   /** Stores [note] as the note of the appointment. */
   fun setNote(note: String) {
     _uiState.update { it.copy(note = note) }
+  }
+
+  /** Stores [hour]:[minute] as the start time of the appointment. */
+  fun setStartTime(hour: Int, minute: Int) {
+    _uiState.update { it.copy(startTime = LocalTime.of(hour, minute)) }
+  }
+
+  /**
+   * Stores [hours] h [minutes] as the duration of the appointment.
+   *
+   * Does nothing when the total is outside `1..[MAX_DURATION_MINUTES]` minutes.
+   */
+  fun setDuration(hours: Int, minutes: Int) {
+    val durationMinutes = hours * MINUTES_PER_HOUR + minutes
+    if (durationMinutes !in 1..MAX_DURATION_MINUTES) return
+    _uiState.update { it.copy(durationMinutes = durationMinutes) }
   }
 
   /** Clears the current error message from the UI state. */
@@ -190,8 +225,8 @@ open class AddAppointmentViewModel(
   // ---------- Saving ----------
 
   /**
-   * Adds the typed event to the appointments of the active care circle, starting on [date] at the
-   * current time.
+   * Adds the typed event to the appointments of the active care circle, starting on [date] at
+   * [AddAppointmentUIState.startTime] for [AddAppointmentUIState.durationMinutes].
    *
    * Does nothing while an earlier add is still running or while the title is empty: the screen
    * already disables its button then ([AddAppointmentUIState.canAdd]). Any problem is shown through
@@ -209,17 +244,15 @@ open class AddAppointmentViewModel(
             title = state.title,
             notes = state.note,
             // TODO: will need to add a field allowing the user to select
-            //  1. a date
-            //  2. a duration
-            //  3. a location
-            //  4. chips for all the attendees
+            //  1. a location
+            //  2. chips for all the attendees
             startAt =
                 date
-                    .atTime(LocalTime.now())
+                    .atTime(state.startTime)
                     .atZone(ZoneId.systemDefault())
                     .toInstant()
                     .toEpochMilli(),
-            durationMinutes = DEFAULT_DURATION_MINUTES,
+            durationMinutes = state.durationMinutes,
             location = GeoLocation(),
             attendeeIds = emptyList(),
             reminderMinutesBefore = state.reminders.minutesBefore,

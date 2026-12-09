@@ -1,6 +1,7 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
@@ -19,9 +20,6 @@ import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
-import com.github.se.amber.ui.caregiver.upload.media.DateField
-import com.github.se.amber.ui.caregiver.upload.media.DatePickerTestTags
-import com.github.se.amber.ui.caregiver.upload.media.DisplayScrollableDatePicker
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaViewModelErrorMessage
@@ -34,6 +32,9 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModelEr
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.picker.DateField
+import com.github.se.amber.ui.utils.picker.DatePickerTestTags
+import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File

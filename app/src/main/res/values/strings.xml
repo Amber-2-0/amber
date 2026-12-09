@@ -403,9 +403,17 @@
     <string name="datePickerYear">Year</string>
     <string name="datePickerMonth">Month</string>
     <string name="datePickerDay">Day</string>
+    <string name="datePickerHour">Hour</string>
+    <string name="datePickerMinute">Minute</string>
+    <string name="datePickerHours">Hours</string>
+    <string name="datePickerMinutes">Minutes</string>
     <string name="datePickerSelectYear">Select Year</string>
     <string name="datePickerSelectMonth">Select Month</string>
     <string name="datePickerSelectDay">Select Day</string>
+    <string name="datePickerSelectHour">Select the hour</string>
+    <string name="datePickerSelectMinute">Select the minute</string>
+    <string name="datePickerSelectHours">Select the hours</string>
+    <string name="datePickerSelectMinutes">Select the minutes</string>
     <string name="datePickerUnknown">Unknown</string>
     <string name="datePickerMonthRequired">Select a month before selecting a day.</string>
     <string name="datePickerDone">Done</string>
@@ -515,6 +523,7 @@
     <!-- MediaMap -->
     <string name="patientMapSearchHint">Look up a place</string>
     <string name="patientMapMemories">Memories on the map</string>
+    <string name="patientMapClearSearch">Clear location</string>
     <string name="patientMapOverview">MAP OVERVIEW</string>
     <string name="patientMapYourPosition">Your position</string>
     <string name="patientMapPermissionNeeded">Allow location to see your position</string>
@@ -610,9 +619,12 @@
     <string name="addAppointmentTitle">Add an event</string>
     <string name="addAppointmentTitleLabel">Title</string>
     <string name="addAppointmentTitlePlaceholder">Enter a title</string>
+    <string name="addAppointmentTimeLabel">Time</string>
+    <string name="addAppointmentDurationLabel">Duration</string>
     <string name="addAppointmentNoteLabel">Note - Optional</string>
     <string name="addAppointmentNotePlaceholder">Enter a note for yourself or the patient</string>
     <string name="addAppointmentAddButton">Add event</string>
+    <string name="addAppointmentSuccess">Event saved</string>
     <string name="addAppointmentErrorTitleEmpty">The title cannot be empty</string>
     <string name="addAppointmentErrorNotSignedIn">Sign in to add an event</string>
     <string name="addAppointmentErrorInvalidCircle">The care circle is invalid</string>
@@ -705,6 +717,10 @@
     <!-- DayAppointments -->
     <string name="dayAppointmentsTitle">Event on</string>
     <string name="dayAppointmentsAdd">Add an event</string>
+    <string name="dayAppointmentsEmpty">No event planned</string>
+    <string name="dayAppointmentsAddHint">You can add one by clicking on the button</string>
+    <string name="dayAppointmentsRetry">Try again</string>
+    <string name="dayAppointmentsTime">%1$s – %2$s</string>
 
     <!-- AppointmentDetails -->
     <string name="appointmentDetailsDone">OK</string>

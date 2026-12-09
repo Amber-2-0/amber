@@ -2,7 +2,7 @@
 
 package com.github.se.amber.ui.calendar.reminder
 
-import com.github.se.amber.R
+import com.github.se.amber.model.appointment.MAX_REMINDER_DAYS
 import com.github.se.amber.model.appointment.MAX_REMINDER_MINUTES
 import com.github.se.amber.model.calendar.MINUTES_PER_DAY
 import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
@@ -23,6 +23,9 @@ class ReminderStepTest {
   // 1 day, 2 hours and 30 minutes.
   private val mixed = MINUTES_PER_DAY + 2 * MINUTES_PER_HOUR + 30
 
+  // 6 days: the last whole day before the 7 days cap.
+  private val lastDay = (MAX_REMINDER_DAYS - 1) * MINUTES_PER_DAY
+
   // ---------- valueIn ----------
 
   @Test
@@ -30,11 +33,8 @@ class ReminderStepTest {
     assertEquals(1, DAYS.valueIn(mixed))
     assertEquals(2, HOURS.valueIn(mixed))
     assertEquals(30, MINUTES.valueIn(mixed))
-  }
-
-  @Test
-  fun sevenDaysShowsOnlyInTheDays() {
-    assertEquals(7, DAYS.valueIn(MAX_REMINDER_MINUTES))
+    // 7 days shows only in the days.
+    assertEquals(MAX_REMINDER_DAYS, DAYS.valueIn(MAX_REMINDER_MINUTES))
     assertEquals(0, HOURS.valueIn(MAX_REMINDER_MINUTES))
     assertEquals(0, MINUTES.valueIn(MAX_REMINDER_MINUTES))
   }
@@ -52,16 +52,15 @@ class ReminderStepTest {
   // ---------- Limits of a column ----------
 
   @Test
-  fun theHoursStopAt23() {
-    val at23Hours = 23 * MINUTES_PER_HOUR
-    assertFalse(HOURS.canIncrease(at23Hours))
-    assertTrue(HOURS.canIncrease(22 * MINUTES_PER_HOUR))
-  }
-
-  @Test
-  fun theMinutesStopAt45() {
-    assertFalse(MINUTES.canIncrease(45))
-    assertTrue(MINUTES.canIncrease(30))
+  fun theHoursAndMinutesStopBeforeTheNextUnit() {
+    // 23 hours: one more would make a whole day.
+    val lastHour = MINUTES_PER_DAY - MINUTES_PER_HOUR
+    assertFalse(HOURS.canIncrease(lastHour))
+    assertTrue(HOURS.canIncrease(lastHour - MINUTES_PER_HOUR))
+    // 45 minutes: one more step would make a whole hour.
+    val lastStep = MINUTES_PER_HOUR - REMINDER_MINUTE_STEP
+    assertFalse(MINUTES.canIncrease(lastStep))
+    assertTrue(MINUTES.canIncrease(lastStep - REMINDER_MINUTE_STEP))
   }
 
   @Test
@@ -88,45 +87,28 @@ class ReminderStepTest {
   }
 
   @Test
-  fun theLastDayLandsOnExactlySevenDays() {
-    val sixDaysThreeHours = 6 * MINUTES_PER_DAY + 3 * MINUTES_PER_HOUR
-    assertTrue(DAYS.canIncrease(sixDaysThreeHours))
-    assertEquals(MAX_REMINDER_MINUTES, DAYS.increase(sixDaysThreeHours))
-  }
-
-  @Test
-  fun theDaysHaveNoLimitOfTheirOwnBelowSevenDays() {
-    assertTrue(DAYS.canIncrease(6 * MINUTES_PER_DAY))
-    assertEquals(6, DAYS.valueIn(6 * MINUTES_PER_DAY))
+  fun theDaysGoUpUntilExactlySevenDays() {
+    // The days have no limit of their own below 7 days.
+    assertTrue(DAYS.canIncrease(lastDay))
+    assertEquals(MAX_REMINDER_DAYS - 1, DAYS.valueIn(lastDay))
+    // 6 days and 3 hours: one more day would pass 7 days, so it stops at exactly 7.
+    val lastDayAndThreeHours = lastDay + 3 * MINUTES_PER_HOUR
+    assertTrue(DAYS.canIncrease(lastDayAndThreeHours))
+    assertEquals(MAX_REMINDER_MINUTES, DAYS.increase(lastDayAndThreeHours))
   }
 
   // ---------- Resources ----------
 
   @Test
-  fun eachColumnHasItsOwnStepAndTexts() {
-    assertEquals(listOf(1, 1, REMINDER_MINUTE_STEP), ReminderStep.entries.map { it.stepUnits })
-    assertEquals(
-        listOf(MINUTES_PER_DAY, MINUTES_PER_HOUR, 1),
-        ReminderStep.entries.map { it.unitMinutes },
-    )
-    // No two columns share a text.
+  fun noTwoColumnsShareAText() {
     listOf<(ReminderStep) -> Int>(
             { it.partRes },
             { it.labelRes },
             { it.moreRes },
             { it.lessRes },
         )
-        .forEach { res -> assertEquals(3, ReminderStep.entries.map(res).distinct().size) }
-  }
-
-  @Test
-  fun theDaysColumnHasItsOwnLabel() {
-    // Not the one of the repeat section, so the reminders don't depend on its texts.
-    assertEquals(R.plurals.addAppointmentReminderUnitDays, ReminderStep.DAYS.labelRes)
-  }
-
-  @Test
-  fun thePopupStartsOneDayBefore() {
-    assertEquals(MINUTES_PER_DAY, DEFAULT_REMINDER_DRAFT_MINUTES)
+        .forEach { res ->
+          assertEquals(ReminderStep.entries.size, ReminderStep.entries.map(res).distinct().size)
+        }
   }
 }

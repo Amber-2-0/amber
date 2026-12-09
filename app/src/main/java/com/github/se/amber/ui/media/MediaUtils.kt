@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,6 +27,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
+import com.github.se.amber.ui.theme.RELATED_PERSON_BUTTON_MAX_WIDTH
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import java.util.Locale
 
@@ -112,7 +114,7 @@ fun DisplayRelatedPersonButton(
   val nameToUse = person.nickname?.takeIf { it.isNotBlank() } ?: person.firstName
   val stored = person.id.takeIf { it.isNotBlank() }?.let(::PersonPhotoRef)
   Column(
-      modifier = modifier,
+      modifier = modifier.widthIn(max = RELATED_PERSON_BUTTON_MAX_WIDTH),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     PersonPhoto(model = stored, name = nameToUse)
@@ -120,6 +122,7 @@ fun DisplayRelatedPersonButton(
         buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
         outlined = true,
         fillWidth = false,
+        growWithText = true,
         text = nameToUse,
         textStyle = MaterialTheme.typography.titleMedium,
         textCloseToButton = true,
