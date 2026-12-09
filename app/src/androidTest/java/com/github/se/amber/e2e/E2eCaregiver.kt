@@ -1,14 +1,27 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.e2e
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.util.Log
+import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.data.circle.FirebaseCareCircleRepository
+import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
+import com.github.se.amber.data.invitation.FirebaseInvitationCreationRepository
+import com.github.se.amber.data.invitation.FirebaseInvitationRedemptionRepository
+import com.github.se.amber.data.invitation.InvitationCreationResult
 import com.github.se.amber.data.onboarding.FirebaseOnboardingRepository
 import com.github.se.amber.data.profile.FirebaseProfileRepository
 import com.github.se.amber.e2e.FirebaseEmulator.Service
+import com.github.se.amber.model.location.EARTH_RADIUS_METERS
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.MAX_LONGITUDE
 import com.github.se.amber.model.location.Place
+import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.google.firebase.Firebase
@@ -16,11 +29,17 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.firestore
+import java.io.File
+import kotlin.math.PI
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 
 /**
  * A signed-in caregiver with a care circle, ready for an upload test, on the Firebase emulators.
+ * [addPatient] can then add a patient to the circle.
  *
  * [setUp] signs the caregiver in straight through Firebase Auth, with no sign-in screens. It then
  * creates her profile and circle through the app's repositories, as onboarding does. The circle
@@ -37,7 +56,7 @@ class E2eCaregiver(private val runId: String) {
   val bucket = "demo-amber-e2e-$runId"
 
   /** The app's circle repository, built once [setUp] has pointed Firestore at the emulator. */
-  val circleRepository by lazy { FirebaseCareCircleRepository() }
+  val circleRepository by lazy { FirebaseCareCircleRepository(AlwaysOnlineMonitor) }
 
   /** The caregiver's uid. */
   lateinit var uid: String
@@ -69,7 +88,7 @@ class E2eCaregiver(private val runId: String) {
 
     runBlocking {
       uid = signIn("ada-$runId@amber.test", NAME)
-      FirebaseProfileRepository()
+      FirebaseProfileRepository(AlwaysOnlineMonitor)
           .createProfile(Person(firstName = NAME, lastName = "Lovelace"), Role.CAREGIVER)
           .getOrThrow()
       circleId =
@@ -90,6 +109,62 @@ class E2eCaregiver(private val runId: String) {
     if (::circleId.isInitialized) runQuietly("the circle") { EmulatorAdmin.deleteCircle(circleId) }
     runQuietly("the profiles") { EmulatorAdmin.deleteProfiles(uids) }
     runQuietly("the accounts") { EmulatorAdmin.deleteAccounts(uids) }
+  }
+
+  /**
+   * Adds a patient to the circle and leaves her signed in, so the app opens on her home: the
+   * caregiver creates an invitation, then the patient signs in, creates her profile and redeems it,
+   * as the onboarding screens do. Joining on the screens is [InvitationEndToEndTest]'s journey.
+   *
+   * Call it after [setUp] and after whatever the caregiver must add while signed in, since it signs
+   * her out. [cleanUp] deletes the patient's account and profile too.
+   *
+   * @param email the patient's email address
+   * @param firstName the patient's first name, also her display name
+   * @param lastName the patient's last name
+   * @return the patient's uid
+   */
+  fun addPatient(email: String, firstName: String, lastName: String): String = runBlocking {
+    val invitation = FirebaseInvitationCreationRepository().createInvitation(circleId)
+    val code =
+        checkNotNull((invitation as? InvitationCreationResult.Created)?.code) { "$invitation" }
+    val patientUid = signIn(email, firstName)
+    FirebaseProfileRepository(AlwaysOnlineMonitor)
+        .createProfile(Person(firstName = firstName, lastName = lastName), Role.PATIENT)
+        .getOrThrow()
+    FirebaseInvitationRedemptionRepository().redeemInvitation(code).getOrThrow()
+    patientUid
+  }
+
+  /**
+   * Adds a small picture, as the caregiver, and waits until the background send has stored it in
+   * the emulators. Each picture is newer than the ones added before.
+   *
+   * Call it after [setUp] and before [addPatient], which signs her out.
+   *
+   * @param location where the picture was taken
+   * @return the stored picture
+   */
+  fun addPicture(location: GeoLocation): MediaItem.Picture = runBlocking {
+    val repository = MediaRepositoryProvider.repository
+    val circle = circleRepository.getCircle(circleId).getOrThrow()
+    val id = repository.newMediaId(circleId)
+    val item =
+        MediaItem.Picture(
+            id = id,
+            authorId = uid,
+            storagePath = "careCircles/$circleId/media/$id.jpg",
+            createdAt = System.currentTimeMillis(),
+            location = location,
+            width = PICTURE_SIZE,
+            height = PICTURE_SIZE,
+        )
+    repository.addMedia(circle, item, pictureFile(id))
+    withTimeout(SEND_TIMEOUT_MILLIS.milliseconds) {
+      // the approved media are those in Firestore: the send is over once this one shows
+      repository.observeApprovedMedia(circleId).first { media -> media.any { it.id == id } }
+    }
+    item
   }
 
   /**
@@ -145,8 +220,31 @@ class E2eCaregiver(private val runId: String) {
     return place
   }
 
-  /** Holds the names of what [setUp] creates. */
+  /**
+   * A small one-colour JPEG in the app's cache, for [addPicture] to move.
+   *
+   * @param id the picture's media id, which names the file
+   */
+  private fun pictureFile(id: String): File {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val file = File(context.cacheDir, "e2e-picture-$id.jpg")
+    val bitmap = Bitmap.createBitmap(PICTURE_SIZE, PICTURE_SIZE, Bitmap.Config.ARGB_8888)
+    bitmap.eraseColor(Color.rgb(PICTURE_RED, PICTURE_GREEN, PICTURE_BLUE))
+    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+    bitmap.recycle()
+    return file
+  }
+
+  /** Holds [movedNorth] and the names of what [setUp] creates. */
   companion object {
+    /**
+     * This place moved [meters] north, with no place name, as a search might give.
+     *
+     * @param meters how far north
+     */
+    fun GeoLocation.movedNorth(meters: Double): GeoLocation =
+        GeoLocation(lat = checkNotNull(lat) + meters / METERS_PER_DEGREE_OF_LATITUDE, lng = lng)
+
     private const val TAG = "E2eCaregiver"
     /** The caregiver's first name. */
     const val NAME = "Ada"
@@ -156,5 +254,15 @@ class E2eCaregiver(private val runId: String) {
     const val PLACE_NAME = "Grandma's house"
     private const val PLACE_LAT = 46.5191
     private const val PLACE_LNG = 6.5668
+    private const val PICTURE_SIZE = 64
+    // a warm orange, like a sunset at Grandma's
+    private const val PICTURE_RED = 230
+    private const val PICTURE_GREEN = 140
+    private const val PICTURE_BLUE = 60
+    private const val JPEG_QUALITY = 90
+    // the send is a WorkManager job: it uploads the file, then creates the document
+    private const val SEND_TIMEOUT_MILLIS = 60_000L
+    // the same everywhere on a sphere: half the Earth's circumference over half a turn
+    private const val METERS_PER_DEGREE_OF_LATITUDE = PI * EARTH_RADIUS_METERS / MAX_LONGITUDE
   }
 }

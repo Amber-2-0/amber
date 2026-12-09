@@ -4,12 +4,12 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -66,6 +66,7 @@ import com.github.se.amber.ui.theme.MAX_CHAR_DESCRIPTION
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.utils.DisplayInformation
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
 import java.time.LocalDate
@@ -120,9 +121,8 @@ fun UploadAudioScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
   val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
-  val errorMsgRes = uiState.common.errorMsgRes
   val context = LocalContext.current
-  // Configuration-aware resources, so the toast follows the app language
+  // Configuration-aware resources
   val resources = LocalResources.current
 
   val activity = LocalActivity.current
@@ -151,11 +151,12 @@ fun UploadAudioScreen(
   // It does nothing if nothing is being recorded.
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.stopRecording() }
 
-  LaunchedEffect(errorMsgRes) {
-    if (errorMsgRes != null) {
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  uiState.common.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
   }
 
   // Cancel (button or system back): the ViewModel stops the save in progress, if any, and throws

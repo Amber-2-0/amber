@@ -1,7 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
@@ -16,8 +16,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +43,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,6 +62,9 @@ import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.theme.PATIENT_SEARCH_PIN_ANCHOR
+import com.github.se.amber.ui.theme.PATIENT_SEARCH_PIN_SIZE
+import com.github.se.amber.ui.theme.PATIENT_SEARCH_PIN_Z_INDEX
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -62,6 +74,7 @@ import com.google.maps.android.compose.GoogleMapComposable
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlinx.coroutines.launch
@@ -69,6 +82,8 @@ import kotlinx.coroutines.launch
 /** Stable tag used by UI tests to locate the Google Maps view. */
 object MapScreenTestTags {
   const val GOOGLE_MAP = "map_google_map"
+  /** The map's area, whose accessibility actions open its pins, one per pin. */
+  const val PINS = "map_pins"
 }
 
 private const val INITIAL_LATITUDE = 46.5197
@@ -88,6 +103,7 @@ private const val SEARCH_ZOOM = 16f
  * @param viewModel Handles location, place search, and recenter actions.
  * @param cameraPositionState Camera state shared with the map; callers can observe camera moves.
  * @param mediaPin Draws one place-group pin and forwards taps to its selection callback.
+ * @param searchedPlacePin Draws the place selected from the location search field.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,6 +128,25 @@ fun MapScreen(
               onClick = { selectMapMarker(select) },
           )
         },
+    searchedPlacePin: @Composable @GoogleMapComposable (LatLng, String?) -> Unit =
+        { position, title ->
+          val pinColor = MaterialTheme.colorScheme.secondary
+          MarkerComposable(
+              pinColor,
+              state = rememberUpdatedMarkerState(position = position),
+              title = title,
+              contentDescription = title,
+              anchor = PATIENT_SEARCH_PIN_ANCHOR,
+              zIndex = PATIENT_SEARCH_PIN_Z_INDEX,
+          ) {
+            Icon(
+                imageVector = Icons.Filled.Place,
+                contentDescription = null,
+                modifier = Modifier.size(PATIENT_SEARCH_PIN_SIZE),
+                tint = pinColor,
+            )
+          }
+        },
 ) {
   val mediaState by viewModel.uiState.collectAsStateWithLifecycle()
   val careCircle by viewModel.careCircle.collectAsStateWithLifecycle()
@@ -124,6 +159,11 @@ fun MapScreen(
   var centeredOnFreshPosition by rememberSaveable { mutableStateOf(false) }
   val cameraScope = rememberCoroutineScope()
   val focusManager = LocalFocusManager.current
+  // A pin is selected the same way from its marker and from its accessibility action
+  val selectPin: (String) -> Unit = { id ->
+    focusManager.clearFocus()
+    viewModel.selectMarker(id)
+  }
   val context = LocalContext.current
   val resources = LocalResources.current
 
@@ -203,28 +243,49 @@ fun MapScreen(
       // Measured, so the zoom controls stay above the recenter button whatever its size
       var recenterButtonHeight by remember { mutableStateOf<Dp>(0.dp) }
 
-      GoogleMap(
-          modifier = Modifier.fillMaxSize().testTag(MapScreenTestTags.GOOGLE_MAP),
-          cameraPositionState = cameraPositionState,
-          onMapClick = { focusManager.clearFocus() },
-          properties = MapProperties(isMyLocationEnabled = userPosition != null),
-          // Google's own location button is off: MapRecenterButton replaces it, and can also ask
-          // for the permission
-          uiSettings = MapUiSettings(zoomControlsEnabled = true, myLocationButtonEnabled = false),
-          // Reserve space for the position card and the recenter button, so Google's zoom
-          // controls sit above them
-          contentPadding =
-              PaddingValues(
-                  end = PATIENT_PADDING_MINI,
-                  bottom = cardHeight + recenterButtonHeight + PATIENT_PADDING_SMALL,
-              ),
+      val markers = content?.markers.orEmpty()
+      // Google's markers aren't in the accessibility tree, so each pin is also an action of the
+      // map's area, named after its place: screen readers can open it from the actions menu, and
+      // tests can open it wherever the camera is. The actions go on this Box, as the map's own
+      // node takes its accessibility from Google's view.
+      val memoriesDescription = stringResource(R.string.patientMapMemories)
+      Box(
+          Modifier.fillMaxSize().testTag(MapScreenTestTags.PINS).semantics {
+            contentDescription = memoriesDescription
+            customActions = markers.map { marker ->
+              CustomAccessibilityAction(marker.title()) {
+                selectPin(marker.id)
+                true
+              }
+            }
+          }
       ) {
-        // Each place group has one pin and one selection, even when its media have nearby points.
-        for (marker in content?.markers.orEmpty()) {
-          key(marker.id) {
-            mediaPin(LatLng(marker.lat, marker.lng), marker.placeName) {
-              focusManager.clearFocus()
-              viewModel.selectMarker(marker.id)
+        GoogleMap(
+            modifier = Modifier.fillMaxSize().testTag(MapScreenTestTags.GOOGLE_MAP),
+            cameraPositionState = cameraPositionState,
+            onMapClick = { focusManager.clearFocus() },
+            properties = MapProperties(isMyLocationEnabled = userPosition != null),
+            // Google's own location button is off: MapRecenterButton replaces it, and can also ask
+            // for the permission
+            uiSettings = MapUiSettings(zoomControlsEnabled = true, myLocationButtonEnabled = false),
+            // Reserve space for the position card and the recenter button, so Google's zoom
+            // controls sit above them
+            contentPadding =
+                PaddingValues(
+                    end = PATIENT_PADDING_MINI,
+                    bottom = cardHeight + recenterButtonHeight + PATIENT_PADDING_SMALL,
+                ),
+        ) {
+          // A memory pin takes the searched place's spot when both represent the same place.
+          placeSearchState.selectedPlace?.let { place ->
+            searchedPinPosition(place, markers)?.let { position ->
+              key("searched-place") { searchedPlacePin(position, place.placeName) }
+            }
+          }
+          // Each place group has one pin and one selection, even when its media have nearby points.
+          for (marker in markers) {
+            key(marker.id) {
+              mediaPin(LatLng(marker.lat, marker.lng), marker.placeName) { selectPin(marker.id) }
             }
           }
         }
@@ -258,7 +319,7 @@ fun MapScreen(
           onSearch = {
             placeSearchState.suggestions.firstOrNull()?.let { place ->
               focusManager.clearFocus() // Clear focus to dismiss the keyboard
-              viewModel.selectPlace(place)
+              viewModel.selectPlace(place.location)
             }
           },
       )

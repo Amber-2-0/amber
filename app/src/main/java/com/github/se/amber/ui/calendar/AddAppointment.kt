@@ -46,6 +46,7 @@ import com.github.se.amber.ui.theme.MAX_CHAR_NAME
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.TEXT_FIELD_DEFAULT
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.picker.DisplayScrollableHourMinutePicker
 import com.github.se.amber.ui.utils.picker.HourMinutePickerMode
 import java.time.LocalDate
@@ -68,7 +69,8 @@ object AddAppointmentTestTags {
  * @param viewModel the view model that owns the appointment being typed.
  * @param date the day of the appointment, the day clicked on the calendar. Today by default.
  * @param goBack called when the caregiver clicks cancel.
- * @param onAddEvent called once the appointment has been added, never when the add fails.
+ * @param onAddEvent called once the appointment has been added, right after the success toast;
+ *   never when the add fails.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,22 +81,30 @@ fun AddAppointmentScreen(
     onAddEvent: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val errorMsgRes = uiState.errorMsgRes
   val context = LocalContext.current
   val resources = LocalResources.current
 
-  LaunchedEffect(errorMsgRes) {
-    if (errorMsgRes != null) {
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  uiState.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
   }
 
   val currentOnAddEvent by rememberUpdatedState(onAddEvent)
   LaunchedEffect(Unit) {
     viewModel.events.collect { event ->
       when (event) {
-        AddAppointmentEvent.Added -> currentOnAddEvent()
+        AddAppointmentEvent.Added -> {
+          Toast.makeText(
+                  context,
+                  resources.getString(R.string.addAppointmentSuccess),
+                  Toast.LENGTH_SHORT,
+              )
+              .show()
+          currentOnAddEvent()
+        }
       }
     }
   }

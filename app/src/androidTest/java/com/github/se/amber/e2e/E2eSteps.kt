@@ -1,11 +1,13 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.e2e
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
@@ -90,7 +92,8 @@ class E2eSteps(
   ) {
     try {
       rule.waitUntilExactlyOneExists(matcher, timeoutMillis)
-    } catch (e: Exception) {
+    } catch (e: ComposeTimeoutException) {
+      // a Throwable, not an Exception: catching Exception would skip the dump
       rule.onRoot().printToLog("E2E")
       throw AssertionError("Timed out waiting for $description", e)
     }
