@@ -1,8 +1,11 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.storage
 
+import com.github.se.amber.data.media.MAX_FILE_BYTES
 import com.github.se.amber.data.media.MAX_PHOTO_BYTES
+import com.github.se.amber.data.media.PHOTO_CONTENT_TYPE
 import com.github.se.amber.emulator.EMULATOR_PROJECT_ID
 import com.github.se.amber.emulator.EMULATOR_STORAGE_BUCKET
 import com.github.se.amber.emulator.FirestoreEmulatorClient
@@ -23,10 +26,10 @@ import org.junit.Test
 /**
  * Emulator checks against the real `functions/storage.rules`.
  *
- * Person-photo writes go to the Storage emulator; the circle document they read lives in the
- * Firestore emulator, which the Storage emulator calls through `firestore.get`. Requires both, from
- * `firebase.json`. Example: `firebase emulators:exec --project amber-34abf --only firestore,storage
- * "./gradlew :app:testDebugUnitTest --tests
+ * Person-photo and media writes go to the Storage emulator; the circle document they read lives in
+ * the Firestore emulator, which the Storage emulator calls through `firestore.get`. Requires both,
+ * from `firebase.json`. Example: `firebase emulators:exec --project amber-34abf --only
+ * firestore,storage "./gradlew :app:testDebugUnitTest --tests
  * com.github.se.amber.storage.StorageSecurityRulesEmulatorTest"`
  *
  * A second upload of the same object is evaluated as a create by the Storage emulator, so "no
@@ -133,6 +136,52 @@ class StorageSecurityRulesEmulatorTest {
   }
 
   @Test
+  fun aMemberCanUploadAnM4aAsAudioMp4() {
+    adminSet("careCircles/$CIRCLE", circle())
+    val memo = mediaPath("a1.m4a")
+    storage.deleteAsAdmin(memo)
+
+    storage.assertSucceeds(objectPath = memo, contentType = AUDIO_MP4, bytes = M4A)
+  }
+
+  @Test
+  fun refusesAJpgNameSentAsAudioMp4() {
+    adminSet("careCircles/$CIRCLE", circle())
+    val memo = mediaPath("a1.jpg")
+    storage.deleteAsAdmin(memo)
+
+    storage.assertFails(objectPath = memo, contentType = AUDIO_MP4, bytes = M4A)
+  }
+
+  @Test
+  fun refusesAnM4aSentAsImageJpeg() {
+    adminSet("careCircles/$CIRCLE", circle())
+    val memo = mediaPath("a1.m4a")
+    storage.deleteAsAdmin(memo)
+
+    storage.assertFails(objectPath = memo, contentType = PHOTO_CONTENT_TYPE, bytes = M4A)
+  }
+
+  @Test
+  fun aMediaOf25MiBIsAcceptedAndOneByteMoreIsRefused() {
+    adminSet("careCircles/$CIRCLE", circle())
+    val exact = mediaPath("exact.m4a")
+    val over = mediaPath("over.m4a")
+    storage.deleteAsAdmin(exact, over)
+
+    storage.assertSucceeds(
+        objectPath = exact,
+        contentType = AUDIO_MP4,
+        bytes = ByteArray(MAX_FILE_BYTES.toInt()),
+    )
+    storage.assertFails(
+        objectPath = over,
+        contentType = AUDIO_MP4,
+        bytes = ByteArray((MAX_FILE_BYTES + 1).toInt()),
+    )
+  }
+
+  @Test
   fun aMemberCanReadAPhotoAndANonMemberCannot() {
     adminSet("careCircles/$CIRCLE", circle())
     val own = photoPath("ada")
@@ -188,6 +237,10 @@ class StorageSecurityRulesEmulatorTest {
 
   companion object {
     private const val CIRCLE = "c1"
+    private const val AUDIO_MP4 = "audio/mp4"
+
+    /** The start of an .m4a file: the MP4 `ftyp` box of an M4A audio file. */
+    private val M4A = byteArrayOf(0, 0, 0, 0x18) + "ftypM4A ".toByteArray(Charsets.US_ASCII)
 
     @BeforeClass
     @JvmStatic
@@ -198,6 +251,9 @@ class StorageSecurityRulesEmulatorTest {
               emulatorAcceptsHttp(storageEmulatorBaseUrl()),
       )
     }
+
+    private fun mediaPath(name: String, circleId: String = CIRCLE) =
+        "careCircles/$circleId/media/$name"
 
     private fun photoPath(personId: String, name: String = "photo.jpg", circleId: String = CIRCLE) =
         "careCircles/$circleId/people/$personId/$name"
