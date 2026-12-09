@@ -27,6 +27,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -692,7 +693,8 @@ class AudioPlaybackControllerTest {
 
   /**
    * A player that starts the file once [started] completes, even if the job was cancelled
-   * meanwhile, and only then notices the cancel, as the real player can.
+   * meanwhile, and only then notices the cancel, as the real player can. The controller sees the
+   * file playing before the cancel is noticed.
    */
   private fun playerStartingLate(): AudioPlayer =
       object : AudioPlayer by audioPlayer {
@@ -700,6 +702,8 @@ class AudioPlaybackControllerTest {
           withContext(NonCancellable) {
             started.await()
             audioPlayer.play(file)
+            // Lets the controller read the new state first, so the card shows Playing
+            yield()
           }
           currentCoroutineContext().ensureActive()
         }

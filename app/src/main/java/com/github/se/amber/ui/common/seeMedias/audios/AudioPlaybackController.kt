@@ -143,20 +143,7 @@ class AudioPlaybackController(
               )
             }
         active = ActiveAudio(audio.id, file)
-        try {
-          audioPlayer.play(file)
-        } catch (cancelled: CancellationException) {
-          // The player may have started the file just before the cancel was seen: stop it, and
-          // show the card as Idle again, unless the audio left the list or downloads again
-          if (
-              active?.id == audio.id &&
-                  _playbackStates.value[audio.id] !is AudioPlaybackState.Loading
-          ) {
-            setPlaybackState(audio.id, AudioPlaybackState.Idle(durationMs = audio.durationMs))
-          }
-          audioPlayer.stop(file)
-          throw cancelled
-        }
+        playOrStopIfCancelled(audio, file)
         loadingAudioId = null
         updatePlaybackState(audioPlayer.state.value)
       } catch (error: CancellationException) {
@@ -166,6 +153,28 @@ class AudioPlaybackController(
         loadingAudioId = null
         setPlaybackState(audio.id, AudioPlaybackState.Error(durationMs = audio.durationMs))
       }
+    }
+  }
+
+  /**
+   * Plays [file]. If the job is cancelled meanwhile, the player may still have started it just
+   * before the cancel was seen: the file is stopped, and the card goes back to Idle, unless the
+   * audio left the list or downloads again.
+   *
+   * @param audio the memory whose file is played.
+   * @param file the downloaded file of [audio].
+   */
+  private suspend fun playOrStopIfCancelled(audio: MediaItem.Audio, file: File) {
+    try {
+      audioPlayer.play(file)
+    } catch (cancelled: CancellationException) {
+      if (
+          active?.id == audio.id && _playbackStates.value[audio.id] !is AudioPlaybackState.Loading
+      ) {
+        setPlaybackState(audio.id, AudioPlaybackState.Idle(durationMs = audio.durationMs))
+      }
+      audioPlayer.stop(file)
+      throw cancelled
     }
   }
 
