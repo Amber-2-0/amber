@@ -8,7 +8,6 @@ package com.github.se.amber.ui.caregiver.parameters.createInvitation
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.res.Configuration
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -35,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -99,6 +97,7 @@ fun CreateInvitationScreen(
     checkout: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val locale = LocalConfiguration.current.locales[0]
   val context = LocalContext.current
   val resources = LocalResources.current
   val codeToCopy = uiState.codeToCopy
@@ -116,7 +115,6 @@ fun CreateInvitationScreen(
     Toast.makeText(context, resources.getString(copiedMessageRes), Toast.LENGTH_SHORT).show()
     viewModel.clearCopiedCode()
   }
-  val locale = LocalConfiguration.current.locales[0]
   Scaffold(
       topBar = {
         CancelTopBar(
@@ -146,6 +144,7 @@ fun CreateInvitationScreen(
               circleName = uiState.circleName,
               generatedCode = uiState.generatedCode,
               isCreating = uiState.isCreating,
+              isLoadingCircle = uiState.isLoadingCircle,
               onCreate = viewModel::createInvitation,
               onCopy = viewModel::copyCode,
           )
@@ -182,16 +181,19 @@ fun CreateInvitationScreen(
  * @param circleName the active care circle this invitation is for, or null before it is known.
  * @param generatedCode the code created last, or null to show the placeholder.
  * @param isCreating whether a code is being created; the create button is disabled meanwhile.
+ * @param isLoadingCircle whether the selected circle is still loading; the create button is
+ *   disabled meanwhile.
  * @param onCreate called when the caregiver asks for a new code.
  * @param onCopy called with [generatedCode] when its copy button is tapped.
  */
 @Composable
 private fun InvitationCodeCard(
-    circleName: String? = null,
-    generatedCode: String? = null,
-    isCreating: Boolean = false,
-    onCreate: () -> Unit = {},
-    onCopy: (String) -> Unit = {},
+    circleName: String?,
+    generatedCode: String?,
+    isCreating: Boolean,
+    isLoadingCircle: Boolean,
+    onCreate: () -> Unit,
+    onCopy: (String) -> Unit,
 ) {
   InvitationCard {
     Column(
@@ -219,7 +221,7 @@ private fun InvitationCodeCard(
       )
       DisplayCaregiverButton(
           onClick = onCreate,
-          enabled = !isCreating,
+          enabled = !isCreating && !isLoadingCircle,
           text = stringResource(R.string.createInvitationButton),
           style = MaterialTheme.typography.titleMedium,
           height = CAREGIVER_BUTTON_HEIGHT_MEDIUM,
@@ -254,14 +256,12 @@ private fun InvitationCodeCard(
         )
         if (generatedCode != null) {
           DisplayCaregiverIconButton(
-              modifier = Modifier,
               icon = Icons.Outlined.ContentCopy,
               description = stringResource(R.string.createInvitationCopyCode, generatedCode),
               enabled = true,
               showSpinner = false,
               onClick = { onCopy(generatedCode) },
               testTag = CreateInvitationTestTags.COPY_GENERATED_CODE,
-              spinnerTestTag = "",
           )
         }
       }
@@ -278,9 +278,9 @@ private fun InvitationCodeCard(
  */
 @Composable
 private fun InvitationList(
-    invitations: List<InvitationSummary> = emptyList(),
-    locale: Locale = Locale.ROOT,
-    onCopy: (String) -> Unit = {},
+    invitations: List<InvitationSummary>,
+    locale: Locale,
+    onCopy: (String) -> Unit,
 ) {
   InvitationCard(modifier = Modifier.testTag(CreateInvitationTestTags.CODE_LIST)) {
     if (invitations.isEmpty()) {
@@ -316,9 +316,9 @@ private fun InvitationList(
  */
 @Composable
 private fun InvitationRow(
-    invitation: InvitationSummary = InvitationSummary("", 0L, 0L, InvitationStatus.ACTIVE),
-    locale: Locale = Locale.ROOT,
-    onCopy: (String) -> Unit = {},
+    invitation: InvitationSummary,
+    locale: Locale,
+    onCopy: (String) -> Unit,
 ) {
   Row(
       modifier =
@@ -351,14 +351,12 @@ private fun InvitationRow(
       InvitationStatusChip(status = invitation.status)
     }
     DisplayCaregiverIconButton(
-        modifier = Modifier,
         icon = Icons.Outlined.ContentCopy,
         description = stringResource(R.string.createInvitationCopyCode, invitation.code),
         enabled = true,
         showSpinner = false,
         onClick = { onCopy(invitation.code) },
         testTag = CreateInvitationTestTags.copyCode(invitation.code),
-        spinnerTestTag = "",
     )
   }
 }
@@ -370,7 +368,7 @@ private fun InvitationRow(
  * @param status the status shown.
  */
 @Composable
-private fun InvitationStatusChip(status: InvitationStatus = InvitationStatus.ACTIVE) {
+private fun InvitationStatusChip(status: InvitationStatus) {
   Text(
       text = stringResource(status.labelRes()),
       modifier =
@@ -394,7 +392,7 @@ private fun InvitationStatusChip(status: InvitationStatus = InvitationStatus.ACT
 @Composable
 private fun InvitationCard(
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit = {},
+    content: @Composable () -> Unit,
 ) {
   Card(
       modifier = modifier.fillMaxWidth(),
@@ -432,70 +430,9 @@ internal fun InvitationStatus.labelRes(): Int =
       InvitationStatus.USED -> R.string.createInvitationStatusUsed
     }
 
-/** A sample state with a fresh code, one active invitation and one expired invitation. */
-private fun previewState(): CreateInvitationUIState {
-  val now = System.currentTimeMillis()
-  return CreateInvitationUIState(
-      generatedCode = "AB12CD34",
-      circleName = "Grandma's circle",
-      invitations =
-          listOf(
-              InvitationSummary("AB12CD34", now, now, InvitationStatus.ACTIVE),
-              InvitationSummary("ZX90CV12", now, now, InvitationStatus.EXPIRED),
-          ),
-  )
-}
-
-/** Preview of the screen with a fresh code and a few invitations, in the light theme. */
-@Preview(showBackground = true, showSystemUi = true, name = "Create invitation light")
+/** Preview of [CreateInvitationScreen] using the Amber application theme. */
+@Preview(showBackground = true)
 @Composable
-internal fun CreateInvitationScreenPreview() {
-  val previewViewModel = remember { CreateInvitationViewModel(initialState = previewState()) }
-  AmberAppTheme(dynamicColor = false) { CreateInvitationScreen(viewModel = previewViewModel) }
-}
-
-/** Preview of the screen with a fresh code and a few invitations, in the dark theme. */
-@Preview(
-    showBackground = true,
-    showSystemUi = true,
-    name = "Create invitation dark",
-    uiMode = Configuration.UI_MODE_NIGHT_YES,
-)
-@Composable
-internal fun CreateInvitationDarkPreview() {
-  val previewViewModel = remember { CreateInvitationViewModel(initialState = previewState()) }
-  AmberAppTheme(dynamicColor = false, darkTheme = true) {
-    CreateInvitationScreen(viewModel = previewViewModel)
-  }
-}
-
-/**
- * Draws the private pieces of this screen with none of their arguments.
- *
- * Each of those arguments has a default, and the screen always passes a value, so the default is
- * never taken. Sonar counts that unused default as an uncovered branch. This preview exists only to
- * take those branches for the coverage gate. It is not a state of the screen.
- */
-@Preview(showBackground = true, name = "Create invitation defaults")
-@Composable
-internal fun CreateInvitationDefaultsPreview() {
-  AmberAppTheme(dynamicColor = false) {
-    Column {
-      InvitationCodeCard()
-      InvitationList()
-      InvitationRow()
-      InvitationStatusChip()
-      InvitationCard()
-    }
-  }
-}
-
-/** Preview of the screen before any code was created, in the light theme. */
-@Preview(showBackground = true, showSystemUi = true, name = "Create invitation empty")
-@Composable
-internal fun CreateInvitationEmptyPreview() {
-  val previewViewModel = remember {
-    CreateInvitationViewModel(initialState = CreateInvitationUIState())
-  }
-  AmberAppTheme(dynamicColor = false) { CreateInvitationScreen(viewModel = previewViewModel) }
+fun CreateInvitationScreenPreview() {
+  AmberAppTheme { CreateInvitationScreen(checkout = {}, onTabSelected = {}) }
 }

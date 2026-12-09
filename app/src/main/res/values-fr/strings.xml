@@ -227,7 +227,7 @@
     <!-- CreateInvitation -->
     <string name="createInvitationTitle">Créer une invitation</string>
     <string name="createInvitationButton">Créer une invitation</string>
-    <string name="createInvitationHeroTitle">Invitez quelqu\'un dans votre cercle</string>
+    <string name="createInvitationHeroTitle">Invitez quelqu\'un dans votre communauté</string>
     <string name="createInvitationForCircle">Invitation pour&#160;: %1$s</string>
     <string name="createInvitationPlaceholder">Votre nouveau code apparaîtra ici</string>
     <string name="createInvitationUsage">Ce code ne peut être utilisé qu\'une seule fois.\nIl reste actif 30 jours après sa création.</string>
@@ -251,7 +251,7 @@
     <string name="createInvitationErrorLoadInvitations">Impossible de charger les invitations</string>
     <string name="createInvitationErrorRefreshAfterCreate">L\'invitation a été créée, mais la liste n\'a pas pu être actualisée</string>
     <string name="createInvitationErrorLoadProfile">Impossible de charger votre profil</string>
-    <string name="createInvitationErrorLoadCircle">Impossible de charger le cercle de soins</string>
+    <string name="createInvitationErrorLoadCircle">Impossible de charger la communauté</string>
     <string name="createInvitationErrorProfileNotFound">Votre profil est introuvable</string>
     <string name="createInvitationErrorNoCircle">Aucun cercle de soins</string>
 

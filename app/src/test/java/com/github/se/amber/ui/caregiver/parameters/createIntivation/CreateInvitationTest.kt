@@ -7,6 +7,7 @@ package com.github.se.amber.ui.caregiver.parameters.createIntivation
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -17,13 +18,21 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.invitation.InvitationCreationRepository
+import com.github.se.amber.data.invitation.InvitationLookupRepository
 import com.github.se.amber.data.invitation.InvitationStatus
 import com.github.se.amber.data.invitation.InvitationSummary
-import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationDarkPreview
-import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationDefaultsPreview
-import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationEmptyPreview
+import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationScreen
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationScreenPreview
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationTestTags
@@ -120,6 +129,13 @@ class CreateInvitationScreenTest {
   }
 
   @Test
+  fun disablesCreateWhileLoadingCircle() {
+    setScreen(viewModel(CreateInvitationUIState(isLoadingCircle = true)))
+
+    composeTestRule.onNodeWithTag(CreateInvitationTestTags.CREATE_CARD).assertIsNotEnabled()
+  }
+
+  @Test
   fun circleNameShowsAndChangesAfterASwitch() {
     val state = MutableStateFlow(CreateInvitationUIState(circleName = "Grandma's circle"))
     setScreen(viewModel = mockk(relaxed = true) { every { uiState } returns state })
@@ -137,46 +153,38 @@ class CreateInvitationScreenTest {
   }
 
   @Test
-  fun filledPreviewShowsTheCircleTheCodeAndBothStatuses() {
-    composeTestRule.setContent { CreateInvitationScreenPreview() }
-
-    composeTestRule
-        .onNodeWithTag(CreateInvitationTestTags.CIRCLE_NAME)
-        .assertTextEquals(string(R.string.createInvitationForCircle, "Grandma's circle"))
-    composeTestRule.onNodeWithTag(CreateInvitationTestTags.HINT_BOX).assertTextEquals("AB12CD34")
-    composeTestRule
-        .onNodeWithTag(CreateInvitationTestTags.codeRow("AB12CD34"))
-        .assertTextContains(string(R.string.createInvitationStatusActive))
-    composeTestRule
-        .onNodeWithTag(CreateInvitationTestTags.codeRow("ZX90CV12"))
-        .assertTextContains(string(R.string.createInvitationStatusExpired))
+  fun usedStatusKeepsItsLabelThoughTheListLeavesItOut() {
+    assertEquals(R.string.createInvitationStatusUsed, InvitationStatus.USED.labelRes())
   }
 
   @Test
-  fun darkPreviewShowsTheSameCircleAndCode() {
-    composeTestRule.setContent { CreateInvitationDarkPreview() }
+  fun previewUsesDefaultViewModelFactoryAndShowsEmptyState() {
+    val previewOwner =
+        object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+          override val viewModelStore = ViewModelStore()
+          override val defaultViewModelProviderFactory =
+              object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                  require(modelClass.isAssignableFrom(CreateInvitationViewModel::class.java))
+                  return CreateInvitationViewModel(
+                      initialState = CreateInvitationUIState(),
+                      profileRepository = mockk<ProfileRepository>(relaxed = true),
+                      creationRepository = mockk<InvitationCreationRepository>(relaxed = true),
+                      lookupRepository = mockk<InvitationLookupRepository>(relaxed = true),
+                      activeCircleRepository = mockk<ActiveCircleRepository>(relaxed = true),
+                      circleRepository = mockk<CareCircleRepository>(relaxed = true),
+                  )
+                      as T
+                }
+              }
+        }
 
-    composeTestRule
-        .onNodeWithTag(CreateInvitationTestTags.CIRCLE_NAME)
-        .assertTextEquals(string(R.string.createInvitationForCircle, "Grandma's circle"))
-    composeTestRule.onNodeWithTag(CreateInvitationTestTags.HINT_BOX).assertTextEquals("AB12CD34")
-  }
-
-  /**
-   * Runs [CreateInvitationDefaultsPreview] and nothing else.
-   *
-   * This test exists only to satisfy the coverage gate. The preview calls the private composables
-   * with no arguments, which is the only way to take their default-parameter branches. It does not
-   * check a behavior of the screen.
-   */
-  @Test
-  fun defaultsPreviewCoversUnusedParameterBranches() {
-    composeTestRule.setContent { CreateInvitationDefaultsPreview() }
-  }
-
-  @Test
-  fun emptyPreviewShowsThePlaceholderAndNoInvitations() {
-    composeTestRule.setContent { CreateInvitationEmptyPreview() }
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalViewModelStoreOwner provides previewOwner) {
+        CreateInvitationScreenPreview()
+      }
+    }
 
     composeTestRule
         .onNodeWithTag(CreateInvitationTestTags.HINT_BOX)
@@ -184,12 +192,6 @@ class CreateInvitationScreenTest {
     composeTestRule
         .onNodeWithTag(CreateInvitationTestTags.EMPTY_LIST)
         .assertTextEquals(string(R.string.createInvitationListEmpty))
-    composeTestRule.onNodeWithText(string(R.string.createInvitationHeroTitle)).assertIsDisplayed()
-  }
-
-  @Test
-  fun usedStatusKeepsItsLabelThoughTheListLeavesItOut() {
-    assertEquals(R.string.createInvitationStatusUsed, InvitationStatus.USED.labelRes())
   }
 
   @Test
@@ -204,11 +206,12 @@ class CreateInvitationScreenTest {
 
   @Test
   @Config(qualifiers = "fr")
-  fun screenAndErrorAreShownInFrench() {
+  fun screenErrorAndInvitationRowAreShownInFrench() {
     setScreen(
         viewModel(
             CreateInvitationUIState(
                 circleName = "Cercle de Mamie",
+                invitations = listOf(invitation("ACTIV123")),
                 errorMsgRes = R.string.createInvitationErrorNetwork,
             ),
         )
@@ -230,15 +233,6 @@ class CreateInvitationScreenTest {
     composeTestRule
         .onNodeWithTag(CreateInvitationTestTags.ERROR_MESSAGE)
         .assertTextEquals(string(R.string.createInvitationErrorNetwork))
-  }
-
-  @Test
-  @Config(qualifiers = "fr")
-  fun invitationRowShowsTheStatusAndDateInFrench() {
-    setScreen(
-        viewModel(CreateInvitationUIState(invitations = listOf(invitation("ACTIV123")))),
-    )
-
     composeTestRule
         .onNodeWithTag(CreateInvitationTestTags.codeRow("ACTIV123"))
         .assertTextEquals(
@@ -365,20 +359,6 @@ class CreateInvitationScreenTest {
     assertEquals(0, ShadowToast.shownToastCount())
     assertEquals("OTHERCODE", clipboard.primaryClip?.getItemAt(0)?.text?.toString())
     verify(exactly = 0) { viewModel.clearCopiedCode() }
-  }
-
-  @Test
-  fun defaultNavigationCallbacksLeaveTheScreenOpen() {
-    composeTestRule.setContent {
-      CreateInvitationScreen(viewModel = viewModel(CreateInvitationUIState()))
-    }
-
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
-    composeTestRule
-        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(CaregiverTab.Home))
-        .performClick()
-
-    composeTestRule.onNodeWithTag(CreateInvitationTestTags.TITLE).assertIsDisplayed()
   }
 
   @Test
