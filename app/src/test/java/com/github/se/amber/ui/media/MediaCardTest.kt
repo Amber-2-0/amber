@@ -552,7 +552,7 @@ class MediaCardTest {
         )
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-        AmberAppTheme(dynamicColor = false) { MediaCard() }
+        AmberAppTheme(dynamicColor = false) { MediaCard(onError = {}) }
       }
     }
     composeTestRule.waitForIdle()
@@ -580,7 +580,9 @@ class MediaCardTest {
         )
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-        AmberAppTheme(dynamicColor = false) { MediaCard(media = picture(shownIds = listOf("p1"))) }
+        AmberAppTheme(dynamicColor = false) {
+          MediaCard(onError = {}, media = picture(shownIds = listOf("p1")))
+        }
       }
     }
     toggle()

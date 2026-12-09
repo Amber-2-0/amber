@@ -71,22 +71,24 @@ object MediaCardTestTags {
  *
  * This function must only be used on scrollable screens.
  *
+ * @param onError called with the string resource id of an error of the card. The card does not
+ *   display errors itself and clears the error right after this call, so the caller must keep the
+ *   id and show it (e.g. in a popup).
  * @param modifier modifier to apply to the card
  * @param media the media item we want to apply the description of. By default a picture.
  * @param testTag test tag of the card
  * @param onPersonClick navigation function called with the id of a related person when its button
  *   is clicked.
- * @param onError called with the error message of the card, which is then cleared from the card.
  * @param mediaCardViewModel view model of the card, which loads the author and the persons related
  *   to the media. One instance per media id.
  */
 @Composable
 fun MediaCard(
+    onError: (Int) -> Unit,
     modifier: Modifier = Modifier,
     media: MediaItem = MediaItem.Picture(),
     testTag: String = PatientUtilsTestTags.TITLE,
     onPersonClick: (String) -> Unit = {},
-    onError: (Int) -> Unit = {},
     mediaCardViewModel: MediaCardViewModel = viewModel(key = media.id),
 ) {
   var expanded by rememberSaveable { mutableStateOf(false) }
@@ -210,5 +212,5 @@ fun MediaCard(
 @Preview(showBackground = true)
 @Composable
 private fun DisplayMediaCardPreview() {
-  AmberAppTheme { MediaCard() }
+  AmberAppTheme { MediaCard(onError = {}) }
 }
