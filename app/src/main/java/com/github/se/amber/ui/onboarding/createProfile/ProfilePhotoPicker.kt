@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -33,7 +34,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
 import com.github.se.amber.R
 import com.github.se.amber.ui.theme.SURFACE_BIG
 import java.io.File
@@ -44,6 +47,8 @@ import java.io.File
  *
  * @param name name typed so far, whose first letter fills an empty circle.
  * @param previewPath local preview file shown in the circle, or null when there is none.
+ * @param previewVersion changes when the file at [previewPath] holds a new picture, so the circle
+ *   loads it again instead of reusing the picture it already loaded from that path.
  * @param isBusy true while a picture is being chosen, taken or saved. Taps are ignored then.
  * @param enabled false to ignore taps, for example while a profile save or sign-out runs.
  * @param onTake called when the user picks Take a photo.
@@ -54,6 +59,7 @@ import java.io.File
 fun ProfilePhotoPicker(
     name: String,
     previewPath: String?,
+    previewVersion: Int,
     isBusy: Boolean,
     enabled: Boolean,
     onTake: () -> Unit,
@@ -83,8 +89,16 @@ fun ProfilePhotoPicker(
           contentAlignment = Alignment.Center,
       ) {
         if (previewPath != null) {
+          val context = LocalPlatformContext.current
+          val request =
+              remember(previewPath, previewVersion) {
+                ImageRequest.Builder(context)
+                    .data(File(previewPath))
+                    .memoryCacheKey("$previewPath#$previewVersion")
+                    .build()
+              }
           Image(
-              rememberAsyncImagePainter(File(previewPath)),
+              rememberAsyncImagePainter(request),
               contentDescription = null,
               modifier = Modifier.fillMaxSize(),
               contentScale = ContentScale.Crop,

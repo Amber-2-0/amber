@@ -1,7 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -138,6 +138,18 @@ class MapScreenTest {
   }
 
   @Test
+  fun offlineMapWithoutPinsSaysItIsOffline() {
+    // Without the message, it would look like a map without memories
+    composeTestRule.setContent { MapScreen(viewModel = createViewModel(online = false)) }
+
+    composeTestRule.waitUntil(TIME_OUT) {
+      composeTestRule.onAllNodesWithTag(MapTestTags.LOAD_STATUS).fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithText(text(R.string.errorOffline)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(MapTestTags.LOAD_RETRY).assertIsDisplayed()
+  }
+
+  @Test
   fun offlinePinsStayAndOpenTheirPopup() {
     val markers =
         listOf(
@@ -165,6 +177,8 @@ class MapScreenTest {
       composeTestRule.runOnUiThread { pinCallbacks.keys == setOf(LatLng(pin.lat, pin.lng)) }
     }
     assertEquals(true, (viewModel.uiState.value as MediaMapUIState.Content).isOffline)
+    // The saved pins are there, so there is nothing to explain
+    composeTestRule.onNodeWithTag(MapTestTags.LOAD_STATUS).assertDoesNotExist()
     composeTestRule.runOnIdle { pinCallbacks.values.single().invoke() }
     composeTestRule
         .onNodeWithContentDescription(text(R.string.popupDialogClose))

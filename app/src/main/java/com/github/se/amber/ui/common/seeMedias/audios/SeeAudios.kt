@@ -70,7 +70,7 @@ fun SeeAudiosScreen(
       uiState = uiState,
       config = audiosScreenConfig,
       onRetry = audioViewModel::retry,
-      onErrorShown = audioViewModel::clearErrorMsg,
+      onErrorDismissed = audioViewModel::clearErrorMsg,
       onBackClick = onBackClick,
       onTabSelected = onTabSelected,
       onPersonClick = onPersonClick,

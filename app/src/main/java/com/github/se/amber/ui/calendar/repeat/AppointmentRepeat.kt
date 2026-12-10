@@ -23,6 +23,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
@@ -60,7 +63,8 @@ object AppointmentRepeatTestTags {
  * rhythm and the end date.
  *
  * The box holds:
- * - a stepper for how many units lie between two occurrences, from 1 to [maxEvery];
+ * - a stepper for how many units lie between two occurrences, from [MIN_RECURRENCE_EVERY] to
+ *   [maxEvery];
  * - a chip for each unit: days, weeks and months;
  * - a "No end date" switch, off by default, and while it is off, a picker for the last day, from
  *   [startDate] up to [MAX_RECURRENCE_END_YEARS] years later;
@@ -75,14 +79,13 @@ object AppointmentRepeatTestTags {
  * @param onUnitSelected called with the unit of the chip that is clicked.
  * @param every how many [unit]s lie between two occurrences.
  * @param maxEvery the largest [every]. The plus button is disabled there.
- * @param onDecreaseEvery called by the minus button. It is disabled at 1.
+ * @param onDecreaseEvery called by the minus button. It is disabled at [MIN_RECURRENCE_EVERY].
  * @param onIncreaseEvery called by the plus button.
  * @param startDate the day of the first occurrence, for the summary and the first day of the
  *   picker.
  * @param untilDate the last day an occurrence may start on, or null for a series with no end.
- * @param onUntilDateChange called with the new last day: null when the "No end date" switch is
- *   turned on, [DEFAULT_RECURRENCE_END_YEARS] year after [startDate] when it is turned off, and the
- *   picked day otherwise.
+ * @param onNoEndDateChange called with the new value when the "No end date" switch is flipped.
+ * @param onUntilDateChange called with the day picked as the last day.
  */
 @Composable
 fun DisplayAppointmentRepeat(
@@ -97,7 +100,8 @@ fun DisplayAppointmentRepeat(
     onIncreaseEvery: () -> Unit = {},
     startDate: LocalDate = LocalDate.now(),
     untilDate: LocalDate? = null,
-    onUntilDateChange: (LocalDate?) -> Unit = {},
+    onNoEndDateChange: (Boolean) -> Unit = {},
+    onUntilDateChange: (LocalDate) -> Unit = {},
 ) {
   // Dates follow the app language
   val locale = LocalConfiguration.current.locales[0]
@@ -143,7 +147,7 @@ fun DisplayAppointmentRepeat(
               value = every.toString(),
               onDecrease = onDecreaseEvery,
               onIncrease = onIncreaseEvery,
-              canDecrease = every > 1,
+              canDecrease = every > MIN_RECURRENCE_EVERY,
               canIncrease = every < maxEvery,
               decreaseDescription = stringResource(R.string.addAppointmentRepeatLess),
               increaseDescription = stringResource(R.string.addAppointmentRepeatMore),
@@ -182,11 +186,7 @@ fun DisplayAppointmentRepeat(
             text = stringResource(R.string.addAppointmentRepeatNoEnd),
             textColor = MaterialTheme.colorScheme.onSurface,
             checked = untilDate == null,
-            onCheckedChange = { isEndless ->
-              onUntilDateChange(
-                  if (isEndless) null else startDate.plusYears(DEFAULT_RECURRENCE_END_YEARS)
-              )
-            },
+            onCheckedChange = onNoEndDateChange,
             switchTestTag = AppointmentRepeatTestTags.NO_END_SWITCH,
         )
         if (untilDate != null) {
@@ -225,6 +225,8 @@ fun DisplayAppointmentRepeat(
 /**
  * A row with [text] on the left and a switch on the right.
  *
+ * Only the switch can be tapped. Screen readers read [text] with the switch, as its label.
+ *
  * @param text the label of the switch.
  * @param textColor the color of [text], which depends on the background behind it.
  * @param checked whether the switch is on.
@@ -241,13 +243,14 @@ private fun RepeatSwitchRow(
 ) {
   Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     Text(
-        modifier = Modifier.weight(WEIGHT_ONE),
+        // Read with the switch below, so it isn't read a second time on its own
+        modifier = Modifier.weight(WEIGHT_ONE).clearAndSetSemantics {},
         text = text,
         color = textColor,
         style = MaterialTheme.typography.titleMedium,
     )
     Switch(
-        modifier = Modifier.testTag(switchTestTag),
+        modifier = Modifier.testTag(switchTestTag).semantics { contentDescription = text },
         checked = checked,
         onCheckedChange = onCheckedChange,
         colors =

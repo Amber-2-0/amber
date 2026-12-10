@@ -361,34 +361,27 @@ class FirebaseCareCircleRepositoryTest {
   }
 
   @Test
-  fun addPerson_mapsPermissionDeniedFailure() = runTest {
-    stubPersonWriteFailure(
+  fun addPerson_returnsTheSavedPersonWithoutWaitingForTheServer() = runTest {
+    every { circles.document() } returns mockk { every { id } returns "person-789" }
+    val denied =
         FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
-    )
+    // A server that never answers, as offline, and one that refuses later: the refusal is only
+    // logged, since the phone already saved the person
+    for (serverAnswer in listOf(TaskCompletionSource<Void>().task, Tasks.forException(denied))) {
+      every { circleDocument.update(any<FieldPath>(), any()) } returns serverAnswer
 
-    assertFailure<CareCircleError.PermissionDenied>(
-        repository.addPerson(circleId, Person(firstName = "Anne"))
-    )
+      assertEquals(
+          "person-789",
+          repository.addPerson(circleId, Person(firstName = "Anne")).getOrThrow().id,
+      )
+    }
   }
 
   @Test
-  fun addPerson_mapsUnavailableFailureToNetwork() = runTest {
-    // Mocks .update to return an already failed task containing [...].UNAVAILABLE
-    // addPerson receives the exception and maps it to a Network error
-    // This test does not simulate offline behavior
-    stubPersonWriteFailure(
-        FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE)
-    )
-
-    assertFailure<CareCircleError.Network>(
-        repository.addPerson(circleId, Person(firstName = "Anne"))
-    )
-  }
-
-  @Test
-  fun addPerson_wrapsUnexpectedFailure() = runTest {
-    val source = IllegalStateException("write failed")
-    stubPersonWriteFailure(source)
+  fun addPerson_wrapsAFailureToStartTheWrite() = runTest {
+    val source = IllegalStateException("Firestore was terminated")
+    every { circles.document() } returns mockk { every { id } returns "person-789" }
+    every { circleDocument.update(any<FieldPath>(), any()) } throws source
 
     val result = repository.addPerson(circleId, Person(firstName = "Anne"))
 
@@ -398,32 +391,10 @@ class FirebaseCareCircleRepositoryTest {
     assertSame(source, (error as CareCircleError.Unknown).source)
   }
 
-  @Test
-  fun addPerson_rethrowsCancellationFromCancelledWrite() = runTest {
-    val cancelled =
-        mockk<Task<Void>> {
-          every { isComplete } returns true
-          every { isCanceled } returns true
-          every { exception } returns null
-        }
-    every { circles.document() } returns mockk { every { id } returns "person-789" }
-    every { circleDocument.update(any<FieldPath>(), any()) } returns cancelled
-
-    try {
-      repository.addPerson(circleId, Person(firstName = "Anne"))
-      fail("Cancellation should be rethrown")
-    } catch (_: CancellationException) {}
-  }
-
   private fun stubPersonWrite(writtenPerson: CapturingSlot<Person>) {
     every { circles.document() } returns mockk { every { id } returns "person-789" }
     every { circleDocument.update(any<FieldPath>(), capture(writtenPerson)) } returns
         Tasks.forResult(null)
-  }
-
-  private fun stubPersonWriteFailure(error: Exception) {
-    every { circles.document() } returns mockk { every { id } returns "person-789" }
-    every { circleDocument.update(any<FieldPath>(), any()) } returns Tasks.forException(error)
   }
 
   @Test
@@ -618,6 +589,16 @@ class FirebaseCareCircleRepositoryTest {
     assertSame(
         CareCircleError.PermissionDenied,
         endingAfter { listener.captured.onEvent(null, denied) },
+    )
+    // Offline, a circle this phone never read isn't a circle without places
+    val neverRead =
+        mockk<DocumentSnapshot> {
+          every { exists() } returns false
+          every { metadata.isFromCache } returns true
+        }
+    assertSame(
+        CareCircleError.Network,
+        endingAfter { listener.captured.onEvent(neverRead, null) },
     )
     assertSame(
         CareCircleError.InvalidCircleId,

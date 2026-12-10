@@ -7,6 +7,9 @@ import com.github.se.amber.R
 import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.ui.utils.UiText
 
+/** The fewest units the caregiver can put between two occurrences: one unit, as in every week. */
+const val MIN_RECURRENCE_EVERY = 1
+
 /**
  * The most units the caregiver can put between two occurrences of a repeating appointment. Two
  * digits are enough for any real rhythm, such as every 12 months, and still fit the stepper.

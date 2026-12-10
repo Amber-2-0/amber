@@ -4,6 +4,7 @@ package com.github.se.amber.ui.calendar.reminder
 
 import android.Manifest
 import android.app.Application
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -19,6 +20,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
+import com.github.se.amber.data.appointment.reminder.AndroidAppointmentReminderNotifier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,7 +32,8 @@ import org.robolectric.annotation.Config
 
 /**
  * Tests [rememberReminderNotificationsAllowed]: when Android's popup asks for the permission, and
- * what the screen knows after the popup, a recreation, or a visit to the settings.
+ * what the screen knows after the popup, a recreation, or a visit to the settings. A turned off
+ * reminder channel shows the reminders as off without asking again.
  */
 @RunWith(RobolectricTestRunner::class)
 class ReminderNotificationPermissionTest {
@@ -113,6 +116,23 @@ class ReminderNotificationPermissionTest {
     showScreen(popup)
     assertTrue(popup.asked.isEmpty())
     assertEquals(true, allowed)
+  }
+
+  @Test
+  fun aTurnedOffChannelShowsRemindersAsOffWithoutAskingAGrantedPermission() {
+    grantPermission()
+    app.getSystemService(NotificationManager::class.java)
+        .createNotificationChannel(
+            NotificationChannel(
+                AndroidAppointmentReminderNotifier.CHANNEL_ID,
+                "Appointment reminders",
+                NotificationManager.IMPORTANCE_NONE,
+            )
+        )
+    val popup = FakePermissionPopup(answer = true)
+    showScreen(popup)
+    assertTrue(popup.asked.isEmpty())
+    assertEquals(false, allowed)
   }
 
   @Test

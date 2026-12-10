@@ -3,6 +3,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -14,6 +15,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -308,26 +310,30 @@ fun MapScreen(
             onDismiss = viewModel::dismissMarker,
         )
       }
-      MapSearchField(
-          modifier = Modifier.align(Alignment.TopCenter).padding(PATIENT_PADDING_SMALL),
-          state = placeSearchState,
-          onQueryChange = viewModel::updateSearchQuery,
+      Column(Modifier.align(Alignment.TopCenter).padding(PATIENT_PADDING_SMALL)) {
+        MapSearchField(
+            state = placeSearchState,
+            onQueryChange = viewModel::updateSearchQuery,
 
-          // User clicks on a suggestion in the location propositions
-          onSuggestionClick = { place ->
-            focusManager.clearFocus() // Clear focus when user taps the map
-            viewModel.selectPlace(place)
-          },
-          onRetrySearch = viewModel::retryPlaceSearch,
+            // User clicks on a suggestion in the location propositions
+            onSuggestionClick = { place ->
+              focusManager.clearFocus() // Clear focus when user taps the map
+              viewModel.selectPlace(place)
+            },
+            onRetrySearch = viewModel::retryPlaceSearch,
 
-          // User presses Search on the keyboard: takes the first currently displayed suggestion
-          onSearch = {
-            placeSearchState.suggestions.firstOrNull()?.let { place ->
-              focusManager.clearFocus() // Clear focus to dismiss the keyboard
-              viewModel.selectPlace(place.location)
-            }
-          },
-      )
+            // User presses Search on the keyboard: takes the first currently displayed suggestion
+            onSearch = {
+              placeSearchState.suggestions.firstOrNull()?.let { place ->
+                focusManager.clearFocus() // Clear focus to dismiss the keyboard
+                viewModel.selectPlace(place.location)
+              }
+            },
+        )
+        mapLoadMessage(mediaState)?.let { messageRes ->
+          MapLoadStatus(messageRes = messageRes, onRetry = viewModel::retry)
+        }
+      }
       MapPositionCard(
           modifier =
               Modifier.align(Alignment.BottomCenter)

@@ -702,7 +702,7 @@ class MediaRepositoryFirestoreTest {
 
   @Test
   fun anErrorDuringASendIsRethrownWithItsEntryWaitingAgain() = runTest {
-    // e.g. a TODO() left in the code
+    // e.g. an unexpected NotImplementedError during upload
     fileStorage.onUpload = { throw NotImplementedError("a bug") }
     val outbox = newOutbox()
     val repository = newRepository(outbox = outbox)
