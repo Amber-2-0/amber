@@ -2,19 +2,17 @@
 
 package com.github.se.amber.ui.calendar.reminder
 
-import android.icu.text.ListFormatter
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -29,38 +27,15 @@ import com.github.se.amber.ui.caregiver.DisplayCaregiverRemovableList
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
+import com.github.se.amber.ui.utils.DisplayInformation
 
 /** Test tags owned by [DisplayAppointmentReminders]. */
 object AppointmentRemindersTestTags {
   const val LIST = "appointment_reminders_list"
   const val ADD_BUTTON = "appointment_reminders_add_button"
   const val HINT = "appointment_reminders_hint"
-}
-
-/**
- * A reminder as a sentence, in days, hours and minutes, leaving out the parts at 0: "1 day and 2
- * hours before" by default. A reminder at 0 comes at the start, and says so.
- *
- * The parts are joined as a list in the app language, so each language picks its own commas and
- * "and": "1 day, 2 hours, and 30 minutes" in English, "1 jour, 2 heures et 30 minutes" in French.
- *
- * @param minutesBefore how long before the start the reminder comes, in minutes.
- * @param sentenceRes the sentence the duration goes in, with one `%1$s` placeholder.
- * @return the text, in the app language.
- */
-@Composable
-internal fun reminderSentence(
-    minutesBefore: Int = 0,
-    @StringRes sentenceRes: Int = R.string.addAppointmentReminderBefore,
-): String {
-  if (minutesBefore <= 0) return stringResource(R.string.addAppointmentReminderAtStart)
-  val locale = LocalConfiguration.current.locales[0]
-  val parts =
-      ReminderStep.entries
-          .map { it to it.valueIn(minutesBefore) }
-          .filter { (_, value) -> value > 0 }
-          .map { (step, value) -> pluralStringResource(step.partRes, value, value) }
-  return stringResource(sentenceRes, ListFormatter.getInstance(locale).format(parts))
+  const val NOTIFICATIONS_OFF = "appointment_reminders_notifications_off"
+  const val OPEN_SETTINGS_BUTTON = "appointment_reminders_open_settings_button"
 }
 
 /**
@@ -75,6 +50,9 @@ internal fun reminderSentence(
  * @param onRemove called with the minutes of the reminder whose remove button is clicked.
  * @param canAdd whether one more reminder can be added. The add button is disabled when not.
  * @param onAddClick called by the add button.
+ * @param notificationsOff whether this phone hides the notifications. A notice then says the
+ *   reminders won't show, with a button to turn them on.
+ * @param onOpenNotificationSettings called by the button of that notice.
  */
 @Composable
 fun DisplayAppointmentReminders(
@@ -83,6 +61,8 @@ fun DisplayAppointmentReminders(
     onRemove: (Int) -> Unit = {},
     canAdd: Boolean = true,
     onAddClick: () -> Unit = {},
+    notificationsOff: Boolean = false,
+    onOpenNotificationSettings: () -> Unit = {},
 ) {
   Column(
       modifier = modifier.fillMaxWidth(),
@@ -119,6 +99,22 @@ fun DisplayAppointmentReminders(
         color = MaterialTheme.colorScheme.outline,
         style = MaterialTheme.typography.bodySmall,
     )
+    if (notificationsOff) {
+      DisplayInformation(
+          modifier = Modifier.testTag(AppointmentRemindersTestTags.NOTIFICATIONS_OFF),
+          icon = Icons.Outlined.NotificationsOff,
+          contentDescription = stringResource(R.string.addAppointmentReminderNotificationsOffIcon),
+          sentences = listOf(stringResource(R.string.addAppointmentReminderNotificationsOff)),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.error,
+      )
+      DisplayCaregiverButton(
+          onClick = onOpenNotificationSettings,
+          text = stringResource(R.string.addAppointmentReminderOpenSettings),
+          widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
+          buttonTestTag = AppointmentRemindersTestTags.OPEN_SETTINGS_BUTTON,
+      )
+    }
   }
 }
 

@@ -1,6 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -35,6 +36,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.ui.calendar.reminder.AppointmentReminderPopup
+import com.github.se.amber.ui.calendar.reminder.DisplayAppointmentReminders
+import com.github.se.amber.ui.calendar.reminder.openNotificationSettings
+import com.github.se.amber.ui.calendar.reminder.rememberReminderNotificationsAllowed
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
@@ -65,8 +70,8 @@ object AddAppointmentTestTags {
 }
 
 /**
- * Displays the add appointment screen, with a title, start time, duration, note and an optional
- * place.
+ * Displays the add appointment screen, with a title, start time, duration, note, an optional place
+ * and the reminders. A reminder is added through a popup ([AppointmentReminderPopup]).
  *
  * What is typed or chosen is sent to [viewModel], and the add button asks it to add the event.
  *
@@ -87,6 +92,8 @@ fun AddAppointmentScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val resources = LocalResources.current
+  // The reminders of this phone only show once the notifications are allowed
+  val notificationsAllowed = rememberReminderNotificationsAllowed()
 
   uiState.errorMsgRes?.let { errorMsgRes ->
     PopupDialogForErrors(
@@ -189,6 +196,15 @@ fun AddAppointmentScreen(
               searchFailedText = stringResource(R.string.addAppointmentLocationSearchFailed),
               noPlaceFoundText = stringResource(R.string.addAppointmentLocationNoPlaceFound),
           )
+
+          DisplayAppointmentReminders(
+              reminderMinutesBefore = uiState.reminders.minutesBefore,
+              onRemove = viewModel::removeReminder,
+              canAdd = uiState.reminders.canAdd,
+              onAddClick = viewModel::openReminderDraft,
+              notificationsOff = !notificationsAllowed,
+              onOpenNotificationSettings = context::openNotificationSettings,
+          )
         }
       },
       bottomBar = {
@@ -204,6 +220,16 @@ fun AddAppointmentScreen(
         )
       },
   )
+  uiState.reminders.draftMinutes?.let { draftMinutes ->
+    AppointmentReminderPopup(
+        draftMinutes = draftMinutes,
+        isAlreadyAdded = uiState.reminders.isDraftAlreadyAdded,
+        onIncrease = viewModel::increaseReminderDraft,
+        onDecrease = viewModel::decreaseReminderDraft,
+        onConfirm = viewModel::confirmReminderDraft,
+        onDismiss = viewModel::dismissReminderDraft,
+    )
+  }
 }
 
 /**

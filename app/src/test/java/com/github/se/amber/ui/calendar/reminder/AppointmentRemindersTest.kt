@@ -4,9 +4,11 @@ package com.github.se.amber.ui.calendar.reminder
 
 import android.content.Context
 import android.content.res.Resources
-import android.icu.text.ListFormatter
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -37,8 +40,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Tests [reminderSentence] and [DisplayAppointmentReminders]: how a reminder is written, the list
- * of reminders, the add button and the hint, in English and in French.
+ * Tests [DisplayAppointmentReminders]: the list of reminders, the add button, the hint and the
+ * notice shown while notifications are off, in English and in French.
  */
 @RunWith(RobolectricTestRunner::class)
 class AppointmentRemindersTest {
@@ -58,10 +61,6 @@ class AppointmentRemindersTest {
   private fun minutes(n: Int) =
       resources.getQuantityString(R.plurals.addAppointmentReminderMinutes, n, n)
 
-  /** The [parts] joined as a list in the configured language, with its commas and "and". */
-  private fun joined(vararg parts: String) =
-      ListFormatter.getInstance(resources.configuration.locales[0]).format(parts.toList())
-
   private fun before(duration: String) =
       resources.getString(R.string.addAppointmentReminderBefore, duration)
 
@@ -71,50 +70,6 @@ class AppointmentRemindersTest {
           MAX_REMINDERS,
           MAX_REMINDERS,
       )
-
-  /** The sentence [reminderSentence] writes for [minutesBefore], in [sentenceRes] if given. */
-  private fun sentenceOf(minutesBefore: Int, sentenceRes: Int? = null): String {
-    var sentence = ""
-    composeTestRule.setContent {
-      sentence =
-          if (sentenceRes == null) reminderSentence(minutesBefore)
-          else reminderSentence(minutesBefore, sentenceRes)
-    }
-    composeTestRule.waitForIdle()
-    return sentence
-  }
-
-  // ---------- reminderSentence ----------
-
-  @Test
-  fun aSentenceListsTheDaysTheHoursAndTheMinutes() {
-    assertEquals(
-        before(joined(days(1), hours(2), minutes(30))),
-        sentenceOf(MINUTES_PER_DAY + 2 * MINUTES_PER_HOUR + 30),
-    )
-  }
-
-  @Test
-  fun aSentenceLeavesOutThePartsAt0() {
-    assertEquals(before(joined(days(2), minutes(15))), sentenceOf(2 * MINUTES_PER_DAY + 15))
-  }
-
-  @Test
-  fun aSentenceGoesInTheGivenSentence() {
-    assertEquals(
-        resources.getString(R.string.addAppointmentReminderBeforeStart, hours(1)),
-        sentenceOf(MINUTES_PER_HOUR, R.string.addAppointmentReminderBeforeStart),
-    )
-  }
-
-  @Test
-  fun aReminderAt0ComesAtTheStart() {
-    // Without parameters, the reminder is at 0 minutes.
-    var sentence = ""
-    composeTestRule.setContent { sentence = reminderSentence() }
-    composeTestRule.waitForIdle()
-    assertEquals(resources.getString(R.string.addAppointmentReminderAtStart), sentence)
-  }
 
   // ---------- DisplayAppointmentReminders ----------
 
@@ -223,18 +178,52 @@ class AppointmentRemindersTest {
     composeTestRule.onNodeWithText(before(hours(1))).assertIsDisplayed()
   }
 
-  // ---------- French ----------
+  // ---------- Notifications off ----------
 
   @Test
-  @Config(qualifiers = "fr")
-  fun aSentenceJoinsItsPartsInFrench() {
-    // The parts are joined with the French "et", not the English "and": "1 jour et 2 heures avant".
-    assertEquals("fr", resources.configuration.locales[0].language)
-    assertEquals(
-        before(joined(days(1), hours(2))),
-        sentenceOf(MINUTES_PER_DAY + 2 * MINUTES_PER_HOUR),
-    )
+  fun theNoticeShowsOnlyWhileNotificationsAreOffAndItsButtonOpensTheSettings() {
+    var notificationsOff by mutableStateOf(false)
+    var settingsOpened = 0
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayAppointmentReminders(
+            notificationsOff = notificationsOff,
+            onOpenNotificationSettings = { settingsOpened++ },
+        )
+      }
+    }
+    composeTestRule
+        .onNodeWithTag(AppointmentRemindersTestTags.NOTIFICATIONS_OFF)
+        .assertDoesNotExist()
+
+    notificationsOff = true
+
+    composeTestRule
+        .onNodeWithText(resources.getString(R.string.addAppointmentReminderNotificationsOff))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithContentDescription(
+            resources.getString(R.string.addAppointmentReminderNotificationsOffIcon)
+        )
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(AppointmentRemindersTestTags.OPEN_SETTINGS_BUTTON)
+        .assertTextEquals(resources.getString(R.string.addAppointmentReminderOpenSettings))
+        .performClick()
+    assertEquals(1, settingsOpened)
+
+    // Notifications are turned on again.
+    composeTestRule.runOnIdle { notificationsOff = false }
+
+    composeTestRule
+        .onNodeWithTag(AppointmentRemindersTestTags.NOTIFICATIONS_OFF)
+        .assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(AppointmentRemindersTestTags.OPEN_SETTINGS_BUTTON)
+        .assertDoesNotExist()
   }
+
+  // ---------- French ----------
 
   @Test
   @Config(qualifiers = "fr")

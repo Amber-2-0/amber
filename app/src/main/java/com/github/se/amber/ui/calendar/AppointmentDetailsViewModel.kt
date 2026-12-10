@@ -4,10 +4,7 @@
 package com.github.se.amber.ui.calendar
 
 import androidx.lifecycle.ViewModel
-import com.github.se.amber.R
 import com.github.se.amber.model.appointment.Appointment
-import com.github.se.amber.model.calendar.MINUTES_PER_DAY
-import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.model.calendar.endDateTime
 import com.github.se.amber.model.calendar.startDateTime
 import com.github.se.amber.ui.utils.UiText
@@ -29,7 +26,8 @@ import kotlinx.coroutines.flow.asStateFlow
  *   alone.
  * @property location the name of the place, or null when there is none.
  * @property notes the note of the appointment, or null when there is none.
- * @property reminders one text per reminder, the earliest first. It is empty when there is none.
+ * @property reminderMinutesBefore when the reminders come, in minutes before the start, the
+ *   earliest first. It is empty when there is none.
  */
 data class AppointmentDetailsUIState(
     val title: String = "",
@@ -37,7 +35,7 @@ data class AppointmentDetailsUIState(
     val end: LocalDateTime? = null,
     val location: UiText? = null,
     val notes: UiText? = null,
-    val reminders: List<UiText> = emptyList(),
+    val reminderMinutesBefore: List<Int> = emptyList(),
 )
 
 /**
@@ -92,23 +90,6 @@ internal fun appointmentDetailsState(
       location = appointment.location?.placeName?.takeIf { it.isNotBlank() }?.let(UiText::Dynamic),
       notes = appointment.notes.takeIf { it.isNotBlank() }?.let(UiText::Dynamic),
       // The earliest reminder is the one set the furthest before the start.
-      reminders =
-          appointment.reminderMinutesBefore.distinct().sortedDescending().map(::reminderText),
+      reminderMinutesBefore = appointment.reminderMinutesBefore.distinct().sortedDescending(),
   )
 }
-
-/**
- * The text of a reminder, in the largest unit that holds it exactly: days, then hours, then minutes
- * ("1 day before", "2 hours before", "90 minutes before").
- *
- * @param minutesBefore how long before the start the reminder comes, in minutes.
- * @return the text to show.
- */
-internal fun reminderText(minutesBefore: Int = 0): UiText =
-    when {
-      minutesBefore > 0 && minutesBefore % MINUTES_PER_DAY == 0 ->
-          UiText.Plural(R.plurals.appointmentDetailsReminderDays, minutesBefore / MINUTES_PER_DAY)
-      minutesBefore > 0 && minutesBefore % MINUTES_PER_HOUR == 0 ->
-          UiText.Plural(R.plurals.appointmentDetailsReminderHours, minutesBefore / MINUTES_PER_HOUR)
-      else -> UiText.Plural(R.plurals.appointmentDetailsReminderMinutes, minutesBefore)
-    }
