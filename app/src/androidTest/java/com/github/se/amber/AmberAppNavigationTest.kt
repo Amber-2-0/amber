@@ -420,17 +420,17 @@ class AmberAppNavigationTest {
     goTo(CaregiverScreen.Upload.route)
 
     listOf(
-      Tags.UPLOAD_SEE_PICTURE_BUTTON to CommonScreen.SeePictures.route,
-      Tags.UPLOAD_SEE_AUDIO_BUTTON to CommonScreen.SeeAudios.route,
-      Tags.UPLOAD_SEE_TEXT_BUTTON to CommonScreen.SeeTexts.route,
-    )
-      .forEach { (button, route) ->
-        click(button)
-        waitForRoute(route)
+            Tags.UPLOAD_SEE_PICTURE_BUTTON to CommonScreen.SeePictures.route,
+            Tags.UPLOAD_SEE_AUDIO_BUTTON to CommonScreen.SeeAudios.route,
+            Tags.UPLOAD_SEE_TEXT_BUTTON to CommonScreen.SeeTexts.route,
+        )
+        .forEach { (button, route) ->
+          click(button)
+          waitForRoute(route)
 
-        click(TopNavigationMenuTestTags.BACK_BUTTON)
-        waitForRoute(CaregiverScreen.Upload.route)
-      }
+          click(TopNavigationMenuTestTags.BACK_BUTTON)
+          waitForRoute(CaregiverScreen.Upload.route)
+        }
   }
 
   @Test

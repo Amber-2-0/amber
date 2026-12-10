@@ -66,18 +66,18 @@ class UploadTest {
 
   // ---------- Setup helpers ----------
   private fun setUpload(
-    viewModel: UploadViewModel = UploadViewModel(),
-    actions: FakeUploadActions = FakeUploadActions(),
+      viewModel: UploadViewModel = UploadViewModel(),
+      actions: FakeUploadActions = FakeUploadActions(),
   ) {
     composeTestRule.setContent {
       UploadScreen(
-        viewModel = viewModel,
-        onUploadPictureClick = actions::onUploadPictureClick,
-        onUploadAudioClick = actions::onUploadAudioClick,
-        onUploadTextClick = actions::onUploadTextClick,
-        onSeePictureClick = actions::onSeePictureClick,
-        onSeeAudioClick = actions::onSeeAudioClick,
-        onSeeTextClick = actions::onSeeTextClick,
+          viewModel = viewModel,
+          onUploadPictureClick = actions::onUploadPictureClick,
+          onUploadAudioClick = actions::onUploadAudioClick,
+          onUploadTextClick = actions::onUploadTextClick,
+          onSeePictureClick = actions::onSeePictureClick,
+          onSeeAudioClick = actions::onSeeAudioClick,
+          onSeeTextClick = actions::onSeeTextClick,
       )
     }
   }
@@ -85,11 +85,11 @@ class UploadTest {
   private fun setDisplayButton(onClick: () -> Unit = {}) {
     composeTestRule.setContent {
       DisplayButton(
-        icon = Icons.Outlined.Description,
-        text = SAMPLE_TEXT,
-        description = SAMPLE_DESCRIPTION,
-        onClick = onClick,
-        modifier = Modifier.testTag(SAMPLE_BUTTON_TAG),
+          icon = Icons.Outlined.Description,
+          text = SAMPLE_TEXT,
+          description = SAMPLE_DESCRIPTION,
+          onClick = onClick,
+          modifier = Modifier.testTag(SAMPLE_BUTTON_TAG),
       )
     }
   }
@@ -98,7 +98,7 @@ class UploadTest {
   private fun node(tag: String): SemanticsNodeInteraction = composeTestRule.onNodeWithTag(tag)
 
   private fun string(id: Int): String =
-    InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+      InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
   // ---------- Upload: display ----------
   @Test
@@ -108,20 +108,20 @@ class UploadTest {
     node(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU).assertIsDisplayed()
 
     listOf(
-      UploadTestTags.UPLOAD_PICTURE_BUTTON to R.string.uploadChoosePicture,
-      UploadTestTags.UPLOAD_AUDIO_BUTTON to R.string.uploadChooseAudio,
-      UploadTestTags.UPLOAD_TEXT_BUTTON to R.string.uploadChooseText,
-      UploadTestTags.SEE_PICTURE_BUTTON to R.string.uploadSeePictures,
-      UploadTestTags.SEE_AUDIO_BUTTON to R.string.uploadSeeAudios,
-      UploadTestTags.SEE_TEXT_BUTTON to R.string.uploadSeeTexts,
-    )
-      .forEach { (tag, label) ->
-        node(tag)
-          .performScrollTo()
-          .assertIsDisplayed()
-          .assertTextContains(string(label))
-          .assertHasClickAction()
-      }
+            UploadTestTags.UPLOAD_PICTURE_BUTTON to R.string.uploadChoosePicture,
+            UploadTestTags.UPLOAD_AUDIO_BUTTON to R.string.uploadChooseAudio,
+            UploadTestTags.UPLOAD_TEXT_BUTTON to R.string.uploadChooseText,
+            UploadTestTags.SEE_PICTURE_BUTTON to R.string.uploadSeePictures,
+            UploadTestTags.SEE_AUDIO_BUTTON to R.string.uploadSeeAudios,
+            UploadTestTags.SEE_TEXT_BUTTON to R.string.uploadSeeTexts,
+        )
+        .forEach { (tag, label) ->
+          node(tag)
+              .performScrollTo()
+              .assertIsDisplayed()
+              .assertTextContains(string(label))
+              .assertHasClickAction()
+        }
   }
 
   // ---------- Upload: callbacks ----------
@@ -131,19 +131,19 @@ class UploadTest {
     setUpload(actions = actions)
 
     listOf(
-      UploadTestTags.UPLOAD_PICTURE_BUTTON,
-      UploadTestTags.UPLOAD_AUDIO_BUTTON,
-      UploadTestTags.UPLOAD_TEXT_BUTTON,
-      UploadTestTags.SEE_PICTURE_BUTTON,
-      UploadTestTags.SEE_AUDIO_BUTTON,
-      UploadTestTags.SEE_TEXT_BUTTON,
-    )
-      .forEach { node(it).performScrollTo().performClick() }
+            UploadTestTags.UPLOAD_PICTURE_BUTTON,
+            UploadTestTags.UPLOAD_AUDIO_BUTTON,
+            UploadTestTags.UPLOAD_TEXT_BUTTON,
+            UploadTestTags.SEE_PICTURE_BUTTON,
+            UploadTestTags.SEE_AUDIO_BUTTON,
+            UploadTestTags.SEE_TEXT_BUTTON,
+        )
+        .forEach { node(it).performScrollTo().performClick() }
 
     composeTestRule.runOnIdle {
       assertEquals(
-        listOf("picture", "audio", "text", "seePicture", "seeAudio", "seeText"),
-        actions.calls,
+          listOf("picture", "audio", "text", "seePicture", "seeAudio", "seeText"),
+          actions.calls,
       )
     }
   }
