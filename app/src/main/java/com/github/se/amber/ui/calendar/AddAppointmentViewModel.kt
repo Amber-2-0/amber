@@ -24,6 +24,7 @@ import com.github.se.amber.model.appointment.DEFAULT_REMINDER_MINUTES
 import com.github.se.amber.model.appointment.MAX_REMINDERS
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.RecurrenceUnit
+import com.github.se.amber.model.appointment.zoneOrNull
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
@@ -101,33 +102,39 @@ data class AppointmentRepeatUIState(
    * the appointment already repeats, so it keeps its time zone and its cancelled occurrences. The
    * repository fills in the zone of a new series.
    *
-   * An occurrence may start until the last millisecond of [untilDate] in [zone], so an appointment
-   * on that day still takes place.
+   * An occurrence may start until the last millisecond of [untilDate], so an appointment on that
+   * day still takes place. The day is read in the zone of [existing] when it has one, and in [zone]
+   * otherwise.
    *
    * A field the user didn't change keeps the stored value of [existing], even when the screen shows
    * it rounded: an interval above [MAX_RECURRENCE_EVERY], or an end in the middle of a day. So
-   * saving a new title never changes the series.
+   * saving a new title never changes the series. The interval is kept only while the unit is the
+   * same too, since the stored number of days means something else in months.
    */
   fun toRecurrence(zone: ZoneId, existing: Recurrence? = null): Recurrence? {
     if (!isRecurrent) return null
     val stored = existing ?: Recurrence()
+    val seriesZone = existing?.zoneOrNull() ?: zone
     val shown = existing?.let { of(it, zone) }
     return stored.copy(
         unit = unit,
-        every = if (shown != null && every == shown.every) stored.every else every,
+        every =
+            if (shown != null && unit == shown.unit && every == shown.every) stored.every
+            else every,
         untilAt =
             if (shown != null && untilDate == shown.untilDate) {
               stored.untilAt
             } else {
-              untilDate?.let { it.plusDays(1).atStartOfDay().toEpochMillis(zone) - 1 }
+              untilDate?.let { it.plusDays(1).atStartOfDay().toEpochMillis(seriesZone) - 1 }
             },
     )
   }
 
   companion object {
     /**
-     * The state that shows [recurrence], read to be edited, with its end date in [zone]. A null
-     * [recurrence] gives an appointment that happens once.
+     * The state that shows [recurrence], read to be edited. Its end date is read in the zone of
+     * [recurrence] when it has one, and in [zone] otherwise. A null [recurrence] gives an
+     * appointment that happens once.
      */
     fun of(recurrence: Recurrence?, zone: ZoneId): AppointmentRepeatUIState =
         if (recurrence == null) {
@@ -137,7 +144,7 @@ data class AppointmentRepeatUIState(
               isRecurrent = true,
               unit = recurrence.unit,
               every = recurrence.every.coerceAtMost(MAX_RECURRENCE_EVERY),
-              untilDate = recurrence.untilAt?.toLocalDate(zone),
+              untilDate = recurrence.untilAt?.toLocalDate(recurrence.zoneOrNull() ?: zone),
           )
         }
   }

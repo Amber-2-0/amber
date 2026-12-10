@@ -10,7 +10,6 @@ import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.utils.UiText
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -173,7 +172,7 @@ class AppointmentDetailsViewModelTest {
     assertEquals(start, appointmentDetailsState(inPhoneZone).start)
   }
 
-  // ---------- Id and repeat ----------
+  // ---------- Repeat ----------
 
   @Test
   fun aOneOffHasNoRepeat() {
@@ -196,8 +195,9 @@ class AppointmentDetailsViewModelTest {
     val untilAt = LocalDateTime.of(2027, 3, 2, 5, 0).toEpochMillis(tokyo)
     val series = appointment.copy(recurrence = Recurrence(untilAt = untilAt, zoneId = tokyo.id))
     assertEquals(LocalDate.of(2027, 3, 2), stateOf(series).repeatUntil)
-    // In Zurich, it is still 1 March: the series' zone wins over the zone of the popup.
-    assertEquals(LocalDate.of(2027, 3, 1), Instant.ofEpochMilli(untilAt).atZone(zone).toLocalDate())
+    // The same end without a zone is read in the zone of the popup, so it falls on 1 March.
+    val noZone = appointment.copy(recurrence = Recurrence(untilAt = untilAt))
+    assertEquals(LocalDate.of(2027, 3, 1), stateOf(noZone).repeatUntil)
   }
 
   @Test

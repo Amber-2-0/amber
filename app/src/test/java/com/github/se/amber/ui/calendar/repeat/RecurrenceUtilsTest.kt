@@ -25,11 +25,6 @@ class RecurrenceUtilsTest {
   }
 
   @Test
-  fun theChipLabelIsTheOneOfWeeksByDefault() {
-    assertEquals(recurrenceUnitLabelRes(RecurrenceUnit.WEEK), recurrenceUnitLabelRes())
-  }
-
-  @Test
   fun eachUnitHasItsRhythmReadWithTheNumberOfUnits() {
     assertEquals(
         UiText.Plural(R.plurals.addAppointmentRepeatRhythmDays, 3),
@@ -43,10 +38,5 @@ class RecurrenceUtilsTest {
         UiText.Plural(R.plurals.addAppointmentRepeatRhythmMonths, 12),
         recurrenceRhythm(RecurrenceUnit.MONTH, 12),
     )
-  }
-
-  @Test
-  fun theRhythmIsEveryWeekByDefault() {
-    assertEquals(UiText.Plural(R.plurals.addAppointmentRepeatRhythmWeeks, 1), recurrenceRhythm())
   }
 }

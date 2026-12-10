@@ -18,6 +18,7 @@ import org.junit.Test
 class AppointmentRepeatUIStateTest {
 
   private val zone = ZoneId.of("Europe/Zurich")
+  private val tokyo = ZoneId.of("Asia/Tokyo")
   private val start = LocalDate.of(2026, 12, 7)
 
   // ---------- Repeat: endsBefore ----------
@@ -157,6 +158,44 @@ class AppointmentRepeatUIStateTest {
     assertEquals(
         roundedSeries.copy(untilAt = newEnd.plusDays(1).atStartOfDay().toEpochMillis(zone) - 1),
         shown.copy(untilDate = newEnd).toRecurrence(zone, roundedSeries),
+    )
+  }
+
+  @Test
+  fun aChangedUnitSavesTheShownRhythm() {
+    val shown = AppointmentRepeatUIState.of(roundedSeries, zone)
+    assertEquals(
+        roundedSeries.copy(unit = RecurrenceUnit.MONTH, every = MAX_RECURRENCE_EVERY),
+        shown.copy(unit = RecurrenceUnit.MONTH).toRecurrence(zone, roundedSeries),
+    )
+  }
+
+  // ---------- Repeat: zone of the series ----------
+
+  /** A series made in Tokyo that ends on 2 March there, which is still 1 March in [zone]. */
+  private val tokyoSeries =
+      Recurrence(
+          unit = RecurrenceUnit.WEEK,
+          every = 1,
+          untilAt = LocalDate.of(2027, 3, 3).atStartOfDay().toEpochMillis(tokyo) - 1,
+          zoneId = tokyo.id,
+      )
+
+  @Test
+  fun anEditedSeriesShowsItsEndDayInItsOwnZone() {
+    assertEquals(
+        LocalDate.of(2027, 3, 2),
+        AppointmentRepeatUIState.of(tokyoSeries, zone).untilDate,
+    )
+  }
+
+  @Test
+  fun aNewEndDateOfAnEditedSeriesLastsUntilTheEndOfThatDayInItsOwnZone() {
+    val shown = AppointmentRepeatUIState.of(tokyoSeries, zone)
+    val newEnd = LocalDate.of(2027, 3, 10)
+    assertEquals(
+        newEnd.plusDays(1).atStartOfDay().toEpochMillis(tokyo) - 1,
+        shown.copy(untilDate = newEnd).toRecurrence(zone, tokyoSeries)?.untilAt,
     )
   }
 

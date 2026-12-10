@@ -21,7 +21,7 @@ const val MAX_RECURRENCE_EVERY = 99
  * @return the plurals resource of the unit's name.
  */
 @PluralsRes
-internal fun recurrenceUnitLabelRes(unit: RecurrenceUnit = RecurrenceUnit.WEEK): Int =
+internal fun recurrenceUnitLabelRes(unit: RecurrenceUnit): Int =
     when (unit) {
       RecurrenceUnit.DAY -> R.plurals.addAppointmentRepeatUnitDays
       RecurrenceUnit.WEEK -> R.plurals.addAppointmentRepeatUnitWeeks
@@ -36,7 +36,7 @@ internal fun recurrenceUnitLabelRes(unit: RecurrenceUnit = RecurrenceUnit.WEEK):
  * @param every how many units lie between two occurrences.
  * @return the phrase, to resolve in the app language.
  */
-internal fun recurrenceRhythm(unit: RecurrenceUnit = RecurrenceUnit.WEEK, every: Int = 1): UiText =
+internal fun recurrenceRhythm(unit: RecurrenceUnit, every: Int): UiText =
     UiText.Plural(
         when (unit) {
           RecurrenceUnit.DAY -> R.plurals.addAppointmentRepeatRhythmDays
