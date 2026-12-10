@@ -252,6 +252,7 @@
     <string name="caregiverHomeTitle">Accueil</string>
     <string name="caregiverHomeWelcomePatient">Bienvenue&#160;! Vous êtes avec %1$s&#160;!</string>
     <string name="caregiverHomeWelcomeNoPatient">Bienvenue&#160;! Aucun patient n\'est encore lié à ce cercle de soins.</string>
+    <string name="caregiverHomeCalendarTitle">Tous les événements dans %1$s</string>
     <string name="caregiverHomeErrorNoProfile">Aucun profil trouvé.</string>
     <string name="caregiverHomeErrorLoadProfile">Impossible de charger le profil.</string>
     <string name="caregiverHomeErrorNoCircle">Aucun cercle de soins trouvé pour cet aidant.</string>
@@ -700,7 +701,7 @@
     <string name="calendarPreviousMonth">Mois précédent</string>
     <string name="calendarNextMonth">Mois suivant</string>
     <string name="calendarErrorLoadAppointments">Impossible de charger les rendez-vous</string>
-    <string name="calendarTitle">Vos rendez-vous</string>
+    <string name="calendarTitle">Tous les évènements</string>
     <string name="calendarHintCircle">Un jour entouré a un rendez-vous.</string>
     <string name="calendarHintClickPatient">Cliquez sur un jour pour voir ses rendez-vous.</string>
     <string name="calendarHintClickCaregiver">Cliquez sur un jour pour voir ses rendez-vous ou en ajouter un.</string>
