@@ -265,6 +265,11 @@
     <string name="caregiverButtonDefaultText">Text</string>
     <!-- CaregiverIconButton: preview description (ui/caregiver/CaregiverUtils.kt) -->
     <string name="caregiverIconButtonAdd">Add</string>
+    <!-- CaregiverStepper: default button descriptions (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverStepperLess">Less</string>
+    <string name="caregiverStepperMore">More</string>
+    <!-- CaregiverRemovableList: default description of a remove button (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverRemovableListRemove">Remove %1$s</string>
 
     <!-- TextField: limits under the caregiver text fields (ui/caregiver/CaregiverUtils.kt) -->
     <plurals name="textFieldMaxCharReached">
@@ -643,6 +648,15 @@
     <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
     <string name="addAppointmentErrorNoCircle">No community found.</string>
     <string name="addAppointmentErrorAdd">Could not add the event</string>
+    <string name="addAppointmentReminders">Reminders</string>
+    <string name="addAppointmentReminderAdd">Add a reminder</string>
+    <plurals name="addAppointmentReminderHint">
+        <item quantity="one">Attendees get a notification before each time. Up to %1$d reminder.</item>
+        <item quantity="other">Attendees get a notification before each time. Up to %1$d reminders.</item>
+    </plurals>
+    <string name="addAppointmentReminderBefore">%1$s before</string>
+    <string name="addAppointmentReminderBeforeStart">%1$s before the start</string>
+    <string name="addAppointmentReminderAtStart">At the start</string>
     <string name="addAppointmentLocationSearchFailed">Couldn\'t search places. Check your connection and try again, or clear the field to add the appointment without a location.</string>
     <string name="addAppointmentLocationNoPlaceFound">No places found. Try another search, or clear the field to add the appointment without a location.</string>
     <plurals name="addAppointmentReminderUnitDays">

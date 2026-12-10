@@ -264,6 +264,11 @@
     <string name="caregiverButtonDefaultText">Texte</string>
     <!-- CaregiverIconButton: preview description (ui/caregiver/CaregiverUtils.kt) -->
     <string name="caregiverIconButtonAdd">Ajouter</string>
+    <!-- CaregiverStepper: default button descriptions (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverStepperLess">Moins</string>
+    <string name="caregiverStepperMore">Plus</string>
+    <!-- CaregiverRemovableList: default description of a remove button (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverRemovableListRemove">Retirer %1$s</string>
 
     <!-- TextField: limits under the caregiver text fields (ui/caregiver/CaregiverUtils.kt) -->
     <plurals name="textFieldMaxCharReached">
@@ -642,6 +647,16 @@
     <string name="addAppointmentErrorPermissionDenied">Vous n\'avez pas la permission d\'ajouter un événement</string>
     <string name="addAppointmentErrorNoCircle">Aucune communauté trouvée.</string>
     <string name="addAppointmentErrorAdd">Impossible d\'ajouter l\'événement</string>
+    <string name="addAppointmentReminders">Rappels</string>
+    <string name="addAppointmentReminderAdd">Ajouter un rappel</string>
+    <plurals name="addAppointmentReminderHint">
+        <item quantity="one">Les participants reçoivent une notification avant chaque horaire. Jusqu\'à %1$d rappel.</item>
+        <item quantity="many">Les participants reçoivent une notification avant chaque horaire. Jusqu\'à %1$d rappels.</item>
+        <item quantity="other">Les participants reçoivent une notification avant chaque horaire. Jusqu\'à %1$d rappels.</item>
+    </plurals>
+    <string name="addAppointmentReminderBefore">%1$s avant</string>
+    <string name="addAppointmentReminderBeforeStart">%1$s avant le début</string>
+    <string name="addAppointmentReminderAtStart">Au début</string>
     <string name="addAppointmentLocationSearchFailed">Impossible de rechercher des lieux. Vérifiez votre connexion, puis réessayez, ou videz le champ pour ajouter sans lieu.</string>
     <string name="addAppointmentLocationNoPlaceFound">Aucun lieu trouvé. Essayez une autre recherche, ou videz le champ pour ajouter sans lieu.</string>
     <plurals name="addAppointmentReminderUnitDays" tools:ignore="ImpliedQuantity">
