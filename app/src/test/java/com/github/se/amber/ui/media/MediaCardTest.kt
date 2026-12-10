@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.media
 
@@ -52,6 +53,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -110,7 +112,8 @@ class MediaCardTest {
       modifier: Modifier = Modifier,
       fontScale: Float = 1f,
       onPersonClick: (String) -> Unit = {},
-  ) {
+      onError: (Int) -> Unit = {},
+  ): MediaCardViewModel {
     val viewModel = MediaCardViewModel(profileRepository, circleRepository, activeCircleRepository)
     composeTestRule.setContent {
       val density = LocalDensity.current
@@ -121,12 +124,14 @@ class MediaCardTest {
               media = media,
               testTag = testTag,
               onPersonClick = onPersonClick,
+              onError = onError,
               mediaCardViewModel = viewModel,
           )
         }
       }
     }
     composeTestRule.waitForIdle()
+    return viewModel
   }
 
   private fun picture(
@@ -504,40 +509,18 @@ class MediaCardTest {
   // ---------- errors ----------
 
   @Test
-  fun authorNotFound_showsToast() {
+  fun authorNotFound_isForwardedOnceAndClearedFromTheCardWithoutLoadingIndicator() {
     coEvery { profileRepository.getProfile("author") } returns Result.success(null)
-
-    setCard(picture())
-    toggle()
-
-    assertEquals(string(R.string.mediaCardErrorAuthorNotFound), ShadowToast.getTextOfLatestToast())
-  }
-
-  @Test
-  fun noError_showsNoToast() {
-    setCard(picture())
-    assertEquals(0, ShadowToast.shownToastCount())
-  }
-
-  @Test
-  fun error_whenExpanded_noLoadingIndicator() {
-    coEvery { profileRepository.getProfile("author") } returns Result.success(null)
-    setCard(picture())
+    val errors = mutableListOf<Int>()
+    val viewModel = setCard(picture(), onError = { errors.add(it) })
+    // Nothing is forwarded before the card is expanded
+    assertTrue(errors.isEmpty())
 
     toggle()
 
+    assertEquals(listOf(R.string.mediaCardErrorAuthorNotFound), errors)
+    assertNull(viewModel.uiState.value.errorMsgRes)
     composeTestRule.onNodeWithTag(MediaCardTestTags.loading("m1")).assertDoesNotExist()
-  }
-
-  @Test
-  fun errorToast_isShownOnlyOnce() {
-    coEvery { profileRepository.getProfile("author") } returns Result.success(null)
-
-    setCard(picture())
-    toggle()
-    composeTestRule.waitForIdle()
-
-    assertEquals(1, ShadowToast.shownToastCount())
   }
 
   @Test
@@ -569,7 +552,7 @@ class MediaCardTest {
         )
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-        AmberAppTheme(dynamicColor = false) { MediaCard() }
+        AmberAppTheme(dynamicColor = false) { MediaCard(onError = {}) }
       }
     }
     composeTestRule.waitForIdle()
@@ -597,7 +580,9 @@ class MediaCardTest {
         )
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-        AmberAppTheme(dynamicColor = false) { MediaCard(media = picture(shownIds = listOf("p1"))) }
+        AmberAppTheme(dynamicColor = false) {
+          MediaCard(onError = {}, media = picture(shownIds = listOf("p1")))
+        }
       }
     }
     toggle()

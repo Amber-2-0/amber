@@ -8,7 +8,7 @@ import com.github.se.amber.model.location.GeoLocation
 const val DEFAULT_DURATION_MINUTES = 60
 
 /** The longest duration an event may have: one day. A longer duration is refused. */
-const val MAX_DURATION_MINUTES = 24 * 60
+const val MAX_DURATION_MINUTES = MINUTES_PER_DAY
 
 /**
  * Something on the patient's calendar: what it is, when it happens, where, and who comes along.

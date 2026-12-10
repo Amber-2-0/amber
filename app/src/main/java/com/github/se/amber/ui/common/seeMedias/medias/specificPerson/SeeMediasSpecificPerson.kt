@@ -2,6 +2,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
@@ -12,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -61,7 +63,8 @@ private val specificPersonScreenConfig =
     )
 
 /**
- * Displays the approved pictures, audios, and texts in which the given person is credited.
+ * Displays the approved pictures, audios and texts in which the given person is credited. The audio
+ * is paused when the screen stops being shown.
  *
  * @param personId id of the person whose medias are displayed.
  * @param viewModel provides the list and the playback state of each audio.
@@ -84,6 +87,8 @@ fun SeeMediasSpecificPersonScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val playbackStates by viewModel.playbackStates.collectAsStateWithLifecycle()
+  // The ViewModel outlives the screen while it is in the back stack: pause the audio here
+  LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onScreenHidden() } }
   val name by viewModel.personName.collectAsStateWithLifecycle()
   val personName = name ?: stringResource(R.string.seeMediasSpecificPersonUnknownName)
 
@@ -91,7 +96,7 @@ fun SeeMediasSpecificPersonScreen(
       uiState = uiState,
       config = specificPersonScreenConfig,
       onRetry = viewModel::retry,
-      onErrorShown = viewModel::clearErrorMsg,
+      onErrorDismissed = viewModel::clearErrorMsg,
       onBackClick = onBackClick,
       onTabSelected = onTabSelected,
       onPersonClick = { id -> if (id != personId) onPersonClick(id) },
@@ -141,7 +146,7 @@ internal fun SeeMediasSpecificPersonPreview() {
             ),
         config = specificPersonScreenConfig,
         onRetry = {},
-        onErrorShown = {},
+        onErrorDismissed = {},
         onBackClick = {},
         onTabSelected = {},
         onPersonClick = {},

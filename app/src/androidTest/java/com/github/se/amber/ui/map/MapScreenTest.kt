@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -35,6 +36,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.app.ActivityOptionsCompat
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import com.github.se.amber.R
@@ -55,6 +60,7 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.CameraPositionState
 import io.mockk.every
 import io.mockk.spyk
+import io.mockk.verify
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.Flow
@@ -311,6 +317,30 @@ class MapScreenTest {
     close.assertIsDisplayed().performClick()
     close.assertDoesNotExist()
     assertNull((viewModel.uiState.value as MediaMapUIState.Content).selectedMarker)
+  }
+
+  @Test
+  fun openingAnotherScreenCallsOnScreenHiddenOnce() {
+    val viewModel = spyk(createViewModel())
+    lateinit var navController: NavHostController
+    composeTestRule.setContent {
+      navController = rememberNavController()
+      NavHost(navController, startDestination = "map") {
+        composable("map") { AmberAppTheme { MapScreen(viewModel = viewModel) } }
+        composable("other") {}
+      }
+    }
+    composeTestRule.waitForIdle()
+    verify(exactly = 0) { viewModel.onScreenHidden() }
+
+    // The activity stays resumed: only the back stack entry of the map stops
+    composeTestRule.runOnIdle { navController.navigate("other") }
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.onScreenHidden() }
+
+    composeTestRule.runOnIdle { navController.popBackStack() }
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.onScreenHidden() }
   }
 
   @Test

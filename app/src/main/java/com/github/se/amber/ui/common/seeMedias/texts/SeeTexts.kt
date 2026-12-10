@@ -1,4 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.texts
 
@@ -61,7 +62,7 @@ fun SeeTextsScreen(
       uiState = uiState,
       config = textsScreenConfig,
       onRetry = textViewModel::retry,
-      onErrorShown = textViewModel::clearErrorMsg,
+      onErrorDismissed = textViewModel::clearErrorMsg,
       onBackClick = onBackClick,
       onTabSelected = onTabSelected,
       onPersonClick = onPersonClick,
