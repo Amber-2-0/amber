@@ -191,6 +191,13 @@ class CaregiverHomeScreenTest {
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON)
         .assertDoesNotExist()
+
+    // The care circle has loaded with a patient, but the patient's profile has not: the welcome
+    // text must stay empty, without flashing the no-patient message.
+    uiStateFlow.value = uiStateFlow.value.copy(careCircle = circle, patient = UserProfile())
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
+    composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
   }
 
   @Test

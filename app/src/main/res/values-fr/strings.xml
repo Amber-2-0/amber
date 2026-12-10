@@ -255,7 +255,6 @@
     <string name="caregiverHomeWelcomeNoPatient">Bienvenue&#160;! Aucun personnage principal n\'est encore lié à cette communauté.</string>
     <string name="caregiverHomeErrorNoProfile">Aucun profil trouvé.</string>
     <string name="caregiverHomeErrorLoadProfile">Impossible de charger le profil.</string>
-    <string name="caregiverHomeErrorNoCircle">Aucune communauté trouvée pour ce proche.</string>
     <string name="caregiverHomeErrorLoadCircle">Impossible de charger la communauté.</string>
     <string name="caregiverHomeErrorNoPatient">Aucun personnage principal n\'est encore lié à cette communauté.</string>
     <string name="caregiverHomeErrorNoPatientProfile">Aucun profil de personnage principal trouvé.</string>
