@@ -113,34 +113,7 @@ class CreateInvitationViewModel(
     _uiState.update { it.copy(isCreating = true) }
     viewModelScope.launch {
       try {
-        if (_uiState.value.selectedCircleId == null) {
-          loadActiveCircle()
-        }
-        if (observeJob?.isActive != true) {
-          observeActiveCircle()
-        }
-        val circleId = _uiState.value.selectedCircleId ?: return@launch
-        when (val result = creationRepository.createInvitation(circleId)) {
-          is InvitationCreationResult.Created -> {
-            _uiState.update { state ->
-              if (state.selectedCircleId == circleId) {
-                state.copy(
-                    generatedCode = result.code,
-                    errorMsgRes =
-                        if (state.circleName == null) R.string.createInvitationErrorLoadCircle
-                        else null,
-                )
-              } else {
-                state
-              }
-            }
-            fetchInvitations(
-                circleId,
-                errorMsgRes = R.string.createInvitationErrorRefreshAfterCreate,
-            )
-          }
-          else -> _uiState.update { it.copy(errorMsgRes = messageFor(result)) }
-        }
+        createInvitationForActiveCircle()
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (error: Exception) {
@@ -150,6 +123,46 @@ class CreateInvitationViewModel(
         _uiState.update { it.copy(isCreating = false) }
       }
     }
+  }
+
+  /**
+   * Ensures an active circle is selected, asks the repository for a new code, then refreshes the
+   * list. Late responses for a circle that is no longer selected are ignored.
+   */
+  private suspend fun createInvitationForActiveCircle() {
+    if (_uiState.value.selectedCircleId == null) {
+      loadActiveCircle()
+    }
+    if (observeJob?.isActive != true) {
+      observeActiveCircle()
+    }
+    val circleId = _uiState.value.selectedCircleId ?: return
+    when (val result = creationRepository.createInvitation(circleId)) {
+      is InvitationCreationResult.Created -> onInvitationCreated(circleId, result.code)
+      else -> _uiState.update { it.copy(errorMsgRes = messageFor(result)) }
+    }
+  }
+
+  /**
+   * Writes [code] into the UI when [circleId] is still selected, then reloads that circle's
+   * invitations. Keeps the load-circle error when the name is still unknown.
+   */
+  private suspend fun onInvitationCreated(circleId: String, code: String) {
+    _uiState.update { state ->
+      if (state.selectedCircleId != circleId) {
+        state
+      } else {
+        state.copy(
+            generatedCode = code,
+            errorMsgRes =
+                if (state.circleName == null) R.string.createInvitationErrorLoadCircle else null,
+        )
+      }
+    }
+    fetchInvitations(
+        circleId,
+        errorMsgRes = R.string.createInvitationErrorRefreshAfterCreate,
+    )
   }
 
   /**

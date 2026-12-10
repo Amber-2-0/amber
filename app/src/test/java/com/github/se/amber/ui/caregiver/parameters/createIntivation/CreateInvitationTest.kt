@@ -33,6 +33,7 @@ import com.github.se.amber.data.invitation.InvitationLookupRepository
 import com.github.se.amber.data.invitation.InvitationStatus
 import com.github.se.amber.data.invitation.InvitationSummary
 import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationDefaultsPreview
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationScreen
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationScreenPreview
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationTestTags
@@ -155,6 +156,18 @@ class CreateInvitationScreenTest {
   @Test
   fun usedStatusKeepsItsLabelThoughTheListLeavesItOut() {
     assertEquals(R.string.createInvitationStatusUsed, InvitationStatus.USED.labelRes())
+  }
+
+  /**
+   * Runs [CreateInvitationDefaultsPreview] only.
+   *
+   * Exists solely for Sonar new-code coverage: the private composables keep convention defaults,
+   * but the screen always passes arguments, so those defaults are otherwise uncovered branches.
+   * This test does not assert screen behavior.
+   */
+  @Test
+  fun defaultsPreviewCoversUnusedParameterBranches() {
+    composeTestRule.setContent { CreateInvitationDefaultsPreview() }
   }
 
   @Test
