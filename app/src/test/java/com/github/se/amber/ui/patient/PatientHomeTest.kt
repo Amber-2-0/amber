@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasParent
@@ -354,13 +355,21 @@ class PatientHomeScreenTest {
     composeTestRule
         .onNodeWithTag(PatientHomeTestTags.GREETINGS)
         .assertTextEquals("Bonjour Alice\u00A0!")
+    composeTestRule
+        .onNodeWithTag(PatientHomeTestTags.CALENDAR_TITLE)
+        .assertTextEquals("Vos rendez-vous")
+    composeTestRule.onNodeWithText("Un jour entouré a un rendez-vous.").assertExists()
+    composeTestRule.onNodeWithText("Cliquez sur un jour pour voir ses rendez-vous.").assertExists()
   }
 
   /** Font size of the month title of the calendar, as it is drawn. */
-  private fun monthTitleFontSize(): TextUnit {
+  private fun monthTitleFontSize(): TextUnit = fontSizeOf(CalendarTestTags.MONTH_TITLE)
+
+  /** Font size of the text tagged [tag], as it is drawn. */
+  private fun fontSizeOf(tag: String): TextUnit {
     val results = mutableListOf<TextLayoutResult>()
     composeTestRule
-        .onNodeWithTag(CalendarTestTags.MONTH_TITLE)
+        .onNodeWithTag(tag)
         .fetchSemanticsNode()
         .config[SemanticsActions.GetTextLayoutResult]
         .action
@@ -368,12 +377,43 @@ class PatientHomeScreenTest {
     return results.first().layoutInput.style.fontSize
   }
 
-  // The screen is launched once: the calendar is displayed, and it has the sizes of the patient.
+  // The test renders the screen once, then checks that the calendar is displayed with the sizes of
+  // the patient.
   @Test
   fun displaysTheCalendar() {
     setScreen()
     composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
     assertEquals(Typography().headlineMedium.fontSize, monthTitleFontSize())
+  }
+
+  // The test renders the screen once, then checks the title above the calendar: it says what the
+  // calendar is for, with the secondary title size.
+  @Test
+  fun displaysTheCalendarTitleAboveTheCalendar() {
+    setScreen()
+    val title = composeTestRule.onNodeWithTag(PatientHomeTestTags.CALENDAR_TITLE)
+    title.performScrollTo().assertIsDisplayed().assertTextEquals(string(R.string.calendarTitle))
+    assertEquals(
+        Typography().headlineMedium.fontSize,
+        fontSizeOf(PatientHomeTestTags.CALENDAR_TITLE),
+    )
+    val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()
+    assertTrue(title.getBoundsInRoot().bottom <= calendar.top)
+  }
+
+  // The test renders the screen once, then checks the hint under the calendar: it explains the
+  // circles and what a click on a day does.
+  @Test
+  fun displaysTheCalendarHintUnderTheCalendar() {
+    setScreen()
+    val hint = composeTestRule.onNodeWithTag(PatientHomeTestTags.CALENDAR_HINT)
+    hint.performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.calendarHintCircle)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.calendarHintClickPatient)).assertIsDisplayed()
+    // A patient can't add an appointment, so the hint doesn't say so.
+    composeTestRule.onNodeWithText(string(R.string.calendarHintClickCaregiver)).assertDoesNotExist()
+    val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()
+    assertTrue(hint.getBoundsInRoot().top >= calendar.bottom)
   }
 
   @Test
