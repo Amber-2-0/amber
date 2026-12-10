@@ -128,7 +128,10 @@ fun PatientHomeScreen(
           val firstName = uiState.patientProfile.person.firstName
           Text(
               modifier = Modifier.fillMaxWidth().testTag(PatientHomeTestTags.GREETINGS),
-              text = stringResource(R.string.patientHomeGreeting, firstName),
+              text =
+                  // Until the profile loads, or if it can't, rather than "Hello !"
+                  if (firstName.isBlank()) stringResource(R.string.patientHomeGreetingNoName)
+                  else stringResource(R.string.patientHomeGreeting, firstName),
               textAlign = TextAlign.Center,
               color = MaterialTheme.colorScheme.onBackground,
               style = MaterialTheme.typography.headlineMedium,

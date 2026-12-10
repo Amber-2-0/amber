@@ -1,8 +1,8 @@
 // Written by Alaabrine with the aid of an AI coding agent
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.invitationRedemption
 
@@ -180,6 +180,6 @@ internal fun Throwable.errorMessage(): Int =
           R.string.invitationRedemptionErrorCircleUnavailable
       is InvitationError.PatientSlotAlreadyOccupied ->
           R.string.invitationRedemptionErrorPatientSlotTaken
-      is InvitationError.Network -> R.string.invitationRedemptionErrorOffline
+      is InvitationError.Network -> R.string.errorOffline
       else -> R.string.invitationRedemptionErrorUnknown
     }

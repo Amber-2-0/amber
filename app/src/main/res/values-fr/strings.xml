@@ -47,7 +47,6 @@
     <string name="signInGoogleLoading">Connexion…</string>
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
     <string name="signInErrorFailed">La connexion a échoué. Veuillez réessayer.</string>
-    <string name="signInErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="signInTermsFooter">En vous connectant, vous acceptez nos %1$s et notre %2$s.</string>
 
     <!-- Terms -->
@@ -73,7 +72,7 @@
     <!-- SignOut -->
     <string name="signOutTitle">Déconnexion</string>
     <string name="signOutExplanation">Vous serez déconnecté sur cet appareil. Vous pourrez vous reconnecter à tout moment.</string>
-    <string name="signOutMediaWarning">Les médias non envoyés seront perdus.</string>
+    <string name="signOutUnsentWarning">Certaines modifications n\'ont pas encore été envoyées. Elles seront perdues si vous vous déconnectez maintenant.</string>
     <string name="signOutButton">Se déconnecter</string>
     <string name="signOutSuccess">Déconnexion réussie</string>
     <string name="signOutError">Impossible de se déconnecter. Veuillez réessayer.</string>
@@ -140,7 +139,6 @@
     <string name="createProfileErrorExists">Un profil existe déjà pour ce compte.</string>
     <string name="createProfileErrorAlreadyInCircle">Vous avez déjà rejoint un cercle de soins, donc votre rôle ne peut pas être modifié.</string>
     <string name="createProfileErrorPermissionDenied">Vous n\'avez pas l\'autorisation d\'enregistrer votre profil.</string>
-    <string name="createProfileErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="createProfileErrorUnknown">Impossible de créer votre profil. Veuillez réessayer.</string>
     <string name="createProfileErrorCannotPreparePhoto">Cette photo ne peut pas être utilisée. Choisissez-en une autre.</string>
     <string name="createProfileErrorPhoto">Impossible d\'enregistrer votre photo. Veuillez réessayer.</string>
@@ -155,7 +153,6 @@
     <string name="createCareCircleInviteLater">Vous pourrez inviter des membres dans le cercle après sa création.</string>
     <string name="createCareCircleNameRequired">Le nom du cercle ne peut pas être vide</string>
     <string name="createCareCircleErrorInvalidName">Saisissez un nom de cercle de soins, puis réessayez.</string>
-    <string name="createCareCircleErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="createCareCircleErrorSessionExpired">Votre session a expiré. Connectez-vous, puis réessayez.</string>
     <string name="createCareCircleErrorProfileMissing">Votre profil est introuvable. Complétez votre profil, puis réessayez.</string>
     <string name="createCareCircleErrorNotCaregiver">Seuls les aidants peuvent créer un cercle de soins. Vérifiez votre profil, puis réessayez.</string>
@@ -177,7 +174,6 @@
     <string name="invitationRedemptionErrorProfileMissing">Complétez votre profil, puis réessayez.</string>
     <string name="invitationRedemptionErrorCircleUnavailable">Ce cercle de soins n\'est pas disponible. Demandez une nouvelle invitation.</string>
     <string name="invitationRedemptionErrorPatientSlotTaken">Ce cercle a déjà un patient. Demandez de l\'aide à l\'aidant.</string>
-    <string name="invitationRedemptionErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="invitationRedemptionErrorUnknown">Impossible d\'utiliser cette invitation. Veuillez réessayer.</string>
 
     <!-- CaregiverParameter -->
@@ -217,8 +213,6 @@
     <string name="deleteAccountCheckFamiliesError">Impossible de vérifier vos familles. Veuillez réessayer.</string>
     <string name="deleteAccountCleanupError">Votre compte a été supprimé, mais les données de cet appareil n\'ont pas pu être effacées. Appuyez sur «&#160;Terminer la suppression&#160;» pour réessayer.</string>
     <string name="deleteAccountUnknownError">Impossible de supprimer le compte. Veuillez réessayer.</string>
-    <string name="deleteAccountNetworkError">Vérifiez votre connexion et réessayez.</string>
-    <string name="deleteAccountErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="deleteAccountWrongAccountError">Utilisez le compte Google avec lequel vous êtes connecté.</string>
     <string name="deleteAccountNoGoogleAccountError">Aucun compte Google trouvé. Ajoutez-en un à votre appareil pour confirmer la suppression du compte.</string>
     <string name="deleteAccountReauthenticationError">Impossible de confirmer votre compte Google. Veuillez réessayer.</string>
@@ -243,7 +237,6 @@
     <string name="createInvitationCreated">Invitation créée</string>
     <string name="createInvitationErrorNotAuthenticated">Connectez-vous pour créer une invitation</string>
     <string name="createInvitationErrorPermissionDenied">Vous n\'avez pas l\'autorisation de créer une invitation</string>
-    <string name="createInvitationErrorNetwork">Erreur réseau. Vérifiez votre connexion, puis réessayez</string>
     <string name="createInvitationErrorInvalidExpiry">La date d\'expiration de l\'invitation n\'est pas valide</string>
     <string name="createInvitationErrorCodesTaken">Tous les codes d\'invitation générés étaient déjà pris. Réessayez</string>
     <string name="createInvitationErrorSave">L\'enregistrement de l\'invitation a échoué</string>
@@ -369,6 +362,10 @@
     <string name="popupDialogClose">Fermer</string>
     <string name="popupDialogErrorTitle">Erreur</string>
 
+    <!-- Shared: the messages for anything that failed to reach the server, offline or not -->
+    <string name="errorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="errorServerUnreachable">Impossible de joindre le serveur. Réessayez.</string>
+
     <!-- AddPersonDialog -->
     <string name="addPersonTitle">Ajouter une personne</string>
     <string name="addPersonAdd">Ajouter</string>
@@ -427,6 +424,7 @@
     <!-- MediaImage -->
     <string name="mediaImageFallbackDescription">Photo</string>
     <string name="mediaImageRetryDescription">Charger la photo à nouveau</string>
+    <string name="mediaImageOffline">Cette photo n\'est pas encore sur votre téléphone. Elle apparaîtra quand vous serez de nouveau en ligne.</string>
 
     <!-- PersonPhoto -->
     <string name="personPhotoDescription">Photo de %1$s</string>
@@ -435,6 +433,7 @@
     <!-- PatientHome -->
     <string name="patientHomeTitle">Accueil</string>
     <string name="patientHomeGreeting">Bonjour %1$s&#160;!</string>
+    <string name="patientHomeGreetingNoName">Bonjour&#160;!</string>
     <string name="patientHomeBoardOfPeopleButton">Voir mes proches</string>
     <string name="patientHomeBoardOfPeopleButtonIcon">recherche personne</string>
     <string name="patientHomeErrorNoProfile">Aucun profil trouvé.</string>
@@ -794,5 +793,6 @@
     <string name="savedPlacesErrorSave">Impossible d\'enregistrer le lieu.</string>
     <string name="savedPlacesErrorDelete">Impossible de supprimer le lieu.</string>
     <string name="savedPlacesErrorSearch">Impossible de rechercher l\'adresse. Vérifiez votre connexion.</string>
+    <string name="savedPlacesErrorSearchFailed">Impossible de rechercher l\'adresse. Réessayez plus tard.</string>
     <string name="savedPlacesErrorStopped">La liste ne se met plus à jour. Touchez Réessayer avant de modifier un lieu.</string>
 </resources>

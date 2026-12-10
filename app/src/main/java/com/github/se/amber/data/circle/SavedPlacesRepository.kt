@@ -23,8 +23,9 @@ interface SavedPlacesRepository {
    * is left out. A change elsewhere in the circle, such as a nickname, emits nothing.
    *
    * The flow ends with a [CareCircleError]: [CareCircleError.InvalidCircleId] right away for an
-   * invalid id, and [CareCircleError.PermissionDenied] when the user can't read the circle, for
-   * example after leaving it.
+   * invalid id, [CareCircleError.PermissionDenied] when the user can't read the circle, for example
+   * after leaving it, and [CareCircleError.Network] when the phone is offline and has never loaded
+   * the circle, so it isn't shown as a circle without places.
    */
   fun observePlaces(circleId: String): Flow<List<Place>>
 

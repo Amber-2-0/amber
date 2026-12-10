@@ -2,6 +2,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -184,18 +185,18 @@ class DeleteAccountScreenTest {
 
   @Test
   fun errorPopupIsDisplayedWhenErrorIsSet() {
-    stateFlow.value = DeleteAccountUIState(errorMessageRes = R.string.deleteAccountNetworkError)
+    stateFlow.value = DeleteAccountUIState(errorMessageRes = R.string.errorOffline)
     setScreen()
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.deleteAccountNetworkError))
+        .assertTextEquals(string(R.string.errorOffline))
   }
 
   @Test
   fun closingTheErrorPopupClearsTheError() {
-    stateFlow.value = DeleteAccountUIState(errorMessageRes = R.string.deleteAccountNetworkError)
+    stateFlow.value = DeleteAccountUIState(errorMessageRes = R.string.errorOffline)
     setScreen()
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
@@ -244,7 +245,7 @@ class DeleteAccountScreenTest {
 
   @Test
   fun patientErrorPopupIsDisplayedAndClosingItClearsTheError() {
-    stateFlow.value = DeleteAccountUIState(errorMessageRes = R.string.deleteAccountNetworkError)
+    stateFlow.value = DeleteAccountUIState(errorMessageRes = R.string.errorOffline)
     setScreen(isPatient = true)
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
