@@ -224,6 +224,8 @@ class MediaCardTest {
   /**
    * The toggle, the date and the location are displayed, the toggle stays inside the card, and a
    * minimum gap of [PATIENT_PADDING_SMALL] separates it from the date and the location.
+   *
+   * @param toggleTag the test tag of the toggle button (show or hide).
    */
   private fun assertHeaderLayoutIsSound(toggleTag: String) {
     composeTestRule.onNodeWithTag(toggleTag).assertIsDisplayed()
