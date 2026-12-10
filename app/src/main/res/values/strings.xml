@@ -626,7 +626,7 @@
     <string name="addAppointmentAddButton">Add event</string>
     <string name="addAppointmentSuccess">Event saved</string>
     <string name="addAppointmentErrorTitleEmpty">The title cannot be empty</string>
-    <string name="addAppointmentErrorNotSignedIn">Sign in to add an event</string>
+    <string name="appointmentErrorNotSignedIn">Sign in to change events</string>
     <string name="addAppointmentErrorInvalidCircle">The care circle is invalid</string>
     <string name="addAppointmentErrorInvalidId">The event identifier is invalid</string>
     <string name="addAppointmentErrorMissingStart">The event needs a start date</string>
@@ -635,8 +635,8 @@
     <string name="addAppointmentErrorInvalidRecurrence">The event couldn\'t be added: how it repeats isn\'t valid.</string>
     <string name="addAppointmentErrorNoPatient">The patient hasn\'t joined the care circle yet.</string>
     <string name="addAppointmentErrorNotFound">This event no longer exists</string>
-    <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
-    <string name="addAppointmentErrorNoCircle">No care circle found.</string>
+    <string name="appointmentErrorPermissionDenied">You do not have permission to change events</string>
+    <string name="appointmentErrorNoCircle">No care circle found.</string>
     <string name="addAppointmentErrorAdd">Could not add the event</string>
     <string name="addAppointmentErrorUntilBeforeStart">The end date can\'t be before the day of the event</string>
     <string name="addAppointmentRecurrent">Recurrent</string>
@@ -791,6 +791,7 @@
     <string name="appointmentDeleteBodyOnce">Do you want to delete “%1$s”?</string>
     <string name="appointmentDeleteOnlyThisOne">Only this one\n%1$s, %2$s</string>
     <string name="appointmentDeleteWholeSeries">The whole series\nEvery event of this series</string>
+    <string name="appointmentDetailsErrorTooManyCancelled">This series has too many cancelled events. Delete it and add it again to cancel more.</string>
 
     <!-- Saved places (caregiver) -->
     <string name="savedPlacesTitle">Saved places</string>

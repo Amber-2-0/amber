@@ -28,10 +28,20 @@ internal class SignedInCircle {
   val circle = CareCircle(id = CIRCLE, patientId = PATIENT)
 
   init {
+    signIn()
+    readProfile()
+    every { activeCircleRepo.activeCircleId(UID, listOf(CIRCLE)) } returns flowOf(CIRCLE)
+  }
+
+  /** [UID] is signed in. */
+  fun signIn() {
     every { authRepo.currentUser } returns AuthUser(UID)
+  }
+
+  /** The profile of [UID] can be read, and lists [CIRCLE]. */
+  fun readProfile() {
     coEvery { profileRepo.getProfile(UID) } returns
         Result.success(UserProfile(uid = UID, circleIds = listOf(CIRCLE)))
-    every { activeCircleRepo.activeCircleId(UID, listOf(CIRCLE)) } returns flowOf(CIRCLE)
   }
 
   /** Nobody is signed in any more. */

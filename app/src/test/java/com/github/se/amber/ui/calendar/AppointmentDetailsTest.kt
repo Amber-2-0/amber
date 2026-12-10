@@ -373,7 +373,7 @@ class AppointmentDetailsTest {
     composeTestRule.waitForIdle()
     composeTestRule
         .onNodeWithTag(AppointmentDeleteTestTags.ERROR)
-        .assertTextEquals(resources.getString(R.string.appointmentDetailsErrorDelete))
+        .assertTextEquals(resources.getString(R.string.appointmentErrorPermissionDenied))
     // Cancel leaves the delete popup, clears the error, and keeps the details open.
     composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.CANCEL_BUTTON).performClick()
     composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.DIALOG).assertDoesNotExist()

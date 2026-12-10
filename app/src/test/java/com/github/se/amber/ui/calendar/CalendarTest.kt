@@ -113,11 +113,24 @@ class CalendarTest {
     ViewModelProvider(composeTestRule.activity, factory)[DayAppointmentsViewModel::class.java]
   }
 
+  /**
+   * A details ViewModel on mocked repositories, so that showing an appointment never reaches the
+   * app's real ones.
+   */
+  private fun detailsViewModel(): AppointmentDetailsViewModel {
+    val signedIn = SignedInCircle()
+    return AppointmentDetailsViewModel(
+        authRepo = { signedIn.authRepo },
+        profileRepo = { signedIn.profileRepo },
+        activeCircleRepo = { signedIn.activeCircleRepo },
+    )
+  }
+
   private fun launch(
       onAddAppointmentClick: (LocalDate) -> Unit = {},
       isPatient: Boolean = true,
       dayAppointments: List<Appointment> = emptyList(),
-      appointmentDetailsViewModel: AppointmentDetailsViewModel = AppointmentDetailsViewModel(),
+      appointmentDetailsViewModel: AppointmentDetailsViewModel = detailsViewModel(),
   ) {
     // Created here, not in setContent: a ViewModel must not be constructed in a composable.
     val viewModel = viewModelWithoutAppointments()
@@ -368,7 +381,7 @@ class CalendarTest {
 
   @Test
   fun clickingAnAppointmentOfTheDayShowsThatAppointmentInTheDetails() {
-    val details = AppointmentDetailsViewModel()
+    val details = detailsViewModel()
     launch(dayAppointments = listOf(dentist), appointmentDetailsViewModel = details)
     openTheDetailsOfTheFirstAppointment()
     assertEquals(appointmentDetailsState(dentist), details.uiState.value)

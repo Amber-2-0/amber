@@ -8,6 +8,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepository
@@ -16,6 +17,7 @@ import com.github.se.amber.data.circle.findActiveCircleId
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.isRepeating
 import com.github.se.amber.model.appointment.zoneOrNull
 import com.github.se.amber.model.authentication.AuthRepository
@@ -33,12 +35,14 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -94,7 +98,9 @@ sealed interface AppointmentDetailsEvent {
  * kept up to date. [showAppointment] turns it into the state.
  *
  * The care circle of the appointment is the one the user works in when it is shown. A cancellation
- * or deletion then goes to that circle, even if the user switches circles before confirming.
+ * or deletion then goes to that circle, even if the user switches circles before confirming. Only a
+ * circle that was found is kept: when reading it failed or found none, the next write reads it
+ * again, so that trying again can work.
  *
  * The repositories are given as functions, so they are only built once an appointment is shown. The
  * previews, which only give an [initialState], never build them.
@@ -131,7 +137,10 @@ class AppointmentDetailsViewModel(
   /** The appointment shown, as given to [showAppointment]: an occurrence for a series. */
   private var shown: Appointment? = null
 
-  /** The care circle of [shown], read when it was shown. Null before an appointment is shown. */
+  /**
+   * The care circle of [shown], read when it was shown. Null before an appointment is shown, and
+   * after a lookup that failed or found no circle, so that the next write reads it again.
+   */
   private var shownCircleId: Deferred<Result<String?>>? = null
 
   /** The cancellation or deletion running for [shown], if any. */
@@ -155,7 +164,7 @@ class AppointmentDetailsViewModel(
     writeJob?.cancel()
     _uiState.value = appointmentDetailsState(appointment, zone)
     shownCircleId?.cancel()
-    shownCircleId = viewModelScope.async { activeCircleId() }
+    shownCircleId = newCircleLookup()
   }
 
   /**
@@ -198,37 +207,62 @@ class AppointmentDetailsViewModel(
    * @param action the write to make, given the id of the circle.
    */
   private fun write(@StringRes failureMsgRes: Int, action: suspend (String) -> Result<Unit>) {
-    val circleLookup = shownCircleId ?: return
-    if (_uiState.value.isDeleting) return
+    if (shown == null || _uiState.value.isDeleting) return
+    val circleLookup = shownCircleId ?: newCircleLookup().also { shownCircleId = it }
     _uiState.update { it.copy(isDeleting = true, errorMsgRes = null) }
     writeJob = viewModelScope.launch {
       try {
         val circleId =
             circleLookup.await().getOrElse { error ->
               Log.e(TAG, "Reading the profile failed", error)
+              forgetCircle(circleLookup)
               fail(failureMsgRes)
               return@launch
             }
         if (circleId == null) {
-          fail(R.string.addAppointmentErrorNoCircle)
+          forgetCircle(circleLookup)
+          fail(R.string.appointmentErrorNoCircle)
           return@launch
         }
-        action(circleId)
+        val result = action(circleId)
+        // The repository may answer after showAppointment stopped this write. Its result then
+        // belongs to the previous appointment, and must not close or mark the one now shown.
+        ensureActive()
+        result
             .onSuccess {
               _uiState.update { it.copy(isDeleting = false) }
               _events.send(AppointmentDetailsEvent.Deleted)
             }
             .onFailure { error ->
               Log.e(TAG, "Writing the appointment failed", error)
-              fail(failureMsgRes)
+              fail(errorMsgResOf(error, failureMsgRes))
             }
       } catch (e: CancellationException) {
+        // Still active: showAppointment didn't stop this write, a step of it was cancelled on its
+        // own. The popup must not stay stuck on deleting.
+        if (isActive) {
+          if (circleLookup.isCancelled) forgetCircle(circleLookup)
+          _uiState.update { it.copy(isDeleting = false) }
+        }
         throw e
       } catch (e: Exception) {
         Log.e(TAG, "Writing the appointment failed", e)
         fail(failureMsgRes)
       }
     }
+  }
+
+  /** Starts reading the care circle the user works in. */
+  private fun newCircleLookup(): Deferred<Result<String?>> = viewModelScope.async {
+    activeCircleId()
+  }
+
+  /**
+   * Forgets [lookup] when it is still the one of [shown], so that the next write reads the circle
+   * again.
+   */
+  private fun forgetCircle(lookup: Deferred<Result<String?>>) {
+    if (shownCircleId === lookup) shownCircleId = null
   }
 
   /**
@@ -242,6 +276,26 @@ class AppointmentDetailsViewModel(
         throw e
       } catch (e: Exception) {
         Result.failure(e)
+      }
+
+  /**
+   * The message to show for a failed cancellation or deletion. Only the failures the user can act
+   * on get their own message. The others, such as an invalid id, get [failureMsgRes].
+   *
+   * @param error the failure returned by the repository.
+   * @param failureMsgRes the generic message of the write.
+   */
+  @StringRes
+  private fun errorMsgResOf(error: Throwable, @StringRes failureMsgRes: Int): Int =
+      when (error) {
+        // Only a cancellation fails this way: the series holds MAX_CANCELLED_STARTS cancelled
+        // starts, so trying again can't work.
+        is AppointmentError.InvalidAppointment if
+            error.reason == AppointmentValidationError.INVALID_RECURRENCE
+         -> R.string.appointmentDetailsErrorTooManyCancelled
+        is AppointmentError.NotAuthenticated -> R.string.appointmentErrorNotSignedIn
+        is AppointmentError.PermissionDenied -> R.string.appointmentErrorPermissionDenied
+        else -> failureMsgRes
       }
 
   /** Stops the cancellation or deletion and shows [errorMsgRes]. */
