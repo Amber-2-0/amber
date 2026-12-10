@@ -61,8 +61,8 @@ internal object AppointmentDetailsTestTags {
 
 /**
  * A popup showing all the information of an appointment, as held by [viewModel]: its title at the
- * top, then the date, the time, how it repeats and the location, a line, then the note and the
- * reminders. Each information starts with an icon.
+ * top, then the date, the time and the location, a line, then the note, the reminders and how it
+ * repeats. Each information starts with an icon.
  *
  * The date and the times follow the app language. A blank title is replaced by "Event". A missing
  * date, time, location, note or reminder is said in a muted color, so that it isn't read as real
@@ -132,26 +132,6 @@ fun AppointmentDetailsPopup(
           isMissing = start == null,
           testTag = AppointmentDetailsTestTags.TIME,
       )
-      uiState.repeatRhythm?.let { rhythm ->
-        val until = uiState.repeatUntil
-        AppointmentDetailsLine(
-            icon = Icons.Outlined.Repeat,
-            contentDescriptionRes = R.string.appointmentDetailsRepeatIcon,
-            sentences =
-                listOf(
-                    if (until == null) {
-                      stringResource(R.string.appointmentDetailsRepeats, rhythm.asString(resources))
-                    } else {
-                      stringResource(
-                          R.string.appointmentDetailsRepeatsUntil,
-                          rhythm.asString(resources),
-                          dayMonthYearText(until, locale),
-                      )
-                    }
-                ),
-            testTag = AppointmentDetailsTestTags.REPEATS,
-        )
-      }
       AppointmentDetailsLine(
           icon = Icons.Outlined.Place,
           contentDescriptionRes = R.string.appointmentDetailsLocationIcon,
@@ -190,6 +170,26 @@ fun AppointmentDetailsPopup(
           isMissing = uiState.reminderMinutesBefore.isEmpty(),
           testTag = AppointmentDetailsTestTags.REMINDERS,
       )
+      uiState.repeatRhythm?.let { rhythm ->
+        val until = uiState.repeatUntil
+        AppointmentDetailsLine(
+            icon = Icons.Outlined.Repeat,
+            contentDescriptionRes = R.string.appointmentDetailsRepeatIcon,
+            sentences =
+                listOf(
+                    if (until == null) {
+                      stringResource(R.string.appointmentDetailsRepeats, rhythm.asString(resources))
+                    } else {
+                      stringResource(
+                          R.string.appointmentDetailsRepeatsUntil,
+                          rhythm.asString(resources),
+                          dayMonthYearText(until, locale),
+                      )
+                    }
+                ),
+            testTag = AppointmentDetailsTestTags.REPEATS,
+        )
+      }
     }
   }
 }
