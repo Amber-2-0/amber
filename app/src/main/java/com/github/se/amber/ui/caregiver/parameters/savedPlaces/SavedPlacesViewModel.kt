@@ -1,5 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -13,6 +14,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.PlaceWrite
 import com.github.se.amber.data.circle.SavedPlacesRepository
 import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.location.LocationUpdate
 import com.github.se.amber.data.location.LocationUpdatesRepository
 import com.github.se.amber.data.location.LocationUpdatesRepositoryProvider
@@ -20,9 +23,13 @@ import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
+import com.github.se.amber.model.location.centerOrNull
 import com.github.se.amber.model.location.isPreciseWithin
+import com.github.se.amber.model.location.toGeoLocation
+import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -60,9 +67,10 @@ sealed interface SavedPlacesUIState {
   data class BlockingError(@param:StringRes val errorMsgRes: Int) : SavedPlacesUIState
 
   /**
-   * The saved [places], by name. While a place is being added: [searchResults] of the address
-   * search, [isSearching] while it runs, and [here] for "I'm here now". [errorMsgRes] is a message
-   * to show once, then clear with [SavedPlacesViewModel.clearErrorMsg].
+   * The saved [places], by name. While a place is being added: the address search's text
+   * [addQuery], cleaned as it is typed, [searchResults] of the search, [isSearching] while it runs,
+   * [pickedLocation] once a place found is picked, and [here] for "I'm here now". [errorMsgRes] is
+   * a message to show once, then clear with [SavedPlacesViewModel.clearErrorMsg].
    *
    * [feedLost] means the list stopped updating after an error: [places] are the last ones known.
    * The screen shows it with a Retry button calling [SavedPlacesViewModel.retry], the only way to
@@ -71,12 +79,18 @@ sealed interface SavedPlacesUIState {
    */
   data class Content(
       val places: List<Place>,
-      val searchResults: List<GeoLocation> = emptyList(),
+      val addQuery: String = "",
+      val searchResults: List<FoundPlace> = emptyList(),
       val isSearching: Boolean = false,
+      val pickedLocation: GeoLocation? = null,
       val here: HereState = HereState.Idle,
       @param:StringRes val errorMsgRes: Int? = null,
       val feedLost: Boolean = false,
-  ) : SavedPlacesUIState
+  ) : SavedPlacesUIState {
+    /** The location Save would keep, or null while there is none to save. */
+    val locationToSave: GeoLocation?
+      get() = selectedLocationToSave(pickedLocation, here)
+  }
 }
 
 /** Where "I'm here now" is at. Every way it can end leaves [Locating]. */
@@ -132,6 +146,8 @@ internal val PLACE_SEARCH_DEBOUNCE = 300.milliseconds
  * A supplied [initialState] is used only by previews and screen tests and skips automatic loading.
  *
  * @param initialState Optional preview / test state.
+ * @param connectivityMonitor Tells a search that failed because the phone is offline from one the
+ *   search service refused, so only the first one asks to check the connection.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedPlacesViewModel(
@@ -141,6 +157,7 @@ class SavedPlacesViewModel(
     activeCircleRepository: ActiveCircleRepository? = null,
     placeSearchRepository: PlaceSearchRepository? = null,
     locationUpdatesRepository: LocationUpdatesRepository? = null,
+    connectivityMonitor: ConnectivityMonitor? = null,
     private val placeSearchDebounce: Duration = PLACE_SEARCH_DEBOUNCE,
 ) : ViewModel() {
 
@@ -156,6 +173,7 @@ class SavedPlacesViewModel(
   private val activeCircleRepositoryOverride = activeCircleRepository
   private val placeSearchRepositoryOverride = placeSearchRepository
   private val locationUpdatesRepositoryOverride = locationUpdatesRepository
+  private val connectivityMonitorOverride = connectivityMonitor
 
   // Resolved lazily so preview/test ViewModels with only [initialState] never touch Firebase.
   private val placesRepository: SavedPlacesRepository by lazy {
@@ -173,6 +191,9 @@ class SavedPlacesViewModel(
   private val locationUpdatesRepository: LocationUpdatesRepository by lazy {
     locationUpdatesRepositoryOverride ?: LocationUpdatesRepositoryProvider.default.repository
   }
+  private val connectivityMonitor: ConnectivityMonitor by lazy {
+    connectivityMonitorOverride ?: ConnectivityMonitorProvider.monitor
+  }
 
   /** The places, or why there are none yet. */
   private sealed interface Loaded {
@@ -188,8 +209,10 @@ class SavedPlacesViewModel(
   }
 
   private data class Form(
-      val searchResults: List<GeoLocation> = emptyList(),
+      val addQuery: String = "",
+      val searchResults: List<FoundPlace> = emptyList(),
       val isSearching: Boolean = false,
+      val pickedLocation: GeoLocation? = null,
       val here: HereState = HereState.Idle,
   )
 
@@ -211,8 +234,10 @@ class SavedPlacesViewModel(
                   is Loaded.Places ->
                       SavedPlacesUIState.Content(
                           places = loaded.places,
+                          addQuery = form.addQuery,
                           searchResults = form.searchResults,
                           isSearching = form.isSearching,
+                          pickedLocation = form.pickedLocation,
                           here = form.here,
                           errorMsgRes = errorMsgRes,
                           feedLost = loaded.feedLost,
@@ -267,10 +292,46 @@ class SavedPlacesViewModel(
   }
 
   /**
+   * Sets the address search's text, cleaned by [InputValidation.PLACE_QUERY] as it is typed, and
+   * searches it. Typing means neither the place picked nor "I'm here now" is the place to save
+   * anymore.
+   */
+  fun setAddressQuery(query: String) {
+    clearHere()
+    val cleaned = InputValidation.PLACE_QUERY.clean(query)
+    form.value = form.value.copy(addQuery = cleaned, pickedLocation = null)
+    searchAddress(cleaned)
+  }
+
+  /**
+   * Picks [place] from the places found as the place to save, shows it by its name in the address
+   * field, and drops the list. The saved place has its own name, so its location keeps the address.
+   * Picking a place means "I'm here now" is no longer the place to save.
+   */
+  fun pickSuggestion(place: FoundPlace) {
+    clearHere()
+    form.value =
+        form.value.copy(
+            addQuery = place.location.placeName.orEmpty(),
+            pickedLocation = place.withAddressAsName(),
+        )
+    searchAddress("")
+  }
+
+  /**
+   * Empties the address field and drops the place picked, when the caregiver turns to "I'm here
+   * now" instead. "I'm here now" itself is left as it is.
+   */
+  fun clearAddressSearch() {
+    form.value = form.value.copy(addQuery = "", pickedLocation = null)
+    searchAddress("")
+  }
+
+  /**
    * Looks up [query] as an address once typing pauses for [PLACE_SEARCH_DEBOUNCE]. A newer query
    * cancels the previous wait/search. A short or blank query clears the results at once. A result
    * (or its error toast) is applied only if [query] is still the text in the field, so a slow older
-   * search cannot replace a newer one.
+   * search cannot replace a newer one. It looks around the circle's saved places first.
    */
   fun searchAddress(query: String) {
     searchJob?.cancel()
@@ -284,13 +345,16 @@ class SavedPlacesViewModel(
     searchJob = viewModelScope.launch {
       delay(placeSearchDebounce)
       if (!isActive || addressQuery != query) return@launch
-      val result = placeSearchRepository.search(query)
+      val near = (loaded.value as? Loaded.Places)?.places?.map { it.location }?.centerOrNull()
+      val result = placeSearchRepository.searchNear(query, near)
       if (!isActive || addressQuery != query) return@launch
       form.value =
           form.value.copy(searchResults = result.getOrDefault(emptyList()), isSearching = false)
       result.onFailure { e ->
         Log.e(TAG, "Error searching an address", e)
-        errorMsgRes.value = R.string.savedPlacesErrorSearch
+        errorMsgRes.value =
+            if (connectivityMonitor.isOnline.value) R.string.savedPlacesErrorSearchFailed
+            else R.string.savedPlacesErrorSearch
       }
     }
   }
@@ -326,8 +390,8 @@ class SavedPlacesViewModel(
   }
 
   /**
-   * Drops a finished or in-progress "I'm here now" result. Used when the caregiver types an address
-   * or picks a suggestion, so only one selected location stays active.
+   * Drops a finished or in-progress "I'm here now" result, so only one selected location stays
+   * active. [setAddressQuery] and [pickSuggestion] call it.
    */
   fun clearHere() {
     hereJob?.cancel()
@@ -395,7 +459,7 @@ class SavedPlacesViewModel(
               is LocationUpdate.Position ->
                   update.position
                       .takeIf { !it.isLastKnown && it.isPreciseWithin(HERE_MAX_ACCURACY_METERS) }
-                      ?.let { HereState.Found(GeoLocation(lat = it.lat, lng = it.lng)) }
+                      ?.let { HereState.Found(it.toGeoLocation()) }
             }
           }
           .filterNotNull()

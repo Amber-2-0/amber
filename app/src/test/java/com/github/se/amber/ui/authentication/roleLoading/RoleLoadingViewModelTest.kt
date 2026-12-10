@@ -1,7 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.roleloading
 
@@ -55,6 +55,7 @@ class RoleLoadingViewModelTest {
   private lateinit var viewModel: RoleLoadingViewModel
   private val sessionCalls = mutableListOf<String>()
   private var clearFailure: Exception? = null
+  private val cachedUsers = mutableListOf<UserProfile>()
 
   @Before
   fun setUp() {
@@ -83,6 +84,7 @@ class RoleLoadingViewModelTest {
                 if (failure != null) Result.failure(failure) else authRepository.signOut()
               }
             },
+            cacheCircles = { cachedUsers += it },
         )
   }
 
@@ -111,13 +113,16 @@ class RoleLoadingViewModelTest {
   // ---------- loadRole ----------
 
   @Test
-  fun loadRole_patientProfile_emitsLoadedPatient() = runTest {
-    stubProfile(UserProfile(uid = "uid123", role = Role.PATIENT, circleIds = listOf("circle-1")))
+  fun loadRole_patientProfile_emitsLoadedPatientAndCachesTheirCircles() = runTest {
+    val patient = UserProfile(uid = "uid123", role = Role.PATIENT, circleIds = listOf("circle-1"))
+    stubProfile(patient)
 
     viewModel.loadRole()
     advanceUntilIdle()
 
     assertEquals(RoleState.Loaded(Role.PATIENT), viewModel.state.value.roleState)
+    // So their screens work if the phone goes offline before they open them
+    assertEquals(listOf(patient), cachedUsers)
   }
 
   @Test
@@ -212,6 +217,8 @@ class RoleLoadingViewModelTest {
         RoleState.NeedsCareCircle(CareCircleDestination.Choice),
         viewModel.state.value.roleState,
     )
+    // No circle to cache
+    assertTrue(cachedUsers.isEmpty())
   }
 
   @Test
@@ -235,6 +242,7 @@ class RoleLoadingViewModelTest {
     advanceUntilIdle()
 
     assertEquals(RoleState.Error, viewModel.state.value.roleState)
+    assertTrue(cachedUsers.isEmpty())
   }
 
   @Test

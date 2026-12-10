@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -60,13 +61,13 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param isSaving true while a create-profile request is in flight.
  * @param isLoading true while the saved profile is being read, before the role buttons can be used.
  * @param errorMsgRes actionable repository failure message, or null when there is none. Shown under
- *   the role buttons. The photo toast uses [photoErrorMsgRes], so the two messages don't share a
+ *   the role buttons. The photo popup uses [photoErrorMsgRes], so the two messages don't share a
  *   field.
  * @param isPhotoBusy true while a profile photo is being chosen, taken or saved.
  * @param photoPreviewPath pending photo shown in the photo circle, or null when there is none.
  * @param photoVersion goes up each time the photo changes. The pending photo keeps the same path,
  *   so the circle uses this to load the new picture instead of the one it already has.
- * @param photoErrorMsgRes toast message for the last photo failure, or null when there is none.
+ * @param photoErrorMsgRes popup message for the last photo failure, or null when there is none.
  */
 data class CreateProfileUIState(
     val name: String = "",
@@ -541,8 +542,8 @@ class CreateProfileViewModel(
 
   /**
    * Removes the chosen photo, so nothing is uploaded with the circle, and shows the initial again.
-   * A failure keeps the photo and shows a toast. Ignored while a picture is being chosen or saved.
-   * A remove button on the screen might come later.
+   * A failure keeps the photo and shows the error popup. Ignored while a picture is being chosen or
+   * saved. A remove button on the screen might come later.
    */
   fun onRemovePhoto() {
     if (!tryStartBusy()) return
@@ -560,7 +561,9 @@ class CreateProfileViewModel(
     }
   }
 
-  /** Clears [CreateProfileUIState.photoErrorMsgRes] once the toast was shown. */
+  /**
+   * Clears [CreateProfileUIState.photoErrorMsgRes] once the popup showing the error was dismissed.
+   */
   fun clearPhotoErrorMsg() {
     _uiState.update { it.copy(photoErrorMsgRes = null) }
   }
@@ -588,7 +591,7 @@ class CreateProfileViewModel(
   }
 
   /**
-   * Shows the toast [messageRes] for [error] and logs it, so a failure on a phone leaves a trace.
+   * Shows the popup [messageRes] for [error] and logs it, so a failure on a phone leaves a trace.
    */
   private fun showPhotoError(
       error: Throwable,
@@ -639,11 +642,11 @@ private fun Throwable.errorMessage(): Int =
       is ProfileReadError.PermissionDenied -> R.string.createProfileErrorPermissionDenied
       is ProfileCreationError.Network,
       is ProfileUpdateError.Network,
-      is ProfileReadError.Network -> R.string.createProfileErrorOffline
+      is ProfileReadError.Network -> R.string.errorOffline
       else -> R.string.createProfileErrorUnknown
     }
 
-/** Maps a photo failure to the toast shown on the create-profile screen. */
+/** Maps a photo failure to the popup shown on the create-profile screen. */
 @StringRes
 private fun Throwable.photoErrorMessage(): Int =
     if (this is PersonPhotoError.CannotPreparePhoto) {

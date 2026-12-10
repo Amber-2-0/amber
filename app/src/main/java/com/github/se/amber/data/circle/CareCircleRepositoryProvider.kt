@@ -1,6 +1,9 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.circle
+
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 
 /**
  * Holds a single [CareCircleRepository], built lazily by `factory` on first access.
@@ -11,7 +14,9 @@ package com.github.se.amber.data.circle
  * tries again.
  */
 class CareCircleRepositoryProvider(
-    factory: () -> CareCircleRepository = { FirebaseCareCircleRepository() },
+    factory: () -> CareCircleRepository = {
+      FirebaseCareCircleRepository(ConnectivityMonitorProvider.monitor)
+    },
 ) {
   val repository: CareCircleRepository by lazy(factory)
 

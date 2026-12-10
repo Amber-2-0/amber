@@ -4,6 +4,7 @@ package com.github.se.amber.data.appointment
 
 import com.github.se.amber.data.appointment.reminder.ReminderCheckingAppointmentRepository
 import com.github.se.amber.data.appointment.reminder.checkRemindersNow
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 
 /**
  * Holds a single [AppointmentRepository], built lazily by `factory` on first access.
@@ -18,7 +19,8 @@ import com.github.se.amber.data.appointment.reminder.checkRemindersNow
  */
 class AppointmentRepositoryProvider(
     factory: () -> AppointmentRepository = {
-      ReminderCheckingAppointmentRepository(FirebaseAppointmentRepository()) { checkRemindersNow() }
+      val firebase = FirebaseAppointmentRepository(ConnectivityMonitorProvider.monitor)
+      ReminderCheckingAppointmentRepository(firebase) { checkRemindersNow() }
     },
 ) {
   val repository: AppointmentRepository by lazy(factory)

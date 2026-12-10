@@ -3,6 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -25,7 +26,6 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.displayNameOf
 import com.github.se.amber.model.circle.taggableIds
 import com.github.se.amber.model.location.GeoLocation
-import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MediaRepositoryProvider
@@ -33,39 +33,31 @@ import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
-import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
+import com.github.se.amber.ui.common.location.LocationField
+import com.github.se.amber.ui.common.location.LocationUIState
+import com.github.se.amber.ui.common.location.pickablePlaces
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -114,36 +106,8 @@ class PersonNotTaggedException(val error: MediaViewModelErrorMessage) : Exceptio
 fun unknownMemberLabel(number: Int): UiText =
     UiText.Resource(R.string.unknownMember, listOf(number))
 
-/**
- * Represents where the media was made: the place the user searches for, and the place picked.
- *
- * @param query What the user typed to search for where the media was made.
- * @param suggestions Real places matching [query], to pick from.
- * @param isSearching Whether a search for [query] is waiting or running, so the screen can tell
- *   "searching" from "no places found".
- * @param searchFailed Whether the last search for [query] failed, so the screen can tell "the
- *   search failed" from "no places found" and offer to retry.
- * @param pickedPlace The real place picked from [suggestions] or the circle's saved places; null if
- *   none was picked.
- * @param selectedPlaceId The id of the saved place picked as [pickedPlace]; null if it wasn't one
- *   of the circle's saved places.
- */
-data class MediaLocationUIState(
-    val query: String = "",
-    val suggestions: List<GeoLocation> = emptyList(),
-    val isSearching: Boolean = false,
-    val searchFailed: Boolean = false,
-    val pickedPlace: GeoLocation? = null,
-    val selectedPlaceId: String? = null,
-) {
-  /** A typed place must be picked from the suggestions: only real places are saved. */
-  val hasValidPlace: Boolean
-    get() = query.isBlank() || pickedPlace != null
-
-  /** Whether [query] is long enough to be searched; shorter ones match too many places. */
-  val isLongEnoughToSearch: Boolean
-    get() = isPlaceQueryLongEnough(query)
-}
+/** The upload screens' name for [LocationUIState], so their code keeps importing it from here. */
+typealias MediaLocationUIState = LocationUIState
 
 /**
  * What every upload screen state (text, picture, audio) holds. A screen state keeps it in one
@@ -326,12 +290,8 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    */
   private val _events = Channel<MediaEvent>(Channel.BUFFERED)
   val events: Flow<MediaEvent> = _events.receiveAsFlow()
-  /**
-   * What the user types in the place field, searched once they stop typing. Not a StateFlow: a
-   * retry sends the same text again, and a StateFlow would drop it as unchanged.
-   */
-  private val placeQueries =
-      MutableSharedFlow<String>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+  /** The place field: what the user types, the places it matches, and the place picked. */
+  private val locationField = LocationField(placeRepo, viewModelScope, initialState.common.location)
 
   // id -> label shown on the "who is involved" chips.
   // All the names in the care circle are clickable, using chips.
@@ -368,7 +328,9 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
 
   init {
     loadCircle()
-    searchPlacesAsTyped()
+    viewModelScope.launch {
+      locationField.state.collect { location -> updateCommon { it.copy(location = location) } }
+    }
   }
 
   /**
@@ -421,11 +383,6 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   protected open fun onUploaded() {
     // Nothing to do by default: only a screen that keeps files of its own (the picture's camera
     // captures) needs to know the upload took its file
-  }
-
-  /** This circle's saved places that are real points on the map. */
-  private fun CareCircle.pickablePlaces(): Map<String, Place> = places.filterValues {
-    it.location.lat != null && it.location.lng != null
   }
 
   /** Loads the care circle associated with the authenticated user. */
@@ -689,28 +646,14 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   }
 
   /**
-   * Updates the place search typed by the user; [searchPlacesAsTyped] looks it up once they stop
-   * typing. Any place picked before is dropped: the text no longer names it.
+   * Updates the place search typed by the user; it is looked up once they stop typing. Any place
+   * picked before is dropped: the text no longer names it.
    *
    * @param query The text typed in the place field, cut at
    *   [InputValidation.PLACE_QUERY_MAX_LENGTH].
    */
   fun setPlaceQuery(query: String) {
-    val cleaned = InputValidation.PLACE_QUERY.clean(query)
-    // Nothing changed: no new search will come, so it mustn't look like one is running
-    if (cleaned == _uiState.value.common.location.query) return
-    updateCommon {
-      val location = MediaLocationUIState(query = cleaned, suggestions = it.location.suggestions)
-      val willSearch = location.isLongEnoughToSearch
-      it.copy(
-          location =
-              location.copy(
-                  isSearching = willSearch,
-                  suggestions = if (willSearch) location.suggestions else emptyList(),
-              )
-      )
-    }
-    placeQueries.tryEmit(cleaned)
+    locationField.setQuery(query)
   }
 
   /**
@@ -718,56 +661,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * didn't change, so [setPlaceQuery] doesn't search it again.
    */
   fun retryPlaceSearch() {
-    val location = _uiState.value.common.location
-    if (!location.searchFailed) return
-    updateCommon { it.copy(location = it.location.copy(isSearching = true, searchFailed = false)) }
-    placeQueries.tryEmit(location.query)
-  }
-
-  /**
-   * Looks up real places matching what the user types, once they stop typing: Geocoder goes over
-   * the network, so not on every key. A newer query cancels the search still running for an older
-   * one, and a result is only kept if the field still shows the query it was searched for.
-   */
-  @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-  private fun searchPlacesAsTyped() {
-    placeQueries
-        .debounce(PLACE_SEARCH_DEBOUNCE)
-        .filter { isPlaceQueryLongEnough(it) }
-        .mapLatest { query -> query to placeRepo.search(query) }
-        .onEach { (query, result) -> showPlaceSearchResult(query, result) }
-        .launchIn(viewModelScope)
-  }
-
-  /**
-   * Shows the places found for [query], unless the user has typed something else or picked a place
-   * since.
-   *
-   * @param query The text that was searched.
-   * @param result The places found, or why the search failed.
-   */
-  private fun showPlaceSearchResult(query: String, result: Result<List<GeoLocation>>) {
-    val current = _uiState.value.common.location
-    if (current.query != query || current.pickedPlace != null) return
-    result
-        .onSuccess { places ->
-          updateCommon {
-            it.copy(location = it.location.copy(suggestions = places, isSearching = false))
-          }
-        }
-        // Shown inline through searchFailed; errorMsgRes is left to the upload and the circle
-        .onFailure {
-          updateCommon {
-            it.copy(
-                location =
-                    it.location.copy(
-                        suggestions = emptyList(),
-                        isSearching = false,
-                        searchFailed = true,
-                    )
-            )
-          }
-        }
+    locationField.retry()
   }
 
   /**
@@ -776,12 +670,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * @param place One of [MediaLocationUIState.suggestions].
    */
   fun selectPlace(place: GeoLocation) {
-    if (place.lat == null || place.lng == null) return // not a point on the map
-    updateCommon {
-      it.copy(
-          location = MediaLocationUIState(query = place.placeName.orEmpty(), pickedPlace = place)
-      )
-    }
+    locationField.select(place)
   }
 
   /**
@@ -791,13 +680,8 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * @param placeId One of the keys of [placeOptions].
    */
   fun selectPlace(placeId: String) {
-    if (_uiState.value.common.location.selectedPlaceId == placeId) {
-      setPlaceQuery("")
-      return
-    }
     val place = _careCircle.value?.pickablePlaces()?.get(placeId) ?: return
-    selectPlace(place.location.copy(placeName = place.name))
-    updateCommon { it.copy(location = it.location.copy(selectedPlaceId = placeId)) }
+    locationField.toggleSaved(placeId, place.location.copy(placeName = place.name))
   }
 
   /**
@@ -933,8 +817,5 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
 
   private companion object {
     const val TAG = "MediaViewModel"
-
-    /** How long the user must stop typing before their place search is sent. */
-    val PLACE_SEARCH_DEBOUNCE = 300.milliseconds
   }
 }

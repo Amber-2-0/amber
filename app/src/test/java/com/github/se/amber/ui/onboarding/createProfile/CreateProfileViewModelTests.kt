@@ -766,7 +766,7 @@ class CreateProfileViewModelTests {
     advanceUntilIdle()
 
     assertEquals(
-        R.string.createProfileErrorOffline,
+        R.string.errorOffline,
         viewModel.uiState.value.errorMsgRes,
     )
     assertEquals(0, successCount)
@@ -800,7 +800,7 @@ class CreateProfileViewModelTests {
     viewModel.onRoleSelected(Role.PATIENT, onSuccess)
     advanceUntilIdle()
     assertEquals(
-        R.string.createProfileErrorOffline,
+        R.string.errorOffline,
         viewModel.uiState.value.errorMsgRes,
     )
 
@@ -906,12 +906,12 @@ class CreateProfileViewModelTests {
             ProfileUpdateError.InvalidPersonDetails to R.string.createProfileErrorInvalidName,
             ProfileUpdateError.NotAuthenticated to R.string.createProfileErrorSessionExpired,
             ProfileUpdateError.PermissionDenied to R.string.createProfileErrorPermissionDenied,
-            ProfileUpdateError.Network to R.string.createProfileErrorOffline,
+            ProfileUpdateError.Network to R.string.errorOffline,
         )
     val readFailures =
         mapOf(
             ProfileReadError.PermissionDenied to R.string.createProfileErrorPermissionDenied,
-            ProfileReadError.Network to R.string.createProfileErrorOffline,
+            ProfileReadError.Network to R.string.errorOffline,
         )
     coEvery { profileRepository.createProfile(any(), any()) } returns
         Result.failure(ProfileCreationError.ProfileAlreadyExists)

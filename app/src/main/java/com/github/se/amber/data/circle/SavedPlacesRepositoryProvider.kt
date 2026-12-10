@@ -1,6 +1,9 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.circle
+
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 
 /**
  * Holds a single [SavedPlacesRepository], built lazily by `factory` on first access, like
@@ -11,7 +14,9 @@ package com.github.se.amber.data.circle
  * [default] only.
  */
 class SavedPlacesRepositoryProvider(
-    factory: () -> SavedPlacesRepository = { FirebaseCareCircleRepository() },
+    factory: () -> SavedPlacesRepository = {
+      FirebaseCareCircleRepository(ConnectivityMonitorProvider.monitor)
+    },
 ) {
   val repository: SavedPlacesRepository by lazy(factory)
 

@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createProfile
@@ -40,8 +41,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * Photo behaviour of [CreateProfileViewModel]: the busy flag, the toast, and the photo shown. The
- * photo shown is always the pending copy, so a picked file is dropped once it is saved.
+ * Photo behaviour of [CreateProfileViewModel]: the busy flag, the error message, and the photo
+ * shown. The photo shown is always the pending copy, so a picked file is dropped once it is saved.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateProfilePhotoTest {

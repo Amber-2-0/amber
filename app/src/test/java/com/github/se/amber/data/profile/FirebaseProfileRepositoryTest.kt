@@ -2,9 +2,11 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.profile
 
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -16,6 +18,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import io.mockk.every
 import io.mockk.mockk
@@ -42,6 +45,7 @@ class FirebaseProfileRepositoryTest {
   private lateinit var user: FirebaseUser
   private lateinit var transaction: Transaction
   private lateinit var repository: FirebaseProfileRepository
+  private val monitor = FakeConnectivityMonitor()
 
   @Before
   fun setUp() {
@@ -57,7 +61,7 @@ class FirebaseProfileRepositoryTest {
     every { firestore.collection("users") } returns collection
     every { collection.document(uid) } returns document
 
-    repository = FirebaseProfileRepository(auth, firestore)
+    repository = FirebaseProfileRepository(monitor, auth, firestore)
   }
 
   @Test
@@ -328,7 +332,7 @@ class FirebaseProfileRepositoryTest {
   @Test
   fun getProfile_rethrowsCancellationException() = runTest {
     val cancellation = CancellationException("profile read cancelled")
-    every { document.get() } returns Tasks.forException(cancellation)
+    every { document.get(Source.DEFAULT) } returns Tasks.forException(cancellation)
 
     try {
       repository.getProfile(uid)
@@ -584,16 +588,45 @@ class FirebaseProfileRepositoryTest {
     assertFailure<T>(updateFailingWith(error))
   }
 
+  @Test
+  fun getProfile_offline_readsOnlyThePhonesCopy() = runTest {
+    monitor.isOnline.value = false
+    val profile =
+        UserProfile(
+            uid = uid,
+            role = Role.PATIENT,
+            person = Person(id = uid, firstName = "Ada", lastName = "Lovelace"),
+            circleIds = listOf("circle-1"),
+        )
+    val snapshot = mockk<DocumentSnapshot>()
+    every { snapshot.exists() } returns true
+    every { snapshot.contains("role") } returns true
+    every { snapshot.toObject(UserProfile::class.java) } returns profile
+    every { document.get(Source.CACHE) } returns Tasks.forResult(snapshot)
+
+    assertEquals(profile, repository.getProfile(uid).getOrThrow())
+    verify(exactly = 0) { document.get(Source.DEFAULT) }
+  }
+
+  @Test
+  fun getProfile_offline_aProfileNeverReadOnThisPhoneFailsAsNetwork() = runTest {
+    monitor.isOnline.value = false
+    every { document.get(Source.CACHE) } returns
+        Tasks.forException(firestoreFailure(FirebaseFirestoreException.Code.UNAVAILABLE))
+
+    assertFailure<ProfileReadError.Network>(repository.getProfile(uid))
+  }
+
   private fun stubProfileDocument(reference: DocumentReference, profile: UserProfile?) =
       mockk<DocumentSnapshot>().also { snapshot ->
         every { snapshot.exists() } returns (profile != null)
         every { snapshot.contains("role") } returns (profile != null)
         every { snapshot.toObject(UserProfile::class.java) } returns profile
-        every { reference.get() } returns Tasks.forResult(snapshot)
+        every { reference.get(Source.DEFAULT) } returns Tasks.forResult(snapshot)
       }
 
   private suspend fun getProfileFailingWith(error: Exception): Result<UserProfile?> {
-    every { document.get() } returns Tasks.forException(error)
+    every { document.get(Source.DEFAULT) } returns Tasks.forException(error)
     return repository.getProfile(uid)
   }
 

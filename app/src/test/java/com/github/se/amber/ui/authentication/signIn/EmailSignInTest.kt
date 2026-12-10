@@ -3,6 +3,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.authentication.signIn
 
@@ -30,6 +31,7 @@ import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.ui.onboarding.AmberHeaderTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -38,15 +40,12 @@ import io.mockk.verify
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /**
  * Tests the sign-in screen's rendering, loading state, and callbacks with Compose.
@@ -147,6 +146,7 @@ class EmailSignInScreenTest {
   fun googleButtonIsEnabledByDefault() {
     setScreen()
     composeTestRule.onNodeWithTag(EmailSignInTestTags.GOOGLE_BUTTON).assertIsEnabled()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test
@@ -189,31 +189,40 @@ class EmailSignInScreenTest {
   }
 
   @Test
-  fun displayedErrorIsClearedInViewModel() {
+  fun displayedErrorIsShownInAPopup() {
+    setScreen(mockViewModel(EmailSignInUIState(errorMessageRes = R.string.signInErrorFailed)))
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.signInErrorFailed))
+  }
+
+  @Test
+  fun closingTheErrorPopupClearsTheErrorInViewModel() {
     val model = mockViewModel(EmailSignInUIState(errorMessageRes = R.string.signInErrorFailed))
     setScreen(model)
-    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
 
     verify(exactly = 1) { model.clearError() }
   }
 
   @Test
   @Config(qualifiers = "fr")
-  fun noGoogleAccountErrorToastIsShownInFrench() {
+  fun noGoogleAccountErrorPopupIsShownInFrench() {
     setScreen(
         mockViewModel(EmailSignInUIState(errorMessageRes = R.string.signInErrorNoGoogleAccount))
     )
-    composeTestRule.waitForIdle()
 
     // Don't assert on the exact text, so rewording it doesn't break the test. The test checks that
-    // a toast is shown and that it isn't in English, which is the default fallback.
+    // the popup is shown and that its message isn't in English, which is the default fallback.
     val context = ApplicationProvider.getApplicationContext<Context>()
     val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
     val englishText =
         context.createConfigurationContext(english).getString(R.string.signInErrorNoGoogleAccount)
-    val toast = ShadowToast.getTextOfLatestToast()
-    assertNotNull(toast)
-    assertNotEquals(englishText, toast)
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE).assertIsDisplayed()
+    composeTestRule.onNodeWithText(englishText).assertDoesNotExist()
   }
 
   @Test
