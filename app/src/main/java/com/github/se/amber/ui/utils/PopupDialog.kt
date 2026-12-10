@@ -48,6 +48,7 @@ import com.github.se.amber.ui.theme.POPUP_DIALOG_MAX_HEIGHT_FRACTION
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FOR_ERRORS
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FRACTION
 import com.github.se.amber.ui.theme.ROUND_CORNER
+import com.github.se.amber.ui.theme.WEIGHT_ONE
 
 /**
  * Shared popup frame with a title, close button, caller content, and one bottom action.
@@ -116,7 +117,7 @@ fun PopupDialog(
           modifier = Modifier.imePadding().padding(CAREGIVER_PADDING_MEDIUM),
           verticalArrangement = Arrangement.SpaceBetween,
       ) {
-        Column(modifier = Modifier.weight(1f, fill = false)) {
+        Column(modifier = Modifier.weight(WEIGHT_ONE, fill = false)) {
           // The close icon is above the title, so its place does not depend on the length of the
           // title. The title is pushed down by the size of the icon.
           val iconSize = if (isPatient) PATIENT_ICON_SIZE else CAREGIVER_ICON_SIZE
@@ -149,7 +150,7 @@ fun PopupDialog(
           // Only the content scrolls when it is taller than the popup.
           Column(
               modifier =
-                  Modifier.weight(1f, fill = false)
+                  Modifier.weight(WEIGHT_ONE, fill = false)
                       .verticalScroll(rememberScrollState())
                       .padding(top = CAREGIVER_PADDING_MEDIUM),
           ) {

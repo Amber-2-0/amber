@@ -130,6 +130,19 @@ class PopupDialogTest {
         composeTestRule.onNodeWithTag(DISMISS_TAG).getUnclippedBoundsInRoot().top <
             composeTestRule.onNodeWithTag(TITLE_TAG).getUnclippedBoundsInRoot().top
     )
+    val titleBounds = composeTestRule.onNodeWithTag(TITLE_TAG).getUnclippedBoundsInRoot()
+    val contentBounds = composeTestRule.onNodeWithTag(CONTENT_TAG).getUnclippedBoundsInRoot()
+    val actionBounds = composeTestRule.onNodeWithTag(ACTION_TAG).getUnclippedBoundsInRoot()
+
+    assertTrue(
+        "Content must remain below the title",
+        contentBounds.top >= titleBounds.bottom,
+    )
+
+    assertTrue(
+        "Spare space must be below the content",
+        contentBounds.top - titleBounds.bottom < actionBounds.top - contentBounds.bottom,
+    )
 
     composeTestRule.onNodeWithTag(DISMISS_TAG).performClick()
     assertEquals(1, dismissCount)
@@ -263,8 +276,15 @@ class PopupDialogTest {
         }
       }
     }
+    composeTestRule.onNodeWithTag(ACTION_TAG).assertIsDisplayed()
+    val initialActionBounds = composeTestRule.onNodeWithTag(ACTION_TAG).getUnclippedBoundsInRoot()
 
     composeTestRule.onNodeWithTag("${CONTENT_TAG}99").performScrollTo().assertIsDisplayed()
+    // The action is outside the scroll area, so scrolling the content does not move it.
+    assertEquals(
+        initialActionBounds,
+        composeTestRule.onNodeWithTag(ACTION_TAG).getUnclippedBoundsInRoot(),
+    )
     composeTestRule.onNodeWithTag(TITLE_TAG).assertIsDisplayed()
     assertEquals(if (isPatient) patientTitleSize else caregiverTitleSize, titleFontSize())
     composeTestRule.onNodeWithTag(DISMISS_TAG).assertIsDisplayed()
