@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -27,16 +28,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
 import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.ui.calendar.dayMonthYearText
-import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverStepper
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
-import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.picker.DisplayScrollableDayPicker
 import com.github.se.amber.ui.utils.selectableChipColors
 import java.time.LocalDate
 
@@ -47,7 +47,8 @@ object AppointmentRepeatTestTags {
   const val DECREASE_EVERY = "appointment_repeat_decrease_every"
   const val EVERY_VALUE = "appointment_repeat_every_value"
   const val INCREASE_EVERY = "appointment_repeat_increase_every"
-  const val UNTIL_BUTTON = "appointment_repeat_until_button"
+  const val NO_END_SWITCH = "appointment_repeat_no_end_switch"
+  const val UNTIL_PICKER = "appointment_repeat_until_picker"
   const val SUMMARY = "appointment_repeat_summary"
 
   /** The chip that makes the series count in [unit]. */
@@ -61,7 +62,8 @@ object AppointmentRepeatTestTags {
  * The box holds:
  * - a stepper for how many units lie between two occurrences, from 1 to [maxEvery];
  * - a chip for each unit: days, weeks and months;
- * - the end date, on a button that picks it;
+ * - a "No end date" switch, off by default, and while it is off, a picker for the last day, from
+ *   [startDate] up to [MAX_RECURRENCE_END_YEARS] years later;
  * - a sentence that sums up the choice.
  *
  * It only shows the state it is given and reports the clicks: the ViewModel owns the choice.
@@ -75,10 +77,12 @@ object AppointmentRepeatTestTags {
  * @param maxEvery the largest [every]. The plus button is disabled there.
  * @param onDecreaseEvery called by the minus button. It is disabled at 1.
  * @param onIncreaseEvery called by the plus button.
- * @param startDate the day of the first occurrence, for the summary.
+ * @param startDate the day of the first occurrence, for the summary and the first day of the
+ *   picker.
  * @param untilDate the last day an occurrence may start on, or null for a series with no end.
- * @param canPickUntilDate whether the end date button can be clicked.
- * @param onPickUntilDate called by the end date button.
+ * @param onUntilDateChange called with the new last day: null when the "No end date" switch is
+ *   turned on, [DEFAULT_RECURRENCE_END_YEARS] year after [startDate] when it is turned off, and the
+ *   picked day otherwise.
  */
 @Composable
 fun DisplayAppointmentRepeat(
@@ -93,8 +97,7 @@ fun DisplayAppointmentRepeat(
     onIncreaseEvery: () -> Unit = {},
     startDate: LocalDate = LocalDate.now(),
     untilDate: LocalDate? = null,
-    canPickUntilDate: Boolean = true,
-    onPickUntilDate: () -> Unit = {},
+    onUntilDateChange: (LocalDate?) -> Unit = {},
 ) {
   // Dates follow the app language
   val locale = LocalConfiguration.current.locales[0]
@@ -103,25 +106,13 @@ fun DisplayAppointmentRepeat(
       modifier = modifier.fillMaxWidth(),
       verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
   ) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-      Text(
-          modifier = Modifier.weight(WEIGHT_ONE),
-          text = stringResource(R.string.addAppointmentRecurrent),
-          color = MaterialTheme.colorScheme.onBackground,
-          style = MaterialTheme.typography.titleMedium,
-      )
-      Switch(
-          modifier = Modifier.testTag(AppointmentRepeatTestTags.RECURRENT_SWITCH),
-          checked = isRecurrent,
-          onCheckedChange = onRecurrentChange,
-          colors =
-              SwitchDefaults.colors(
-                  checkedTrackColor = MaterialTheme.colorScheme.tertiary,
-                  checkedThumbColor = MaterialTheme.colorScheme.surface,
-                  checkedBorderColor = MaterialTheme.colorScheme.tertiary,
-              ),
-      )
-    }
+    RepeatSwitchRow(
+        text = stringResource(R.string.addAppointmentRecurrent),
+        textColor = MaterialTheme.colorScheme.onBackground,
+        checked = isRecurrent,
+        onCheckedChange = onRecurrentChange,
+        switchTestTag = AppointmentRepeatTestTags.RECURRENT_SWITCH,
+    )
 
     if (isRecurrent) {
       Column(
@@ -186,26 +177,25 @@ fun DisplayAppointmentRepeat(
           }
         }
 
-        // The end date
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_REGULAR),
-        ) {
-          Text(
-              text = stringResource(R.string.addAppointmentRepeatUntil),
-              color = MaterialTheme.colorScheme.onSurface,
-              style = MaterialTheme.typography.titleMedium,
-          )
-          DisplayCaregiverButton(
-              modifier = Modifier.weight(WEIGHT_ONE),
-              onClick = onPickUntilDate,
-              enabled = canPickUntilDate,
-              text =
-                  untilDate?.let { dayMonthYearText(it, locale) }
-                      ?: stringResource(R.string.addAppointmentRepeatNoEnd),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
-              buttonTestTag = AppointmentRepeatTestTags.UNTIL_BUTTON,
+        // The end date: a day from the first occurrence onwards, unless the series has no end
+        RepeatSwitchRow(
+            text = stringResource(R.string.addAppointmentRepeatNoEnd),
+            textColor = MaterialTheme.colorScheme.onSurface,
+            checked = untilDate == null,
+            onCheckedChange = { isEndless ->
+              onUntilDateChange(
+                  if (isEndless) null else startDate.plusYears(DEFAULT_RECURRENCE_END_YEARS)
+              )
+            },
+            switchTestTag = AppointmentRepeatTestTags.NO_END_SWITCH,
+        )
+        if (untilDate != null) {
+          DisplayScrollableDayPicker(
+              modifier = Modifier.testTag(AppointmentRepeatTestTags.UNTIL_PICKER),
+              date = untilDate,
+              minDate = startDate,
+              maxDate = startDate.plusYears(MAX_RECURRENCE_END_YEARS),
+              onDateSelected = onUntilDateChange,
           )
         }
 
@@ -229,6 +219,44 @@ fun DisplayAppointmentRepeat(
         )
       }
     }
+  }
+}
+
+/**
+ * A row with [text] on the left and a switch on the right.
+ *
+ * @param text the label of the switch.
+ * @param textColor the color of [text], which depends on the background behind it.
+ * @param checked whether the switch is on.
+ * @param onCheckedChange called with the new value when the switch is flipped.
+ * @param switchTestTag the test tag of the switch.
+ */
+@Composable
+private fun RepeatSwitchRow(
+    text: String,
+    textColor: Color,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    switchTestTag: String,
+) {
+  Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Text(
+        modifier = Modifier.weight(WEIGHT_ONE),
+        text = text,
+        color = textColor,
+        style = MaterialTheme.typography.titleMedium,
+    )
+    Switch(
+        modifier = Modifier.testTag(switchTestTag),
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        colors =
+            SwitchDefaults.colors(
+                checkedTrackColor = MaterialTheme.colorScheme.tertiary,
+                checkedThumbColor = MaterialTheme.colorScheme.surface,
+                checkedBorderColor = MaterialTheme.colorScheme.tertiary,
+            ),
+    )
   }
 }
 

@@ -643,8 +643,7 @@
     <string name="addAppointmentRepeatEvery">Every</string>
     <string name="addAppointmentRepeatLess">Repeat less often</string>
     <string name="addAppointmentRepeatMore">Repeat more often</string>
-    <string name="addAppointmentRepeatUntil">Until</string>
-    <string name="addAppointmentRepeatNoEnd">No end date · pick one</string>
+    <string name="addAppointmentRepeatNoEnd">No end date</string>
     <string name="addAppointmentRepeatSummaryNoEnd">Repeats %1$s from %2$s, with no end date</string>
     <string name="addAppointmentRepeatSummaryUntil">Repeats %1$s from %2$s, until %3$s</string>
     <!-- The "one" items below have no number: they are only used for 1, and for 0 in French,

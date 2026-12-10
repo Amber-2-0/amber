@@ -14,6 +14,15 @@ import com.github.se.amber.ui.utils.UiText
 const val MAX_RECURRENCE_EVERY = 99
 
 /**
+ * How many years after the first occurrence the last day of a series can be picked. A series that
+ * should go on longer can simply have no end date.
+ */
+const val MAX_RECURRENCE_END_YEARS = 5L
+
+/** How many years after the first occurrence a new series ends, until the caregiver changes it. */
+const val DEFAULT_RECURRENCE_END_YEARS = 1L
+
+/**
  * The name of [unit], to show on its chip, as plurals: read with the number of units between two
  * occurrences, it is singular for every single unit ("week") and plural otherwise ("weeks").
  *

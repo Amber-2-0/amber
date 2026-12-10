@@ -196,7 +196,7 @@ fun AddAppointmentScreen(
 
           DisplayAppointmentRepeat(
               isRecurrent = uiState.repeat.isRecurrent,
-              onRecurrentChange = viewModel::setRecurrent,
+              onRecurrentChange = { viewModel.setRecurrent(it, date) },
               unit = uiState.repeat.unit,
               onUnitSelected = viewModel::setRecurrenceUnit,
               every = uiState.repeat.every,
@@ -204,9 +204,7 @@ fun AddAppointmentScreen(
               onIncreaseEvery = viewModel::increaseRecurrenceEvery,
               startDate = date,
               untilDate = uiState.repeat.untilDate,
-              // TODO: the shared date picker can't offer future days yet, so the end date can't be
-              //  picked. Once it can, open it here and send the day to viewModel::setUntilDate.
-              canPickUntilDate = false,
+              onUntilDateChange = viewModel::setUntilDate,
           )
         }
       },

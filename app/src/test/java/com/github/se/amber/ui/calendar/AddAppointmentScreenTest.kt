@@ -31,12 +31,14 @@ import com.github.se.amber.ui.calendar.reminder.AppointmentReminderTestTags
 import com.github.se.amber.ui.calendar.reminder.AppointmentRemindersTestTags
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags
+import com.github.se.amber.ui.calendar.repeat.DEFAULT_RECURRENCE_END_YEARS
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.caregiver.DisplayCaregiverRemovableListTestTags
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.picker.DateField
 import com.github.se.amber.ui.utils.picker.DatePickerTestTags
 import io.mockk.every
 import io.mockk.mockk
@@ -297,7 +299,7 @@ class AddAppointmentScreenTest {
         .onNodeWithTag(AppointmentRepeatTestTags.RECURRENT_SWITCH)
         .performScrollTo()
         .performClick()
-    verify(exactly = 1) { viewModel.setRecurrent(true) }
+    verify(exactly = 1) { viewModel.setRecurrent(true, day) }
     composeTestRule.onNodeWithTag(AppointmentRepeatTestTags.OPTIONS).assertDoesNotExist()
   }
 
@@ -323,8 +325,26 @@ class AddAppointmentScreenTest {
     verify(exactly = 1) { viewModel.setRecurrenceUnit(RecurrenceUnit.MONTH) }
     verify(exactly = 1) { viewModel.increaseRecurrenceEvery() }
     verify(exactly = 1) { viewModel.decreaseRecurrenceEvery() }
-    // The end date can't be picked yet.
-    composeTestRule.onNodeWithTag(AppointmentRepeatTestTags.UNTIL_BUTTON).assertIsNotEnabled()
+    // Turning "No end date" off ends the series the default years after the calendar day
+    composeTestRule
+        .onNodeWithTag(AppointmentRepeatTestTags.NO_END_SWITCH)
+        .performScrollTo()
+        .performClick()
+    verify(exactly = 1) { viewModel.setUntilDate(day.plusYears(DEFAULT_RECURRENCE_END_YEARS)) }
+  }
+
+  @Test
+  fun aDayPickedForTheEndDateIsSentToTheViewModel() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(
+                repeat = AppointmentRepeatUIState(isRecurrent = true, untilDate = day)
+            )
+        )
+    showScreen(viewModel)
+    // The picker starts on the calendar day, the 21st, so the fifth day offered is the 25th
+    selectIndex(AppointmentRepeatTestTags.UNTIL_PICKER, DateField.DAY.name, index = 4)
+    verify(exactly = 1) { viewModel.setUntilDate(day.withDayOfMonth(25)) }
   }
 
   @Test

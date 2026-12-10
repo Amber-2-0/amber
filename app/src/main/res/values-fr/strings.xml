@@ -643,8 +643,7 @@
     <string name="addAppointmentRepeatEvery">Fréquence</string>
     <string name="addAppointmentRepeatLess">Répéter moins souvent</string>
     <string name="addAppointmentRepeatMore">Répéter plus souvent</string>
-    <string name="addAppointmentRepeatUntil">Jusqu\'au</string>
-    <string name="addAppointmentRepeatNoEnd">Pas de date de fin · en choisir une</string>
+    <string name="addAppointmentRepeatNoEnd">Sans date de fin</string>
     <string name="addAppointmentRepeatSummaryNoEnd">Se répète %1$s à partir du %2$s, sans date de fin</string>
     <string name="addAppointmentRepeatSummaryUntil">Se répète %1$s du %2$s au %3$s</string>
     <!-- The "one" items below have no number: they are only used for 1, and for 0 in French,

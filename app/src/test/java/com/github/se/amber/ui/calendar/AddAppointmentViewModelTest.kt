@@ -34,6 +34,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.REMINDER_MINUTE_STEP
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
+import com.github.se.amber.ui.calendar.repeat.DEFAULT_RECURRENCE_END_YEARS
 import com.github.se.amber.ui.calendar.repeat.MAX_RECURRENCE_EVERY
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -610,6 +611,36 @@ class AddAppointmentViewModelTest {
         ),
         viewModel.uiState.value.repeat,
     )
+  }
+
+  @Test
+  fun turningTheRepeatOnEndsANewSeriesTheDefaultYearsAfterItsDay() {
+    val viewModel = viewModel()
+    viewModel.setRecurrent(true, day)
+    assertEquals(
+        day.plusYears(DEFAULT_RECURRENCE_END_YEARS),
+        viewModel.uiState.value.repeat.untilDate,
+    )
+  }
+
+  @Test
+  fun turningTheRepeatOnKeepsAnEndDateAlreadyChosen() {
+    val viewModel = viewModel()
+    viewModel.setUntilDate(day.plusMonths(3))
+    viewModel.setRecurrent(true, day)
+    assertEquals(day.plusMonths(3), viewModel.uiState.value.repeat.untilDate)
+  }
+
+  @Test
+  fun aSeriesWhoseEndIsRemovedIsSavedWithNoEnd() {
+    val viewModel = viewModel()
+    viewModel.setRecurrent(true, day)
+    viewModel.setUntilDate(null)
+    viewModel.setTitle(TITLE)
+    viewModel.addAppointment(day)
+    val recurrence = saved().recurrence
+    assertEquals(RecurrenceUnit.WEEK, recurrence?.unit)
+    assertNull(recurrence?.untilAt)
   }
 
   @Test

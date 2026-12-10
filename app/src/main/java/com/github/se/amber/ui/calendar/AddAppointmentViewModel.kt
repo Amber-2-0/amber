@@ -35,6 +35,7 @@ import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
+import com.github.se.amber.ui.calendar.repeat.DEFAULT_RECURRENCE_END_YEARS
 import com.github.se.amber.ui.calendar.repeat.MAX_RECURRENCE_EVERY
 import java.time.LocalDate
 import java.time.LocalTime
@@ -311,9 +312,26 @@ open class AddAppointmentViewModel(
 
   // ---------- Repeat ----------
 
-  /** Turns the repeat of the appointment on or off, as [isRecurrent] says. */
-  fun setRecurrent(isRecurrent: Boolean) {
-    updateRepeat { it.copy(isRecurrent = isRecurrent) }
+  /**
+   * Turns the repeat of the appointment on or off, as [isRecurrent] says.
+   *
+   * Turning it on gives a series with no end date an end [DEFAULT_RECURRENCE_END_YEARS] year after
+   * [startDate], so a new series ends by default. The caregiver can still remove the end
+   * afterwards.
+   *
+   * @param isRecurrent whether the appointment repeats.
+   * @param startDate the day of the first occurrence, the day clicked on the calendar.
+   */
+  fun setRecurrent(isRecurrent: Boolean, startDate: LocalDate = LocalDate.now()) {
+    updateRepeat {
+      val untilDate =
+          if (isRecurrent && it.untilDate == null) {
+            startDate.plusYears(DEFAULT_RECURRENCE_END_YEARS)
+          } else {
+            it.untilDate
+          }
+      it.copy(isRecurrent = isRecurrent, untilDate = untilDate)
+    }
   }
 
   /** Makes the series count in [unit]: days, weeks or months. */

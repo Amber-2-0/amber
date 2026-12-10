@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.appointment.RecurrenceUnit
@@ -25,13 +26,16 @@ import com.github.se.amber.ui.calendar.dayMonthYearText
 import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags.DECREASE_EVERY
 import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags.EVERY_VALUE
 import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags.INCREASE_EVERY
+import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags.NO_END_SWITCH
 import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags.OPTIONS
 import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags.RECURRENT_SWITCH
 import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags.SUMMARY
-import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags.UNTIL_BUTTON
+import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags.UNTIL_PICKER
 import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags.unitChip
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.picker.DateField
+import com.github.se.amber.ui.utils.picker.DatePickerTestTags
 import java.time.LocalDate
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -71,8 +75,7 @@ class AppointmentRepeatTest {
       onDecreaseEvery: () -> Unit = {},
       onIncreaseEvery: () -> Unit = {},
       untilDate: LocalDate? = null,
-      canPickUntilDate: Boolean = true,
-      onPickUntilDate: () -> Unit = {},
+      onUntilDateChange: (LocalDate?) -> Unit = {},
   ) {
     composeTestRule.setContent {
       AmberAppTheme {
@@ -87,8 +90,7 @@ class AppointmentRepeatTest {
             onIncreaseEvery = onIncreaseEvery,
             startDate = start,
             untilDate = untilDate,
-            canPickUntilDate = canPickUntilDate,
-            onPickUntilDate = onPickUntilDate,
+            onUntilDateChange = onUntilDateChange,
         )
       }
     }
@@ -170,9 +172,10 @@ class AppointmentRepeatTest {
   // ---------- End date and summary ----------
 
   @Test
-  fun noEndDateIsSaidOnTheButtonAndInTheSummary() {
+  fun noEndDateTurnsTheSwitchOnAndIsSaidInTheSummary() {
     setRepeat(every = 2, unit = RecurrenceUnit.WEEK)
-    tag(UNTIL_BUTTON).assertTextEquals(resources.getString(R.string.addAppointmentRepeatNoEnd))
+    tag(NO_END_SWITCH).assertIsOn()
+    tag(UNTIL_PICKER).assertDoesNotExist()
     tag(SUMMARY)
         .assertTextEquals(
             resources.getString(
@@ -184,9 +187,12 @@ class AppointmentRepeatTest {
   }
 
   @Test
-  fun anEndDateIsShownOnTheButtonAndInTheSummary() {
+  fun anEndDateIsShownInThePickerAndInTheSummary() {
     setRepeat(every = 1, unit = RecurrenceUnit.DAY, untilDate = until)
-    tag(UNTIL_BUTTON).assertTextEquals(dayMonthYearText(until, locale))
+    tag(NO_END_SWITCH).assertIsOff()
+    tag(UNTIL_PICKER).assertIsDisplayed()
+    boxValue(DateField.YEAR).assertTextEquals("2027")
+    boxValue(DateField.DAY).assertTextEquals("01")
     tag(SUMMARY)
         .assertTextEquals(
             resources.getString(
@@ -199,19 +205,44 @@ class AppointmentRepeatTest {
   }
 
   @Test
-  fun theEndDateButtonReportsItsClicksOnlyWhenItCanPick() {
-    var picks = 0
-    setRepeat(onPickUntilDate = { picks++ })
-    tag(UNTIL_BUTTON).assertIsEnabled().performClick()
-    assertEquals(1, picks)
+  fun turningNoEndDateOffEndsTheSeriesTheDefaultYearsAfterTheFirstDay() {
+    val changes = mutableListOf<LocalDate?>()
+    setRepeat(onUntilDateChange = { changes += it })
+    tag(NO_END_SWITCH).performClick()
+    assertEquals(listOf<LocalDate?>(start.plusYears(DEFAULT_RECURRENCE_END_YEARS)), changes)
   }
 
   @Test
-  fun theEndDateButtonIsDisabledWhenItCannotPick() {
-    var picks = 0
-    setRepeat(canPickUntilDate = false, onPickUntilDate = { picks++ })
-    tag(UNTIL_BUTTON).assertIsNotEnabled().performClick()
-    assertEquals(0, picks)
+  fun turningNoEndDateOnRemovesTheEnd() {
+    val changes = mutableListOf<LocalDate?>()
+    setRepeat(untilDate = until, onUntilDateChange = { changes += it })
+    tag(NO_END_SWITCH).performClick()
+    assertEquals(listOf<LocalDate?>(null), changes)
+  }
+
+  @Test
+  fun pickingADayReportsTheNewEndDate() {
+    val changes = mutableListOf<LocalDate?>()
+    setRepeat(untilDate = until, onUntilDateChange = { changes += it })
+    // March 2027 lies after the first day's month, so its days start on the 1st: item 14 is the
+    // 15th
+    selectItem(DateField.DAY, index = 14)
+    assertEquals(listOf<LocalDate?>(LocalDate.of(2027, 3, 15)), changes)
+  }
+
+  @Test
+  fun theEndDateCanBePickedFromTheFirstDayUpToTheLastYearAllowed() {
+    setRepeat(untilDate = start)
+    // The days of the first month start on the first day, the 7th
+    tag(DatePickerTestTags.box(DateField.DAY)).performClick()
+    tag(DatePickerTestTags.item(0)).assertTextEquals("07")
+    tag(DatePickerTestTags.DISMISS_BUTTON).performClick()
+    // The years go from the first day's year to MAX_RECURRENCE_END_YEARS later
+    tag(DatePickerTestTags.box(DateField.YEAR)).performClick()
+    val years = MAX_RECURRENCE_END_YEARS.toInt()
+    tag(DatePickerTestTags.DIALOG_LIST).performScrollToIndex(years)
+    tag(DatePickerTestTags.item(years)).assertTextEquals((start.year + years).toString())
+    tag(DatePickerTestTags.item(years + 1)).assertDoesNotExist()
   }
 
   // ---------- Defaults, preview and French ----------
@@ -232,7 +263,7 @@ class AppointmentRepeatTest {
     tag(INCREASE_EVERY).performClick()
     tag(DECREASE_EVERY).performClick()
     tag(unitChip(RecurrenceUnit.DAY)).performClick()
-    tag(UNTIL_BUTTON).performClick()
+    tag(NO_END_SWITCH).performClick()
   }
 
   @Test
@@ -240,7 +271,7 @@ class AppointmentRepeatTest {
   fun theDatesAndTheTextsAreInFrench() {
     setRepeat(untilDate = until)
     assertEquals("fr", locale.language)
-    tag(UNTIL_BUTTON).assertTextEquals(dayMonthYearText(until, Locale.FRENCH))
+    tag(NO_END_SWITCH).assertIsOff()
     tag(SUMMARY)
         .assertTextEquals(
             resources.getString(
@@ -250,5 +281,15 @@ class AppointmentRepeatTest {
                 dayMonthYearText(until, Locale.FRENCH),
             )
         )
+  }
+
+  private fun boxValue(field: DateField) =
+      composeTestRule.onNodeWithTag(DatePickerTestTags.boxValue(field), useUnmergedTree = true)
+
+  /** Opens the box of [field] in the end date picker and picks its choice at [index]. */
+  private fun selectItem(field: DateField, index: Int) {
+    tag(DatePickerTestTags.box(field)).performClick()
+    tag(DatePickerTestTags.DIALOG_LIST).performScrollToIndex(index)
+    tag(DatePickerTestTags.item(index)).performClick()
   }
 }
