@@ -4,11 +4,15 @@ package com.github.se.amber.ui.calendar.reminder
 
 import android.content.Context
 import android.content.res.Resources
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -16,6 +20,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.appointment.MAX_REMINDERS
@@ -41,6 +46,8 @@ class AppointmentRemindersTest {
 
   private val resources: Resources
     get() = ApplicationProvider.getApplicationContext<Context>().resources
+
+  private val sectionTag = "appointment_reminders_section"
 
   private fun days(n: Int) = resources.getQuantityString(R.plurals.addAppointmentReminderDays, n, n)
 
@@ -128,6 +135,29 @@ class AppointmentRemindersTest {
     }
     composeTestRule.onNodeWithTag(AppointmentRemindersTestTags.ADD_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(AppointmentRemindersTestTags.HINT).assertTextEquals(hint())
+  }
+
+  @Test
+  fun aGivenModifierIsAppliedToTheWholeSection() {
+    // The section fills the width it is given, so a width from the caller sets its size.
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayAppointmentReminders(
+            modifier = Modifier.testTag(sectionTag).width(240.dp),
+            reminderMinutesBefore = listOf(MINUTES_PER_DAY),
+        )
+      }
+    }
+    composeTestRule.onNodeWithTag(sectionTag).assertWidthIsEqualTo(240.dp)
+    listOf(
+            hasText(resources.getString(R.string.addAppointmentReminders)),
+            hasTestTag(AppointmentRemindersTestTags.LIST),
+            hasTestTag(AppointmentRemindersTestTags.ADD_BUTTON),
+            hasTestTag(AppointmentRemindersTestTags.HINT),
+        )
+        .forEach { part ->
+          composeTestRule.onNode(part and hasAnyAncestor(hasTestTag(sectionTag))).assertExists()
+        }
   }
 
   @Test

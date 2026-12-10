@@ -3,15 +3,19 @@
 package com.github.se.amber.ui.caregiver
 
 import android.content.Context
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.R
@@ -76,6 +80,17 @@ class DisplayCaregiverRemovableListTest {
     }
     composeTestRule.onNodeWithTag("people").assertIsDisplayed()
     composeTestRule.onNodeWithTag(remove(0)).assertContentDescriptionEquals("Forget Mum")
+  }
+
+  @Test
+  fun aGivenModifierIsAppliedToTheBox() {
+    // The box fills the width it is given, so a width from the caller sets its size.
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayCaregiverRemovableList(modifier = Modifier.width(200.dp), items = items)
+      }
+    }
+    composeTestRule.onNodeWithTag(LIST).assertWidthIsEqualTo(200.dp)
   }
 
   @Test
