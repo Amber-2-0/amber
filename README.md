@@ -78,7 +78,7 @@ Amber has **no separately hosted backend**. It is a fully native Android client 
 | **Firebase Authentication**  | User identification, login flows and role management                                                                                                                                                                                                                                         |
 | **Cloud Firestore**          | Storage of user profiles, roles, communities and memberships, people without an account, saved places, invitations, stories, appointments, and *metadata* about media (description, author, `storagePath`, …), but not the files themselves; access is protected by Firestore Security Rules |
 | **Firebase Storage**         | Storage of pictures, voice memos and profile pictures (Firestore only keeps their paths)                                                                                                                                                                                                     |
-| **Firebase Cloud Functions** | Server-side operations for redeeming invitations, deleting accounts and their associated data, provisioning a dedicated Storage bucket for each community, and computing walking routes (the Routes API key stays on the server)                                                             |
+| **Firebase Cloud Functions** | Server-side operations for redeeming invitations, deleting accounts and their associated data, provisioning a dedicated Storage bucket for each community, searching places, and computing walking routes (the Places and Routes API keys stay on the server)                                                             |
 
 ### Code Architecture
 
@@ -104,7 +104,7 @@ Loved ones create and manage communities. Creating one writes the community and 
 
 [![Architecture diagram: loved one and main character](docs/ArchitectureDiagram_Users.png)](docs/ArchitectureDiagram_Users.png)
 
-**Loved one:** every upload goes through `MediaRepository`, which saves it in the phone's outbox at once, so it works offline; WorkManager sends it once the phone is online, with up to 10 tries. Voice memos are recorded as `.m4a` files (AAC, 44.1 kHz, at most 5 minutes). Saved places are stored in Firestore under the community and found with Android's Geocoder, and switching community first checks that the user belongs to it.
+**Loved one:** every upload goes through `MediaRepository`, which saves it in the phone's outbox at once, so it works offline; WorkManager sends it once the phone is online, with up to 10 tries. Voice memos are recorded as `.m4a` files (AAC, 44.1 kHz, at most 5 minutes). Saved places are stored in Firestore under the community and found with the `searchPlaces` Cloud Function, and switching community first checks that the user belongs to it.
 
 **Main character:** `MediaRepository` lists the approved memories live from Firestore and reads each file from the phone's 500 MB cache first, downloading it otherwise; `AudioPlayer` plays one voice memo at a time. The map and **Go somewhere** combine the places of memories, the saved places and the live GPS position. Walking routes come from the `getWalkingRoute` Cloud Function (at most 50 a day), and the last route is kept on the phone for offline use.
 
@@ -114,7 +114,7 @@ Loved ones create and manage communities. Creating one writes the community and 
 
 **Memory sources:** a photo is either taken by the phone's camera app into a file prepared by Amber, or picked from the gallery and copied, straightened and stripped of its location. A picked audio file is copied (`.m4a`, at most 25 MiB). A text has no file: its content is stored directly in its Firestore document. `ConnectivityMonitor` reloads pictures once the phone is back online, and `AddressLookupRepository` shows the street of the main character's position on the map.
 
-**Appointments:** appointments are stored in Firestore under the community, and saved on the phone first so they also work offline. `AppointmentReminderCheck` shows the reminders that are due, then sets one exact alarm for the next one, checking again at least every 6 hours. The screens to add and edit appointments exist but are not reachable from the app yet.
+**Appointments:** appointments are stored in Firestore under the community, and saved on the phone first so they also work offline. `AppointmentReminderCheck` shows the reminders that are due, then sets one exact alarm for the next one, checking again at least every 6 hours. Tapping a day of the calendar lists its appointments, and tapping one shows its details. Loved ones add an appointment from that list, with optional reminders, and can make it repeat every few days, weeks or months, until an end date or with no end. They can also delete an appointment from its details: for a repeating one, either only that occurrence or the whole series.
 
 If the pictures aren't displayed correctly on your computer, you can download [the Excalidraw file](docs/architectureDiagram.excalidraw) or open it [directly in Excalidraw](https://excalidraw.com/#json=Zv9mGZYP9ay-IorK8-h3T,zJbpKcWngplVbL1QLyK5rQ).
 
@@ -136,14 +136,15 @@ Amber is available in English and French, and follows the language of the phone.
 1. Open Amber, tap **Sign in with Google**, and accept the Terms of Service and the Privacy Policy.
 2. On the first sign-in, create a profile with a name, a surname, an optional nickname and an optional profile photo, then choose **Loved one** or **Main character**.
 3. Join a community:
-   - A loved one creates a new community or enters an invitation code to join an existing one.
+   - A loved one creates a new community or enters an invitation code to join an existing one. A loved one who belongs to no community finds both options on the **Home** screen.
    - The main character enters an invitation code received from a loved one.
    - To invite someone, a loved one opens **Setting > Create invitation**, generates a code and shares it. Each code can be used once and expires after 30 days.
 
 ### As a loved one
 
 - **Add memories** from the **Upload** tab: **Upload Picture** takes a photo with the phone's camera app or chooses one from the gallery, **Upload Audio** records a voice memo, and **Upload Text** adds a written story with a title. Each memory has a description and, optionally, a date, a place, and the people involved, including people who have no Amber account. Uploads can be queued offline and are sent when the phone reconnects.
-- **Follow appointments** on the calendar of the **Home** screen, which highlights the days with an appointment.
+- **See memories** from the same tab, with **See Pictures**, **See Audios** and **See Texts**, the same views as the main character's.
+- **Add and follow appointments** on the calendar of the **Home** screen, which highlights the days with an appointment. Tapping a day lists its appointments and their details; **Add an event** creates one on that day, with a title, a time, a duration, an optional note and optional reminders; **Recurrent** makes it repeat every few days, weeks or months, until an end date or with no end. 
 - **Save places** that matter, such as home, the doctor or the pharmacy, from **Setting > Saved places**, either by searching an address or by using the current position. Saved places can be renamed or deleted.
 - **See the people** of the community from **Setting > All people in my community**.
 - **Manage communities** from **Setting**: create a new community, join another one with an invitation code, or switch the active community with **Switch community**.
@@ -152,8 +153,8 @@ Amber is available in English and French, and follows the language of the phone.
 
 - **Revisit memories** from the **Medias** tab, with **See Pictures**, **See Audios** and **See Texts**. Each memory can display its date, its place, who added it and who appears in it; tapping a person shows all the memories shared with them.
 - **See loved ones** with **See my loved ones** on the **Home** screen, which presents the people of the community with their pictures.
-- **Check appointments** on the calendar of the **Home** screen.
-- **Explore the map** from the **Map** tab: memories are pinned where they happened, the user's position is shown, and memories within about 100 m are pointed out. Places can also be looked up by name.
+- **Check appointments** on the calendar of the **Home** screen: tapping a day lists its appointments, and tapping one shows its details.
+- **Explore the map** from the **Map** tab: memories are pinned where they happened, the user's position is shown, and memories within about 100 m are pointed out. Places can also be looked up by name and are then shown with a pin.
 - **Go somewhere** from the **Home** screen or the map: the user chooses a destination among today's appointments, the saved places, the places of memories, or a searched address. Amber then guides them on foot step by step, finds a new route if they take a wrong turn, and announces their arrival.
 
 ### For everyone
@@ -169,11 +170,11 @@ Loved ones use the phone's camera and microphone to add memories to a community.
 |--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Camera**         | Loved ones take a picture with the phone's camera app, or choose an existing one from the gallery, before uploading it. Every user can also take a profile photo.                                                                                                                          |
 | **Microphone**     | Loved ones record a voice memo in the app and upload it with a description for the community.                                                                                                                                                                                              |
-| **Place search**   | Places are suggested by name or address when tagging a memory, saving a place, looking up a place on the map, or choosing a destination. Amber uses Android's Geocoder to suggest places.                                                                                                  |
+| **Place search**   | Places are suggested by name or address when tagging a memory, saving a place, looking up a place on the map, or choosing a destination. Amber suggests places through its `searchPlaces` Cloud Function, which queries Google's Places API.                                                                                                  |
 | **Location (GPS)** | The memories map shows the user's position and points out the memories within about 100 m; guidance follows the user's position along the walking route; **I'm here now** saves the current position as a saved place. The position on the map works without internet, as it uses the GPS. |
 | **Notifications**  | Amber shows reminder notifications before appointments, at the scheduled time, even after the phone restarts.                                                                                                                                                                              |
 
-Amber asks for microphone permission the first time a loved one records a voice memo, for camera permission before taking a profile or memory photo, and for location permission when the map, the guidance, or **I'm here now** first needs it. Taking a picture still opens the phone's own camera app once camera access is allowed. Searching for places and finding a walking route require a network connection.
+Amber asks for each permission only when a feature first needs it. Before Android asks for the microphone (the first time a loved one records a voice memo) or the camera (before taking a profile or memory photo), a popup explains what the access is for and that it is only used while recording or taking the photo. If the access was refused for good, the popup explains how to turn it back on in the phone's settings instead. Location permission is asked when the map, the guidance, or **I'm here now** first needs it; without it, a message explains that location must be allowed. On Android 13 and later, the notification permission is asked when a loved one opens the screen to add an appointment; if notifications are off, that screen warns that reminders won't show and offers **Turn on notifications**. Taking a picture still opens the phone's own camera app once camera access is allowed. Searching for places and finding a walking route require a network connection.
 
 Amber reads the position only when it is needed: while the memories map is on screen (it stops a few seconds after the map is closed or the app goes to the background), while locating a saved place, and during guidance, which keeps running when the phone is locked and stops on arrival or when the user ends it. Without location permission, the map still works, without the user's position. To compute a walking route, Amber sends the starting point and the destination to its Cloud Function, which requests the route from Google's Routes API without storing the position. The Cloud Function only records in Firestore how many routes each user has requested that day, to enforce a daily limit of 50 routes; this count is deleted with the account. Apart from this, the position stays on the phone and is not shared with the community: loved ones cannot see where the main character is, as Amber has no such feature.
 
@@ -251,7 +252,8 @@ Team members follow the rules below.
 - **Checks:** format with `ktfmtFormat` and make sure the CI passes (build, lint, tests and coverage) before asking for a review.
 - **Pull requests:** fill in the PR template, with screenshots and a navigation video for UI changes, and get a review from a teammate before merging.
 - **Credits:** add a credit line at the top of each file you write or modify, e.g. `// Written by [author], with assistance from [AI agent, if any]` or `// Modified by [author], with assistance from [AI agent, if any]`, and keep existing credits.
-- **AI agents:** coding agents follow [`AGENTS.md`](AGENTS.md). For more information, see our [Argentic workflow](https://github.com/Amber-2-0/amber/wiki/Agentic-Workflow)
+- **AI agents:** coding agents follow [`AGENTS.md`](AGENTS.md). For more information, see our [Agentic workflow](https://github.com/Amber-2-0/amber/wiki/Agentic-Workflow).
+
 ---
 
 ## Team
