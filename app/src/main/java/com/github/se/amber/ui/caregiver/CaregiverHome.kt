@@ -137,8 +137,7 @@ fun CaregiverHomeScreen(
           )
           DisplayCaregiverTitle(
               modifier =
-                  Modifier.align(Alignment.Start)
-                      .padding(top = CAREGIVER_PADDING_ENORMOUS)
+                  Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
                       .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
               title =
                   if (uiState.careCircle.name.isNotBlank()) {

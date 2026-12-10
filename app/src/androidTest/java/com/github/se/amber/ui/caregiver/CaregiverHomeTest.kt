@@ -235,10 +235,9 @@ class CaregiverHomeScreenTest {
   fun calendarTitleShowsTheCircleName() {
     uiStateFlow.value = uiStateFlow.value.copy(careCircle = circle.copy(name = "Family"))
     setScreen()
-    val welcome = composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
-    val title = composeTestRule.onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
-    title.assertTextEquals(context.getString(R.string.caregiverHomeCalendarTitle, "Family"))
-    assertEquals(welcome.getBoundsInRoot().left, title.getBoundsInRoot().left)
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
+        .assertTextEquals(context.getString(R.string.caregiverHomeCalendarTitle, "Family"))
   }
 
   // The test renders the screen once, then checks the hint under the calendar: it explains the
