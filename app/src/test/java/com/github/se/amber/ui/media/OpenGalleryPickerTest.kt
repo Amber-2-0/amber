@@ -1,6 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.ui.onboarding.createProfile
+package com.github.se.amber.ui.media
 
 import android.content.ActivityNotFoundException
 import org.junit.Assert.assertEquals

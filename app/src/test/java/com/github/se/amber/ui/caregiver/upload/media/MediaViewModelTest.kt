@@ -1773,6 +1773,33 @@ class MediaViewModelTest {
     assertFalse(vm.uiState.value.common.isAddPersonOpen)
     assertNull(vm.uiState.value.common.personPhotoPreviewPath)
     assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertFalse(file.exists())
+  }
+
+  @Test
+  fun setPhotoThrowingStillClosesDialogTagsPersonAndSurfacesPhotoError() {
+    loadCircle(CareCircle(id = "circle1"))
+    val file = folder.newFile("throw-upload.jpg")
+    val photos = mockk<PersonPhotoRepository>()
+    coEvery { photos.setPhoto(any(), any(), any()) } throws IllegalStateException("boom")
+    val saved = Person(id = "person1", firstName = "Anne")
+    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
+    val vm =
+        createViewModel(
+            photoRepository = photos,
+            pictureReader = SelectedPictureReader { pickedImage(file) },
+        )
+    vm.choosePersonPhoto("content://gallery/1")
+    vm.setPersonFirstName("Anne")
+
+    vm.addPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertTrue("person1" in vm.uiState.value.common.shownIds)
+    assertFalse(vm.uiState.value.common.isAddPersonOpen)
+    assertFalse(vm.uiState.value.common.isAddingPerson)
+    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertNull(vm.uiState.value.common.errorMsgRes)
   }
 
   @Test

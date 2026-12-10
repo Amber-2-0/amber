@@ -1,10 +1,10 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload
 
@@ -221,10 +221,12 @@ class UploadTranslationTest {
     translations.assertTranslated(R.string.createProfileAddPhotoOptional)
     composeTestRule
         .onNodeWithText(context.getString(R.string.addPersonFirstName))
+        .performScrollTo()
         .assertIsDisplayed()
     translations.assertTranslated(R.string.addPersonFirstName)
     composeTestRule
         .onNodeWithText(context.getString(R.string.addPersonNickname))
+        .performScrollTo()
         .assertIsDisplayed()
     translations.assertTranslated(R.string.addPersonNickname)
     composeTestRule
@@ -301,10 +303,16 @@ class UploadTranslationTest {
     translations.assertTranslated(R.string.uploadMediaErrorStillLoading)
   }
 
+  /**
+   * Calls [AddPersonDialog] with every argument left at its default, mainly so SonarCloud counts
+   * the default-argument path of the new photo parameters as covered. It also checks that the
+   * dialog is closed by default.
+   */
   @Test
   fun addPersonDialogUsesItsDefaultPhotoArguments() {
     composeTestRule.setContent { AddPersonDialog() }
-    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.PHOTO_PREVIEW).assertDoesNotExist()
   }
 
   @Test

@@ -1053,14 +1053,23 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
 
   /**
    * Uploads the optional draft with [PersonPhotoRepository.setPhoto]. Person creation already
-   * succeeded: a photo failure only yields a toastable resource.
+   * succeeded: a photo failure, returned or thrown, only yields a toastable resource.
+   *
+   * @param circle the care circle the new person belongs to.
+   * @param personId the id of the person that was just created.
+   * @return toastable string resource id, or null when there is no draft or upload succeeded.
    */
-  /** @return toastable string resource id, or null when there is no draft or upload succeeded. */
   private suspend fun uploadPersonPhotoDraft(circle: CareCircle, personId: String): Int? {
     val draft = personPhotoDraftFile ?: return null
-    val result = photos.setPhoto(circle, personId, draft)
-    if (result.isSuccess) return null
-    val error = result.exceptionOrNull() ?: return R.string.createProfileErrorPhoto
+    val error =
+        try {
+          photos.setPhoto(circle, personId, draft).exceptionOrNull()
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          e
+        }
+    error ?: return null
     Log.e(TAG, "Setting the person's photo failed", error)
     return error.personPhotoErrorMessage()
   }

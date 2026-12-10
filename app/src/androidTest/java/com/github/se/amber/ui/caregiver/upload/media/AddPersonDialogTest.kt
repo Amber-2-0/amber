@@ -204,12 +204,30 @@ class AddPersonDialogTest {
   }
 
   @Test
+  fun photoCircleOpensMenuAndTriggersCameraAction() {
+    uiStateFlow.value =
+        uiStateFlow.value.copy(common = uiStateFlow.value.common.copy(isAddPersonOpen = true))
+    launchScreen()
+
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.PHOTO_PREVIEW).performClick()
+
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.CHOOSE_PHOTO).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(AddPersonDialogTestTags.TAKE_PHOTO)
+        .assertIsDisplayed()
+        .performClick()
+
+    verify(exactly = 1) { viewModel.onTakePersonPhoto() }
+  }
+
+  @Test
   fun personPhotoErrorToastClearsTheMessage() {
+    // Closed, as after a successful add whose photo upload failed: the toast must still show.
     uiStateFlow.value =
         uiStateFlow.value.copy(
             common =
                 uiStateFlow.value.common.copy(
-                    isAddPersonOpen = true,
+                    isAddPersonOpen = false,
                     personPhotoErrorMsgRes = R.string.createProfileErrorPhoto,
                 ),
         )

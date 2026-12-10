@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayTextField
-import com.github.se.amber.ui.onboarding.createProfile.ProfilePhotoField
+import com.github.se.amber.ui.media.ProfilePhotoField
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_CHAR_NAME
 import com.github.se.amber.ui.utils.PopupDialog

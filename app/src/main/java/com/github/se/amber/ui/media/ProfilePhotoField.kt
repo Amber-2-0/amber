@@ -1,6 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.ui.onboarding.createProfile
+package com.github.se.amber.ui.media
 
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -9,7 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import com.github.se.amber.ui.media.rememberCameraActions
+import com.github.se.amber.ui.onboarding.createProfile.CreateProfileTestTags
+import com.github.se.amber.ui.onboarding.createProfile.ProfilePhotoPicker
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -19,9 +20,12 @@ import kotlinx.coroutines.flow.Flow
  * collection of [captureRequests]. Callers pass state and callbacks only; error toasts stay on the
  * screen.
  *
+ * The state, callbacks and [captureRequests] have no default values on purpose: every caller is a
+ * screen whose ViewModel owns the photo flow, and a silent no-op default would leave a circle that
+ * opens a menu but never picks, takes or saves a picture.
+ *
  * @param name name typed so far, whose first letter fills an empty circle.
  * @param previewPath local preview file shown in the circle, or null when there is none.
- * @param previewVersion changes when the file at [previewPath] holds a new picture.
  * @param isBusy true while a picture is being chosen, taken or saved.
  * @param enabled false to ignore taps, for example while a save or sign-out runs.
  * @param onTake called when the user picks Take a photo.
@@ -33,6 +37,7 @@ import kotlinx.coroutines.flow.Flow
  * @param onCameraUnavailable no camera app could be opened for this URI.
  * @param captureRequests emits capture URIs that should open the camera.
  * @param modifier modifier applied to the photo picker.
+ * @param previewVersion changes when the file at [previewPath] holds a new picture.
  * @param previewTestTag test tag for the photo circle.
  * @param busyTestTag test tag for the busy indicator.
  * @param takePhotoTestTag test tag for the Take a photo menu item.
@@ -42,7 +47,6 @@ import kotlinx.coroutines.flow.Flow
 fun ProfilePhotoField(
     name: String,
     previewPath: String?,
-    previewVersion: Int = 0,
     isBusy: Boolean,
     enabled: Boolean,
     onTake: () -> Unit,
@@ -54,6 +58,7 @@ fun ProfilePhotoField(
     onCameraUnavailable: (String) -> Unit,
     captureRequests: Flow<String>,
     modifier: Modifier = Modifier,
+    previewVersion: Int = 0,
     previewTestTag: String = CreateProfileTestTags.PHOTO_PREVIEW,
     busyTestTag: String = CreateProfileTestTags.PHOTO_BUSY,
     takePhotoTestTag: String = CreateProfileTestTags.TAKE_PHOTO,
