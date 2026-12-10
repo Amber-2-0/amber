@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.github.se.amber.R
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PermissionInfoDialog
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -73,6 +74,31 @@ class CameraPermissionDialogsTest {
     showSettings = false
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag(CameraPermissionTestTags.SETTINGS_DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  fun permissionInfoDialog_defaultParametersCoverUnusedBranches() {
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        // Closed by default: early return, still exercises the default-parameter bridges.
+        PermissionInfoDialog()
+        PermissionInfoDialog(
+            isOpen = true,
+            firstTextRes = R.string.cameraPermissionConsentTextFirst,
+            secondTextRes = R.string.cameraPermissionConsentTextSecond,
+        )
+      }
+    }
+    composeTestRule
+        .onNodeWithText(
+            composeTestRule.activity.getString(R.string.cameraPermissionConsentTextFirst)
+        )
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(
+            composeTestRule.activity.getString(R.string.cameraPermissionConsentTextSecond)
+        )
+        .assertIsDisplayed()
   }
 
   @Test

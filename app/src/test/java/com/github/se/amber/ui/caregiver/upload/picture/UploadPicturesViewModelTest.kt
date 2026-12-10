@@ -385,6 +385,24 @@ class UploadPictureViewModelTest {
   }
 
   @Test
+  fun takePictureClickAndPermissionResult_defaultArgumentsCoverKotlinDefaults() = runTest {
+    coEvery { capturedPictureSource.newCaptureUri() } returns CAPTURE_URI
+    val vm = createViewModel()
+
+    vm.onTakePictureClick()
+    assertTrue(vm.uiState.value.isCameraConsentOpen)
+    vm.dismissCameraConsent()
+
+    vm.onCameraPermissionResult()
+    assertFalse(vm.uiState.value.isCameraSettingsOpen)
+    assertFalse(vm.uiState.value.isCapturing)
+
+    vm.onCameraPermissionResult(granted = true)
+    assertEquals(CAPTURE_URI, vm.cameraRequests.first())
+    assertTrue(vm.uiState.value.isCapturing)
+  }
+
+  @Test
   fun takePictureClick_whileCapturing_doesNotOpenConsent() = runTest {
     coEvery { capturedPictureSource.newCaptureUri() } returns CAPTURE_URI
     val vm = createViewModel()

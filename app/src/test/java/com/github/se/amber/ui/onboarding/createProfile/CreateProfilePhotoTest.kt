@@ -237,6 +237,28 @@ class CreateProfilePhotoTest {
   }
 
   @Test
+  fun takePhotoClickAndPermissionResult_defaultArgumentsCoverKotlinDefaults() = photoTest {
+    val vm = photoViewModel()
+    val requests = mutableListOf<String>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      vm.captureRequests.collect { requests += it }
+    }
+
+    vm.onTakePhotoClick()
+    assertTrue(vm.uiState.value.isCameraConsentOpen)
+    vm.dismissCameraConsent()
+
+    vm.onCameraPermissionResult()
+    assertFalse(vm.uiState.value.isCameraSettingsOpen)
+    assertTrue(requests.isEmpty())
+
+    vm.onCameraPermissionResult(granted = true)
+    advanceUntilIdle()
+    assertEquals(listOf("content://capture/1"), requests)
+    assertTrue(vm.uiState.value.isPhotoBusy)
+  }
+
+  @Test
   fun takePhotoClick_whileBusy_doesNotOpenConsent() = photoTest {
     val vm = photoViewModel()
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
