@@ -1,9 +1,9 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient
 
@@ -364,7 +364,7 @@ class PatientHomeScreenTest {
         .assertTextEquals("Bonjour Alice\u00A0!")
     composeTestRule
         .onNodeWithTag(PatientHomeTestTags.CALENDAR_TITLE)
-        .assertTextEquals("Vos rendez-vous")
+        .assertTextEquals("Tous les événements")
     composeTestRule.onNodeWithText("Un jour entouré a un rendez-vous.").assertExists()
     composeTestRule.onNodeWithText("Cliquez sur un jour pour voir ses rendez-vous.").assertExists()
   }

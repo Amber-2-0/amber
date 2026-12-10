@@ -701,7 +701,7 @@
     <string name="calendarPreviousMonth">Mois précédent</string>
     <string name="calendarNextMonth">Mois suivant</string>
     <string name="calendarErrorLoadAppointments">Impossible de charger les rendez-vous</string>
-    <string name="calendarTitle">Tous les évènements</string>
+    <string name="calendarTitle">Tous les événements</string>
     <string name="calendarHintCircle">Un jour entouré a un rendez-vous.</string>
     <string name="calendarHintClickPatient">Cliquez sur un jour pour voir ses rendez-vous.</string>
     <string name="calendarHintClickCaregiver">Cliquez sur un jour pour voir ses rendez-vous ou en ajouter un.</string>

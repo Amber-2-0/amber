@@ -1,7 +1,7 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -73,7 +73,7 @@ class CaregiverHomeTranslationTest {
         .assertTextEquals("Bienvenue\u00A0! Vous êtes avec Arthur\u00A0!")
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
-        .assertTextEquals("Vos rendez-vous")
+        .assertTextEquals("Tous les événements")
     composeTestRule.onNodeWithText("Un jour entouré a un rendez-vous.").assertExists()
     composeTestRule
         .onNodeWithText("Cliquez sur un jour pour voir ses rendez-vous ou en ajouter un.")
