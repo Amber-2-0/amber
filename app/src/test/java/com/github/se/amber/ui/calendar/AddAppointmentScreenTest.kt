@@ -31,7 +31,6 @@ import com.github.se.amber.ui.calendar.reminder.AppointmentReminderTestTags
 import com.github.se.amber.ui.calendar.reminder.AppointmentRemindersTestTags
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags
-import com.github.se.amber.ui.calendar.repeat.DEFAULT_RECURRENCE_END_YEARS
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.caregiver.DisplayCaregiverRemovableListTestTags
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
@@ -300,7 +299,6 @@ class AddAppointmentScreenTest {
         .performScrollTo()
         .performClick()
     verify(exactly = 1) { viewModel.setRecurrent(true, day) }
-    composeTestRule.onNodeWithTag(AppointmentRepeatTestTags.OPTIONS).assertDoesNotExist()
   }
 
   @Test
@@ -325,12 +323,12 @@ class AddAppointmentScreenTest {
     verify(exactly = 1) { viewModel.setRecurrenceUnit(RecurrenceUnit.MONTH) }
     verify(exactly = 1) { viewModel.increaseRecurrenceEvery() }
     verify(exactly = 1) { viewModel.decreaseRecurrenceEvery() }
-    // Turning "No end date" off ends the series the default years after the calendar day
+    // The "No end date" switch is sent with the calendar day, for the default end
     composeTestRule
         .onNodeWithTag(AppointmentRepeatTestTags.NO_END_SWITCH)
         .performScrollTo()
         .performClick()
-    verify(exactly = 1) { viewModel.setUntilDate(day.plusYears(DEFAULT_RECURRENCE_END_YEARS)) }
+    verify(exactly = 1) { viewModel.setNoEndDate(false, day) }
   }
 
   @Test

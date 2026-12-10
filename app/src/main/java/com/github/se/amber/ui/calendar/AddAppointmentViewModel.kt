@@ -37,6 +37,7 @@ import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import com.github.se.amber.ui.calendar.repeat.DEFAULT_RECURRENCE_END_YEARS
 import com.github.se.amber.ui.calendar.repeat.MAX_RECURRENCE_EVERY
+import com.github.se.amber.ui.calendar.repeat.MIN_RECURRENCE_EVERY
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -78,6 +79,10 @@ data class AppointmentRemindersUIState(
  *
  * The fields keep their values while [isRecurrent] is off, so turning it back on shows the last
  * choice. They are saved only when [isRecurrent] is on.
+ *
+ * One exception: a null [untilDate] means both "no end date chosen yet" and "No end date". So a
+ * series turned off with no end date gets the default end back when it is turned on again, like a
+ * new series.
  *
  * @property isRecurrent whether the appointment repeats. Off means it happens once.
  * @property unit the calendar unit the series counts in: days, weeks or months.
@@ -322,14 +327,10 @@ open class AddAppointmentViewModel(
    * @param isRecurrent whether the appointment repeats.
    * @param startDate the day of the first occurrence, the day clicked on the calendar.
    */
-  fun setRecurrent(isRecurrent: Boolean, startDate: LocalDate = LocalDate.now()) {
+  fun setRecurrent(isRecurrent: Boolean, startDate: LocalDate) {
     updateRepeat {
       val untilDate =
-          if (isRecurrent && it.untilDate == null) {
-            startDate.plusYears(DEFAULT_RECURRENCE_END_YEARS)
-          } else {
-            it.untilDate
-          }
+          if (isRecurrent && it.untilDate == null) defaultUntilDate(startDate) else it.untilDate
       it.copy(isRecurrent = isRecurrent, untilDate = untilDate)
     }
   }
@@ -344,19 +345,29 @@ open class AddAppointmentViewModel(
     updateRepeat { it.copy(every = (it.every + 1).coerceAtMost(MAX_RECURRENCE_EVERY)) }
   }
 
-  /** Puts one unit less between two occurrences. Does nothing at 1. */
+  /** Puts one unit less between two occurrences. Does nothing at [MIN_RECURRENCE_EVERY]. */
   fun decreaseRecurrenceEvery() {
-    updateRepeat { it.copy(every = (it.every - 1).coerceAtLeast(1)) }
+    updateRepeat { it.copy(every = (it.every - 1).coerceAtLeast(MIN_RECURRENCE_EVERY)) }
   }
 
   /**
-   * Stores [untilDate] as the last day an occurrence may start on. Null removes the end date, so
-   * the series repeats with no end.
+   * Removes the end date of the series when [noEnd] is true, so it repeats with no end. When it is
+   * false, the series ends [DEFAULT_RECURRENCE_END_YEARS] year after [startDate] again.
+   *
+   * @param noEnd whether the series has no end date.
+   * @param startDate the day of the first occurrence, the day clicked on the calendar.
+   */
+  fun setNoEndDate(noEnd: Boolean, startDate: LocalDate) {
+    updateRepeat { it.copy(untilDate = if (noEnd) null else defaultUntilDate(startDate)) }
+  }
+
+  /**
+   * Stores [untilDate] as the last day an occurrence may start on.
    *
    * A day before the appointment's day is refused when the appointment is saved, since the day of a
    * new appointment is only known then.
    */
-  fun setUntilDate(untilDate: LocalDate?) {
+  fun setUntilDate(untilDate: LocalDate) {
     updateRepeat { it.copy(untilDate = untilDate) }
   }
 
@@ -453,6 +464,10 @@ open class AddAppointmentViewModel(
   private fun updateRepeat(change: (AppointmentRepeatUIState) -> AppointmentRepeatUIState) {
     _uiState.update { it.copy(repeat = change(it.repeat)) }
   }
+
+  /** The default last day of a series whose first occurrence is on [startDate]. */
+  private fun defaultUntilDate(startDate: LocalDate): LocalDate =
+      startDate.plusYears(DEFAULT_RECURRENCE_END_YEARS)
 
   /**
    * The id of the care circle the signed-in user is working in, or null when there is none.

@@ -646,8 +646,7 @@
     <string name="addAppointmentRepeatNoEnd">No end date</string>
     <string name="addAppointmentRepeatSummaryNoEnd">Repeats %1$s from %2$s, with no end date</string>
     <string name="addAppointmentRepeatSummaryUntil">Repeats %1$s from %2$s, until %3$s</string>
-    <!-- The "one" items below have no number: they are only used for 1, and for 0 in French,
-         which reads well too ("0 jour"). -->
+    <!-- The "one" items below have no number: they are only used for 1. -->
     <plurals name="addAppointmentRepeatUnitDays">
         <item quantity="one">day</item>
         <item quantity="other">days</item>

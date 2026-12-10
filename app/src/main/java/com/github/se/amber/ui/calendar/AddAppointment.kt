@@ -204,6 +204,7 @@ fun AddAppointmentScreen(
               onIncreaseEvery = viewModel::increaseRecurrenceEvery,
               startDate = date,
               untilDate = uiState.repeat.untilDate,
+              onNoEndDateChange = { viewModel.setNoEndDate(it, date) },
               onUntilDateChange = viewModel::setUntilDate,
           )
         }

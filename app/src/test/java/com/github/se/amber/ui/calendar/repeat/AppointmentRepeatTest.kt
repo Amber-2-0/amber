@@ -4,6 +4,8 @@ package com.github.se.amber.ui.calendar.repeat
 
 import android.content.Context
 import android.content.res.Resources
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -75,7 +78,8 @@ class AppointmentRepeatTest {
       onDecreaseEvery: () -> Unit = {},
       onIncreaseEvery: () -> Unit = {},
       untilDate: LocalDate? = null,
-      onUntilDateChange: (LocalDate?) -> Unit = {},
+      onNoEndDateChange: (Boolean) -> Unit = {},
+      onUntilDateChange: (LocalDate) -> Unit = {},
   ) {
     composeTestRule.setContent {
       AmberAppTheme {
@@ -90,6 +94,7 @@ class AppointmentRepeatTest {
             onIncreaseEvery = onIncreaseEvery,
             startDate = start,
             untilDate = untilDate,
+            onNoEndDateChange = onNoEndDateChange,
             onUntilDateChange = onUntilDateChange,
         )
       }
@@ -116,6 +121,18 @@ class AppointmentRepeatTest {
     tag(OPTIONS).assertIsDisplayed()
     tag(RECURRENT_SWITCH).performClick()
     assertEquals(listOf(false), changes)
+  }
+
+  @Test
+  fun screenReadersReadEachLabelWithItsSwitchOnly() {
+    setRepeat()
+    val recurrent = resources.getString(R.string.addAppointmentRecurrent)
+    val noEnd = resources.getString(R.string.addAppointmentRepeatNoEnd)
+    tag(RECURRENT_SWITCH).assertContentDescriptionEquals(recurrent)
+    tag(NO_END_SWITCH).assertContentDescriptionEquals(noEnd)
+    // The labels aren't read a second time on their own
+    composeTestRule.onAllNodesWithText(recurrent).assertCountEquals(0)
+    composeTestRule.onAllNodesWithText(noEnd).assertCountEquals(0)
   }
 
   // ---------- Every ----------
@@ -205,29 +222,29 @@ class AppointmentRepeatTest {
   }
 
   @Test
-  fun turningNoEndDateOffEndsTheSeriesTheDefaultYearsAfterTheFirstDay() {
-    val changes = mutableListOf<LocalDate?>()
-    setRepeat(onUntilDateChange = { changes += it })
-    tag(NO_END_SWITCH).performClick()
-    assertEquals(listOf<LocalDate?>(start.plusYears(DEFAULT_RECURRENCE_END_YEARS)), changes)
+  fun turningNoEndDateOffIsReported() {
+    val changes = mutableListOf<Boolean>()
+    setRepeat(onNoEndDateChange = { changes += it })
+    tag(NO_END_SWITCH).assertIsOn().performClick()
+    assertEquals(listOf(false), changes)
   }
 
   @Test
-  fun turningNoEndDateOnRemovesTheEnd() {
-    val changes = mutableListOf<LocalDate?>()
-    setRepeat(untilDate = until, onUntilDateChange = { changes += it })
-    tag(NO_END_SWITCH).performClick()
-    assertEquals(listOf<LocalDate?>(null), changes)
+  fun turningNoEndDateOnIsReported() {
+    val changes = mutableListOf<Boolean>()
+    setRepeat(untilDate = until, onNoEndDateChange = { changes += it })
+    tag(NO_END_SWITCH).assertIsOff().performClick()
+    assertEquals(listOf(true), changes)
   }
 
   @Test
   fun pickingADayReportsTheNewEndDate() {
-    val changes = mutableListOf<LocalDate?>()
+    val changes = mutableListOf<LocalDate>()
     setRepeat(untilDate = until, onUntilDateChange = { changes += it })
     // March 2027 lies after the first day's month, so its days start on the 1st: item 14 is the
     // 15th
     selectItem(DateField.DAY, index = 14)
-    assertEquals(listOf<LocalDate?>(LocalDate.of(2027, 3, 15)), changes)
+    assertEquals(listOf(LocalDate.of(2027, 3, 15)), changes)
   }
 
   @Test
