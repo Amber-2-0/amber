@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * @param name name typed so far, whose first letter fills an empty circle.
  * @param previewPath local preview file shown in the circle, or null when there is none.
+ * @param previewVersion changes when the file at [previewPath] holds a new picture.
  * @param isBusy true while a picture is being chosen, taken or saved.
  * @param enabled false to ignore taps, for example while a save or sign-out runs.
  * @param onTake called when the user picks Take a photo.
@@ -41,6 +42,7 @@ import kotlinx.coroutines.flow.Flow
 fun ProfilePhotoField(
     name: String,
     previewPath: String?,
+    previewVersion: Int = 0,
     isBusy: Boolean,
     enabled: Boolean,
     onTake: () -> Unit,
@@ -72,6 +74,7 @@ fun ProfilePhotoField(
   ProfilePhotoPicker(
       name = name,
       previewPath = previewPath,
+      previewVersion = previewVersion,
       isBusy = isBusy,
       enabled = enabled,
       onTake = onTake,
