@@ -168,26 +168,26 @@ fun CaregiverHomeScreen(
                 onClick = onEnterInvitationClick,
             )
           } else {
-              DisplayCaregiverTitle(
-                  modifier =
-                      Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
-                          .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
-                  title = stringResource(R.string.calendarTitle),
-                  titleStyle = MaterialTheme.typography.titleLarge,
-              )
-              Calendar(
-                  onAddAppointmentClick = onAddAppointmentClick,
-                  isPatient = false,
-              )
-              // Its default text and icon sizes are the ones of the caregiver calendar.
-              DisplayInformation(
-                  modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.CALENDAR_HINT),
-                  sentences =
-                      listOf(
-                          stringResource(R.string.calendarHintCircle),
-                          stringResource(R.string.calendarHintClickCaregiver),
-                      ),
-              )
+            DisplayCaregiverTitle(
+                modifier =
+                    Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
+                        .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
+                title = stringResource(R.string.calendarTitle),
+                titleStyle = MaterialTheme.typography.titleLarge,
+            )
+            Calendar(
+                onAddAppointmentClick = onAddAppointmentClick,
+                isPatient = false,
+            )
+            // Its default text and icon sizes are the ones of the caregiver calendar.
+            DisplayInformation(
+                modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.CALENDAR_HINT),
+                sentences =
+                    listOf(
+                        stringResource(R.string.calendarHintCircle),
+                        stringResource(R.string.calendarHintClickCaregiver),
+                    ),
+            )
           }
         }
       },
