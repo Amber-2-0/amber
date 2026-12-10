@@ -65,6 +65,9 @@ object UploadTestTags {
  * @param onUploadPictureClick callback invoked when picture upload is selected.
  * @param onUploadAudioClick callback invoked when audio upload is selected.
  * @param onUploadTextClick callback invoked when text upload is selected.
+ * @param onSeePictureClick callback invoked when viewing uploaded pictures is selected.
+ * @param onSeeAudioClick callback invoked when viewing uploaded audios is selected.
+ * @param onSeeTextClick callback invoked when viewing uploaded texts is selected.
  * @param onTabSelected callback invoked when a bottom navigation tab is selected.
  */
 @OptIn(ExperimentalMaterial3Api::class)

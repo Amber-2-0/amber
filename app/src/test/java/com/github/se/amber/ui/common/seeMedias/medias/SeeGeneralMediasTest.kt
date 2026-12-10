@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasParent
@@ -328,6 +329,19 @@ class SeeGeneralMediasTest {
         .assertDoesNotExist()
 
     assertEquals(listOf<Tab>(PatientTab.Home, CaregiverTab.Upload), selected)
+  }
+
+  @Test
+  fun bottom_bar_highlights_the_medias_tab_of_the_role() {
+    setContent(empty(isPatient = true))
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(PatientTab.SeeMedias))
+        .assertIsSelected()
+
+    composeTestRule.runOnIdle { uiState.value = empty(isPatient = false) }
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(CaregiverTab.Upload))
+        .assertIsSelected()
   }
 
   // ---------------------------------------------------------------------------------------------

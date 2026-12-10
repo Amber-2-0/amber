@@ -294,7 +294,7 @@
     <string name="uploadMediaErrorCannotTagPerson">This person was saved but can\'t be tagged: your community isn\'t loaded</string>
 
     <!-- Upload -->
-    <string name="uploadTitle">Upload and see medias</string>
+    <string name="uploadTitle">Upload and See Media</string>
     <string name="uploadChoosePicture">Upload Picture</string>
     <string name="uploadChoosePictureIcon">Picture</string>
     <string name="uploadChooseAudio">Upload Audio</string>
@@ -307,7 +307,6 @@
     <string name="uploadSeeAudiosIcon">Audios</string>
     <string name="uploadSeeTexts">See Texts</string>
     <string name="uploadSeeTextsIcon">Texts</string>
-
 
     <!-- UploadPicture -->
     <string name="uploadPictureTitle">Upload Picture</string>
