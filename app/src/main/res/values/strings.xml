@@ -321,6 +321,15 @@
     <string name="uploadPictureErrorCamera">Could not open the camera</string>
     <string name="uploadPictureErrorNotAPhoto">Only photos can be uploaded. Tap the camera to take a photo.</string>
 
+    <!-- Camera permission (Upload Pictures, Create Profile) -->
+    <string name="cameraPermissionTitle">Use of the camera</string>
+    <string name="cameraPermissionUnderstood">Got it</string>
+    <string name="cameraPermissionOpenSettings">Settings</string>
+    <string name="cameraPermissionConsentTextFirst">Camera access is needed to take a photo.</string>
+    <string name="cameraPermissionConsentTextSecond">It is only used when you take a photo, after you tap the camera button.</string>
+    <string name="cameraPermissionSettingsTextFirst">Camera access is turned off for this app, so Android won\'t ask again.</string>
+    <string name="cameraPermissionSettingsTextSecond">To take a photo, enable camera access for this app in your phone\'s settings.</string>
+
     <!-- UploadAudio -->
     <string name="uploadAudioTitle">Upload Audio</string>
     <string name="uploadAudioRecordIcon">Microphone</string>
@@ -743,7 +752,7 @@
 
     <!-- Saved places (caregiver) -->
     <string name="savedPlacesTitle">Saved places</string>
-    <string name="savedPlacesEmpty">No saved places yet. Add home, the doctor or the pharmacy so they are easy to find.</string>
+    <string name="savedPlacesEmpty">No saved places yet. Add one so it is easy to find later.</string>
     <string name="savedPlacesRetry">Retry</string>
     <string name="savedPlacesPlaceIcon">Saved place</string>
     <string name="savedPlacesAddButton">Add a place</string>

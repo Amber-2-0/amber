@@ -1,5 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.media
 
@@ -27,9 +28,9 @@ import androidx.core.net.toUri
 internal class CameraActions(val openCamera: (String) -> Unit)
 
 /**
- * Connects the camera app to the three callbacks. It needs no camera permission: the camera app
- * takes the picture, and declaring the permission would make launching it fail until the user
- * grants it.
+ * Connects the camera app to the three callbacks. Callers must request the CAMERA permission before
+ * [CameraActions.openCamera]: once CAMERA is declared, Android refuses the intent until it is
+ * granted.
  *
  * @param onPictureCaptured the camera wrote the picture at this URI.
  * @param onCaptureCancelled the user left the camera without a picture, at this URI.
@@ -68,7 +69,7 @@ internal fun rememberCameraActions(
           } catch (_: ActivityNotFoundException) {
             cameraUnavailable()
           } catch (_: SecurityException) {
-            // Android refuses the camera app if a library declares the CAMERA permission
+            // CAMERA declared but not granted, or a dependency also declares CAMERA
             cameraUnavailable()
           }
         }

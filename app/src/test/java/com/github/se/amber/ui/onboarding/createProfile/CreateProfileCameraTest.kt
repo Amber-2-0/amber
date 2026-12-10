@@ -1,9 +1,12 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
+import android.Manifest
+import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.Context
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -38,6 +41,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -47,7 +51,14 @@ class CreateProfileCameraTest {
 
   private val camera = FakeCapturedPictureSource()
 
-  @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+  @Before
+  fun setUp() {
+    Dispatchers.setMain(UnconfinedTestDispatcher())
+    // Camera capture tests assume CAMERA is already allowed; permission popups are covered
+    // separately.
+    shadowOf(ApplicationProvider.getApplicationContext<Application>())
+        .grantPermissions(Manifest.permission.CAMERA)
+  }
 
   @After fun tearDown() = Dispatchers.resetMain()
 

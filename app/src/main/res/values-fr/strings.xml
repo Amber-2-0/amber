@@ -322,6 +322,15 @@
     <string name="uploadPictureErrorCamera">Impossible d\'ouvrir l\'appareil photo</string>
     <string name="uploadPictureErrorNotAPhoto">Seules les photos peuvent être envoyées. Touchez l\'appareil photo pour prendre une photo.</string>
 
+    <!-- Camera permission (Upload Pictures, Create Profile) -->
+    <string name="cameraPermissionTitle">Utilisation de l\'appareil photo</string>
+    <string name="cameraPermissionUnderstood">J\'ai compris</string>
+    <string name="cameraPermissionOpenSettings">Paramètres</string>
+    <string name="cameraPermissionConsentTextFirst">L\'accès à l\'appareil photo est nécessaire pour prendre une photo.</string>
+    <string name="cameraPermissionConsentTextSecond">Il n\'est utilisé que lorsque vous prenez une photo, après votre appui sur le bouton de l\'appareil photo.</string>
+    <string name="cameraPermissionSettingsTextFirst">L\'accès à l\'appareil photo est désactivé pour cette application&#160;: Android ne le demandera plus.</string>
+    <string name="cameraPermissionSettingsTextSecond">Pour prendre une photo, activez l\'appareil photo pour cette application dans les paramètres de votre téléphone.</string>
+
     <!-- UploadAudio -->
     <string name="uploadAudioTitle">Ajouter un audio</string>
     <string name="uploadAudioRecordIcon">Micro</string>
@@ -757,7 +766,7 @@
 
     <!-- Lieux enregistrés (aidant) -->
     <string name="savedPlacesTitle">Lieux enregistrés</string>
-    <string name="savedPlacesEmpty">Aucun lieu enregistré. Ajoutez la maison, le médecin ou la pharmacie pour les retrouver facilement.</string>
+    <string name="savedPlacesEmpty">Aucun lieu enregistré. Ajoutez-en un pour le retrouver facilement.</string>
     <string name="savedPlacesRetry">Réessayer</string>
     <string name="savedPlacesPlaceIcon">Lieu enregistré</string>
     <string name="savedPlacesAddButton">Ajouter un lieu</string>

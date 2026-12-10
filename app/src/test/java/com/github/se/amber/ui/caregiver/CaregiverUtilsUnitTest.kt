@@ -2,18 +2,30 @@
 
 package com.github.se.amber.ui.caregiver
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.ERROR_MESSAGE
+import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_CHAR_MESSAGE
+import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_LINES_MESSAGE
+import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.TEXT
 import com.github.se.amber.ui.theme.AmberAppTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Unit tests for caregiver UI helpers: button icon-above-text layout. */
+/** Unit tests for caregiver UI helpers: button layout and [DisplayTextField] messages. */
 @RunWith(RobolectricTestRunner::class)
 class CaregiverUtilsUnitTest {
   @get:Rule val composeTestRule = createComposeRule()
@@ -40,5 +52,67 @@ class CaregiverUtilsUnitTest {
     composeTestRule
         .onNodeWithTag(DisplayCaregiverButtonTestTags.TEXT, useUnmergedTree = true)
         .assertIsDisplayed()
+  }
+
+  @Test
+  fun displayTextField_showsErrorUnderTheFieldEvenInsideABox() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        Box(modifier = Modifier.testTag("field_box")) {
+          DisplayTextField(value = "", label = "Name", error = "Please fill this out")
+        }
+      }
+    }
+
+    val fieldBottom = composeTestRule.onNodeWithTag(TEXT).getUnclippedBoundsInRoot().bottom
+    val errorTop = composeTestRule.onNodeWithTag(ERROR_MESSAGE).getUnclippedBoundsInRoot().top
+    composeTestRule.onNodeWithTag(ERROR_MESSAGE).assertTextEquals("Please fill this out")
+    composeTestRule.onNodeWithText("Name", useUnmergedTree = true).assertIsDisplayed()
+    assertTrue(
+        "error top $errorTop should be under the field bottom $fieldBottom",
+        errorTop >= fieldBottom,
+    )
+  }
+
+  @Test
+  fun displayTextField_showsMaxCharAfterFocus() {
+    composeTestRule.setContent {
+      AmberAppTheme { DisplayTextField(value = "ab", label = "Title", maxChar = 2) }
+    }
+
+    composeTestRule.onNodeWithTag(MAX_CHAR_MESSAGE).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(TEXT).performClick()
+    composeTestRule.onNodeWithTag(MAX_CHAR_MESSAGE).assertIsDisplayed()
+  }
+
+  @Test
+  fun displayTextField_showsMaxLinesAfterFocus() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayTextField(
+            value = "a\nb",
+            label = "Title",
+            maxLines = 2,
+            singleLine = false,
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithTag(MAX_LINES_MESSAGE).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(TEXT).performClick()
+    composeTestRule.onNodeWithTag(MAX_LINES_MESSAGE).assertIsDisplayed()
+  }
+
+  @Test
+  fun displayTextField_emptyErrorAppearsOnlyAfterFocusWhileBlank() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayTextField(value = "", label = "Title", emptyErrorMessage = "Required")
+      }
+    }
+
+    composeTestRule.onNodeWithTag(ERROR_MESSAGE).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(TEXT).performClick()
+    composeTestRule.onNodeWithTag(ERROR_MESSAGE).assertTextEquals("Required")
   }
 }
