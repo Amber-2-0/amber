@@ -251,6 +251,7 @@ class CreateProfileGalleryTest {
           profileRepository = idleProfiles(),
           photoRepository = photos,
           pictureReader = SelectedPictureReader { pickedImage(file) },
+          ioDispatcher = UnconfinedTestDispatcher(),
       )
 
   /** The string [id] in the app's default language. */
