@@ -231,6 +231,8 @@ class PopupDialogTest {
   private fun assertHeaderStaysVisibleAfterScrolling(isPatient: Boolean) {
     composeTestRule.setContent {
       AmberAppTheme {
+        patientTitleSize = MaterialTheme.typography.headlineLarge.fontSize
+        caregiverTitleSize = MaterialTheme.typography.headlineSmall.fontSize
         PopupDialog(
             isPatient = isPatient,
             title = TITLE_TEXT,
@@ -255,6 +257,7 @@ class PopupDialogTest {
 
     composeTestRule.onNodeWithTag("${CONTENT_TAG}99").performScrollTo().assertIsDisplayed()
     composeTestRule.onNodeWithTag(TITLE_TAG).assertIsDisplayed()
+    assertEquals(if (isPatient) patientTitleSize else caregiverTitleSize, titleFontSize())
     composeTestRule.onNodeWithTag(DISMISS_TAG).assertIsDisplayed()
 
     // The action still follows the content and can be reached by scrolling further.
