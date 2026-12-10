@@ -16,6 +16,7 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.circle.findActiveCircleId
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
@@ -47,7 +48,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -406,7 +406,7 @@ open class AddAppointmentViewModel(
     viewModelScope.launch {
       try {
         val circleId =
-            activeCircleId().getOrElse { error ->
+            findActiveCircleId(authRepo, profileRepo, activeCircleRepo).getOrElse { error ->
               Log.e(TAG, "Reading the profile failed", error)
               fail(R.string.addAppointmentErrorAdd)
               return@launch
@@ -452,20 +452,6 @@ open class AddAppointmentViewModel(
   /** Replaces the repeat section of the state with [change] of it. */
   private fun updateRepeat(change: (AppointmentRepeatUIState) -> AppointmentRepeatUIState) {
     _uiState.update { it.copy(repeat = change(it.repeat)) }
-  }
-
-  /**
-   * The id of the care circle the signed-in user is working in, or null when there is none.
-   *
-   * Fails when the profile can't be read: that is a failure, not a missing circle.
-   */
-  private suspend fun activeCircleId(): Result<String?> {
-    val uid = authRepo.currentUser?.uid ?: return Result.success(null)
-    val profile =
-        profileRepo.getProfile(uid).getOrElse {
-          return Result.failure(it)
-        } ?: return Result.success(null)
-    return Result.success(activeCircleRepo.activeCircleId(uid, profile.circleIds).first())
   }
 
   /**

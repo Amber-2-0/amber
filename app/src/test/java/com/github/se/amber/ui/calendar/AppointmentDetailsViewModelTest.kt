@@ -3,6 +3,7 @@
 
 package com.github.se.amber.ui.calendar
 
+import androidx.lifecycle.viewModelScope
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.RecurrenceUnit
@@ -13,15 +14,50 @@ import com.github.se.amber.ui.utils.UiText
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 
 /**
  * Tests [AppointmentDetailsViewModel]: the state it holds and how an appointment becomes that
  * state, with [appointmentDetailsState].
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class AppointmentDetailsViewModelTest {
+
+  // Showing an appointment reads its care circle in the background.
+  private val signedIn = SignedInCircle()
+  private val viewModels = mutableListOf<AppointmentDetailsViewModel>()
+
+  @Before
+  fun setUp() {
+    Dispatchers.setMain(UnconfinedTestDispatcher())
+  }
+
+  @After
+  fun tearDown() {
+    viewModels.forEach { it.viewModelScope.cancel() }
+    Dispatchers.resetMain()
+  }
+
+  private fun signedInViewModel(
+      initialState: AppointmentDetailsUIState = AppointmentDetailsUIState()
+  ) =
+      AppointmentDetailsViewModel(
+              initialState = initialState,
+              authRepo = { signedIn.authRepo },
+              profileRepo = { signedIn.profileRepo },
+              activeCircleRepo = { signedIn.activeCircleRepo },
+          )
+          .also { viewModels += it }
 
   private val start = LocalDateTime.of(2026, 11, 30, 10, 0)
 
@@ -62,14 +98,14 @@ class AppointmentDetailsViewModelTest {
 
   @Test
   fun showAppointmentReplacesTheState() {
-    val viewModel = AppointmentDetailsViewModel(initialState = filledState)
+    val viewModel = signedInViewModel(initialState = filledState)
     viewModel.showAppointment(appointment, zone)
     assertEquals(stateOf(appointment), viewModel.uiState.value)
   }
 
   @Test
   fun showAppointmentShowsItInThePhonesZoneByDefault() {
-    val viewModel = AppointmentDetailsViewModel()
+    val viewModel = signedInViewModel()
     val inPhoneZone = appointment.copy(startAt = start.toEpochMillis(ZoneId.systemDefault()))
     viewModel.showAppointment(inPhoneZone)
     assertEquals(start, viewModel.uiState.value.start)

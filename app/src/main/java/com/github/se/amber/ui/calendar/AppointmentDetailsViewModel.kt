@@ -3,10 +3,23 @@
 
 package com.github.se.amber.ui.calendar
 
+import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.github.se.amber.R
+import com.github.se.amber.data.appointment.AppointmentRepository
+import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
+import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
+import com.github.se.amber.data.circle.findActiveCircleId
+import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.isRepeating
 import com.github.se.amber.model.appointment.zoneOrNull
+import com.github.se.amber.model.authentication.AuthRepository
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.endDateTime
 import com.github.se.amber.model.calendar.startDateTime
 import com.github.se.amber.model.calendar.toLocalDate
@@ -15,16 +28,26 @@ import com.github.se.amber.ui.utils.UiText
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * UI state of the popup showing the information of one appointment.
  *
  * @property title the title of the appointment, shown as typed.
  * @property start when the appointment starts, in the phone's time zone. Null when the start isn't
- *   known: the popup then says there is no date and no time.
+ *   known: the popup then says there is no date and no time. For an occurrence of a series, it is
+ *   the start of that occurrence.
  * @property end when the appointment ends, in the phone's time zone. An unknown duration counts as
  *   60 minutes, as in `CalendarEvent.endAt()`, so that the popup and the calendar status agree.
  *   Null only when [start] is null too; if it were null alone, the popup would show the start time
@@ -37,6 +60,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * @property notes the note of the appointment, or null when there is none.
  * @property reminderMinutesBefore when the reminders come, in minutes before the start, the
  *   earliest first. It is empty when there is none.
+ * @property isDeleting whether a cancellation or a deletion is being saved, so it isn't sent twice.
+ * @property errorMsgRes the error of the last cancellation or deletion, as a string resource, if
+ *   any. It is only shown inside the delete popup.
  */
 data class AppointmentDetailsUIState(
     val title: String = "",
@@ -47,35 +73,184 @@ data class AppointmentDetailsUIState(
     val location: UiText? = null,
     val notes: UiText? = null,
     val reminderMinutesBefore: List<Int> = emptyList(),
+    val isDeleting: Boolean = false,
+    @param:StringRes val errorMsgRes: Int? = null,
 )
 
+/** One-shot events sent by [AppointmentDetailsViewModel] to the popup. */
+sealed interface AppointmentDetailsEvent {
+  /**
+   * The occurrence was cancelled or the appointment deleted, so the popup can close. The calendar
+   * follows on its own, since it watches the appointments.
+   */
+  data object Deleted : AppointmentDetailsEvent
+}
+
 /**
- * ViewModel of [AppointmentDetailsPopup]: it holds what the popup shows.
+ * ViewModel of [AppointmentDetailsPopup]: it holds what the popup shows, and cancels or deletes the
+ * appointment.
  *
  * It doesn't load anything: the appointment comes from the list it was picked in, which is already
  * kept up to date. [showAppointment] turns it into the state.
  *
+ * The care circle of the appointment is the one the user works in when it is shown. A cancellation
+ * or deletion then goes to that circle, even if the user switches circles before confirming.
+ *
+ * The repositories are given as functions, so they are only built once an appointment is shown. The
+ * previews, which only give an [initialState], never build them.
+ *
  * @param initialState the state the popup shows before an appointment is given, for example in the
  *   previews and the tests. Defaults to an empty state.
+ * @param appointmentRepo gives the repository used to cancel and delete the appointment.
+ * @param authRepo gives the repository used to access the currently authenticated user.
+ * @param profileRepo gives the repository used to load the authenticated user's profile.
+ * @param activeCircleRepo gives the repository used to find the care circle the user works in.
  */
 class AppointmentDetailsViewModel(
-    initialState: AppointmentDetailsUIState = AppointmentDetailsUIState()
+    initialState: AppointmentDetailsUIState = AppointmentDetailsUIState(),
+    private val appointmentRepo: () -> AppointmentRepository = {
+      AppointmentRepositoryProvider.default.repository
+    },
+    private val authRepo: () -> AuthRepository = { AuthRepositoryProvider.repository },
+    private val profileRepo: () -> ProfileRepository = {
+      ProfileRepositoryProvider.default.repository
+    },
+    private val activeCircleRepo: () -> ActiveCircleRepository = {
+      ActiveCircleRepositoryProvider.default.repository
+    },
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(initialState)
   val uiState: StateFlow<AppointmentDetailsUIState> = _uiState.asStateFlow()
 
+  private val _events = Channel<AppointmentDetailsEvent>(Channel.BUFFERED)
+
+  /** The one-shot events of the popup, such as [AppointmentDetailsEvent.Deleted]. */
+  val events: Flow<AppointmentDetailsEvent> = _events.receiveAsFlow()
+
+  /** The appointment shown, as given to [showAppointment]: an occurrence for a series. */
+  private var shown: Appointment? = null
+
+  /** The care circle of [shown], read when it was shown. Null before an appointment is shown. */
+  private var shownCircleId: Deferred<Result<String?>>? = null
+
+  /** The cancellation or deletion running for [shown], if any. */
+  private var writeJob: Job? = null
+
   /**
    * Makes the popup show [appointment], replacing what it showed before.
    *
-   * @param appointment the appointment to show.
+   * A cancellation or deletion still running for the previous appointment stops being followed: its
+   * result doesn't show on [appointment]. The write may still reach the repository.
+   *
+   * @param appointment the appointment to show. For a series, it is the occurrence that was picked,
+   *   so that this very occurrence can be cancelled.
    * @param zone the time zone the date and the times are shown in. Defaults to the phone's.
    */
   fun showAppointment(
       appointment: Appointment,
       zone: ZoneId = ZoneId.systemDefault(),
   ) {
+    shown = appointment
+    writeJob?.cancel()
     _uiState.value = appointmentDetailsState(appointment, zone)
+    shownCircleId?.cancel()
+    shownCircleId = viewModelScope.async { activeCircleId() }
+  }
+
+  /**
+   * Cancels the occurrence shown, and keeps the rest of the series on the calendar. Does nothing
+   * for an appointment that happens once, or while an earlier cancellation or deletion is running.
+   *
+   * Any problem is shown through [AppointmentDetailsUIState.errorMsgRes]. On success,
+   * [AppointmentDetailsEvent.Deleted] is sent.
+   */
+  fun cancelOccurrence() {
+    val occurrence = shown?.takeIf { it.isRepeating() } ?: return
+    write(R.string.appointmentDetailsErrorCancel) { circleId ->
+      appointmentRepo().cancelOccurrence(circleId, occurrence)
+    }
+  }
+
+  /**
+   * Deletes the appointment shown, with every occurrence of a series. Does nothing while an earlier
+   * cancellation or deletion is running.
+   *
+   * Any problem is shown through [AppointmentDetailsUIState.errorMsgRes]. On success,
+   * [AppointmentDetailsEvent.Deleted] is sent.
+   */
+  fun deleteAppointment() {
+    val appointment = shown ?: return
+    write(R.string.appointmentDetailsErrorDelete) { circleId ->
+      appointmentRepo().deleteAppointment(circleId, appointment.id)
+    }
+  }
+
+  /** Clears the current error message from the UI state. */
+  fun clearErrorMsg() {
+    _uiState.update { it.copy(errorMsgRes = null) }
+  }
+
+  /**
+   * Runs [action] on the care circle of the appointment shown, and reports how it went.
+   *
+   * @param failureMsgRes the message shown when it fails.
+   * @param action the write to make, given the id of the circle.
+   */
+  private fun write(@StringRes failureMsgRes: Int, action: suspend (String) -> Result<Unit>) {
+    val circleLookup = shownCircleId ?: return
+    if (_uiState.value.isDeleting) return
+    _uiState.update { it.copy(isDeleting = true, errorMsgRes = null) }
+    writeJob = viewModelScope.launch {
+      try {
+        val circleId =
+            circleLookup.await().getOrElse { error ->
+              Log.e(TAG, "Reading the profile failed", error)
+              fail(failureMsgRes)
+              return@launch
+            }
+        if (circleId == null) {
+          fail(R.string.addAppointmentErrorNoCircle)
+          return@launch
+        }
+        action(circleId)
+            .onSuccess {
+              _uiState.update { it.copy(isDeleting = false) }
+              _events.send(AppointmentDetailsEvent.Deleted)
+            }
+            .onFailure { error ->
+              Log.e(TAG, "Writing the appointment failed", error)
+              fail(failureMsgRes)
+            }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.e(TAG, "Writing the appointment failed", e)
+        fail(failureMsgRes)
+      }
+    }
+  }
+
+  /**
+   * The care circle the user works in, or null when there is none. Fails when the profile can't be
+   * read.
+   */
+  private suspend fun activeCircleId(): Result<String?> =
+      try {
+        findActiveCircleId(authRepo(), profileRepo(), activeCircleRepo())
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Result.failure(e)
+      }
+
+  /** Stops the cancellation or deletion and shows [errorMsgRes]. */
+  private fun fail(@StringRes errorMsgRes: Int) {
+    _uiState.update { it.copy(isDeleting = false, errorMsgRes = errorMsgRes) }
+  }
+
+  private companion object {
+    const val TAG = "AppointmentDetailsVM"
   }
 }
 

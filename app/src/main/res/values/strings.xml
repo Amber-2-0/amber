@@ -783,6 +783,8 @@
     <string name="appointmentDetailsRepeatIcon">Repeats</string>
     <string name="appointmentDetailsRepeats">Repeats %1$s</string>
     <string name="appointmentDetailsRepeatsUntil">Repeats %1$s, until %2$s</string>
+    <string name="appointmentDetailsErrorCancel">Could not cancel this event</string>
+    <string name="appointmentDetailsErrorDelete">Could not delete the event</string>
 
     <!-- Saved places (caregiver) -->
     <string name="savedPlacesTitle">Saved places</string>
