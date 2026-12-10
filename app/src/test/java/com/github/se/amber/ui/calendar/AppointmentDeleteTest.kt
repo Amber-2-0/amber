@@ -2,6 +2,7 @@
 
 package com.github.se.amber.ui.calendar
 
+import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,7 +22,9 @@ import com.github.se.amber.ui.calendar.AppointmentDeleteTestTags.ERROR
 import com.github.se.amber.ui.calendar.AppointmentDeleteTestTags.ONLY_THIS_ONE_BUTTON
 import com.github.se.amber.ui.calendar.AppointmentDeleteTestTags.WHOLE_SERIES_BUTTON
 import com.github.se.amber.ui.theme.AmberAppTheme
+import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,13 +98,6 @@ class AppointmentDeleteTest {
     assertEquals(listOf("occurrence", "all"), calls)
   }
 
-  @Test
-  fun aSeriesWithoutAKnownStartCanOnlyBeDeletedWhole() {
-    setPopup(occurrence = null)
-    tag(ONLY_THIS_ONE_BUTTON).assertDoesNotExist()
-    tag(WHOLE_SERIES_BUTTON).assertIsDisplayed()
-  }
-
   // ---------- One-off ----------
 
   @Test
@@ -143,7 +139,8 @@ class AppointmentDeleteTest {
   @Test
   fun whileDeletingAOneOffItsButtonIsDisabled() {
     setPopup(repeatRhythm = null, isDeleting = true)
-    tag(CONFIRM_BUTTON).assertIsNotEnabled()
+    tag(CONFIRM_BUTTON).assertIsNotEnabled().performClick()
+    assertEquals(emptyList<String>(), calls)
   }
 
   @Test
@@ -182,6 +179,22 @@ class AppointmentDeleteTest {
     assertEquals("fr", resources.configuration.locales[0].language)
     tag(BODY).assertTextEquals(resources.getString(R.string.appointmentDeleteBodyOnce, TITLE))
     tag(CANCEL_BUTTON).assertTextEquals(resources.getString(R.string.navigationCancel))
+    // The texts shown differ from the English ones, so they are really translated.
+    val english = englishResources()
+    assertNotEquals(
+        english.getString(R.string.appointmentDeleteBodyOnce, TITLE),
+        resources.getString(R.string.appointmentDeleteBodyOnce, TITLE),
+    )
+    assertNotEquals(
+        english.getString(R.string.navigationCancel),
+        resources.getString(R.string.navigationCancel),
+    )
+  }
+
+  /** The resources of the app in English, whatever the language of the test. */
+  private fun englishResources(): Resources {
+    val english = Configuration(resources.configuration).apply { setLocale(Locale.ENGLISH) }
+    return composeTestRule.activity.createConfigurationContext(english).resources
   }
 
   private companion object {

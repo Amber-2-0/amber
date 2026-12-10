@@ -49,7 +49,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,11 +86,12 @@ class AppointmentDetailsTest {
   private val signedIn = SignedInCircle()
 
   // Monday 7 December 2026, 10:00 UTC, every week.
+  private val seriesStart = LocalDateTime.of(2026, 12, 7, 10, 0)
   private val series =
       Appointment(
           id = SERIES,
           title = "Physio",
-          startAt = LocalDateTime.of(2026, 12, 7, 10, 0).toEpochMillis(ZoneOffset.UTC),
+          startAt = seriesStart.toEpochMillis(ZoneOffset.UTC),
           recurrence = Recurrence(),
       )
   private val oneOff = series.copy(id = ONE_OFF, title = "Dentist", recurrence = null)
@@ -284,10 +284,11 @@ class AppointmentDetailsTest {
         .performClick()
     composeTestRule
         .onNodeWithTag(AppointmentDeleteTestTags.BODY)
-        .assertTextEquals(resources.getString(R.string.appointmentDeleteBodyOnce, "Dentist"))
+        .assertTextEquals(resources.getString(R.string.appointmentDeleteBodyOnce, oneOff.title))
     composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.CONFIRM_BUTTON).performClick()
     composeTestRule.waitForIdle()
-    assertTrue(appointments.appointmentsOf(SignedInCircle.CIRCLE).none { it.id == ONE_OFF })
+    // Only the one-off is deleted: the series stays.
+    assertEquals(listOf(SERIES), appointments.appointmentsOf(SignedInCircle.CIRCLE).map { it.id })
     assertEquals(1, dismissed)
     composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.DIALOG).assertDoesNotExist()
   }
@@ -296,10 +297,11 @@ class AppointmentDetailsTest {
   fun deleteOffersToCancelOnlyTheOccurrenceOfASeries() {
     var dismissed = 0
     val appointments = storedAppointments()
-    val occurrence = series.copy(startAt = series.startAt + WEEK_MILLIS)
+    // The occurrence a week after the start of the series.
+    val start = seriesStart.plusWeeks(1)
+    val occurrence = series.copy(startAt = start.toEpochMillis(ZoneOffset.UTC))
     showStored(appointments, occurrence, onDismiss = { dismissed++ })
     composeTestRule.onNodeWithTag(DELETE_BUTTON).performScrollTo().performClick()
-    val start = LocalDateTime.of(2026, 12, 14, 10, 0)
     val locale = resources.configuration.locales[0]
     composeTestRule
         .onNodeWithTag(AppointmentDeleteTestTags.ONLY_THIS_ONE_BUTTON)
@@ -319,22 +321,26 @@ class AppointmentDetailsTest {
 
   @Test
   fun deleteCanRemoveTheWholeSeries() {
+    var dismissed = 0
     val appointments = storedAppointments()
-    showStored(appointments, series)
+    showStored(appointments, series, onDismiss = { dismissed++ })
     composeTestRule.onNodeWithTag(DELETE_BUTTON).performScrollTo().performClick()
     composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.WHOLE_SERIES_BUTTON).performClick()
     composeTestRule.waitForIdle()
-    assertTrue(appointments.appointmentsOf(SignedInCircle.CIRCLE).none { it.id == SERIES })
+    // Only the series is deleted: the one-off stays.
+    assertEquals(listOf(ONE_OFF), appointments.appointmentsOf(SignedInCircle.CIRCLE).map { it.id })
+    assertEquals(1, dismissed)
   }
 
   @Test
   fun aSeriesWithoutAKnownStartCanOnlyBeDeletedWhole() {
+    val weekly = recurrenceRhythm(RecurrenceUnit.WEEK, 1)
     setPopup(
         filledState.copy(
             title = " ",
             start = null,
             end = null,
-            repeatRhythm = recurrenceRhythm(RecurrenceUnit.WEEK, 1),
+            repeatRhythm = weekly,
         ),
         isPatient = false,
     )
@@ -351,7 +357,7 @@ class AppointmentDetailsTest {
             resources.getString(
                 R.string.appointmentDeleteBodyRepeating,
                 noTitle,
-                recurrenceRhythm(RecurrenceUnit.WEEK, 1).asString(resources),
+                weekly.asString(resources),
             )
         )
   }
@@ -431,7 +437,6 @@ class AppointmentDetailsTest {
   private companion object {
     const val SERIES = "series"
     const val ONE_OFF = "one-off"
-    const val WEEK_MILLIS = 7L * 24 * 60 * 60 * 1000
   }
 
   /** The resources of the app in English, whatever the language of the test. */

@@ -2,6 +2,7 @@
 
 package com.github.se.amber.ui.caregiver
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.ColorScheme
@@ -12,8 +13,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.unit.dp
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,52 +34,41 @@ class CaregiverButtonStyleTest {
 
   private lateinit var colors: ColorScheme
 
-  /** Shows a button of [style] in the light theme, and keeps the colors of that theme. */
-  private fun showButton(style: CaregiverButtonStyle) {
+  /** Shows one button of each style in the light theme, and keeps the colors of that theme. */
+  private fun showEachStyle() {
     composeTestRule.setContent {
       AmberAppTheme(dynamicColor = false, darkTheme = false) {
         colors = MaterialTheme.colorScheme
-        DisplayCaregiverButton(text = "Delete", buttonStyle = style)
+        Column {
+          CaregiverButtonStyle.entries.forEach {
+            DisplayCaregiverButton(text = "Delete", buttonTestTag = it.name, buttonStyle = it)
+          }
+        }
       }
     }
   }
 
   /**
-   * The color of the button at [x] pixels from its left edge, halfway down. Close to the edge, it
-   * is the border or the container, away from the text.
+   * The color of the button of [style] at [x] pixels from its left edge, halfway down. Close to the
+   * edge, it is the border or the container, away from the text.
    */
-  private fun colorAt(x: Int): Color {
-    val pixels =
-        composeTestRule
-            .onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON)
-            .captureToImage()
-            .toPixelMap()
+  private fun colorAt(style: CaregiverButtonStyle, x: Int): Color {
+    val pixels = composeTestRule.onNodeWithTag(style.name).captureToImage().toPixelMap()
     return pixels[x, pixels.height / 2]
   }
 
   @Test
-  fun theMainStyleKeepsTheButtonColor() {
-    showButton(CaregiverButtonStyle.MAIN)
-    assertEquals(colors.tertiary, colorAt(CONTAINER_X))
-  }
-
-  @Test
-  fun aDestructiveButtonIsFilledWithTheErrorColor() {
-    showButton(CaregiverButtonStyle.DESTRUCTIVE)
-    assertEquals(colors.error, colorAt(CONTAINER_X))
-  }
-
-  @Test
-  fun anOutlinedButtonHasAnErrorBorderAroundTheSurface() {
-    showButton(CaregiverButtonStyle.OUTLINED)
-    assertEquals(colors.error, colorAt(BORDER_X))
-    assertEquals(colors.surface, colorAt(CONTAINER_X))
-  }
-
-  @Test
-  fun aNeutralButtonIsGray() {
-    showButton(CaregiverButtonStyle.NEUTRAL)
-    assertEquals(colors.tertiaryContainer, colorAt(CONTAINER_X))
+  fun eachStyleHasItsColors() {
+    showEachStyle()
+    // The main style keeps the usual button color.
+    assertEquals(colors.tertiary, colorAt(CaregiverButtonStyle.MAIN, CONTAINER_X))
+    // An action that deletes is filled with the error color.
+    assertEquals(colors.error, colorAt(CaregiverButtonStyle.DESTRUCTIVE, CONTAINER_X))
+    // The outlined style has an error border around the surface.
+    assertEquals(colors.error, colorAt(CaregiverButtonStyle.OUTLINED, BORDER_X))
+    assertEquals(colors.surface, colorAt(CaregiverButtonStyle.OUTLINED, CONTAINER_X))
+    // The neutral style is gray.
+    assertEquals(colors.tertiaryContainer, colorAt(CaregiverButtonStyle.NEUTRAL, CONTAINER_X))
   }
 
   @Test
@@ -105,8 +95,13 @@ class CaregiverButtonStyleTest {
     // Both are centered: the space left of the icon equals the space right of the text.
     val button =
         composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).getBoundsInRoot()
-    assertEquals((icon.left - button.left).value, (button.right - text.right).value, 1f)
-    assertTrue(text.left - icon.right >= 8.dp)
+    assertEquals(
+        (icon.left - button.left).value,
+        (button.right - text.right).value,
+        CENTERING_TOLERANCE_DP,
+    )
+    // The default gap between the icon and the text.
+    assertTrue(text.left - icon.right >= CAREGIVER_PADDING_SMALL)
   }
 
   private companion object {
@@ -115,5 +110,8 @@ class CaregiverButtonStyleTest {
 
     /** Inside the button, past the border and before the text. */
     const val CONTAINER_X = 24
+
+    /** How far apart, in dp, the two sides of centered content may be, after rounding. */
+    const val CENTERING_TOLERANCE_DP = 1f
   }
 }
