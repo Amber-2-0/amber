@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -41,6 +42,8 @@ import com.github.se.amber.ui.calendar.CalendarTestTags.PREVIOUS_MONTH_BUTTON
 import com.github.se.amber.ui.calendar.CalendarTestTags.PREVIOUS_MONTH_ICON
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS_PATIENT
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import java.time.LocalDate
 import java.time.YearMonth
@@ -368,6 +371,25 @@ class CalendarTest {
     launch(dayAppointments = listOf(dentist), appointmentDetailsViewModel = details)
     openTheDetailsOfTheFirstAppointment()
     assertEquals(appointmentDetailsState(dentist), details.uiState.value)
+  }
+
+  // The details follow the role of the viewer of the calendar: the patient gets a thicker divider.
+  @Test
+  fun detailsOpenedByAPatientUseThePatientStyle() {
+    launch(dayAppointments = listOf(dentist), isPatient = true)
+    openTheDetailsOfTheFirstAppointment()
+    composeTestRule
+        .onNodeWithTag(AppointmentDetailsTestTags.DIVIDER)
+        .assertHeightIsEqualTo(DIVIDER_THICKNESS_PATIENT)
+  }
+
+  @Test
+  fun detailsOpenedByACaregiverUseTheCaregiverStyle() {
+    launch(dayAppointments = listOf(dentist), isPatient = false)
+    openTheDetailsOfTheFirstAppointment()
+    composeTestRule
+        .onNodeWithTag(AppointmentDetailsTestTags.DIVIDER)
+        .assertHeightIsEqualTo(DIVIDER_THICKNESS)
   }
 
   // The details are shown over the popup of the day: closing them shows its list again.

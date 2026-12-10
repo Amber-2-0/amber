@@ -187,6 +187,7 @@ fun Calendar(
     // Shown over the popup of the day, so that closing it goes back to the list.
     if (isDetailsShown) {
       AppointmentDetailsPopup(
+          isPatient = isPatient,
           onDismiss = { isDetailsShown = false },
           viewModel = appointmentDetailsViewModel,
       )
