@@ -17,10 +17,17 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.github.se.amber.R
+import com.github.se.amber.data.appointment.AppointmentError
+import com.github.se.amber.data.appointment.FakeAppointmentRepository
+import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.RecurrenceUnit
+import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.CLOSE_BUTTON
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DATE
+import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DELETE_BUTTON
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DIALOG
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DIVIDER
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DONE_BUTTON
@@ -36,9 +43,13 @@ import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.asString
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.Locale
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,11 +84,29 @@ class AppointmentDetailsTest {
   private val resources
     get() = composeTestRule.activity.resources
 
-  private fun setPopup(state: AppointmentDetailsUIState = filledState, onDismiss: () -> Unit = {}) {
+  private val signedIn = SignedInCircle()
+
+  // Monday 7 December 2026, 10:00 UTC, every week.
+  private val series =
+      Appointment(
+          id = SERIES,
+          title = "Physio",
+          startAt = LocalDateTime.of(2026, 12, 7, 10, 0).toEpochMillis(ZoneOffset.UTC),
+          recurrence = Recurrence(),
+      )
+  private val oneOff = series.copy(id = ONE_OFF, title = "Dentist", recurrence = null)
+
+  private fun setPopup(
+      state: AppointmentDetailsUIState = filledState,
+      isPatient: Boolean = true,
+      onDismiss: () -> Unit = {},
+  ) {
     // Built outside the composable: lint forbids constructing a ViewModel inside one.
     val viewModel = AppointmentDetailsViewModel(initialState = state)
     composeTestRule.setContent {
-      AmberAppTheme { AppointmentDetailsPopup(onDismiss = onDismiss, viewModel = viewModel) }
+      AmberAppTheme {
+        AppointmentDetailsPopup(isPatient = isPatient, onDismiss = onDismiss, viewModel = viewModel)
+      }
     }
   }
 
@@ -235,6 +264,150 @@ class AppointmentDetailsTest {
         .assertIsDisplayed()
   }
 
+  // ---------- Deleting ----------
+
+  @Test
+  fun aPatientGetsNoDeleteButton() {
+    setPopup()
+    composeTestRule.onNodeWithTag(DELETE_BUTTON).assertDoesNotExist()
+  }
+
+  @Test
+  fun deleteAsksToConfirmForAOneOffThenClosesThePopup() {
+    var dismissed = 0
+    val appointments = storedAppointments()
+    showStored(appointments, oneOff, onDismiss = { dismissed++ })
+    composeTestRule
+        .onNodeWithTag(DELETE_BUTTON)
+        .performScrollTo()
+        .assertTextEquals(resources.getString(R.string.appointmentDetailsDelete))
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(AppointmentDeleteTestTags.BODY)
+        .assertTextEquals(resources.getString(R.string.appointmentDeleteBodyOnce, "Dentist"))
+    composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.CONFIRM_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+    assertTrue(appointments.appointmentsOf(SignedInCircle.CIRCLE).none { it.id == ONE_OFF })
+    assertEquals(1, dismissed)
+    composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  fun deleteOffersToCancelOnlyTheOccurrenceOfASeries() {
+    var dismissed = 0
+    val appointments = storedAppointments()
+    val occurrence = series.copy(startAt = series.startAt + WEEK_MILLIS)
+    showStored(appointments, occurrence, onDismiss = { dismissed++ })
+    composeTestRule.onNodeWithTag(DELETE_BUTTON).performScrollTo().performClick()
+    val start = LocalDateTime.of(2026, 12, 14, 10, 0)
+    val locale = resources.configuration.locales[0]
+    composeTestRule
+        .onNodeWithTag(AppointmentDeleteTestTags.ONLY_THIS_ONE_BUTTON)
+        .assertTextEquals(
+            resources.getString(
+                R.string.appointmentDeleteOnlyThisOne,
+                appointmentDateText(start, locale),
+                appointmentClockText(start, locale),
+            )
+        )
+        .performClick()
+    composeTestRule.waitForIdle()
+    val stored = appointments.appointmentsOf(SignedInCircle.CIRCLE).single { it.id == SERIES }
+    assertEquals(listOf(occurrence.startAt), stored.recurrence?.cancelledStarts)
+    assertEquals(1, dismissed)
+  }
+
+  @Test
+  fun deleteCanRemoveTheWholeSeries() {
+    val appointments = storedAppointments()
+    showStored(appointments, series)
+    composeTestRule.onNodeWithTag(DELETE_BUTTON).performScrollTo().performClick()
+    composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.WHOLE_SERIES_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+    assertTrue(appointments.appointmentsOf(SignedInCircle.CIRCLE).none { it.id == SERIES })
+  }
+
+  @Test
+  fun aSeriesWithoutAKnownStartCanOnlyBeDeletedWhole() {
+    setPopup(
+        filledState.copy(
+            title = " ",
+            start = null,
+            end = null,
+            repeatRhythm = recurrenceRhythm(RecurrenceUnit.WEEK, 1),
+        ),
+        isPatient = false,
+    )
+    composeTestRule.onNodeWithTag(DELETE_BUTTON).performScrollTo().performClick()
+    composeTestRule
+        .onNodeWithTag(AppointmentDeleteTestTags.ONLY_THIS_ONE_BUTTON)
+        .assertDoesNotExist()
+    composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.WHOLE_SERIES_BUTTON).assertIsDisplayed()
+    // A blank title is replaced, as in the details.
+    val noTitle = resources.getString(R.string.appointmentDetailsNoTitle)
+    composeTestRule
+        .onNodeWithTag(AppointmentDeleteTestTags.BODY)
+        .assertTextEquals(
+            resources.getString(
+                R.string.appointmentDeleteBodyRepeating,
+                noTitle,
+                recurrenceRhythm(RecurrenceUnit.WEEK, 1).asString(resources),
+            )
+        )
+  }
+
+  @Test
+  fun aFailedDeleteShowsItsErrorUntilThePopupIsLeft() {
+    var dismissed = 0
+    val appointments = storedAppointments()
+    appointments.failWith = AppointmentError.PermissionDenied()
+    val viewModel = showStored(appointments, oneOff, onDismiss = { dismissed++ })
+    composeTestRule.onNodeWithTag(DELETE_BUTTON).performScrollTo().performClick()
+    composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.CONFIRM_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(AppointmentDeleteTestTags.ERROR)
+        .assertTextEquals(resources.getString(R.string.appointmentDetailsErrorDelete))
+    // Cancel leaves the delete popup, clears the error, and keeps the details open.
+    composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.CANCEL_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.DIALOG).assertDoesNotExist()
+    assertNull(viewModel.uiState.value.errorMsgRes)
+    assertEquals(0, dismissed)
+    composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
+  }
+
+  /** A fake repository holding [series] and [oneOff] in the active circle. */
+  private fun storedAppointments(): FakeAppointmentRepository {
+    val appointments = FakeAppointmentRepository()
+    runBlocking {
+      appointments.addAppointment(signedIn.circle, series)
+      appointments.addAppointment(signedIn.circle, oneOff)
+    }
+    return appointments
+  }
+
+  /** Shows [appointment] to a caregiver, with a view model writing to [appointments]. */
+  private fun showStored(
+      appointments: FakeAppointmentRepository,
+      appointment: Appointment,
+      onDismiss: () -> Unit = {},
+  ): AppointmentDetailsViewModel {
+    val viewModel =
+        AppointmentDetailsViewModel(
+            appointmentRepo = { appointments },
+            authRepo = { signedIn.authRepo },
+            profileRepo = { signedIn.profileRepo },
+            activeCircleRepo = { signedIn.activeCircleRepo },
+        )
+    viewModel.showAppointment(appointment, ZoneOffset.UTC)
+    composeTestRule.setContent {
+      AmberAppTheme {
+        AppointmentDetailsPopup(isPatient = false, onDismiss = onDismiss, viewModel = viewModel)
+      }
+    }
+    return viewModel
+  }
+
   // ---------- French ----------
 
   @Test
@@ -253,6 +426,12 @@ class AppointmentDetailsTest {
         englishResources().getString(R.string.appointmentDetailsNoLocation),
         resources.getString(R.string.appointmentDetailsNoLocation),
     )
+  }
+
+  private companion object {
+    const val SERIES = "series"
+    const val ONE_OFF = "one-off"
+    const val WEEK_MILLIS = 7L * 24 * 60 * 60 * 1000
   }
 
   /** The resources of the app in English, whatever the language of the test. */

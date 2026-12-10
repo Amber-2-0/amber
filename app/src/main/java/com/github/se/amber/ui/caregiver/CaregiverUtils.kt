@@ -7,6 +7,7 @@
 
 package com.github.se.amber.ui.caregiver
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,6 +80,7 @@ import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_LINES_MESSA
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.TEXT
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
+import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_BORDER_WIDTH
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_HEIGHT_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
@@ -121,12 +123,25 @@ object DisplayCaregiverButtonTestTags {
   const val BUTTON = "caregiver_button"
 }
 
+/** How a [DisplayCaregiverButton] is colored. */
+enum class CaregiverButtonStyle {
+  /** The usual filled button, in the button color of the theme. */
+  MAIN,
+  /** A filled button for an action that removes something, in the error color of the theme. */
+  DESTRUCTIVE,
+  /** A button outlined and written in the error color, on the surface of the popup. */
+  OUTLINED,
+  /** A gray button for leaving without doing anything, such as Cancel. */
+  NEUTRAL,
+}
+
 /**
  * Displays a caregiver button with optional icon content.
  *
  * An icon and its content description must either both be provided or both be omitted. If there is
  * no icon, the text is centered. If there is an icon, the text is on the left and the icon on the
- * right, unless [iconAboveText] places the icon above the text.
+ * right, unless [iconAboveText] places the icon above the text, or [iconBeforeText] places it just
+ * before the centered text.
  *
  * @param modifier modifier applied to the button.
  * @param onClick callback invoked when the button is clicked.
@@ -140,6 +155,9 @@ object DisplayCaregiverButtonTestTags {
  * @param paddingTextAndIcon padding applied between the button content and its edges.
  * @param buttonTestTag The test tag applied to the button.
  * @param iconAboveText places [icon] above [text]. Ignored when [icon] is null.
+ * @param iconBeforeText places [icon] just before [text], both centered. Ignored when [icon] is
+ *   null or [iconAboveText] is set.
+ * @param buttonStyle how the button is colored. Defaults to [CaregiverButtonStyle.MAIN].
  */
 @Composable
 fun DisplayCaregiverButton(
@@ -155,10 +173,20 @@ fun DisplayCaregiverButton(
     paddingTextAndIcon: Dp = CAREGIVER_PADDING_SMALL,
     buttonTestTag: String = BUTTON,
     iconAboveText: Boolean = false,
+    iconBeforeText: Boolean = false,
+    buttonStyle: CaregiverButtonStyle = CaregiverButtonStyle.MAIN,
 ) {
   require((icon == null && description.isEmpty()) || (icon != null && description.isNotEmpty())) {
     "An icon requires a description, and a description requires an icon"
   }
+  val colorScheme = MaterialTheme.colorScheme
+  val (containerColor, contentColor) =
+      when (buttonStyle) {
+        CaregiverButtonStyle.MAIN -> colorScheme.tertiary to colorScheme.onTertiary
+        CaregiverButtonStyle.DESTRUCTIVE -> colorScheme.error to colorScheme.onError
+        CaregiverButtonStyle.OUTLINED -> colorScheme.surface to colorScheme.error
+        CaregiverButtonStyle.NEUTRAL -> colorScheme.tertiaryContainer to colorScheme.onSurface
+      }
   Button(
       onClick = onClick,
       enabled = enabled,
@@ -167,10 +195,16 @@ fun DisplayCaregiverButton(
           modifier.fillMaxWidth(widthPercentage).heightIn(min = height).testTag(buttonTestTag),
       colors =
           ButtonDefaults.buttonColors(
-              containerColor = MaterialTheme.colorScheme.tertiary,
-              contentColor = MaterialTheme.colorScheme.onTertiary,
+              containerColor = containerColor,
+              contentColor = contentColor,
           ),
       shape = RoundedCornerShape(ROUND_CORNER),
+      border =
+          if (buttonStyle == CaregiverButtonStyle.OUTLINED) {
+            BorderStroke(CAREGIVER_BUTTON_BORDER_WIDTH, colorScheme.error)
+          } else {
+            null
+          },
   ) {
     val iconAboveTheText = iconAboveText && icon != null
     val iconContent: @Composable () -> Unit = {
@@ -179,7 +213,7 @@ fun DisplayCaregiverButton(
             imageVector = icon,
             contentDescription = description,
             modifier = Modifier.testTag(DisplayCaregiverButtonTestTags.ICON),
-            tint = MaterialTheme.colorScheme.onTertiary,
+            tint = contentColor,
         )
       }
     }
@@ -189,7 +223,7 @@ fun DisplayCaregiverButton(
           modifier =
               Modifier.then(if (iconAboveTheText) Modifier.fillMaxWidth() else Modifier)
                   .testTag(DisplayCaregiverButtonTestTags.TEXT),
-          color = MaterialTheme.colorScheme.onTertiary,
+          color = contentColor,
           textAlign = TextAlign.Center,
           style = style,
       )
@@ -208,11 +242,21 @@ fun DisplayCaregiverButton(
       Row(
           modifier = Modifier.fillMaxWidth().padding(paddingTextAndIcon),
           horizontalArrangement =
-              if (icon == null) Arrangement.Center else Arrangement.SpaceBetween,
+              when {
+                icon == null -> Arrangement.Center
+                iconBeforeText ->
+                    Arrangement.spacedBy(CAREGIVER_PADDING_SMALL, Alignment.CenterHorizontally)
+                else -> Arrangement.SpaceBetween
+              },
           verticalAlignment = Alignment.CenterVertically,
       ) {
-        textContent()
-        iconContent()
+        if (iconBeforeText) {
+          iconContent()
+          textContent()
+        } else {
+          textContent()
+          iconContent()
+        }
       }
     }
   }

@@ -805,6 +805,12 @@
     <string name="appointmentDetailsRepeatsUntil">Se répète %1$s, jusqu\'au %2$s</string>
     <string name="appointmentDetailsErrorCancel">Impossible d\'annuler cet événement</string>
     <string name="appointmentDetailsErrorDelete">Impossible de supprimer l\'événement</string>
+    <string name="appointmentDetailsDelete">Supprimer</string>
+    <string name="appointmentDeleteTitle">Supprimer l\'événement</string>
+    <string name="appointmentDeleteBodyRepeating">«&#160;%1$s&#160;» se répète %2$s. Que voulez-vous supprimer&#160;?</string>
+    <string name="appointmentDeleteBodyOnce">Voulez-vous supprimer «&#160;%1$s&#160;»&#160;?</string>
+    <string name="appointmentDeleteOnlyThisOne">Seulement celui-ci\n%1$s, %2$s</string>
+    <string name="appointmentDeleteWholeSeries">Toute la série\nChaque événement de cette série</string>
 
     <!-- Lieux enregistrés (aidant) -->
     <string name="savedPlacesTitle">Lieux enregistrés</string>
