@@ -715,7 +715,6 @@
     <string name="dayAppointmentsTime">%1$s – %2$s</string>
 
     <!-- AppointmentDetails -->
-    <string name="appointmentDetailsDone">OK</string>
     <string name="appointmentDetailsDateIcon">Date</string>
     <string name="appointmentDetailsTimeIcon">Time</string>
     <string name="appointmentDetailsTime">%1$s – %2$s</string>
