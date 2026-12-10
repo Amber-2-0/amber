@@ -100,28 +100,28 @@ class UploadTest {
   @Test
   fun pictureButtonIsDisplayed() {
     setUpload()
-    checkIsDisplayed(UploadTestTags.PICTURE_BUTTON)
+    checkIsDisplayed(UploadTestTags.UPLOAD_PICTURE_BUTTON)
   }
 
   @Test
   fun audioButtonIsDisplayed() {
     setUpload()
-    checkIsDisplayed(UploadTestTags.AUDIO_BUTTON)
+    checkIsDisplayed(UploadTestTags.UPLOAD_AUDIO_BUTTON)
   }
 
   @Test
   fun textButtonIsDisplayed() {
     setUpload()
-    checkIsDisplayed(UploadTestTags.TEXT_BUTTON)
+    checkIsDisplayed(UploadTestTags.UPLOAD_TEXT_BUTTON)
   }
 
   // ---------- Upload: accessibility ----------
   @Test
   fun buttonHaveClickAction() {
     setUpload()
-    node(UploadTestTags.PICTURE_BUTTON).assertHasClickAction()
-    node(UploadTestTags.AUDIO_BUTTON).assertHasClickAction()
-    node(UploadTestTags.TEXT_BUTTON).assertHasClickAction()
+    node(UploadTestTags.UPLOAD_PICTURE_BUTTON).assertHasClickAction()
+    node(UploadTestTags.UPLOAD_AUDIO_BUTTON).assertHasClickAction()
+    node(UploadTestTags.UPLOAD_TEXT_BUTTON).assertHasClickAction()
   }
 
   // ---------- Upload: callbacks ----------
@@ -129,7 +129,7 @@ class UploadTest {
   fun clickingPictureButtonInvokesOnlyPictureCallback() {
     val actions = FakeUploadActions()
     setUpload(actions = actions)
-    node(UploadTestTags.PICTURE_BUTTON).performClick()
+    node(UploadTestTags.UPLOAD_PICTURE_BUTTON).performClick()
     assertEquals(listOf("picture"), actions.calls)
   }
 
@@ -137,7 +137,7 @@ class UploadTest {
   fun clickingAudioButtonInvokesOnlyAudioCallback() {
     val actions = FakeUploadActions()
     setUpload(actions = actions)
-    node(UploadTestTags.AUDIO_BUTTON).performClick()
+    node(UploadTestTags.UPLOAD_AUDIO_BUTTON).performClick()
     assertEquals(listOf("audio"), actions.calls)
   }
 
@@ -145,7 +145,7 @@ class UploadTest {
   fun clickingTextButtonInvokesOnlyTextCallback() {
     val actions = FakeUploadActions()
     setUpload(actions = actions)
-    node(UploadTestTags.TEXT_BUTTON).performClick()
+    node(UploadTestTags.UPLOAD_TEXT_BUTTON).performClick()
     assertEquals(listOf("text"), actions.calls)
   }
 

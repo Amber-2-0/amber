@@ -114,7 +114,7 @@ class UploadPictureEndToEndTest {
   private fun openUploadPictureAndPick() {
     steps.waitFor(CaregiverHomeTestTags.TITLE)
     steps.click(BottomNavigationMenuTestTags.tabTag(CaregiverTab.Upload))
-    steps.click(UploadTestTags.PICTURE_BUTTON)
+    steps.click(UploadTestTags.UPLOAD_PICTURE_BUTTON)
     steps.waitFor(UploadPictureScreenTestTags.TITLE)
     steps.click(UploadPictureScreenTestTags.SELECT_PICTURE)
     picture.pickInPhotoPicker(PICKER_TIMEOUT_MILLIS)

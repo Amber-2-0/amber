@@ -131,11 +131,11 @@ class AmberAppNavigationTest {
     val CAREGIVER_TAB_HOME = tabTag(CaregiverTab.Home)
     val CAREGIVER_TAB_UPLOAD = tabTag(CaregiverTab.Upload)
     val CAREGIVER_TAB_PARAMETERS = tabTag(CaregiverTab.Setting)
-    const val UPLOAD_PICTURE_BUTTON = UploadTestTags.PICTURE_BUTTON
+    const val UPLOAD_PICTURE_BUTTON = UploadTestTags.UPLOAD_PICTURE_BUTTON
     const val UPLOAD_PICTURE_BACK = TopNavigationMenuTestTags.BACK_BUTTON
-    const val UPLOAD_AUDIO_BUTTON = UploadTestTags.AUDIO_BUTTON
+    const val UPLOAD_AUDIO_BUTTON = UploadTestTags.UPLOAD_AUDIO_BUTTON
     const val UPLOAD_AUDIO_BACK = TopNavigationMenuTestTags.BACK_BUTTON
-    const val UPLOAD_TEXT_BUTTON = UploadTestTags.TEXT_BUTTON
+    const val UPLOAD_TEXT_BUTTON = UploadTestTags.UPLOAD_TEXT_BUTTON
     const val UPLOAD_TEXT_BACK = TopNavigationMenuTestTags.BACK_BUTTON
     const val CREATE_CARE_CIRCLE_BUTTON = CaregiverParametersTestTags.CREATE_CARE_CIRCLE_BUTTON
     const val CREATE_INVITATION_BUTTON = CaregiverParametersTestTags.CREATE_INVITATION_BUTTON

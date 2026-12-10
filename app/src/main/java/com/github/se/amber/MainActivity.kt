@@ -261,6 +261,9 @@ fun AmberApp(
             onUploadPictureClick = { navigationActions.navigateTo(CaregiverScreen.UploadPicture) },
             onUploadAudioClick = { navigationActions.navigateTo(CaregiverScreen.UploadAudio) },
             onUploadTextClick = { navigationActions.navigateTo(CaregiverScreen.UploadText) },
+            onSeePictureClick = { navigationActions.navigateTo(CommonScreen.SeePictures) },
+            onSeeAudioClick = { navigationActions.navigateTo(CommonScreen.SeeAudios) },
+            onSeeTextClick = { navigationActions.navigateTo(CommonScreen.SeeTexts) },
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
         )
       }

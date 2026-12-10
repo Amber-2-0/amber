@@ -83,7 +83,7 @@ class UploadTextScreenTest {
     }
 
     composeTestRule
-        .onNodeWithTag(UploadTestTags.TEXT_BUTTON)
+        .onNodeWithTag(UploadTestTags.UPLOAD_TEXT_BUTTON)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.uploadChooseText))
         .performClick()
@@ -333,7 +333,7 @@ class UploadTextScreenTest {
     composeTestRule.setContent { UploadScreenDarkPreview() }
 
     composeTestRule
-        .onNodeWithTag(UploadTestTags.TEXT_BUTTON)
+        .onNodeWithTag(UploadTestTags.UPLOAD_TEXT_BUTTON)
         .assertTextEquals(string(R.string.uploadChooseText))
   }
 

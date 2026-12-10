@@ -34,8 +34,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
-import com.github.se.amber.ui.caregiver.upload.UploadTestTags.AUDIO_BUTTON
-import com.github.se.amber.ui.caregiver.upload.UploadTestTags.PICTURE_BUTTON
+import com.github.se.amber.ui.caregiver.upload.UploadTestTags.UPLOAD_AUDIO_BUTTON
+import com.github.se.amber.ui.caregiver.upload.UploadTestTags.UPLOAD_PICTURE_BUTTON
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
@@ -43,14 +43,18 @@ import com.github.se.amber.ui.navigation.CaregiverTab.Companion.caregiverTabs
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 object UploadTestTags {
   const val TITLE = "upload_title"
-  const val PICTURE_BUTTON = "upload_picture_button"
-  const val AUDIO_BUTTON = "upload_audio_button"
-  const val TEXT_BUTTON = "upload_text_button"
+  const val UPLOAD_PICTURE_BUTTON = "upload_picture_button"
+  const val UPLOAD_AUDIO_BUTTON = "upload_audio_button"
+  const val UPLOAD_TEXT_BUTTON = "upload_text_button"
+  const val SEE_PICTURE_BUTTON = "upload_see_picture_button"
+  const val SEE_AUDIO_BUTTON = "upload_see_audio_button"
+  const val SEE_TEXT_BUTTON = "upload_see_text_button"
 }
 
 /**
@@ -70,6 +74,9 @@ fun UploadScreen(
     onUploadPictureClick: () -> Unit = {},
     onUploadAudioClick: () -> Unit = {},
     onUploadTextClick: () -> Unit = {},
+    onSeePictureClick: () -> Unit = {},
+    onSeeAudioClick: () -> Unit = {},
+    onSeeTextClick: () -> Unit = {},
     onTabSelected: (Tab) -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -111,7 +118,7 @@ fun UploadScreen(
             verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
         ) {
           DisplayCaregiverButton(
-              modifier = Modifier.testTag(PICTURE_BUTTON),
+              modifier = Modifier.testTag(UPLOAD_PICTURE_BUTTON),
               widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.PhotoCamera,
               text = stringResource(R.string.uploadChoosePicture),
@@ -120,7 +127,7 @@ fun UploadScreen(
           )
 
           DisplayCaregiverButton(
-              modifier = Modifier.testTag(AUDIO_BUTTON),
+              modifier = Modifier.testTag(UPLOAD_AUDIO_BUTTON),
               widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.Mic,
               text = stringResource(R.string.uploadChooseAudio),
@@ -129,12 +136,38 @@ fun UploadScreen(
           )
 
           DisplayCaregiverButton(
-              modifier = Modifier.testTag(UploadTestTags.TEXT_BUTTON),
+              modifier = Modifier.testTag(UploadTestTags.UPLOAD_TEXT_BUTTON),
               widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.Description,
               text = stringResource(R.string.uploadChooseText),
               description = stringResource(R.string.uploadChooseTextIcon),
               onClick = { onUploadTextClick() },
+          )
+          DisplayCaregiverButton(
+              modifier =
+                  Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
+                      .testTag(UploadTestTags.SEE_PICTURE_BUTTON),
+              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
+              icon = Icons.Outlined.PhotoCamera,
+              text = stringResource(R.string.uploadSeePictures),
+              description = stringResource(R.string.uploadSeePicturesIcon),
+              onClick = { onSeePictureClick() },
+          )
+          DisplayCaregiverButton(
+              modifier = Modifier.testTag(UploadTestTags.SEE_AUDIO_BUTTON),
+              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
+              icon = Icons.Outlined.Mic,
+              text = stringResource(R.string.uploadSeeAudios),
+              description = stringResource(R.string.uploadSeeAudiosIcon),
+              onClick = { onSeeAudioClick() },
+          )
+          DisplayCaregiverButton(
+              modifier = Modifier.testTag(UploadTestTags.SEE_TEXT_BUTTON),
+              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
+              icon = Icons.Outlined.Description,
+              text = stringResource(R.string.uploadSeeTexts),
+              description = stringResource(R.string.uploadSeeTextsIcon),
+              onClick = { onSeeTextClick() },
           )
         }
       },

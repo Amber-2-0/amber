@@ -295,13 +295,19 @@
     <string name="uploadMediaErrorCannotTagPerson">Cette personne a été enregistrée, mais ne peut pas être identifiée&#160;: votre communauté n\'est pas chargée</string>
 
     <!-- Upload -->
-    <string name="uploadTitle">Ajouter un média</string>
+    <string name="uploadTitle">Ajouter et voir des médias</string>
     <string name="uploadChoosePicture">Ajouter une photo</string>
     <string name="uploadChoosePictureIcon">Photo</string>
     <string name="uploadChooseAudio">Ajouter un audio</string>
     <string name="uploadChooseAudioIcon">Audio</string>
     <string name="uploadChooseText">Ajouter un texte</string>
     <string name="uploadChooseTextIcon">Texte</string>
+    <string name="uploadSeePictures">Voir les photos</string>
+    <string name="uploadSeePicturesIcon">Photos</string>
+    <string name="uploadSeeAudios">Voir les audios</string>
+    <string name="uploadSeeAudiosIcon">Audios</string>
+    <string name="uploadSeeTexts">Voir les textes</string>
+    <string name="uploadSeeTextsIcon">Textes</string>
 
     <!-- UploadPicture -->
     <string name="uploadPictureTitle">Ajouter une photo</string>
