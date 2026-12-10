@@ -13,6 +13,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.SavedPlacesRepository
 import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.directions.RouteError
 import com.github.se.amber.data.directions.RouteRepository
 import com.github.se.amber.data.directions.RouteRepositoryProvider
@@ -63,6 +65,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -265,6 +268,8 @@ data class GuidanceUIState(
  * @param profileRepository gives the signed-in patient's circles.
  * @param activeCircleRepository picks which of their circles to use.
  * @param nowMillis gives the current time, so tests can choose it.
+ * @param connectivityMonitor tells when the phone is back online, to load again places that
+ *   couldn't load, and whether a failed search failed because the phone is offline.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GuidanceViewModel(
@@ -283,6 +288,7 @@ class GuidanceViewModel(
     private val activeCircleRepository: ActiveCircleRepository =
         ActiveCircleRepositoryProvider.default.repository,
     private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(GuidanceUIState())
@@ -370,9 +376,11 @@ class GuidanceViewModel(
         }
         .onFailure { e ->
           Log.e(TAG, "Error searching for a place", e)
-          _uiState.update {
-            it.copy(isSearching = false, searchErrorRes = R.string.guidanceSearchError)
-          }
+          // the search service can't be reached offline, so say that rather than "try again"
+          val errorRes =
+              if (connectivityMonitor.isOnline.value) R.string.guidanceSearchError
+              else R.string.errorOffline
+          _uiState.update { it.copy(isSearching = false, searchErrorRes = errorRes) }
         }
   }
 
@@ -643,7 +651,8 @@ class GuidanceViewModel(
 
   /**
    * Follows the active circle and keeps [GuidanceUIState.destinations] up to date. Without a
-   * profile, no place is listed and [GuidanceUIState.destinationsErrorRes] says so.
+   * profile, no place is listed and [GuidanceUIState.destinationsErrorRes] says so. When some
+   * places couldn't load, they are loaded again once the phone is back online.
    */
   private fun loadDestinations() {
     viewModelScope.launch {
@@ -659,13 +668,24 @@ class GuidanceViewModel(
       activeCircleRepository
           .activeCircleId(profile.uid, profile.circleIds)
           .distinctUntilChanged()
-          .flatMapLatest { circleId ->
-            // A new circle loads its own places: an error of the previous one no longer applies
-            _uiState.update { it.copy(destinationsErrorRes = null) }
-            if (circleId == null) flowOf(emptyList()) else destinationsOf(circleId)
-          }
+          .flatMapLatest { circleId -> reloads().flatMapLatest { freshDestinationsOf(circleId) } }
           .collect { destinations -> _uiState.update { it.copy(destinations = destinations) } }
     }
+  }
+
+  /**
+   * Emits once right away, then each time the phone is back online while some places are missing:
+   * offline, a circle never read on this phone ends its places with a network error.
+   */
+  private fun reloads(): Flow<Unit> =
+      connectivityMonitor.backOnline
+          .filter { _uiState.value.destinationsErrorRes != null }
+          .onStart { emit(Unit) }
+
+  private fun freshDestinationsOf(circleId: String?): Flow<List<GuidanceDestination>> {
+    // A new circle, or a new try, loads its own places: an earlier error no longer applies
+    _uiState.update { it.copy(destinationsErrorRes = null) }
+    return if (circleId == null) flowOf(emptyList()) else destinationsOf(circleId)
   }
 
   /**

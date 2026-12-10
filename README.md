@@ -206,7 +206,7 @@ Amber reads the position only when it is needed: while the memories map is on sc
    ```properties
    MAPS_API_KEY=your_key
    ```
-   Walking routes are computed by a Cloud Function, whose Google Routes API key (`ROUTES_API_KEY`) is stored as a Firebase secret and is only needed to deploy the functions.
+   Walking routes and place search are computed by Cloud Functions, whose Google API keys (`ROUTES_API_KEY`, `PLACES_API_KEY`) are stored as Firebase secrets and are only needed to deploy the functions (see [Deploy](#deploy)).
 4. Once Gradle has synced, run the `app` configuration on your phone or emulator (or run `./gradlew installDebug`).
 
 ### Run the checks
@@ -226,6 +226,12 @@ firebase emulators:exec --project demo-amber --only auth,firestore,functions './
 # Cloud Functions tests
 npm ci --prefix functions && npm test --prefix functions
 ```
+
+### Deploy
+
+- **Cloud Functions** deploy by themselves when `main` changes `functions/` (the *Deploy Cloud Functions* workflow). If a deploy fails, fix the cause and re-run the workflow from the Actions tab; don't deploy from a laptop. The workflow's service account needs Secret Manager Viewer, and the functions' runtime account (`<project-number>-compute@developer.gserviceaccount.com`) needs Secret Manager Secret Accessor, both for the whole project, so the functions can use their secrets.
+- **Firestore rules and indexes** deploy by themselves when `main` changes them (the *Deploy Firestore rules* workflow).
+- **Storage rules** (`functions/storage.rules`) ship with the functions, so the bucket of each new care circle gets them. The buckets of existing circles are updated by hand: after changing the rules, run `node scripts/refreshFamilyBucketRules.js` from `functions/`.
 
 ---
 

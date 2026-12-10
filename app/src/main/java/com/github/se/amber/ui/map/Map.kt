@@ -2,6 +2,8 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -13,6 +15,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -50,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
@@ -95,7 +99,8 @@ private const val SEARCH_ZOOM = 16f
  * Patient map centered on the first available device position.
  *
  * The ViewModel supplies location and place search state. This composable handles Android's
- * permission launcher and Google Maps camera.
+ * permission launcher and Google Maps camera. The audio of the place popup is paused when the
+ * screen stops being shown.
  *
  * @param modifier modifier applied to the screen
  * @param onTabSelected Called when the user selects a patient navigation tab.
@@ -151,6 +156,8 @@ fun MapScreen(
   val mediaState by viewModel.uiState.collectAsStateWithLifecycle()
   val careCircle by viewModel.careCircle.collectAsStateWithLifecycle()
   val playbackStates by viewModel.playbackStates.collectAsStateWithLifecycle()
+  // The ViewModel outlives the screen while it is in the back stack: pause the audio here
+  LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onScreenHidden() } }
   val content = mediaState as? MediaMapUIState.Content
   val placeSearchState by viewModel.placeSearchState.collectAsStateWithLifecycle()
   val locationState by viewModel.locationState.collectAsStateWithLifecycle()
@@ -303,26 +310,30 @@ fun MapScreen(
             onDismiss = viewModel::dismissMarker,
         )
       }
-      MapSearchField(
-          modifier = Modifier.align(Alignment.TopCenter).padding(PATIENT_PADDING_SMALL),
-          state = placeSearchState,
-          onQueryChange = viewModel::updateSearchQuery,
+      Column(Modifier.align(Alignment.TopCenter).padding(PATIENT_PADDING_SMALL)) {
+        MapSearchField(
+            state = placeSearchState,
+            onQueryChange = viewModel::updateSearchQuery,
 
-          // User clicks on a suggestion in the location propositions
-          onSuggestionClick = { place ->
-            focusManager.clearFocus() // Clear focus when user taps the map
-            viewModel.selectPlace(place)
-          },
-          onRetrySearch = viewModel::retryPlaceSearch,
+            // User clicks on a suggestion in the location propositions
+            onSuggestionClick = { place ->
+              focusManager.clearFocus() // Clear focus when user taps the map
+              viewModel.selectPlace(place)
+            },
+            onRetrySearch = viewModel::retryPlaceSearch,
 
-          // User presses Search on the keyboard: takes the first currently displayed suggestion
-          onSearch = {
-            placeSearchState.suggestions.firstOrNull()?.let { place ->
-              focusManager.clearFocus() // Clear focus to dismiss the keyboard
-              viewModel.selectPlace(place.location)
-            }
-          },
-      )
+            // User presses Search on the keyboard: takes the first currently displayed suggestion
+            onSearch = {
+              placeSearchState.suggestions.firstOrNull()?.let { place ->
+                focusManager.clearFocus() // Clear focus to dismiss the keyboard
+                viewModel.selectPlace(place.location)
+              }
+            },
+        )
+        mapLoadMessage(mediaState)?.let { messageRes ->
+          MapLoadStatus(messageRes = messageRes, onRetry = viewModel::retry)
+        }
+      }
       MapPositionCard(
           modifier =
               Modifier.align(Alignment.BottomCenter)

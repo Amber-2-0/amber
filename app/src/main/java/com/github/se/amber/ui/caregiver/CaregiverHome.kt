@@ -44,6 +44,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import java.time.LocalDate
 
@@ -52,6 +53,8 @@ object CaregiverHomeTestTags {
   const val WELCOME_TEXT = "caregiver_home_welcome_text"
   const val CREATE_CARE_CIRCLE_BUTTON = "caregiver_home_create_care_circle_button"
   const val ENTER_INVITATION_BUTTON = "caregiver_home_enter_invitation_button"
+  const val CALENDAR_TITLE = "caregiver_home_calendar_title"
+  const val CALENDAR_HINT = "caregiver_home_calendar_hint"
 }
 
 /**
@@ -165,11 +168,26 @@ fun CaregiverHomeScreen(
                 onClick = onEnterInvitationClick,
             )
           } else {
-            Calendar(
-                modifier = Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS),
-                onAddAppointmentClick = onAddAppointmentClick,
-                isPatient = false,
-            )
+              DisplayCaregiverTitle(
+                  modifier =
+                      Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
+                          .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
+                  title = stringResource(R.string.calendarTitle),
+                  titleStyle = MaterialTheme.typography.titleLarge,
+              )
+              Calendar(
+                  onAddAppointmentClick = onAddAppointmentClick,
+                  isPatient = false,
+              )
+              // Its default text and icon sizes are the ones of the caregiver calendar.
+              DisplayInformation(
+                  modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.CALENDAR_HINT),
+                  sentences =
+                      listOf(
+                          stringResource(R.string.calendarHintCircle),
+                          stringResource(R.string.calendarHintClickCaregiver),
+                      ),
+              )
           }
         }
       },

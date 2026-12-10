@@ -59,7 +59,7 @@ fun SeePicturesScreen(
       uiState = uiState,
       config = picturesScreenConfig,
       onRetry = pictureViewModel::retry,
-      onErrorShown = pictureViewModel::clearErrorMsg,
+      onErrorDismissed = pictureViewModel::clearErrorMsg,
       onBackClick = onBackClick,
       onTabSelected = onTabSelected,
       onPersonClick = onPersonClick,

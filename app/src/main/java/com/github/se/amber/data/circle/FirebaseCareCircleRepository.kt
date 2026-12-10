@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.tasks.await
 
 /**
  * Firebase-backed implementation of [CareCircleRepository] and [SavedPlacesRepository].
@@ -94,8 +93,12 @@ class FirebaseCareCircleRepository(
               nickname = person.nickname?.trim()?.takeIf { it.isNotEmpty() },
           )
 
-      // Writes one entry to CareCircle.people
-      circleDocument.update(FieldPath.of("people", personId), savedPerson).await()
+      // Writes one entry to CareCircle.people, without waiting for the server (see addPlace)
+      circleDocument.update(FieldPath.of(PEOPLE_FIELD, personId), savedPerson).addOnFailureListener(
+          DIRECT_EXECUTOR
+      ) { error ->
+        Log.e(TAG, "The server refused the person $personId", error)
+      }
       Result.success(savedPerson)
     }
   }
@@ -110,6 +113,8 @@ class FirebaseCareCircleRepository(
           circleDocument(circleId).addSnapshotListener { snapshot, error ->
             when {
               error != null -> close(error.toCareCircleError())
+              // Offline, a circle never read on this phone isn't a circle without places
+              snapshot?.isMissingFromCache() == true -> close(CareCircleError.Network)
               snapshot != null -> trySend(snapshot.readPlaces())
             }
           }
@@ -119,6 +124,9 @@ class FirebaseCareCircleRepository(
         .distinctUntilChanged()
         .conflate()
   }
+
+  /** True when the phone has never seen this document and couldn't ask the server. */
+  private fun DocumentSnapshot.isMissingFromCache(): Boolean = !exists() && metadata.isFromCache
 
   /**
    * Reads only CareCircle.places, one place at a time, so another field of the circle or one
@@ -237,6 +245,7 @@ class FirebaseCareCircleRepository(
     const val TAG = "FirebaseCareCircleRepository"
     const val CARE_CIRCLES_COLLECTION = "careCircles"
     const val PLACES_FIELD = "places"
+    const val PEOPLE_FIELD = "people"
 
     /** How many refusals wait for a slow collector before the oldest is dropped. */
     const val FAILURE_BUFFER = 16

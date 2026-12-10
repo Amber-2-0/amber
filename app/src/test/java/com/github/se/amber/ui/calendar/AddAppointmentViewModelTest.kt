@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -11,21 +12,36 @@ import com.github.se.amber.data.appointment.FakeAppointmentRepository
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleError
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
+import com.github.se.amber.model.appointment.DEFAULT_REMINDER_MINUTES
+import com.github.se.amber.model.appointment.MAX_REMINDERS
+import com.github.se.amber.model.appointment.MAX_REMINDER_DAYS
+import com.github.se.amber.model.appointment.MAX_REMINDER_MINUTES
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
+import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
+import com.github.se.amber.model.calendar.MINUTES_PER_DAY
+import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
+import com.github.se.amber.ui.calendar.reminder.REMINDER_MINUTE_STEP
+import com.github.se.amber.ui.calendar.reminder.ReminderStep
+import com.github.se.amber.ui.common.location.LocationUIState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -62,6 +78,14 @@ class AddAppointmentViewModelTest {
   private val careCircleRepo = mockk<CareCircleRepository>()
   private val circle = CareCircle(id = CIRCLE, patientId = PATIENT)
   private val day = LocalDate.of(2026, 11, 21)
+  private val lausanne = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
+  private val lausanneAddress = "Place de la Gare, 1003 Lausanne"
+  private val doctor =
+      Place(id = "doctor", name = "Dr. Martin", location = GeoLocation(lat = 46.5, lng = 6.6))
+  private val unmapped = Place(id = "unmapped", name = "Grandma's house")
+  private val circleWithPlaces =
+      circle.copy(places = mapOf(doctor.id to doctor, unmapped.id to unmapped))
+  private var placeSearch = PlaceSearchRepository { _, _ -> Result.success(emptyList()) }
 
   @Before
   fun setUp() {
@@ -195,6 +219,56 @@ class AddAppointmentViewModelTest {
   }
 
   @Test
+  fun savedAppointmentStartsAtTheChosenTimeOnTheGivenDay() {
+    val start = LocalTime.of(14, 30)
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setStartTime(14, 30)
+    viewModel.addAppointment(day)
+    val zoned = Instant.ofEpochMilli(saved().startAt).atZone(ZoneId.systemDefault())
+    assertEquals(day, zoned.toLocalDate())
+    assertEquals(start, zoned.toLocalTime())
+  }
+
+  @Test
+  fun defaultStartTimeHasNoSecondsSoItMatchesTheShownTime() {
+    val startTime = viewModel().uiState.value.startTime
+    assertEquals(0, startTime.second)
+    assertEquals(0, startTime.nano)
+  }
+
+  @Test
+  fun savedAppointmentHasTheChosenDuration() {
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setDuration(1, 30)
+    viewModel.addAppointment(day)
+    assertEquals(90, saved().durationMinutes)
+  }
+
+  @Test
+  fun durationIsSplitIntoHoursAndMinutes() {
+    val viewModel = viewModel()
+    viewModel.setDuration(2, 15)
+    val state = viewModel.uiState.value
+    assertEquals(135, state.durationMinutes)
+    assertEquals(2, state.durationHourPart)
+    assertEquals(15, state.durationMinutePart)
+  }
+
+  @Test
+  fun durationOutsideTheAllowedRangeIsIgnored() {
+    val viewModel = viewModel()
+    viewModel.setDuration(1, 30)
+    viewModel.setDuration(0, 0)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
+    viewModel.setDuration(0, MAX_DURATION_MINUTES + 1)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
+    viewModel.setDuration(0, -1)
+    assertEquals(90, viewModel.uiState.value.durationMinutes)
+  }
+
+  @Test
   fun savedAppointmentHasAnEmptyLocation() {
     addWithTitle(TITLE)
     assertEquals(GeoLocation(), saved().location)
@@ -211,6 +285,131 @@ class AddAppointmentViewModelTest {
     appointments.failWith = AppointmentError.PermissionDenied()
     addWithTitle(TITLE)
     assertTrue(appointments.appointmentsOf(CIRCLE).isEmpty())
+  }
+
+  // ---- Place ----
+
+  @Test
+  fun cannotAddWithATypedPlaceThatWasNotPicked() {
+    val state = AddAppointmentUIState(title = TITLE, location = LocationUIState(query = "Lausanne"))
+    assertFalse(state.canAdd)
+  }
+
+  @Test
+  fun searchedPlaceThatIsSelectedIsSaved() {
+    placeSearch = PlaceSearchRepository { _, _ ->
+      Result.success(listOf(FoundPlace(lausanne, lausanneAddress)))
+    }
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setPlaceQuery("Lausanne")
+    dispatcher.scheduler.advanceUntilIdle()
+    val suggestion = viewModel.uiState.value.location.suggestions.single()
+
+    viewModel.selectPlace(suggestion)
+    viewModel.addAppointment(day)
+
+    assertEquals(lausanne.copy(placeName = lausanneAddress), saved().location)
+  }
+
+  @Test
+  fun savedPlaceChipIsSavedWithItsCoordinatesAndName() {
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(circleWithPlaces)
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+
+    viewModel.selectPlace(doctor.id)
+    viewModel.addAppointment(day)
+
+    assertEquals(doctor.location.copy(placeName = doctor.name), saved().location)
+  }
+
+  @Test
+  fun typedPlaceThatWasNotPickedSavesNothing() {
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setPlaceQuery("Lausanne")
+
+    viewModel.addAppointment(day)
+
+    assertTrue(appointments.appointmentsOf(CIRCLE).isEmpty())
+    assertFalse(viewModel.uiState.value.isAdding)
+    assertNull(viewModel.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun clearedPlaceFieldSavesAnEmptyLocation() {
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setPlaceQuery("Lausanne")
+    viewModel.setPlaceQuery("")
+
+    viewModel.addAppointment(day)
+
+    assertEquals(GeoLocation(), saved().location)
+  }
+
+  @Test
+  fun savedPlaceChipsAreTheCirclePlacesWithCoordinates() {
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(circleWithPlaces)
+    val viewModel = viewModel()
+    assertEquals(mapOf(doctor.id to doctor.name), viewModel.uiState.value.savedPlaceNamesById)
+  }
+
+  @Test
+  fun failedSavedPlacesLoadLeavesNoChipsAndNoError() {
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.failure(CareCircleError.Network)
+    val viewModel = viewModel()
+    assertTrue(viewModel.uiState.value.savedPlaceNamesById.isEmpty())
+    assertNull(viewModel.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun savedPlacesLoadThatThrowsLeavesNoChipsAndNoError() {
+    coEvery { profileRepo.getProfile(UID) } throws IllegalStateException("boom")
+    val viewModel = viewModel()
+    assertTrue(viewModel.uiState.value.savedPlaceNamesById.isEmpty())
+    assertNull(viewModel.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun unknownSavedPlaceIdIsIgnored() {
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(circleWithPlaces)
+    val viewModel = viewModel()
+    viewModel.selectPlace(unmapped.id)
+    assertNull(viewModel.uiState.value.location.pickedPlace)
+  }
+
+  @Test
+  fun selectingThePickedChipAgainDropsIt() {
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(circleWithPlaces)
+    val viewModel = viewModel()
+    viewModel.selectPlace(doctor.id)
+    viewModel.selectPlace(doctor.id)
+    assertNull(viewModel.uiState.value.location.pickedPlace)
+    assertNull(viewModel.uiState.value.location.selectedPlaceId)
+  }
+
+  @Test
+  fun retryPlaceSearchShowsThePlacesFoundOnceTheSearchWorks() {
+    var fails = true
+    placeSearch = PlaceSearchRepository { _, _ ->
+      if (fails) Result.failure(IllegalStateException("offline"))
+      else Result.success(listOf(FoundPlace(lausanne, lausanneAddress)))
+    }
+    val viewModel = viewModel()
+    viewModel.setPlaceQuery("Lausanne")
+    dispatcher.scheduler.advanceUntilIdle()
+    assertTrue(viewModel.uiState.value.location.searchFailed)
+
+    fails = false
+    viewModel.retryPlaceSearch()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(
+        listOf(lausanne.copy(placeName = lausanneAddress)),
+        viewModel.uiState.value.location.suggestions,
+    )
   }
 
   // ---- Result of the add ----
@@ -404,6 +603,152 @@ class AddAppointmentViewModelTest {
     )
   }
 
+  // ---- Reminders ----
+
+  @Test
+  fun aNewAppointmentStartsWithTheDefaultReminder() {
+    assertEquals(DEFAULT_REMINDER_MINUTES, viewModel().uiState.value.reminders.minutesBefore)
+  }
+
+  @Test
+  fun openingThePopupStartsOnTheDefaultDraft() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    assertEquals(DEFAULT_REMINDER_DRAFT_MINUTES, viewModel.uiState.value.reminders.draftMinutes)
+  }
+
+  @Test
+  fun thePopupDoesNotOpenWhenTheListIsFull() {
+    val viewModel = viewModelWithReminders(List(MAX_REMINDERS) { (it + 1) * REMINDER_MINUTE_STEP })
+    viewModel.openReminderDraft()
+    assertNull(viewModel.uiState.value.reminders.draftMinutes)
+  }
+
+  @Test
+  fun dismissingThePopupAddsNothing() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    viewModel.dismissReminderDraft()
+    assertNull(viewModel.uiState.value.reminders.draftMinutes)
+    assertEquals(DEFAULT_REMINDER_MINUTES, viewModel.uiState.value.reminders.minutesBefore)
+  }
+
+  @Test
+  fun theStepsChangeTheDraft() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    viewModel.increaseReminderDraft(ReminderStep.HOURS)
+    viewModel.increaseReminderDraft(ReminderStep.MINUTES)
+    viewModel.decreaseReminderDraft(ReminderStep.DAYS)
+    assertEquals(
+        MINUTES_PER_HOUR + REMINDER_MINUTE_STEP,
+        viewModel.uiState.value.reminders.draftMinutes,
+    )
+  }
+
+  @Test
+  fun aStepThatCannotMoveLeavesTheDraftAsItIs() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    // 1 day: the minutes are at 0, so they can't go down.
+    viewModel.decreaseReminderDraft(ReminderStep.MINUTES)
+    assertEquals(MINUTES_PER_DAY, viewModel.uiState.value.reminders.draftMinutes)
+    // Up to 7 days, then the days can't go up any more.
+    repeat(MAX_REMINDER_DAYS + 1) { viewModel.increaseReminderDraft(ReminderStep.DAYS) }
+    assertEquals(MAX_REMINDER_MINUTES, viewModel.uiState.value.reminders.draftMinutes)
+  }
+
+  @Test
+  fun aStepPastItsColumnLimitLeavesTheDraftAsItIs() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    // One click per hour of a day: the last one would carry into the days, so it does nothing.
+    repeat(MINUTES_PER_DAY / MINUTES_PER_HOUR) {
+      viewModel.increaseReminderDraft(ReminderStep.HOURS)
+    }
+    assertEquals(
+        DEFAULT_REMINDER_DRAFT_MINUTES + MINUTES_PER_DAY - MINUTES_PER_HOUR,
+        viewModel.uiState.value.reminders.draftMinutes,
+    )
+  }
+
+  @Test
+  fun theStepsDoNothingWhileThePopupIsClosed() {
+    val viewModel = viewModel()
+    viewModel.increaseReminderDraft(ReminderStep.HOURS)
+    viewModel.decreaseReminderDraft(ReminderStep.DAYS)
+    assertNull(viewModel.uiState.value.reminders.draftMinutes)
+  }
+
+  @Test
+  fun confirmingAddsTheDraftEarliestFirstAndClosesThePopup() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    repeat(2) { viewModel.increaseReminderDraft(ReminderStep.DAYS) }
+    viewModel.confirmReminderDraft()
+    assertEquals(
+        AppointmentRemindersUIState(minutesBefore = listOf(3 * MINUTES_PER_DAY, MINUTES_PER_DAY)),
+        viewModel.uiState.value.reminders,
+    )
+  }
+
+  @Test
+  fun aDraftAlreadyInTheListIsNotAddedTwice() {
+    val viewModel = viewModel()
+    viewModel.openReminderDraft()
+    viewModel.confirmReminderDraft()
+    // The popup stays open, so the caregiver can change the draft.
+    assertEquals(DEFAULT_REMINDER_MINUTES, viewModel.uiState.value.reminders.minutesBefore)
+    assertEquals(DEFAULT_REMINDER_DRAFT_MINUTES, viewModel.uiState.value.reminders.draftMinutes)
+  }
+
+  @Test
+  fun confirmingWithThePopupClosedDoesNothing() {
+    val viewModel = viewModel()
+    viewModel.confirmReminderDraft()
+    assertEquals(AppointmentRemindersUIState(), viewModel.uiState.value.reminders)
+  }
+
+  @Test
+  fun removeReminderRemovesOnlyThatOne() {
+    val viewModel = viewModelWithReminders(listOf(MINUTES_PER_DAY, MINUTES_PER_HOUR))
+    viewModel.removeReminder(MINUTES_PER_DAY)
+    assertEquals(listOf(MINUTES_PER_HOUR), viewModel.uiState.value.reminders.minutesBefore)
+  }
+
+  @Test
+  fun theRemindersAreSavedWithTheAppointment() {
+    val viewModel = viewModelWithReminders(listOf(MINUTES_PER_DAY, MINUTES_PER_HOUR))
+    viewModel.removeReminder(MINUTES_PER_DAY)
+    viewModel.setTitle(TITLE)
+    viewModel.addAppointment(day)
+    assertEquals(listOf(MINUTES_PER_HOUR), saved().reminderMinutesBefore)
+  }
+
+  /** A view model whose reminders are [minutesBefore], added through the popup. */
+  private fun viewModelWithReminders(minutesBefore: List<Int>): AddAppointmentViewModel {
+    val viewModel = viewModel()
+    viewModel.removeReminder(DEFAULT_REMINDER_MINUTES.single())
+    minutesBefore.forEach { target ->
+      viewModel.openReminderDraft()
+      // From 1 day, down to 0, then up to the target, column by column.
+      viewModel.decreaseReminderDraft(ReminderStep.DAYS)
+      repeat(target / MINUTES_PER_DAY) { viewModel.increaseReminderDraft(ReminderStep.DAYS) }
+      repeat(target % MINUTES_PER_DAY / MINUTES_PER_HOUR) {
+        viewModel.increaseReminderDraft(ReminderStep.HOURS)
+      }
+      repeat(target % MINUTES_PER_HOUR / REMINDER_MINUTE_STEP) {
+        viewModel.increaseReminderDraft(ReminderStep.MINUTES)
+      }
+      viewModel.confirmReminderDraft()
+    }
+    assertEquals(
+        minutesBefore.sortedDescending(),
+        viewModel.uiState.value.reminders.minutesBefore,
+    )
+    return viewModel
+  }
+
   /** Makes the repository fail with [error] and returns the message the screen would show. */
   private fun messageFor(error: AppointmentError): Int? {
     appointments.failWith = error
@@ -451,6 +796,8 @@ class AddAppointmentViewModelTest {
               profileRepo = profileRepo,
               activeCircleRepo = activeCircleRepo,
               careCircleRepo = careCircleRepo,
+              placeRepo =
+                  PlaceSearchRepository { query, near -> placeSearch.searchNear(query, near) },
           )
           .also { viewModels += it }
 

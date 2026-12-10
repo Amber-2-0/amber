@@ -5,6 +5,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.signOut
 
@@ -48,7 +49,7 @@ import com.github.se.amber.ui.utils.PopupDialogForErrors
 object SignOutTestTags {
   const val TITLE = "sign_out_title"
   const val EXPLANATION = "sign_out_explanation"
-  const val MEDIA_WARNING = "sign_out_media_warning"
+  const val UNSENT_WARNING = "sign_out_unsent_warning"
   const val BUTTON = "sign_out_button"
 }
 
@@ -88,6 +89,9 @@ fun SignOutScreen(
     )
   }
 
+  // Only caregivers add media, places and appointments
+  LaunchedEffect(isPatient) { if (!isPatient) viewModel.checkUnsentChanges() }
+
   LaunchedEffect(uiState.signedOut) {
     if (uiState.signedOut) {
       onSignedOut()
@@ -123,13 +127,13 @@ fun SignOutScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().testTag(SignOutTestTags.EXPLANATION),
             )
-            if (!isPatient) {
+            if (!isPatient && uiState.hasUnsentChanges) {
               Text(
-                  text = stringResource(R.string.signOutMediaWarning),
+                  text = stringResource(R.string.signOutUnsentWarning),
                   color = MaterialTheme.colorScheme.error,
                   style = textStyle,
                   textAlign = TextAlign.Center,
-                  modifier = Modifier.fillMaxWidth().testTag(SignOutTestTags.MEDIA_WARNING),
+                  modifier = Modifier.fillMaxWidth().testTag(SignOutTestTags.UNSENT_WARNING),
               )
             }
             DisplayAuthenticationButton(

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Keep in sync with CAPTURED_PICTURES_DIR -->
+<!-- Keep in sync with CAPTURED_PICTURES_DIR and CAPTURED_PERSON_PICTURES_DIR -->
 <paths>
     <cache-path
         name="captured_pictures"
         path="captured_pictures/" />
+    <cache-path
+        name="captured_person_pictures"
+        path="captured_person_pictures/" />
 </paths>

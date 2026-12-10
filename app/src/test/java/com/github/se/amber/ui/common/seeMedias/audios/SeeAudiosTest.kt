@@ -2,10 +2,12 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
 import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,6 +24,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
@@ -45,6 +51,7 @@ import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -59,7 +66,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -130,19 +136,22 @@ class SeeAudiosScreenTest {
       uiState: MutableStateFlow<SeeGeneralMediasUIState<MediaItem.Audio>> = MutableStateFlow(state),
       playbackStates: MutableStateFlow<Map<String, AudioPlaybackState>> =
           MutableStateFlow(emptyMap()),
+      container: @Composable (screen: @Composable () -> Unit) -> Unit = { it() },
   ): SeeAudiosViewModel {
     val viewModel = mockk<SeeAudiosViewModel>(relaxed = true)
     every { viewModel.uiState } returns uiState
     every { viewModel.playbackStates } returns playbackStates
     composeTestRule.setContent {
-      CompositionLocalProvider(LocalViewModelStoreOwner provides testOwner(viewModel)) {
-        AmberAppTheme(dynamicColor = false) {
-          SeeAudiosScreen(
-              audioViewModel = viewModel,
-              onBackClick = onBackClick,
-              onTabSelected = onTabSelected,
-              onPersonClick = onPersonClick,
-          )
+      container {
+        CompositionLocalProvider(LocalViewModelStoreOwner provides testOwner(viewModel)) {
+          AmberAppTheme(dynamicColor = false) {
+            SeeAudiosScreen(
+                audioViewModel = viewModel,
+                onBackClick = onBackClick,
+                onTabSelected = onTabSelected,
+                onPersonClick = onPersonClick,
+            )
+          }
         }
       }
     }
@@ -202,6 +211,31 @@ class SeeAudiosScreenTest {
   }
 
   @Test
+  fun opening_another_screen_calls_onScreenHidden_once() {
+    lateinit var navController: NavHostController
+    val viewModel =
+        setContent(
+            container = { screen ->
+              navController = rememberNavController()
+              NavHost(navController, startDestination = "screen") {
+                composable("screen") { screen() }
+                composable("other") {}
+              }
+            }
+        )
+    verify(exactly = 0) { viewModel.onScreenHidden() }
+
+    // The activity stays resumed: only the back stack entry of this screen stops
+    composeTestRule.runOnIdle { navController.navigate("other") }
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.onScreenHidden() }
+
+    composeTestRule.runOnIdle { navController.popBackStack() }
+    composeTestRule.waitForIdle()
+    verify(exactly = 1) { viewModel.onScreenHidden() }
+  }
+
+  @Test
   fun empty_state_shows_the_audio_message() {
     setContent()
 
@@ -240,32 +274,34 @@ class SeeAudiosScreenTest {
   }
 
   @Test
-  fun empty_and_content_errors_show_toast_without_hiding_the_screen() {
+  fun empty_and_content_errors_show_popup_without_hiding_the_screen_and_closing_it_clears_the_error() {
     val uiState =
         MutableStateFlow<SeeGeneralMediasUIState<MediaItem.Audio>>(
             empty(errorMsgRes = R.string.seeAudiosErrorLoadMedia)
         )
-    val viewModel =
-        setContent(
-            uiState = uiState,
-        )
+    val viewModel = setContent(uiState = uiState)
 
-    composeTestRule.waitForIdle()
-    assertEquals(string(R.string.seeAudiosErrorLoadMedia), ShadowToast.getTextOfLatestToast())
-    verify(exactly = 1) { viewModel.clearErrorMsg() }
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.NO_AUDIOS).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
 
+    // The mock does not clear the error: do it here, then check the content state
     val audio = MediaItem.Audio(id = "a1")
     composeTestRule.runOnIdle { uiState.value = empty() }
-    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     composeTestRule.runOnIdle {
       uiState.value = content(audio, errorMsgRes = R.string.seeAudiosErrorLoadMedia)
     }
 
-    composeTestRule.waitForIdle()
-    assertEquals(string(R.string.seeAudiosErrorLoadMedia), ShadowToast.getTextOfLatestToast())
-    verify(exactly = 2) { viewModel.clearErrorMsg() }
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audio(audio.id)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    verify(exactly = 2) { viewModel.clearErrorMsg() }
   }
 
   @Test

@@ -1,11 +1,14 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
 import com.github.se.amber.R
 import com.github.se.amber.data.appointment.FakeAppointmentRepository
 import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.CareCircleError
 import com.github.se.amber.data.circle.SavedPlacesRepository
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.directions.FakeRouteRepository
 import com.github.se.amber.data.directions.RouteError
 import com.github.se.amber.data.location.FakeLocationUpdatesRepository
@@ -54,6 +57,7 @@ import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
@@ -105,6 +109,7 @@ class GuidanceViewModelTest {
   private val profiles = mockk<ProfileRepository>()
   private val activeCircle = mockk<ActiveCircleRepository>()
   private var placeSearch = PlaceSearchRepository { _, _ -> Result.success(emptyList()) }
+  private val connectivity = FakeConnectivityMonitor()
 
   // Places to choose from, and what the search finds
   private val bakery = TestPlaces.LAUSANNE
@@ -144,6 +149,7 @@ class GuidanceViewModelTest {
           profileRepository = profiles,
           activeCircleRepository = activeCircle,
           nowMillis = { now },
+          connectivityMonitor = connectivity,
       )
 
   private fun moveTo(
@@ -337,6 +343,32 @@ class GuidanceViewModelTest {
 
     assertEquals(listOf("Lake"), viewModel.destinationNames())
     assertNull(viewModel.uiState.value.destinationsErrorRes)
+  }
+
+  @Test
+  fun placesThatCouldNotLoadOffline_loadOnceThePhoneIsBackOnline() {
+    // Offline, a circle never read on this phone ends its places with a network error
+    every { savedPlaces.observePlaces("circle1") } returns
+        flow { throw CareCircleError.Network } andThen
+        flowOf(listOf(Place("a", "Aunt", aunt)))
+    connectivity.isOnline.value = false
+    val viewModel = createViewModel()
+    assertEquals(R.string.guidanceDestinationsError, viewModel.uiState.value.destinationsErrorRes)
+
+    connectivity.isOnline.value = true
+
+    assertEquals(listOf("Aunt"), viewModel.destinationNames())
+    assertNull(viewModel.uiState.value.destinationsErrorRes)
+  }
+
+  @Test
+  fun backOnlineWithNothingMissing_doesNotLoadThePlacesAgain() {
+    connectivity.isOnline.value = false
+    createViewModel()
+
+    connectivity.isOnline.value = true
+
+    verify(exactly = 1) { savedPlaces.observePlaces("circle1") }
   }
 
   @Test
@@ -857,6 +889,23 @@ class GuidanceViewModelTest {
     viewModel.retryPlaceSearch()
     assertNull(viewModel.uiState.value.searchErrorRes)
     assertEquals(listOf("Renens"), viewModel.uiState.value.searchResults.map { it.name })
+  }
+
+  @Test
+  fun aSearchFailingOffline_saysThePhoneIsOffline_andOnlineSaysToTryAgain() {
+    placeSearch = PlaceSearchRepository { _, _ ->
+      Result.failure(IllegalStateException("no answer"))
+    }
+    val viewModel = createViewModel()
+    connectivity.isOnline.value = false
+
+    viewModel.type("Renens")
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.searchErrorRes)
+
+    connectivity.isOnline.value = true
+    viewModel.retryPlaceSearch()
+    dispatcher.scheduler.advanceUntilIdle()
+    assertEquals(R.string.guidanceSearchError, viewModel.uiState.value.searchErrorRes)
   }
 
   @Test
