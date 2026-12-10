@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.changeCareCircle
 
@@ -35,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.navigation.CancelTopBar
+import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -104,6 +106,7 @@ fun ChangeCareCircleScreen(
         CancelTopBar(
             title = stringResource(R.string.changeCareCircleTitle),
             titleTestTag = ChangeCareCircleTestTags.TITLE,
+            action = TopNavigationAction.GO_BACK,
             onBackClick = onBackClick,
         )
       }

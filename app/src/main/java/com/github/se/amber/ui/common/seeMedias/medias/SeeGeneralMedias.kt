@@ -1,6 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.seeMedias.medias
 
@@ -41,6 +42,7 @@ import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
+import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
@@ -154,6 +156,7 @@ fun <T : MediaItem> SeeGeneralMedias(
             titleTestTag = config.titleTag,
             isPatient = isPatient,
             showTitle = isRoleKnown,
+            action = TopNavigationAction.GO_BACK,
             onBackClick = onBackClick,
         )
       },

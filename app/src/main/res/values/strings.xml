@@ -11,6 +11,7 @@
     <string name="navigationTabMedias">Medias</string>
     <string name="navigationTabMap">Map</string>
     <string name="navigationCancel">Cancel</string>
+    <string name="navigationGoBack">Go back</string>
     <string name="navigationSignOut">Sign out</string>
     <string name="navigationBack">Back</string>
 
@@ -265,6 +266,11 @@
     <string name="caregiverButtonDefaultText">Text</string>
     <!-- CaregiverIconButton: preview description (ui/caregiver/CaregiverUtils.kt) -->
     <string name="caregiverIconButtonAdd">Add</string>
+    <!-- CaregiverStepper: default button descriptions (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverStepperLess">Less</string>
+    <string name="caregiverStepperMore">More</string>
+    <!-- CaregiverRemovableList: default description of a remove button (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverRemovableListRemove">Remove %1$s</string>
 
     <!-- TextField: limits under the caregiver text fields (ui/caregiver/CaregiverUtils.kt) -->
     <plurals name="textFieldMaxCharReached">
@@ -643,6 +649,21 @@
     <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
     <string name="addAppointmentErrorNoCircle">No community found.</string>
     <string name="addAppointmentErrorAdd">Could not add the event</string>
+    <string name="addAppointmentReminders">Reminders</string>
+    <string name="addAppointmentReminderAdd">Add a reminder</string>
+    <plurals name="addAppointmentReminderHint">
+        <item quantity="one">Attendees get a notification before each time. Up to %1$d reminder.</item>
+        <item quantity="other">Attendees get a notification before each time. Up to %1$d reminders.</item>
+    </plurals>
+    <string name="addAppointmentReminderBefore">%1$s before</string>
+    <string name="addAppointmentReminderBeforeStart">%1$s before the start</string>
+    <string name="addAppointmentReminderAtStart">At the start</string>
+    <plurals name="addAppointmentReminderMaxHint">
+        <item quantity="one">At most %1$d day before.</item>
+        <item quantity="other">At most %1$d days before.</item>
+    </plurals>
+    <string name="addAppointmentReminderAlreadyAdded">This reminder is already in the list.</string>
+    <string name="addAppointmentReminderConfirm">Add reminder</string>
     <string name="addAppointmentLocationSearchFailed">Couldn\'t search places. Check your connection and try again, or clear the field to add the appointment without a location.</string>
     <string name="addAppointmentLocationNoPlaceFound">No places found. Try another search, or clear the field to add the appointment without a location.</string>
     <plurals name="addAppointmentReminderUnitDays">
@@ -694,6 +715,10 @@
         <item quantity="other">%1$d minutes</item>
     </plurals>
 
+    <string name="addAppointmentReminderNotificationsOff">Notifications are off on this phone, so reminders won\'t show here.</string>
+    <string name="addAppointmentReminderNotificationsOffIcon">Notifications off</string>
+    <string name="addAppointmentReminderOpenSettings">Turn on notifications</string>
+
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>
     <string name="calendarNextMonth">Next month</string>
@@ -737,18 +762,6 @@
     <string name="appointmentDetailsNoNote">No note</string>
     <string name="appointmentDetailsRemindersIcon">Reminders</string>
     <string name="appointmentDetailsNoReminder">No reminder</string>
-    <plurals name="appointmentDetailsReminderHours">
-        <item quantity="one">%1$d hour before</item>
-        <item quantity="other">%1$d hours before</item>
-    </plurals>
-    <plurals name="appointmentDetailsReminderDays">
-        <item quantity="one">%1$d day before</item>
-        <item quantity="other">%1$d days before</item>
-    </plurals>
-    <plurals name="appointmentDetailsReminderMinutes">
-        <item quantity="one">%1$d minute before</item>
-        <item quantity="other">%1$d minutes before</item>
-    </plurals>
 
     <!-- Saved places (caregiver) -->
     <string name="savedPlacesTitle">Saved places</string>

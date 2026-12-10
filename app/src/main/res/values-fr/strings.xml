@@ -6,6 +6,7 @@
     <string name="navigationTabMedias">Médias</string>
     <string name="navigationTabMap">Carte</string>
     <string name="navigationCancel">Annuler</string>
+    <string name="navigationGoBack">Retour</string>
     <string name="navigationSignOut">Déconnexion</string>
     <string name="navigationBack">Retour</string>
 
@@ -264,6 +265,11 @@
     <string name="caregiverButtonDefaultText">Texte</string>
     <!-- CaregiverIconButton: preview description (ui/caregiver/CaregiverUtils.kt) -->
     <string name="caregiverIconButtonAdd">Ajouter</string>
+    <!-- CaregiverStepper: default button descriptions (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverStepperLess">Moins</string>
+    <string name="caregiverStepperMore">Plus</string>
+    <!-- CaregiverRemovableList: default description of a remove button (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverRemovableListRemove">Retirer %1$s</string>
 
     <!-- TextField: limits under the caregiver text fields (ui/caregiver/CaregiverUtils.kt) -->
     <plurals name="textFieldMaxCharReached">
@@ -642,6 +648,23 @@
     <string name="addAppointmentErrorPermissionDenied">Vous n\'avez pas la permission d\'ajouter un événement</string>
     <string name="addAppointmentErrorNoCircle">Aucune communauté trouvée.</string>
     <string name="addAppointmentErrorAdd">Impossible d\'ajouter l\'événement</string>
+    <string name="addAppointmentReminders">Rappels</string>
+    <string name="addAppointmentReminderAdd">Ajouter un rappel</string>
+    <plurals name="addAppointmentReminderHint">
+        <item quantity="one">Les participants reçoivent une notification avant chaque horaire. Jusqu\'à %1$d rappel.</item>
+        <item quantity="many">Les participants reçoivent une notification avant chaque horaire. Jusqu\'à %1$d rappels.</item>
+        <item quantity="other">Les participants reçoivent une notification avant chaque horaire. Jusqu\'à %1$d rappels.</item>
+    </plurals>
+    <string name="addAppointmentReminderBefore">%1$s avant</string>
+    <string name="addAppointmentReminderBeforeStart">%1$s avant le début</string>
+    <string name="addAppointmentReminderAtStart">Au début</string>
+    <plurals name="addAppointmentReminderMaxHint">
+        <item quantity="one">Au plus %1$d jour avant.</item>
+        <item quantity="many">Au plus %1$d jours avant.</item>
+        <item quantity="other">Au plus %1$d jours avant.</item>
+    </plurals>
+    <string name="addAppointmentReminderAlreadyAdded">Ce rappel est déjà dans la liste.</string>
+    <string name="addAppointmentReminderConfirm">Ajouter le rappel</string>
     <string name="addAppointmentLocationSearchFailed">Impossible de rechercher des lieux. Vérifiez votre connexion, puis réessayez, ou videz le champ pour ajouter sans lieu.</string>
     <string name="addAppointmentLocationNoPlaceFound">Aucun lieu trouvé. Essayez une autre recherche, ou videz le champ pour ajouter sans lieu.</string>
     <plurals name="addAppointmentReminderUnitDays" tools:ignore="ImpliedQuantity">
@@ -705,6 +728,10 @@
         <item quantity="other">%1$d minutes</item>
     </plurals>
 
+    <string name="addAppointmentReminderNotificationsOff">Les notifications sont désactivées sur ce téléphone, les rappels ne s\'y afficheront donc pas.</string>
+    <string name="addAppointmentReminderNotificationsOffIcon">Notifications désactivées</string>
+    <string name="addAppointmentReminderOpenSettings">Activer les notifications</string>
+
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Mois précédent</string>
     <string name="calendarNextMonth">Mois suivant</string>
@@ -748,21 +775,6 @@
     <string name="appointmentDetailsNoNote">Aucune note</string>
     <string name="appointmentDetailsRemindersIcon">Rappels</string>
     <string name="appointmentDetailsNoReminder">Aucun rappel</string>
-    <plurals name="appointmentDetailsReminderHours">
-        <item quantity="one">%1$d heure avant</item>
-        <item quantity="many">%1$d heures avant</item>
-        <item quantity="other">%1$d heures avant</item>
-    </plurals>
-    <plurals name="appointmentDetailsReminderDays">
-        <item quantity="one">%1$d jour avant</item>
-        <item quantity="many">%1$d jours avant</item>
-        <item quantity="other">%1$d jours avant</item>
-    </plurals>
-    <plurals name="appointmentDetailsReminderMinutes">
-        <item quantity="one">%1$d minute avant</item>
-        <item quantity="many">%1$d minutes avant</item>
-        <item quantity="other">%1$d minutes avant</item>
-    </plurals>
 
     <!-- Lieux enregistrés (aidant) -->
     <string name="savedPlacesTitle">Lieux enregistrés</string>

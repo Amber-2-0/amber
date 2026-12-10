@@ -4,6 +4,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.choice
 
@@ -58,9 +59,9 @@ object CaregiverChoiceTestTags {
 /**
  * Caregiver onboarding step: choose to create a new care circle or join an existing one.
  *
- * The top Cancel calls [onBack], which returns to the previous screen so a wrong role can be chosen
- * again. [onCreateCircle] and [onJoinCircle] are invoked directly from the buttons so a navigation
- * owner can route to CreateCareCircle or EnterInvitation respectively.
+ * The top Go back calls [onBack], which returns to the previous screen so a wrong role can be
+ * chosen again. [onCreateCircle] and [onJoinCircle] are invoked directly from the buttons so a
+ * navigation owner can route to CreateCareCircle or EnterInvitation respectively.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,7 +80,7 @@ fun CaregiverChoiceScreen(
         TopAppBar(
             title = {
               TopNavigationMenu(
-                  action = TopNavigationAction.CANCEL,
+                  action = TopNavigationAction.GO_BACK,
                   onBackClick = onBack,
               )
             }
