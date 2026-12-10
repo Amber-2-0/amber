@@ -51,6 +51,7 @@ import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -65,7 +66,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -274,32 +274,34 @@ class SeeAudiosScreenTest {
   }
 
   @Test
-  fun empty_and_content_errors_show_toast_without_hiding_the_screen() {
+  fun empty_and_content_errors_show_popup_without_hiding_the_screen_and_closing_it_clears_the_error() {
     val uiState =
         MutableStateFlow<SeeGeneralMediasUIState<MediaItem.Audio>>(
             empty(errorMsgRes = R.string.seeAudiosErrorLoadMedia)
         )
-    val viewModel =
-        setContent(
-            uiState = uiState,
-        )
+    val viewModel = setContent(uiState = uiState)
 
-    composeTestRule.waitForIdle()
-    assertEquals(string(R.string.seeAudiosErrorLoadMedia), ShadowToast.getTextOfLatestToast())
-    verify(exactly = 1) { viewModel.clearErrorMsg() }
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.NO_AUDIOS).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
 
+    // The mock does not clear the error: do it here, then check the content state
     val audio = MediaItem.Audio(id = "a1")
     composeTestRule.runOnIdle { uiState.value = empty() }
-    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     composeTestRule.runOnIdle {
       uiState.value = content(audio, errorMsgRes = R.string.seeAudiosErrorLoadMedia)
     }
 
-    composeTestRule.waitForIdle()
-    assertEquals(string(R.string.seeAudiosErrorLoadMedia), ShadowToast.getTextOfLatestToast())
-    verify(exactly = 2) { viewModel.clearErrorMsg() }
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audio(audio.id)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    verify(exactly = 2) { viewModel.clearErrorMsg() }
   }
 
   @Test
