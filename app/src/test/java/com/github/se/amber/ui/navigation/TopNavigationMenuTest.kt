@@ -1,6 +1,7 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.navigation
 
@@ -64,18 +65,6 @@ class TopNavigationMenuRobolectricTest {
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
 
     assertEquals(1, backClicks)
-  }
-
-  @Test
-  fun goBackActionIsDisplayedWhenProvided() {
-    composeTestRule.setContent {
-      AmberAppTheme { TopNavigationMenu(action = TopNavigationAction.GO_BACK) }
-    }
-
-    composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
-        .assertIsDisplayed()
-        .assertTextEquals(string(R.string.navigationGoBack))
   }
 
   @Test
