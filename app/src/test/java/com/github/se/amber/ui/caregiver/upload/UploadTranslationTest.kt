@@ -3,8 +3,8 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload
 
@@ -211,8 +211,10 @@ class UploadTranslationTest {
         .onNodeWithText(context.getString(R.string.addPersonFirstName))
         .assertIsDisplayed()
     translations.assertTranslated(R.string.addPersonFirstName)
+    // The fields scroll above the action button, so the nickname field may need a scroll.
     composeTestRule
         .onNodeWithText(context.getString(R.string.addPersonNickname))
+        .performScrollTo()
         .assertIsDisplayed()
     translations.assertTranslated(R.string.addPersonNickname)
     composeTestRule

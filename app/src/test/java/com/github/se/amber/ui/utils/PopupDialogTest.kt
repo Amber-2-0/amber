@@ -1,6 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.utils
 
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasParent
@@ -35,6 +37,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -122,6 +125,24 @@ class PopupDialogTest {
     composeTestRule.onNodeWithTag(DISMISS_TAG).assertIsDisplayed()
     composeTestRule.onNodeWithTag(CONTENT_TAG).assertIsDisplayed()
     composeTestRule.onNodeWithTag(ACTION_TAG).assertIsDisplayed()
+    // The close icon is in the top corner, above the title.
+    assertTrue(
+        composeTestRule.onNodeWithTag(DISMISS_TAG).getUnclippedBoundsInRoot().top <
+            composeTestRule.onNodeWithTag(TITLE_TAG).getUnclippedBoundsInRoot().top
+    )
+    val titleBounds = composeTestRule.onNodeWithTag(TITLE_TAG).getUnclippedBoundsInRoot()
+    val contentBounds = composeTestRule.onNodeWithTag(CONTENT_TAG).getUnclippedBoundsInRoot()
+    val actionBounds = composeTestRule.onNodeWithTag(ACTION_TAG).getUnclippedBoundsInRoot()
+
+    assertTrue(
+        "Content must remain below the title",
+        contentBounds.top >= titleBounds.bottom,
+    )
+
+    assertTrue(
+        "Spare space must be below the content",
+        contentBounds.top - titleBounds.bottom < actionBounds.top - contentBounds.bottom,
+    )
 
     composeTestRule.onNodeWithTag(DISMISS_TAG).performClick()
     assertEquals(1, dismissCount)
@@ -228,7 +249,7 @@ class PopupDialogTest {
     assertEquals(0, actionCount)
   }
 
-  /** Long content scrolls to its last item while the shared header remains usable. */
+  /** Long content scrolls to its last item while the header and the action remain usable. */
   private fun assertHeaderStaysVisibleAfterScrolling(isPatient: Boolean) {
     composeTestRule.setContent {
       AmberAppTheme {
@@ -255,14 +276,21 @@ class PopupDialogTest {
         }
       }
     }
+    composeTestRule.onNodeWithTag(ACTION_TAG).assertIsDisplayed()
+    val initialActionBounds = composeTestRule.onNodeWithTag(ACTION_TAG).getUnclippedBoundsInRoot()
 
     composeTestRule.onNodeWithTag("${CONTENT_TAG}99").performScrollTo().assertIsDisplayed()
+    // The action is outside the scroll area, so scrolling the content does not move it.
+    assertEquals(
+        initialActionBounds,
+        composeTestRule.onNodeWithTag(ACTION_TAG).getUnclippedBoundsInRoot(),
+    )
     composeTestRule.onNodeWithTag(TITLE_TAG).assertIsDisplayed()
     assertEquals(if (isPatient) patientTitleSize else caregiverTitleSize, titleFontSize())
     composeTestRule.onNodeWithTag(DISMISS_TAG).assertIsDisplayed()
 
-    // The action still follows the content and can be reached by scrolling further.
-    composeTestRule.onNodeWithTag(ACTION_TAG).performScrollTo().assertIsDisplayed().performClick()
+    // The action stays below the scroll area, so it is visible without scrolling to it.
+    composeTestRule.onNodeWithTag(ACTION_TAG).assertIsDisplayed().performClick()
     assertEquals(1, actionCount)
     composeTestRule.onNodeWithTag(TITLE_TAG).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DISMISS_TAG).performClick()
