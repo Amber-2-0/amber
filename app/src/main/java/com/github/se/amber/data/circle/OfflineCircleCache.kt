@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -37,7 +38,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * The repositories are built on first use, so creating this doesn't build the media layer.
  *
  * @param scope runs the reads, for as long as the process lives, so leaving the screen that started
- *   them doesn't stop them.
+ *   them doesn't stop them. Only [cancel] stops them.
  */
 class OfflineCircleCache(
     private val circles: () -> CareCircleRepository = {
@@ -64,6 +65,12 @@ class OfflineCircleCache(
         .distinct()
         .forEach { circleId -> launch { loadCircle(user.uid, circleId) } }
   }
+
+  /**
+   * Stops the reads still running, as the user signs out, so none of them goes on into the next
+   * session. Only the reads stop: [load] still works for the next user.
+   */
+  fun cancel() = scope.coroutineContext.cancelChildren()
 
   private suspend fun loadCircle(uid: String, circleId: String) {
     val circle =

@@ -135,6 +135,25 @@ class OfflineCircleCacheTest {
   }
 
   @Test
+  fun cancel_stopsTheRunningReadsAndTheNextLoadStillRuns() = runTest {
+    // A read still waiting for the server when the user signs out
+    every { media.observeApprovedMedia("c1") } returns flow { awaitCancellation() }
+    val cache = cacheIn(backgroundScope)
+    val signedOut = cache.load(user)
+    testScheduler.runCurrent()
+
+    cache.cancel()
+    signedOut.join()
+    assertTrue(signedOut.isCancelled)
+
+    every { media.observeApprovedMedia("c1") } returns flowOf(emptyList())
+    val nextUser = cache.load(user)
+    nextUser.join()
+    assertFalse(nextUser.isCancelled)
+    coVerify(exactly = 2) { circles.getCircle("c1") }
+  }
+
+  @Test
   fun load_cancelledReadsStopWithoutBeingLoggedAsFailures() = runTest {
     mockkStatic(Log::class)
     every { Log.w(any(), any<String>(), any()) } returns 0
