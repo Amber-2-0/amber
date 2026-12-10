@@ -2,6 +2,7 @@
 // Moved by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -70,6 +71,8 @@ object UploadMediaLocationTestTags {
  * @param onQueryChange The callback invoked when the searched text changes.
  * @param onSuggestionClick The callback used to pick a suggested place.
  * @param onRetrySearch The callback used to search the typed place again after its search failed.
+ * @param searchFailedText The line shown when the search failed. Upload wording by default.
+ * @param noPlaceFoundText The line shown when the search found no place. Upload wording by default.
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -80,6 +83,8 @@ internal fun DisplayLocation(
     onQueryChange: (String) -> Unit = {},
     onSuggestionClick: (GeoLocation) -> Unit = {},
     onRetrySearch: () -> Unit = {},
+    searchFailedText: String = stringResource(R.string.locationSearchFailed),
+    noPlaceFoundText: String = stringResource(R.string.locationNoPlaceFound),
 ) {
   // Whether the user closed the list, by tapping outside it, tapping the field or pressing Back.
   // Any change to the text reopens it, and so does tapping the field again. A search ending
@@ -135,7 +140,7 @@ internal fun DisplayLocation(
             // still running isn't something to act on yet.
             error =
                 if (isClosed && !state.hasValidPlace && !state.isSearching) {
-                  searchStatusText(state.searchStatus)
+                  searchStatusText(state.searchStatus, searchFailedText, noPlaceFoundText)
                 } else {
                   null
                 },
@@ -150,6 +155,8 @@ internal fun DisplayLocation(
             state = state,
             onSuggestionClick = onSuggestionClick,
             onRetrySearch = onRetrySearch,
+            searchFailedText = searchFailedText,
+            noPlaceFoundText = noPlaceFoundText,
         )
       }
     }
@@ -186,10 +193,16 @@ private val MediaLocationUIState.searchStatus: SearchStatus
  * both always say the same thing.
  *
  * @param status The search status to describe.
+ * @param searchFailedText The line for [SearchStatus.FAILED].
+ * @param noPlaceFoundText The line for [SearchStatus.NO_RESULT].
  * @return The status line, or for [SearchStatus.RESULTS] the request to pick one of the places.
  */
 @Composable
-private fun searchStatusText(status: SearchStatus): String =
+private fun searchStatusText(
+    status: SearchStatus,
+    searchFailedText: String,
+    noPlaceFoundText: String,
+): String =
     when (status) {
       SearchStatus.SEARCHING -> stringResource(R.string.locationSearching)
       SearchStatus.TOO_SHORT ->
@@ -198,8 +211,8 @@ private fun searchStatusText(status: SearchStatus): String =
               MIN_PLACE_QUERY_LENGTH,
               MIN_PLACE_QUERY_LENGTH,
           )
-      SearchStatus.FAILED -> stringResource(R.string.locationSearchFailed)
-      SearchStatus.NO_RESULT -> stringResource(R.string.locationNoPlaceFound)
+      SearchStatus.FAILED -> searchFailedText
+      SearchStatus.NO_RESULT -> noPlaceFoundText
       SearchStatus.RESULTS -> stringResource(R.string.uploadMediaErrorPickPlace)
     }
 
@@ -209,12 +222,16 @@ private fun searchStatusText(status: SearchStatus): String =
  * @param state The search and its suggestions.
  * @param onSuggestionClick The callback used to pick a suggested place.
  * @param onRetrySearch The callback used to search the typed place again after its search failed.
+ * @param searchFailedText The line shown when the search failed.
+ * @param noPlaceFoundText The line shown when the search found no place.
  */
 @Composable
 private fun DisplaySearchResults(
     state: MediaLocationUIState,
     onSuggestionClick: (GeoLocation) -> Unit,
     onRetrySearch: () -> Unit,
+    searchFailedText: String,
+    noPlaceFoundText: String,
 ) {
   val status = state.searchStatus
   val hintTag = status.hintTag
@@ -227,7 +244,7 @@ private fun DisplaySearchResults(
     }
   } else {
     Column {
-      DisplayLocationHint(searchStatusText(status), hintTag)
+      DisplayLocationHint(searchStatusText(status, searchFailedText, noPlaceFoundText), hintTag)
       if (status == SearchStatus.FAILED) {
         TextButton(
             onClick = onRetrySearch,

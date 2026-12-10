@@ -9,6 +9,9 @@
 
 package com.github.se.amber.ui.caregiver.upload.pictures
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,11 +43,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
@@ -59,6 +64,8 @@ import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags.SELECT_DATE
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags.UPLOAD_BUTTON
+import com.github.se.amber.ui.media.CameraConsentDialog
+import com.github.se.amber.ui.media.CameraSettingsDialog
 import com.github.se.amber.ui.media.rememberCameraActions
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -75,8 +82,12 @@ import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
+import com.github.se.amber.ui.utils.androidWillAskPermission
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.clearPermissionAsked
+import com.github.se.amber.ui.utils.openAppSettings
 import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
+import com.github.se.amber.ui.utils.rememberPermissionAnswer
 import java.io.File
 import java.time.LocalDate
 
@@ -114,6 +125,8 @@ fun UploadPictureScreen(
   val hasPicture = uiState.pictureFile != null
   // Configuration-aware resources, so the texts follow the app language
   val resources = LocalResources.current
+  val context = LocalContext.current
+  val activity = LocalActivity.current
 
   val galleryLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -125,6 +138,26 @@ fun UploadPictureScreen(
           onCaptureCancelled = viewModel::onCaptureCancelled,
           onCameraUnavailable = viewModel::onCameraUnavailable,
       )
+  // The camera opens only once CAMERA is allowed. Before Android's popup, a popup explains why it
+  // is needed. After two refusals Android stops asking: the ViewModel then opens a settings popup.
+  val cameraPermissionLauncher =
+      rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        context.rememberPermissionAnswer(Manifest.permission.CAMERA, granted, activity)
+        viewModel.onCameraPermissionResult(
+            granted,
+            context.androidWillAskPermission(Manifest.permission.CAMERA, activity),
+        )
+      }
+  val onTakePictureClick = {
+    val granted =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+    if (granted) context.clearPermissionAsked(Manifest.permission.CAMERA)
+    viewModel.onTakePictureClick(
+        granted,
+        context.androidWillAskPermission(Manifest.permission.CAMERA, activity),
+    )
+  }
 
   uiState.common.errorMsgRes?.let { errorMsgRes ->
     PopupDialogForErrors(
@@ -186,7 +219,7 @@ fun UploadPictureScreen(
                         if (hasPicture) R.string.uploadPictureTakeAnother
                         else R.string.uploadPictureTake
                     ),
-                onClick = viewModel::onTakePicture,
+                onClick = onTakePictureClick,
                 iconTextSpacing = CAREGIVER_PADDING_REGULAR,
             )
 
@@ -287,6 +320,24 @@ fun UploadPictureScreen(
       onNicknameChange = viewModel::setPersonNickname,
       onDismiss = viewModel::dismissAddPerson,
       onSave = viewModel::addPerson,
+  )
+
+  CameraConsentDialog(
+      isOpen = uiState.isCameraConsentOpen,
+      onDismiss = viewModel::dismissCameraConsent,
+      onAction = {
+        viewModel.dismissCameraConsent()
+        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+      },
+  )
+
+  CameraSettingsDialog(
+      isOpen = uiState.isCameraSettingsOpen,
+      onDismiss = viewModel::dismissCameraSettings,
+      onOpenSettings = {
+        viewModel.dismissCameraSettings()
+        context.openAppSettings()
+      },
   )
 }
 

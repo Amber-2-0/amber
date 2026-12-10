@@ -46,8 +46,6 @@ import com.github.se.amber.ui.caregiver.CaregiverButtonStyle
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
-import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
-import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.POPUP_DIALOG_FIT_CONTENT
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialog
@@ -59,7 +57,6 @@ internal object AppointmentDetailsTestTags {
   const val DIALOG = "appointment_details_dialog"
   const val TITLE = "appointment_details_title"
   const val CLOSE_BUTTON = "appointment_details_close_button"
-  const val DONE_BUTTON = "appointment_details_done_button"
   const val DATE = "appointment_details_date"
   const val TIME = "appointment_details_time"
   const val DIVIDER = "appointment_details_divider"
@@ -87,10 +84,16 @@ internal object AppointmentDetailsTestTags {
  * The popup shows what [viewModel] holds, so whoever opens it calls
  * [AppointmentDetailsViewModel.showAppointment] first, before showing the popup.
  *
+ * There is no button at the bottom to close it: the close icon is enough, for the patient and the
+ * caregiver.
+ *
+ * A patient gets the patient popup frame, larger text, larger icons, more space between the lines
+ * and a thicker divider. The patient/caregiver choices come from the helpers of `CalendarUtils.kt`.
+ *
  * @param isPatient Boolean indicating if the user viewing the popup is a Patient. A patient can't
  *   delete an appointment yet, so the Delete button is hidden.
- * @param onDismiss called by the close button, the bottom button, the system dismissal, and once
- *   the appointment is cancelled or deleted.
+ * @param onDismiss called by the close button, the system dismissal, and once the appointment is
+ *   cancelled or deleted.
  * @param viewModel the ViewModel holding what is shown.
  */
 @Composable
@@ -119,22 +122,20 @@ fun AppointmentDetailsPopup(
   }
 
   PopupDialog(
-      isPatient = false,
+      isPatient = isPatient,
       // A blank title would leave the header empty, so a generic one is shown instead.
       title = uiState.title.ifBlank { stringResource(R.string.appointmentDetailsNoTitle) },
       minHeightFraction = POPUP_DIALOG_FIT_CONTENT,
       onDismiss = onDismiss,
-      actionText = stringResource(R.string.appointmentDetailsDone),
-      onAction = onDismiss,
       dialogTestTag = AppointmentDetailsTestTags.DIALOG,
       titleTestTag = AppointmentDetailsTestTags.TITLE,
       dismissTestTag = AppointmentDetailsTestTags.CLOSE_BUTTON,
-      actionTestTag = AppointmentDetailsTestTags.DONE_BUTTON,
   ) {
-    Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM)) {
+    Column(verticalArrangement = Arrangement.spacedBy(appointmentDetailsSpacing(isPatient))) {
       val start = uiState.start
       val end = uiState.end
       AppointmentDetailsLine(
+          isPatient = isPatient,
           icon = Icons.Outlined.CalendarToday,
           contentDescriptionRes = R.string.appointmentDetailsDateIcon,
           sentences =
@@ -142,11 +143,12 @@ fun AppointmentDetailsPopup(
                   start?.let { appointmentDateText(it, locale) }
                       ?: stringResource(R.string.appointmentDetailsNoDate)
               ),
-          style = MaterialTheme.typography.titleMedium,
+          style = appointmentDetailsDateTextStyle(isPatient),
           isMissing = start == null,
           testTag = AppointmentDetailsTestTags.DATE,
       )
       AppointmentDetailsLine(
+          isPatient = isPatient,
           icon = Icons.Outlined.Schedule,
           contentDescriptionRes = R.string.appointmentDetailsTimeIcon,
           sentences =
@@ -167,6 +169,7 @@ fun AppointmentDetailsPopup(
           testTag = AppointmentDetailsTestTags.TIME,
       )
       AppointmentDetailsLine(
+          isPatient = isPatient,
           icon = Icons.Outlined.Place,
           contentDescriptionRes = R.string.appointmentDetailsLocationIcon,
           sentences =
@@ -180,10 +183,11 @@ fun AppointmentDetailsPopup(
       // Sets the time and location apart from the rest of the information.
       HorizontalDivider(
           modifier = Modifier.testTag(AppointmentDetailsTestTags.DIVIDER),
-          thickness = DIVIDER_THICKNESS,
+          thickness = appointmentDetailsDividerThickness(isPatient),
           color = MaterialTheme.colorScheme.tertiary,
       )
       AppointmentDetailsLine(
+          isPatient = isPatient,
           icon = Icons.AutoMirrored.Outlined.Notes,
           contentDescriptionRes = R.string.appointmentDetailsNotesIcon,
           sentences =
@@ -195,6 +199,7 @@ fun AppointmentDetailsPopup(
           testTag = AppointmentDetailsTestTags.NOTES,
       )
       AppointmentDetailsLine(
+          isPatient = isPatient,
           icon = Icons.Outlined.Notifications,
           contentDescriptionRes = R.string.appointmentDetailsRemindersIcon,
           sentences =
@@ -271,20 +276,23 @@ fun AppointmentDetailsPopup(
  * each other. A missing information keeps the muted color of [DisplayInformation], so it isn't read
  * as real information.
  *
+ * @param isPatient Boolean indicating if the user viewing the popup is a Patient. It decides the
+ *   size of the icon and the default text style.
  * @param icon the icon telling what the line is about.
  * @param contentDescriptionRes the description of [icon], for accessibility.
  * @param sentences the sentences of the line.
- * @param style the text style of the line.
+ * @param style the text style of the line. Defaults to the style of a line for [isPatient].
  * @param isMissing whether the line says that the information is missing.
  * @param testTag the test tag of the line.
  */
 @Composable
 @NonRestartableComposable
 internal fun AppointmentDetailsLine(
+    isPatient: Boolean = true,
     icon: ImageVector = Icons.Outlined.CalendarToday,
     @StringRes contentDescriptionRes: Int = R.string.appointmentDetailsDateIcon,
     sentences: List<String> = emptyList(),
-    style: TextStyle = MaterialTheme.typography.bodyLarge,
+    style: TextStyle = appointmentDetailsTextStyle(isPatient),
     isMissing: Boolean = false,
     testTag: String = "",
 ) {
@@ -294,17 +302,17 @@ internal fun AppointmentDetailsLine(
       contentDescription = stringResource(contentDescriptionRes),
       sentences = sentences,
       style = style,
+      size = calendarIconSize(isPatient),
       color =
           if (isMissing) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
   )
 }
 
-/** Preview of the popup with every information filled in. */
-@Preview(showBackground = true)
+/** The ViewModel of the previews, with every information filled in. */
 @Composable
-internal fun AppointmentDetailsPopupPreview() {
+private fun rememberPreviewViewModel(): AppointmentDetailsViewModel {
   val start = LocalDateTime.now()
-  val viewModel = remember {
+  return remember {
     AppointmentDetailsViewModel(
         initialState =
             AppointmentDetailsUIState(
@@ -319,5 +327,20 @@ internal fun AppointmentDetailsPopupPreview() {
             )
     )
   }
+}
+
+/** Preview of the popup with every information filled in, by default with `isPatient = true`. */
+@Preview(showBackground = true)
+@Composable
+internal fun AppointmentDetailsPopupPreview() {
+  val viewModel = rememberPreviewViewModel()
+  AmberAppTheme { AppointmentDetailsPopup(isPatient = true, viewModel = viewModel) }
+}
+
+/** Preview of the popup as a caregiver sees it, with the Delete button. */
+@Preview(showBackground = true)
+@Composable
+internal fun AppointmentDetailsPopupCaregiverPreview() {
+  val viewModel = rememberPreviewViewModel()
   AmberAppTheme { AppointmentDetailsPopup(isPatient = false, viewModel = viewModel) }
 }

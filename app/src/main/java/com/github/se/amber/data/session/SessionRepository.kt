@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.session
 
@@ -31,18 +32,23 @@ fun interface SessionRepository {
 }
 
 /**
- * Clears the phone through [DeviceLocalPhone], then ends the session.
+ * Stops the circle reads still running, clears the phone through [DeviceLocalPhone], then ends the
+ * session.
  *
  * @param phone Clears local media, decoded pictures, temporary upload files and this phone's
  *   appointment reminders.
  * @param authRepository Ends the session once the phone is clear.
+ * @param stopCircleReads Stops the reads that keep the user's circles on the phone (see
+ *   [com.github.se.amber.data.circle.OfflineCircleCache.cancel]).
  */
 class DeviceSessionRepository(
     private val phone: DeviceLocalPhone,
     private val authRepository: AuthRepository,
+    private val stopCircleReads: () -> Unit,
 ) : SessionRepository {
 
   override suspend fun signOut(): Result<Unit> {
+    stopCircleReads()
     try {
       phone.clear()
     } catch (exception: CancellationException) {

@@ -1,12 +1,15 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
 import android.util.Log
+import com.github.se.amber.R
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
+import com.github.se.amber.data.media.causedByConnection
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaRepository
@@ -25,7 +28,8 @@ import kotlinx.coroutines.launch
  * play, pauses or resumes it, and exposes the [AudioPlaybackState] of each audio card, without
  * touching the state of the list.
  *
- * Only one audio is active at a time: starting another one pauses the previous one.
+ * Only one audio is active at a time: starting another one pauses the previous one. An audio that
+ * can't be downloaded because the phone is offline says so, rather than only that it couldn't play.
  *
  * @param audioPlayer plays audio and reports playback progress.
  * @param mediaRepository downloads the audio files.
@@ -151,7 +155,13 @@ class AudioPlaybackController(
       } catch (error: Exception) {
         Log.e(TAG, "Error playing audio", error)
         loadingAudioId = null
-        setPlaybackState(audio.id, AudioPlaybackState.Error(durationMs = audio.durationMs))
+        // a memo never played online isn't on the phone, so offline it can't be downloaded
+        val errorMsgRes =
+            if (error.causedByConnection()) R.string.errorOffline else R.string.audioPlaybackError
+        setPlaybackState(
+            audio.id,
+            AudioPlaybackState.Error(errorMsgRes = errorMsgRes, durationMs = audio.durationMs),
+        )
       }
     }
   }

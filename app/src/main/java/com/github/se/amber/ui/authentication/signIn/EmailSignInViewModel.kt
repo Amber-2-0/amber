@@ -1,8 +1,8 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.signIn
 
@@ -164,7 +164,7 @@ class EmailSignInViewModel(
     // Read once. Without a connection, show Amber's message instead of opening Google.
     val isOnline = connectivityMonitor.isOnline.value
     if (!isOnline) {
-      _uiState.update { state -> state.copy(errorMessageRes = R.string.signInErrorOffline) }
+      _uiState.update { state -> state.copy(errorMessageRes = R.string.errorOffline) }
       return
     }
 
@@ -221,8 +221,7 @@ class EmailSignInViewModel(
         _uiState.update { state ->
           state.copy(
               isLoading = false,
-              errorMessageRes =
-                  if (offline) R.string.signInErrorOffline else R.string.signInErrorFailed,
+              errorMessageRes = if (offline) R.string.errorOffline else R.string.signInErrorFailed,
           )
         }
       }

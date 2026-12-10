@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty and Copilot, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
@@ -8,6 +9,7 @@ import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.HttpsCallableReference
 import com.google.firebase.functions.HttpsCallableResult
+import java.net.UnknownHostException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -135,6 +137,20 @@ class FirebaseInvitationRedemptionRepositoryTest {
   }
 
   @Test
+  fun redeemInvitationMapsACallThatNeverReachedTheServerToNetwork() = runBlocking {
+    // What Firebase gives offline: INTERNAL, caused by the failed host lookup.
+    val offline =
+        functionsException(
+            FirebaseFunctionsException.Code.INTERNAL,
+            "INTERNAL",
+            cause = UnknownHostException("Unable to resolve host"),
+        )
+    `when`(callable.call(any())).thenReturn(Tasks.forException(offline))
+
+    assertSame(InvitationError.Network, repository.redeemInvitation("valid-code").exceptionOrNull())
+  }
+
+  @Test
   fun redeemInvitationMapsAlreadyRedeemedPrecondition() = runBlocking {
     assertPreconditionMaps("INVITATION_ALREADY_REDEEMED", InvitationError.InvitationAlreadyUsed)
   }
@@ -242,6 +258,22 @@ class FirebaseInvitationRedemptionRepositoryTest {
               Any::class.java,
           )
           .newInstance(message, code, details)
+
+  /** The constructor taking a cause doesn't accept a null one, so it gets its own helper. */
+  private fun functionsException(
+      code: FirebaseFunctionsException.Code,
+      message: String,
+      cause: Throwable,
+  ): FirebaseFunctionsException =
+      FirebaseFunctionsException::class
+          .java
+          .getConstructor(
+              String::class.java,
+              FirebaseFunctionsException.Code::class.java,
+              Any::class.java,
+              Throwable::class.java,
+          )
+          .newInstance(message, code, null, cause)
 
   private suspend fun assertPreconditionMaps(reason: String, expected: InvitationError) {
     respondWithFailure(

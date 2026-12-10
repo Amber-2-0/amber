@@ -1,16 +1,21 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.media
 
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
 import coil3.compose.ConstraintsSizeResolver
@@ -36,6 +42,7 @@ import com.github.se.amber.data.media.image.mediaPictureKey
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaPicture
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -48,6 +55,8 @@ object MediaImageTestTags {
   const val IMAGE = "media_image"
   /** [MediaImageRetryButton], shown by default when the picture can't be shown. */
   const val RETRY_BUTTON = "media_image_retry_button"
+  /** [OfflineMessage], shown under the retry button when the picture failed offline. */
+  const val OFFLINE_MESSAGE = "media_image_offline_message"
 }
 
 /**
@@ -63,12 +72,13 @@ object MediaImageTestTags {
  * the same size while loading and the list doesn't jump when it appears.
  *
  * If the picture can't be shown, [retryButton] is shown instead; its action loads the picture
- * again, whatever went wrong. A picture that failed because the phone was offline also loads again
- * by itself when the connection comes back ([LocalMediaRetrySignal]); one whose load was still
- * running then, and fails afterwards, waits for a tap or the next comeback. Either way, one failure
- * starts at most one new load, so a double tap doesn't download the file twice. The picture is also
- * loaded again when its circle gets a storage bucket, when it gets a new storage path, and when it
- * is composed again (scrolled back into a list, or its screen reopened).
+ * again, whatever went wrong. A picture that failed because the phone was offline also says, under
+ * it, that it will appear once back online, and loads again by itself when the connection comes
+ * back ([LocalMediaRetrySignal]); one whose load was still running then, and fails afterwards,
+ * waits for a tap or the next comeback. Either way, one failure starts at most one new load, so a
+ * double tap doesn't download the file twice. The picture is also loaded again when its circle gets
+ * a storage bucket, when it gets a new storage path, and when it is composed again (scrolled back
+ * into a list, or its screen reopened).
  *
  * @param circle the circle [picture] belongs to.
  * @param picture the picture to show.
@@ -116,9 +126,13 @@ fun MediaImage(
       // is hidden from TalkBack and from tests.
       val shown = state is AsyncImagePainter.State.Success
       val fallbackDescription = stringResource(R.string.mediaImageFallbackDescription)
-      when {
-        state is AsyncImagePainter.State.Error -> retryButton(retry::afterAnyFailure)
-        !shown -> loading()
+      when (val current = state) {
+        is AsyncImagePainter.State.Error ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+              retryButton(retry::afterAnyFailure)
+              if (current.result.throwable.isConnectionFailure()) OfflineMessage()
+            }
+        else -> if (!shown) loading()
       }
       Image(
           painter = painter,
@@ -143,6 +157,18 @@ fun MediaImageRetryButton(modifier: Modifier = Modifier, onClick: () -> Unit = {
         contentDescription = stringResource(R.string.mediaImageRetryDescription),
     )
   }
+}
+
+/** Says the photo isn't on the phone yet and will appear once back online. */
+@Composable
+private fun OfflineMessage() {
+  Text(
+      text = stringResource(R.string.mediaImageOffline),
+      modifier =
+          Modifier.padding(CAREGIVER_PADDING_SMALL).testTag(MediaImageTestTags.OFFLINE_MESSAGE),
+      style = MaterialTheme.typography.bodyMedium,
+      textAlign = TextAlign.Center,
+  )
 }
 
 /**
@@ -210,6 +236,10 @@ private fun rememberMediaPainter(
   )
 }
 
+/** True when the file couldn't be got because the phone is offline and doesn't have it. */
+private fun Throwable.isConnectionFailure(): Boolean =
+    this is MediaPictureUnavailableException && isConnectionFailure
+
 /** Logs why [picture] can't be shown, unless `MediaPictureFetcher` already did. */
 private fun logFailure(picture: MediaItem.Picture, error: Throwable) {
   if (error !is MediaPictureUnavailableException) {
@@ -235,9 +265,7 @@ private class Retry(private val painter: AsyncImagePainter) {
    * Loads the picture again only if it failed because of the connection: once back online, it may
    * load now, while a picture that can't be decoded, for example, would only fail again.
    */
-  fun afterConnectionFailure() = ifFailed {
-    it is MediaPictureUnavailableException && it.isConnectionFailure
-  }
+  fun afterConnectionFailure() = ifFailed { it.isConnectionFailure() }
 
   /** Loads the picture again if it failed and [shouldRetry] accepts the failure's error. */
   private fun ifFailed(shouldRetry: (Throwable) -> Boolean) {

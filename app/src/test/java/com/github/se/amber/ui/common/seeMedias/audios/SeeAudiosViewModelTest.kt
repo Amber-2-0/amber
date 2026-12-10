@@ -376,8 +376,13 @@ class SeeAudiosViewModelTest {
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
     assertEquals(listOf(audio, secondAudio), state.items)
-    assertNull(state.errorMsgRes)
+    // The error stays until the user closes the popup, even if the reconnection worked
+    assertEquals(R.string.seeAudiosErrorLoadMedia, state.errorMsgRes)
     assertEquals(2, subscriptions)
+
+    viewModel.clearErrorMsg()
+
+    assertNull((viewModel.uiState.value as SeeGeneralMediasUIState.Content).errorMsgRes)
   }
 
   @Test
