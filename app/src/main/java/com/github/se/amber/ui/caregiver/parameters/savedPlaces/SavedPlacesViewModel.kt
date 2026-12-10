@@ -181,7 +181,8 @@ internal val PLACE_SEARCH_DEBOUNCE = 300.milliseconds
  * @param initialState Optional preview / test state.
  * @param connectivityMonitor Tells a search that failed because the phone is offline from one the
  *   search service refused, so only the first one asks to check the connection.
- * @param savedState Keeps the add-dialog name if Android kills the app while the dialog is open.
+ * @param savedState Keeps the add-dialog name across process recreation. Null for previews/tests
+ *   that do not need saved-state persistence.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedPlacesViewModel(
@@ -193,7 +194,7 @@ class SavedPlacesViewModel(
     locationUpdatesRepository: LocationUpdatesRepository? = null,
     connectivityMonitor: ConnectivityMonitor? = null,
     private val placeSearchDebounce: Duration = PLACE_SEARCH_DEBOUNCE,
-    private val savedState: SavedStateHandle = SavedStateHandle(),
+    private val savedState: SavedStateHandle? = null,
 ) : ViewModel() {
 
   /**
@@ -255,7 +256,7 @@ class SavedPlacesViewModel(
 
   private val loaded = MutableStateFlow<Loaded>(Loaded.Loading)
   private val form =
-      MutableStateFlow(Form(addName = savedState.get<String>(ADD_NAME_KEY).orEmpty()))
+      MutableStateFlow(Form(addName = savedState?.get<String>(ADD_NAME_KEY).orEmpty()))
   private val errorMsgRes = MutableStateFlow<Int?>(null)
 
   /** Fixed state for previews and screen tests when [initialState] was passed. */
@@ -295,7 +296,7 @@ class SavedPlacesViewModel(
 
   init {
     if (initialState == null) {
-      viewModelScope.launch { form.collect { savedState[ADD_NAME_KEY] = it.addName } }
+      viewModelScope.launch { form.collect { savedState?.set(ADD_NAME_KEY, it.addName) } }
       load()
       viewModelScope.launch {
         // Qualify with this so we use the lazy property, not the nullable constructor param.
