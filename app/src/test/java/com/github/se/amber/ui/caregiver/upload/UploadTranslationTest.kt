@@ -172,7 +172,7 @@ class UploadTranslationTest {
         .onNodeWithTag(AddPersonDialogTestTags.CLOSE)
         .assertContentDescriptionEquals("Fermer")
     composeTestRule.onNodeWithText("Prénom").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Surnom - facultatif").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Surnom - facultatif").performScrollTo().assertIsDisplayed()
     composeTestRule
         .onNodeWithText(
             "Utilisez uniquement des lettres, des espaces, des traits d'union (-) et des " +
