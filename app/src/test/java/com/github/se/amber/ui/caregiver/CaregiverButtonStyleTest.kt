@@ -34,10 +34,14 @@ class CaregiverButtonStyleTest {
 
   private lateinit var colors: ColorScheme
 
-  /** Shows one button of each style in the light theme, and keeps the colors of that theme. */
-  private fun showEachStyle() {
+  /**
+   * Shows one button of each style, and keeps the colors of the theme.
+   *
+   * @param darkTheme whether to use the dark theme instead of the light one.
+   */
+  private fun showEachStyle(darkTheme: Boolean = false) {
     composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false, darkTheme = false) {
+      AmberAppTheme(dynamicColor = false, darkTheme = darkTheme) {
         colors = MaterialTheme.colorScheme
         Column {
           CaregiverButtonStyle.entries.forEach {
@@ -69,6 +73,17 @@ class CaregiverButtonStyleTest {
     assertEquals(colors.surface, colorAt(CaregiverButtonStyle.OUTLINED, CONTAINER_X))
     // The neutral style is gray.
     assertEquals(colors.tertiaryContainer, colorAt(CaregiverButtonStyle.NEUTRAL, CONTAINER_X))
+  }
+
+  @Test
+  fun eachStyleHasItsColorsInDarkTheme() {
+    showEachStyle(darkTheme = true)
+    // The dark theme keeps its own error color for an action that deletes.
+    assertEquals(colors.error, colorAt(CaregiverButtonStyle.DESTRUCTIVE, CONTAINER_X))
+    assertEquals(colors.error, colorAt(CaregiverButtonStyle.OUTLINED, BORDER_X))
+    assertEquals(colors.surface, colorAt(CaregiverButtonStyle.OUTLINED, CONTAINER_X))
+    // Its text has the color of the text of the usual buttons, not Material's default.
+    assertEquals(colors.onTertiary, colors.onError)
   }
 
   @Test

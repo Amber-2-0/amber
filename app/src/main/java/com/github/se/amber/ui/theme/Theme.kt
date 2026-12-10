@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.theme
 
@@ -57,6 +58,8 @@ private val DarkColorScheme =
         surface = darkCyan,
         onSurface = Color.White,
         error = backCyan,
+        /** Text on a button filled with the error color, like the text of the usual buttons. */
+        onError = darkCyan,
     )
 
 /**
