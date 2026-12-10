@@ -113,13 +113,14 @@ class CaregiverParameterScreenTest {
   }
 
   @Test
-  fun enterInvitationButtonIsDisplayed() {
+  fun enterInvitationButtonIsDisplayedWithItsLabel() {
     setScreen()
 
     composeTestRule
         .onNodeWithTag(CaregiverParametersTestTags.ENTER_INVITATION_BUTTON)
         .performScrollTo()
         .assertIsDisplayed()
+        .assertTextEquals(string(R.string.caregiverParameterEnterInvitation))
   }
 
   @Test
@@ -321,16 +322,6 @@ class CaregiverParameterScreenTest {
 
     composeTestRule
         .onNodeWithText(string(R.string.caregiverParameterCreateInvitation))
-        .assertIsDisplayed()
-  }
-
-  @Test
-  fun enterInvitationButtonShowsItsLabel() {
-    setScreen()
-
-    composeTestRule
-        .onNodeWithText(string(R.string.caregiverParameterEnterInvitation))
-        .performScrollTo()
         .assertIsDisplayed()
   }
 
