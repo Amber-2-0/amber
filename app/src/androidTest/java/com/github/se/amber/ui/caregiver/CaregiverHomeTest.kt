@@ -207,7 +207,8 @@ class CaregiverHomeScreenTest {
     return results.first().layoutInput.style.fontSize
   }
 
-  // The screen is launched once: the calendar is displayed, and it has the sizes of the caregiver.
+  // The test renders the screen once, then checks that the calendar is displayed with the sizes of
+  // the caregiver.
   @Test
   fun displaysTheCalendar() {
     setScreen()
@@ -215,8 +216,8 @@ class CaregiverHomeScreenTest {
     assertEquals(Typography().titleLarge.fontSize, monthTitleFontSize())
   }
 
-  // The screen is launched once: the title says what the calendar is for, smaller than the title
-  // of the screen, right above the calendar.
+  // The test renders the screen once, then checks the title above the calendar: it says what the
+  // calendar is for and is smaller than the title of the screen.
   @Test
   fun displaysTheCalendarTitleAboveTheCalendar() {
     setScreen()
@@ -230,8 +231,8 @@ class CaregiverHomeScreenTest {
     assertTrue(title.getBoundsInRoot().bottom <= calendar.top)
   }
 
-  // The screen is launched once: the hint explains the circles and says that a day can be used to
-  // add an appointment, right under the calendar.
+  // The test renders the screen once, then checks the hint under the calendar: it explains the
+  // circles and says that a day can be used to add an appointment.
   @Test
   fun displaysTheCalendarHintUnderTheCalendar() {
     setScreen()

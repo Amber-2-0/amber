@@ -371,7 +371,8 @@ class PatientHomeScreenTest {
     return results.first().layoutInput.style.fontSize
   }
 
-  // The screen is launched once: the calendar is displayed, and it has the sizes of the patient.
+  // The test renders the screen once, then checks that the calendar is displayed with the sizes of
+  // the patient.
   @Test
   fun displaysTheCalendar() {
     setScreen()
@@ -379,8 +380,8 @@ class PatientHomeScreenTest {
     assertEquals(Typography().headlineMedium.fontSize, monthTitleFontSize())
   }
 
-  // The screen is launched once: the title says what the calendar is for, with the secondary
-  // title size, right above the calendar.
+  // The test renders the screen once, then checks the title above the calendar: it says what the
+  // calendar is for, with the secondary title size.
   @Test
   fun displaysTheCalendarTitleAboveTheCalendar() {
     setScreen()
@@ -394,8 +395,8 @@ class PatientHomeScreenTest {
     assertTrue(title.getBoundsInRoot().bottom <= calendar.top)
   }
 
-  // The screen is launched once: the hint explains the circles and what a click on a day does,
-  // right under the calendar.
+  // The test renders the screen once, then checks the hint under the calendar: it explains the
+  // circles and what a click on a day does.
   @Test
   fun displaysTheCalendarHintUnderTheCalendar() {
     setScreen()
