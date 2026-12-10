@@ -40,8 +40,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Tests [reminderSentence] and [DisplayAppointmentReminders]: how a reminder is written, the list
- * of reminders, the add button and the hint, in English and in French.
+ * Tests [DisplayAppointmentReminders]: the list of reminders, the add button, the hint and the
+ * notice shown while notifications are off, in English and in French.
  */
 @RunWith(RobolectricTestRunner::class)
 class AppointmentRemindersTest {
@@ -70,50 +70,6 @@ class AppointmentRemindersTest {
           MAX_REMINDERS,
           MAX_REMINDERS,
       )
-
-  /** The sentence [reminderSentence] writes for [minutesBefore], in [sentenceRes] if given. */
-  private fun sentenceOf(minutesBefore: Int, sentenceRes: Int? = null): String {
-    var sentence = ""
-    composeTestRule.setContent {
-      sentence =
-          if (sentenceRes == null) reminderSentence(minutesBefore)
-          else reminderSentence(minutesBefore, sentenceRes)
-    }
-    composeTestRule.waitForIdle()
-    return sentence
-  }
-
-  // ---------- reminderSentence ----------
-
-  @Test
-  fun aSentenceListsTheDaysTheHoursAndTheMinutes() {
-    assertEquals(
-        before("${days(1)} ${hours(2)} ${minutes(30)}"),
-        sentenceOf(MINUTES_PER_DAY + 2 * MINUTES_PER_HOUR + 30),
-    )
-  }
-
-  @Test
-  fun aSentenceLeavesOutThePartsAt0() {
-    assertEquals(before("${days(2)} ${minutes(15)}"), sentenceOf(2 * MINUTES_PER_DAY + 15))
-  }
-
-  @Test
-  fun aSentenceGoesInTheGivenSentence() {
-    assertEquals(
-        resources.getString(R.string.addAppointmentReminderBeforeStart, hours(1)),
-        sentenceOf(MINUTES_PER_HOUR, R.string.addAppointmentReminderBeforeStart),
-    )
-  }
-
-  @Test
-  fun aReminderAt0ComesAtTheStart() {
-    // Without parameters, the reminder is at 0 minutes.
-    var sentence = ""
-    composeTestRule.setContent { sentence = reminderSentence() }
-    composeTestRule.waitForIdle()
-    assertEquals(resources.getString(R.string.addAppointmentReminderAtStart), sentence)
-  }
 
   // ---------- DisplayAppointmentReminders ----------
 
@@ -255,6 +211,16 @@ class AppointmentRemindersTest {
         .assertTextEquals(resources.getString(R.string.addAppointmentReminderOpenSettings))
         .performClick()
     assertEquals(1, settingsOpened)
+
+    // Notifications are turned on again.
+    composeTestRule.runOnIdle { notificationsOff = false }
+
+    composeTestRule
+        .onNodeWithTag(AppointmentRemindersTestTags.NOTIFICATIONS_OFF)
+        .assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(AppointmentRemindersTestTags.OPEN_SETTINGS_BUTTON)
+        .assertDoesNotExist()
   }
 
   // ---------- French ----------

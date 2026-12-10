@@ -70,8 +70,8 @@ object AddAppointmentTestTags {
 }
 
 /**
- * Displays the add appointment screen, with a title, start time, duration, note, an optional
- * place and the reminders. A reminder is added through a popup ([AppointmentReminderPopup]).
+ * Displays the add appointment screen, with a title, start time, duration, note, an optional place
+ * and the reminders. A reminder is added through a popup ([AppointmentReminderPopup]).
  *
  * What is typed or chosen is sent to [viewModel], and the add button asks it to add the event.
  *

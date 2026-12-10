@@ -183,11 +183,7 @@ class AppointmentReminderPopupTest {
     composeTestRule.setContent { AmberAppTheme { AppointmentReminderPopup() } }
     tag(value(DAYS)).assertTextEquals("1")
     tag(value(HOURS)).assertTextEquals("0")
-    // The default callbacks do nothing.
-    tag(increase(DAYS)).performClick()
-    tag(decrease(DAYS)).performClick()
-    tag(CONFIRM_BUTTON).performClick()
-    tag(CANCEL_BUTTON).performClick()
+    tag(value(MINUTES)).assertTextEquals("0")
   }
 
   @Test

@@ -28,6 +28,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import com.github.se.amber.R
+import com.github.se.amber.model.authentication.AuthRepository
+import com.github.se.amber.model.calendar.MINUTES_PER_DAY
+import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.ui.calendar.reminder.AppointmentReminderTestTags
 import com.github.se.amber.ui.calendar.reminder.AppointmentRemindersTestTags
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
@@ -219,6 +222,46 @@ class AddAppointmentScreenTest {
   fun thePopupIsShownOnlyWithADraft() {
     showScreen()
     composeTestRule.onNodeWithTag(AppointmentReminderTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  fun thePopupOpensAndClosesWithARealViewModelAndAddsTheReminder() {
+    // No user is signed in, so the ViewModel loads no saved places and needs no data.
+    val authRepo = mockk<AuthRepository> { every { currentUser } returns null }
+    val viewModel =
+        AddAppointmentViewModel(
+            appointmentRepo = mockk(relaxed = true),
+            authRepo = authRepo,
+            profileRepo = mockk(relaxed = true),
+            activeCircleRepo = mockk(relaxed = true),
+            careCircleRepo = mockk(relaxed = true),
+            placeRepo = { _, _ -> Result.success(emptyList()) },
+        )
+    showScreen(viewModel)
+    val dialog = composeTestRule.onNodeWithTag(AppointmentReminderTestTags.DIALOG)
+    val addButton = composeTestRule.onNodeWithTag(AppointmentRemindersTestTags.ADD_BUTTON)
+    dialog.assertDoesNotExist()
+
+    addButton.performScrollTo().performClick()
+    dialog.assertIsDisplayed()
+    composeTestRule.onNodeWithTag(AppointmentReminderTestTags.CANCEL_BUTTON).performClick()
+    dialog.assertDoesNotExist()
+
+    addButton.performScrollTo().performClick()
+    // One hour more than the default, which is already in the list.
+    composeTestRule
+        .onNodeWithTag(AppointmentReminderTestTags.increase(ReminderStep.HOURS))
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(AppointmentReminderTestTags.CONFIRM_BUTTON)
+        .assertIsEnabled()
+        .performClick()
+    dialog.assertDoesNotExist()
+
+    assertEquals(
+        listOf(MINUTES_PER_DAY + MINUTES_PER_HOUR, MINUTES_PER_DAY),
+        viewModel.uiState.value.reminders.minutesBefore,
+    )
   }
 
   @Test

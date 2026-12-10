@@ -35,13 +35,27 @@ internal object AppointmentReminderTestTags {
   const val CONFIRM_BUTTON = "appointment_reminder_confirm_button"
   const val CANCEL_BUTTON = "appointment_reminder_cancel_button"
 
-  /** The minus button of the stepper of [step]. */
+  /**
+   * The minus button of the stepper of [step]. Each stepper has its own tag, so [step] has no
+   * default.
+   *
+   * @param step the step of the stepper.
+   */
   fun decrease(step: ReminderStep) = "appointment_reminder_decrease_${step.name}"
 
-  /** The value of the stepper of [step]. */
+  /**
+   * The value of the stepper of [step]. Each stepper has its own tag, so [step] has no default.
+   *
+   * @param step the step of the stepper.
+   */
   fun value(step: ReminderStep) = "appointment_reminder_value_${step.name}"
 
-  /** The plus button of the stepper of [step]. */
+  /**
+   * The plus button of the stepper of [step]. Each stepper has its own tag, so [step] has no
+   * default.
+   *
+   * @param step the step of the stepper.
+   */
   fun increase(step: ReminderStep) = "appointment_reminder_increase_${step.name}"
 }
 

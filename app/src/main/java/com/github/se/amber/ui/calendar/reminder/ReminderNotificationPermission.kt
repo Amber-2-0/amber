@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.github.se.amber.data.appointment.reminder.canShowAppointmentReminders
+import com.github.se.amber.data.appointment.reminder.hasNotificationPermission
 
 /**
  * Opens the notification settings of the app, where the user can turn the notifications on.
@@ -38,9 +39,11 @@ fun Context.openNotificationSettings() {
  * Whether the appointment reminders can be shown on this phone, kept up to date.
  *
  * On Android 13 and later, Android's popup asks for the notification permission the first time the
- * caller is shown, unless it is already allowed. It asks once per screen, so a rotation does not
- * ask again. Android stops showing its popup after the user refuses twice. The value is checked
- * again each time the screen comes back, for example from the phone's settings.
+ * caller is shown, unless it is already granted. Reminders can be off while the permission is
+ * granted, for example when their channel is off: then nothing is asked. It asks once per screen,
+ * so a rotation does not ask again. Android stops showing its popup after the user refuses twice.
+ * The value is checked again each time the screen comes back, for example from the phone's
+ * settings.
  *
  * @return true when the reminders can be shown.
  */
@@ -54,7 +57,11 @@ fun rememberReminderNotificationsAllowed(): Boolean {
         allowed = canShowAppointmentReminders(context)
       }
   LaunchedEffect(Unit) {
-    if (!asked && !allowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    if (
+        !asked &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !hasNotificationPermission(context)
+    ) {
       asked = true
       launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
