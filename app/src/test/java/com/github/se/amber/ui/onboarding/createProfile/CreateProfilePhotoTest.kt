@@ -222,6 +222,35 @@ class CreateProfilePhotoTest {
   }
 
   @Test
+  fun allowingTheCameraOpensIt() = photoTest {
+    val vm = photoViewModel()
+    val requests = mutableListOf<String>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      vm.captureRequests.collect { requests += it }
+    }
+
+    vm.onCameraPermissionResult(granted = true, canAskAgain = false)
+    advanceUntilIdle()
+
+    assertEquals(listOf("content://capture/1"), requests)
+    assertTrue(vm.uiState.value.isPhotoBusy)
+  }
+
+  @Test
+  fun takePhotoClick_whileBusy_doesNotOpenConsent() = photoTest {
+    val vm = photoViewModel()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      vm.captureRequests.collect {}
+    }
+
+    vm.onTakePhoto()
+    assertTrue(vm.uiState.value.isPhotoBusy)
+
+    vm.onTakePhotoClick(granted = false, androidWillAsk = true)
+    assertFalse(vm.uiState.value.isCameraConsentOpen)
+  }
+
+  @Test
   fun takeEmitsACaptureRequestAndStaysBusyUntilTheResult() = photoTest {
     val vm = photoViewModel()
     val requests = mutableListOf<String>()

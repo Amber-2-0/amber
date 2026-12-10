@@ -326,10 +326,10 @@
     <!-- Camera permission (Upload Pictures, Create Profile) -->
     <string name="cameraPermissionTitle">Utilisation de l\'appareil photo</string>
     <string name="cameraPermissionUnderstood">J\'ai compris</string>
-    <string name="cameraPermissionOpenSettings">Ouvrir les paramètres</string>
+    <string name="cameraPermissionOpenSettings">Paramètres</string>
     <string name="cameraPermissionConsentTextFirst">L\'accès à l\'appareil photo est nécessaire pour prendre une photo.</string>
     <string name="cameraPermissionConsentTextSecond">Il n\'est utilisé que lorsque vous prenez une photo, après votre appui sur le bouton de l\'appareil photo.</string>
-    <string name="cameraPermissionSettingsTextFirst">Vous avez refusé l\'accès à l\'appareil photo deux fois&#160;: l\'application ne peut plus vous le demander.</string>
+    <string name="cameraPermissionSettingsTextFirst">L\'accès à l\'appareil photo est désactivé pour cette application&#160;: Android ne le demandera plus.</string>
     <string name="cameraPermissionSettingsTextSecond">Pour prendre une photo, activez l\'appareil photo pour cette application dans les paramètres de votre téléphone.</string>
 
     <!-- UploadAudio -->

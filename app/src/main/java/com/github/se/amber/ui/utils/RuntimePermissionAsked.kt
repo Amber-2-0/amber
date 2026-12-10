@@ -20,9 +20,11 @@ fun Context.hasAskedPermission(permission: String): Boolean =
     permissionPrefs(permission).getBoolean(ASKED_KEY, false)
 
 /**
- * Remembers that the Android popup for [permission] was requested; see [hasAskedPermission].
+ * Remembers a real refusal of [permission]; see [hasAskedPermission]. Call it only when Android
+ * shows a rationale after Deny — not when the system popup is merely opened, and not when the user
+ * closes it with Back (denied with no rationale).
  *
- * @param permission the runtime permission that was just requested.
+ * @param permission the runtime permission that was refused.
  */
 fun Context.markPermissionAsked(permission: String) {
   permissionPrefs(permission).edit { putBoolean(ASKED_KEY, true) }
@@ -40,8 +42,32 @@ fun Context.clearPermissionAsked(permission: String) {
 }
 
 /**
- * Whether Android would still show its popup for [permission]: it was never requested, or it was
- * refused once (Android then offers a rationale). After two refusals Android shows nothing anymore.
+ * Updates the stored ask history from Android's permission answer. A grant clears it. A refusal
+ * with a rationale marks asked — that only happens after a real Deny. Closing the system popup with
+ * Back (denied, no rationale) does not mark asked, so [androidWillAskPermission] still says Android
+ * would ask.
+ *
+ * @param permission the runtime permission that was answered.
+ * @param granted whether the user allowed the permission.
+ * @param activity the activity that asked, needed to read the rationale; if null, a denial does not
+ *   mark asked.
+ */
+fun Context.rememberPermissionAnswer(
+    permission: String,
+    granted: Boolean,
+    activity: Activity?,
+) {
+  when {
+    granted -> clearPermissionAsked(permission)
+    activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission) ->
+        markPermissionAsked(permission)
+  }
+}
+
+/**
+ * Whether Android would still show its popup for [permission]: it was never refused with a
+ * rationale, or it was refused once (Android then offers a rationale). After two refusals Android
+ * shows nothing anymore.
  *
  * @param permission the runtime permission being considered.
  * @param activity the activity asking for the permission, or null if there is none. Callers must

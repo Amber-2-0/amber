@@ -69,6 +69,33 @@ class RuntimePermissionAskedTest {
   }
 
   @Test
+  fun rememberPermissionAnswer_marksAskedOnlyOnARealRefusalWithRationale() {
+    rationale(shown = false)
+    context.rememberPermissionAnswer(permission, granted = false, activity)
+    assertFalse(context.hasAskedPermission(permission))
+    assertTrue(context.androidWillAskPermission(permission, activity))
+
+    rationale(shown = true)
+    context.rememberPermissionAnswer(permission, granted = false, activity)
+    assertTrue(context.hasAskedPermission(permission))
+    assertTrue(context.androidWillAskPermission(permission, activity))
+
+    rationale(shown = false)
+    context.rememberPermissionAnswer(permission, granted = false, activity)
+    assertTrue(context.hasAskedPermission(permission))
+    assertFalse(context.androidWillAskPermission(permission, activity))
+
+    context.rememberPermissionAnswer(permission, granted = true, activity)
+    assertFalse(context.hasAskedPermission(permission))
+  }
+
+  @Test
+  fun rememberPermissionAnswer_withoutActivityDoesNotMarkADenial() {
+    context.rememberPermissionAnswer(permission, granted = false, activity = null)
+    assertFalse(context.hasAskedPermission(permission))
+  }
+
+  @Test
   fun withoutActivityAndroidIsSupposedToAsk() {
     context.markPermissionAsked(permission)
     assertTrue(context.androidWillAskPermission(permission, null))

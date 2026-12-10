@@ -52,9 +52,6 @@ import com.github.se.amber.ui.authentication.signOut.PreviewSignOutAuthRepositor
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
 import com.github.se.amber.ui.media.CameraConsentDialog
 import com.github.se.amber.ui.media.CameraSettingsDialog
-import com.github.se.amber.ui.media.androidWillAskCamera
-import com.github.se.amber.ui.media.clearCameraAsked
-import com.github.se.amber.ui.media.markCameraAsked
 import com.github.se.amber.ui.media.rememberCameraActions
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenu
@@ -66,8 +63,11 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.utils.PopupDialogForErrors
+import com.github.se.amber.ui.utils.androidWillAskPermission
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.clearPermissionAsked
 import com.github.se.amber.ui.utils.openAppSettings
+import com.github.se.amber.ui.utils.rememberPermissionAnswer
 
 /** Stable tags for locating the form controls and validation messages in UI tests. */
 object CreateProfileTestTags {
@@ -147,15 +147,21 @@ fun CreateProfileScreen(
       )
   val cameraPermissionLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) context.clearCameraAsked()
-        viewModel.onCameraPermissionResult(granted, context.androidWillAskCamera(activity))
+        context.rememberPermissionAnswer(Manifest.permission.CAMERA, granted, activity)
+        viewModel.onCameraPermissionResult(
+            granted,
+            context.androidWillAskPermission(Manifest.permission.CAMERA, activity),
+        )
       }
   val onTakePhotoClick = {
     val granted =
         ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
-    if (granted) context.clearCameraAsked()
-    viewModel.onTakePhotoClick(granted, context.androidWillAskCamera(activity))
+    if (granted) context.clearPermissionAsked(Manifest.permission.CAMERA)
+    viewModel.onTakePhotoClick(
+        granted,
+        context.androidWillAskPermission(Manifest.permission.CAMERA, activity),
+    )
   }
   LaunchedEffect(camera) { viewModel.captureRequests.collect(camera.openCamera) }
 
@@ -292,7 +298,6 @@ fun CreateProfileScreen(
       onAction = {
         viewModel.dismissCameraConsent()
         cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-        context.markCameraAsked()
       },
   )
 

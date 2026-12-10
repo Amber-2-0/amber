@@ -324,10 +324,10 @@
     <!-- Camera permission (Upload Pictures, Create Profile) -->
     <string name="cameraPermissionTitle">Use of the camera</string>
     <string name="cameraPermissionUnderstood">Got it</string>
-    <string name="cameraPermissionOpenSettings">Open settings</string>
+    <string name="cameraPermissionOpenSettings">Settings</string>
     <string name="cameraPermissionConsentTextFirst">Camera access is needed to take a photo.</string>
     <string name="cameraPermissionConsentTextSecond">It is only used when you take a photo, after you tap the camera button.</string>
-    <string name="cameraPermissionSettingsTextFirst">You have declined camera access twice, so the app can no longer ask for it.</string>
+    <string name="cameraPermissionSettingsTextFirst">Camera access is turned off for this app, so Android won\'t ask again.</string>
     <string name="cameraPermissionSettingsTextSecond">To take a photo, enable camera access for this app in your phone\'s settings.</string>
 
     <!-- UploadAudio -->

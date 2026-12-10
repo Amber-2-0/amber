@@ -374,6 +374,29 @@ class UploadPictureViewModelTest {
   }
 
   @Test
+  fun allowingTheCameraOpensIt() = runTest {
+    coEvery { capturedPictureSource.newCaptureUri() } returns CAPTURE_URI
+    val vm = createViewModel()
+
+    vm.onCameraPermissionResult(granted = true, canAskAgain = false)
+
+    assertEquals(CAPTURE_URI, vm.cameraRequests.first())
+    assertTrue(vm.uiState.value.isCapturing)
+  }
+
+  @Test
+  fun takePictureClick_whileCapturing_doesNotOpenConsent() = runTest {
+    coEvery { capturedPictureSource.newCaptureUri() } returns CAPTURE_URI
+    val vm = createViewModel()
+
+    vm.onTakePicture()
+    assertTrue(vm.uiState.value.isCapturing)
+
+    vm.onTakePictureClick(granted = false, androidWillAsk = true)
+    assertFalse(vm.uiState.value.isCameraConsentOpen)
+  }
+
+  @Test
   fun onTakePictureAsksTheScreenToOpenTheCameraOnANewFile() = runTest {
     coEvery { capturedPictureSource.newCaptureUri() } returns CAPTURE_URI
     val vm = createViewModel()

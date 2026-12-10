@@ -66,9 +66,6 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestT
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags.UPLOAD_BUTTON
 import com.github.se.amber.ui.media.CameraConsentDialog
 import com.github.se.amber.ui.media.CameraSettingsDialog
-import com.github.se.amber.ui.media.androidWillAskCamera
-import com.github.se.amber.ui.media.clearCameraAsked
-import com.github.se.amber.ui.media.markCameraAsked
 import com.github.se.amber.ui.media.rememberCameraActions
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -85,9 +82,12 @@ import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
+import com.github.se.amber.ui.utils.androidWillAskPermission
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.clearPermissionAsked
 import com.github.se.amber.ui.utils.openAppSettings
 import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
+import com.github.se.amber.ui.utils.rememberPermissionAnswer
 import java.io.File
 import java.time.LocalDate
 
@@ -142,15 +142,21 @@ fun UploadPictureScreen(
   // is needed. After two refusals Android stops asking: the ViewModel then opens a settings popup.
   val cameraPermissionLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) context.clearCameraAsked()
-        viewModel.onCameraPermissionResult(granted, context.androidWillAskCamera(activity))
+        context.rememberPermissionAnswer(Manifest.permission.CAMERA, granted, activity)
+        viewModel.onCameraPermissionResult(
+            granted,
+            context.androidWillAskPermission(Manifest.permission.CAMERA, activity),
+        )
       }
   val onTakePictureClick = {
     val granted =
         ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
-    if (granted) context.clearCameraAsked()
-    viewModel.onTakePictureClick(granted, context.androidWillAskCamera(activity))
+    if (granted) context.clearPermissionAsked(Manifest.permission.CAMERA)
+    viewModel.onTakePictureClick(
+        granted,
+        context.androidWillAskPermission(Manifest.permission.CAMERA, activity),
+    )
   }
 
   uiState.common.errorMsgRes?.let { errorMsgRes ->
@@ -322,7 +328,6 @@ fun UploadPictureScreen(
       onAction = {
         viewModel.dismissCameraConsent()
         cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-        context.markCameraAsked()
       },
   )
 

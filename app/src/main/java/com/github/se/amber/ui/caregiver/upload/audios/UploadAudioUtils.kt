@@ -10,26 +10,38 @@ import com.github.se.amber.ui.utils.androidWillAskPermission
 import com.github.se.amber.ui.utils.clearPermissionAsked
 import com.github.se.amber.ui.utils.hasAskedPermission
 import com.github.se.amber.ui.utils.markPermissionAsked
+import com.github.se.amber.ui.utils.rememberPermissionAnswer
 
 /**
- * Whether the Android microphone popup was already requested by this app. Android does not tell
- * "never asked" from "refused twice" (both look like "no rationale"), so the app remembers it.
+ * Whether the Android microphone popup was already refused once by this app. Android does not tell
+ * "never asked" from "refused twice" (both look like "no rationale"), so the app remembers a real
+ * Deny.
  */
 fun Context.hasAskedMicrophone(): Boolean = hasAskedPermission(Manifest.permission.RECORD_AUDIO)
 
-/** Remembers that the Android microphone popup was requested; see [hasAskedMicrophone]. */
+/** Remembers a real microphone Deny; see [hasAskedMicrophone] and [rememberMicrophoneAnswer]. */
 fun Context.markMicrophoneAsked() {
   markPermissionAsked(Manifest.permission.RECORD_AUDIO)
 }
 
 /**
- * Forgets that the Android microphone popup was requested, see [hasAskedMicrophone]. It is called
+ * Forgets that the Android microphone popup was refused, see [hasAskedMicrophone]. It is called
  * when the microphone is allowed: if the permission is taken back later (e.g. in the phone's
  * settings, or by Android for an unused app), Android starts again from "never asked", and so must
  * the app. Otherwise, it would take that new "never asked" for "refused twice".
  */
 fun Context.clearMicrophoneAsked() {
   clearPermissionAsked(Manifest.permission.RECORD_AUDIO)
+}
+
+/**
+ * Updates the microphone ask history from Android's answer; see [rememberPermissionAnswer].
+ *
+ * @param granted whether the user allowed the microphone.
+ * @param activity the activity that asked, or null if there is none.
+ */
+fun Context.rememberMicrophoneAnswer(granted: Boolean, activity: Activity?) {
+  rememberPermissionAnswer(Manifest.permission.RECORD_AUDIO, granted, activity)
 }
 
 /**
