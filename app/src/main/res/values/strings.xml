@@ -32,16 +32,17 @@
     <string name="screenTitleDeleteAccount">Delete account</string>
     <string name="screenTitleCaregiverChangeCareCircle">Switch Care Circle</string>
     <string name="screenTitleCaregiverSavedPlaces">Saved places</string>
+    <string name="screenTitleCaregiverAddAppointment">Add an event</string>
     <string name="screenTitlePatientHome">Home</string>
     <string name="screenTitlePatientSeeMedias">See Medias</string>
-    <string name="screenTitlePatientSeePictures">See Pictures</string>
-    <string name="screenTitlePatientSeeAudios">See Audios</string>
-    <string name="screenTitlePatientSeeTexts">See Texts</string>
-    <string name="screenTitlePatientSeeMediasSpecificPerson">See Medias with a person</string>
     <string name="screenTitlePatientMap">Map</string>
     <string name="screenTitlePatientGuidance">Go somewhere</string>
     <string name="screenTitlePatientParameters">Parameters</string>
     <string name="screenTitleCommonBoardOfPeople">See people in my care circle</string>
+    <string name="screenTitleCommonSeePictures">See Pictures</string>
+    <string name="screenTitleCommonSeeAudios">See Audios</string>
+    <string name="screenTitleCommonSeeTexts">See Texts</string>
+    <string name="screenTitleCommonSeeMediasSpecificPerson">See Medias with a person</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Your memories, close at hand</string>
@@ -226,16 +227,19 @@
     <!-- CreateInvitation -->
     <string name="createInvitationTitle">Create Invitation</string>
     <string name="createInvitationButton">Create invitation</string>
-    <string name="createInvitationPlaceholder">Click the left button to create a code</string>
+    <string name="createInvitationHeroTitle">Invite someone to your community</string>
+    <string name="createInvitationForCircle">Invitation for: %1$s</string>
+    <string name="createInvitationPlaceholder">Your new code will appear here</string>
     <string name="createInvitationUsage">This code can only be used once.\nIt\'s active 30 days after its creation.</string>
-    <string name="createInvitationListHeader">Code | Creation Time | Status</string>
-    <string name="createInvitationListRow">%1$s | %2$s | %3$s</string>
+    <string name="createInvitationListHeader">Your invitations</string>
+    <string name="createInvitationListEmpty">No invitation yet</string>
+    <string name="createInvitationCreatedAt">Created %1$s</string>
     <string name="createInvitationCopyCode">Copy code %1$s</string>
     <string name="createInvitationClipboardLabel">Invitation code</string>
     <string name="createInvitationCodeCopied">Code copied</string>
-    <string name="createInvitationStatusActive">ACTIVE</string>
-    <string name="createInvitationStatusExpired">EXPIRED</string>
-    <string name="createInvitationStatusUsed">USED</string>
+    <string name="createInvitationStatusActive">Active</string>
+    <string name="createInvitationStatusExpired">Expired</string>
+    <string name="createInvitationStatusUsed">Used</string>
     <string name="createInvitationCreated">Invitation created</string>
     <string name="createInvitationErrorNotAuthenticated">Sign in to create an invitation</string>
     <string name="createInvitationErrorPermissionDenied">You do not have permission to create an invitation</string>
@@ -247,6 +251,7 @@
     <string name="createInvitationErrorLoadInvitations">Could not load invitations</string>
     <string name="createInvitationErrorRefreshAfterCreate">The invitation was created, but the list could not be refreshed</string>
     <string name="createInvitationErrorLoadProfile">Could not load your profile</string>
+    <string name="createInvitationErrorLoadCircle">Could not load your community</string>
     <string name="createInvitationErrorProfileNotFound">Your profile was not found</string>
     <string name="createInvitationErrorNoCircle">No care circle</string>
 
@@ -306,9 +311,12 @@
     <!-- UploadPicture -->
     <string name="uploadPictureTitle">Upload Picture</string>
     <string name="uploadPictureIcon">Photo</string>
-    <string name="uploadPictureTake">Take a new Picture</string>
-    <string name="uploadPictureChoose">Click to choose an existing Picture</string>
+    <string name="uploadPictureTake">Take a picture</string>
+    <string name="uploadPictureTakeAnother">Take another picture</string>
+    <string name="uploadPictureChoose">Choose an existing picture</string>
+    <string name="uploadPictureChooseAnother">Choose another picture</string>
     <string name="uploadPictureSelected">Picture selected</string>
+    <string name="uploadPictureReplaceInfo">Taking or choosing another picture will replace this one.</string>
     <string name="uploadPictureDescriptionLabel">Description</string>
     <string name="uploadPictureDescriptionPlaceholder">Enter a description of the picture</string>
     <string name="uploadPictureDescriptionEmpty">Description cannot be empty</string>
@@ -357,6 +365,7 @@
 
     <!-- PopupDialog: shared by the add-person and date picker dialogs (ui/utils/PopupDialog.kt) -->
     <string name="popupDialogClose">Close</string>
+    <string name="popupDialogErrorTitle">Error</string>
 
     <!-- AddPersonDialog -->
     <string name="addPersonTitle">Add a person</string>
@@ -372,8 +381,11 @@
 
     <!-- UploadMediaLocation -->
     <string name="locationTitle">Location - optional</string>
-    <string name="locationSearchLabel">Another place</string>
-    <string name="locationSearchPlaceholder">Search a city, an address…</string>
+    <string name="locationSearchLabel">Enter an address</string>
+    <plurals name="locationSearchPlaceholder">
+        <item quantity="one">City or street, at least %1$d letter</item>
+        <item quantity="other">City or street, at least %1$d letters</item>
+    </plurals>
     <string name="locationSearching">Searching…</string>
     <plurals name="locationQueryTooShort">
         <item quantity="one">Type at least %1$d letter to search, or clear the field.</item>
@@ -387,9 +399,17 @@
     <string name="datePickerYear">Year</string>
     <string name="datePickerMonth">Month</string>
     <string name="datePickerDay">Day</string>
+    <string name="datePickerHour">Hour</string>
+    <string name="datePickerMinute">Minute</string>
+    <string name="datePickerHours">Hours</string>
+    <string name="datePickerMinutes">Minutes</string>
     <string name="datePickerSelectYear">Select Year</string>
     <string name="datePickerSelectMonth">Select Month</string>
     <string name="datePickerSelectDay">Select Day</string>
+    <string name="datePickerSelectHour">Select the hour</string>
+    <string name="datePickerSelectMinute">Select the minute</string>
+    <string name="datePickerSelectHours">Select the hours</string>
+    <string name="datePickerSelectMinutes">Select the minutes</string>
     <string name="datePickerUnknown">Unknown</string>
     <string name="datePickerMonthRequired">Select a month before selecting a day.</string>
     <string name="datePickerDone">Done</string>
@@ -498,6 +518,8 @@
 
     <!-- MediaMap -->
     <string name="patientMapSearchHint">Look up a place</string>
+    <string name="patientMapMemories">Memories on the map</string>
+    <string name="patientMapClearSearch">Clear location</string>
     <string name="patientMapOverview">MAP OVERVIEW</string>
     <string name="patientMapYourPosition">Your position</string>
     <string name="patientMapPermissionNeeded">Allow location to see your position</string>
@@ -527,7 +549,7 @@
     <string name="guidanceSearchError">The search did not work. Try again</string>
     <string name="guidanceGoSomewhere">Go somewhere</string>
     <string name="guidanceDestinationsError">Some of your places could not be loaded</string>
-    <string name="guidanceNoDestinations">No places saved yet. Look up an address below.</string>
+    <string name="guidanceNoDestinations">No places saved yet. Look up an address above.</string>
     <string name="guidanceSearchHint">Look up an address</string>
     <string name="guidanceSearching">Looking for places…</string>
     <string name="guidanceNoSearchResults">No place found. Try another search.</string>
@@ -536,6 +558,9 @@
     <string name="guidanceKindSavedPlace">Saved place</string>
     <string name="guidanceKindMemory">Memory</string>
     <string name="guidanceKindSearch">Address</string>
+    <string name="guidanceGroupSavedPlaces">Saved places</string>
+    <string name="guidanceGroupAppointment">Today\'s appointment</string>
+    <string name="guidanceGroupMemories">Memories</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Finding the way to %1$s…</string>
     <string name="guidanceConfirmTitle">Go to %1$s?</string>
@@ -590,9 +615,12 @@
     <string name="addAppointmentTitle">Add an event</string>
     <string name="addAppointmentTitleLabel">Title</string>
     <string name="addAppointmentTitlePlaceholder">Enter a title</string>
+    <string name="addAppointmentTimeLabel">Time</string>
+    <string name="addAppointmentDurationLabel">Duration</string>
     <string name="addAppointmentNoteLabel">Note - Optional</string>
     <string name="addAppointmentNotePlaceholder">Enter a note for yourself or the patient</string>
     <string name="addAppointmentAddButton">Add event</string>
+    <string name="addAppointmentSuccess">Event saved</string>
     <string name="addAppointmentErrorTitleEmpty">The title cannot be empty</string>
     <string name="addAppointmentErrorNotSignedIn">Sign in to add an event</string>
     <string name="addAppointmentErrorInvalidCircle">The care circle is invalid</string>
@@ -606,11 +634,65 @@
     <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
     <string name="addAppointmentErrorNoCircle">No care circle found.</string>
     <string name="addAppointmentErrorAdd">Could not add the event</string>
+    <string name="addAppointmentLocationSearchFailed">Couldn\'t search places. Check your connection and try again, or clear the field to add the appointment without a location.</string>
+    <string name="addAppointmentLocationNoPlaceFound">No places found. Try another search, or clear the field to add the appointment without a location.</string>
+    <plurals name="addAppointmentReminderUnitDays">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="addAppointmentReminderUnitHours">
+        <item quantity="one">hour</item>
+        <item quantity="other">hours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderUnitMinutes">
+        <item quantity="one">minute</item>
+        <item quantity="other">minutes</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreDays">
+        <item quantity="one">%1$d more day</item>
+        <item quantity="other">%1$d more days</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessDays">
+        <item quantity="one">%1$d day less</item>
+        <item quantity="other">%1$d days less</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreHours">
+        <item quantity="one">%1$d more hour</item>
+        <item quantity="other">%1$d more hours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessHours">
+        <item quantity="one">%1$d hour less</item>
+        <item quantity="other">%1$d hours less</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreMinutes">
+        <item quantity="one">%1$d more minute</item>
+        <item quantity="other">%1$d more minutes</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessMinutes">
+        <item quantity="one">%1$d minute less</item>
+        <item quantity="other">%1$d minutes less</item>
+    </plurals>
+    <plurals name="addAppointmentReminderDays">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="addAppointmentReminderHours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMinutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
 
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>
     <string name="calendarNextMonth">Next month</string>
     <string name="calendarErrorLoadAppointments">Could not load the appointments</string>
+    <string name="calendarTitle">Your appointments</string>
+    <string name="calendarHintCircle">A circled day has an appointment.</string>
+    <string name="calendarHintClickPatient">Click on a day to see its appointments.</string>
+    <string name="calendarHintClickCaregiver">Click on a day to see its appointments or to add one.</string>
 
     <!-- BoardOfPeople -->
     <string name="boardOfPeopleTitle">All people in the care circle</string>
@@ -624,6 +706,14 @@
     <string name="boardOfPeopleErrorLoadProfile">Failed to load the profile.</string>
     <string name="boardOfPeopleErrorLoadCircle">Failed to load the care circle.</string>
     <string name="boardOfPeopleErrorLoadMembers">Failed to load the people of the care circle.</string>
+
+    <!-- DayAppointments -->
+    <string name="dayAppointmentsTitle">Event on</string>
+    <string name="dayAppointmentsAdd">Add an event</string>
+    <string name="dayAppointmentsEmpty">No event planned</string>
+    <string name="dayAppointmentsAddHint">You can add one by clicking on the button</string>
+    <string name="dayAppointmentsRetry">Try again</string>
+    <string name="dayAppointmentsTime">%1$s – %2$s</string>
 
     <!-- AppointmentDetails -->
     <string name="appointmentDetailsDone">OK</string>
@@ -660,9 +750,8 @@
     <string name="savedPlacesAddButton">Add a place</string>
     <string name="savedPlacesAddTitle">Add a saved place</string>
     <string name="savedPlacesNameLabel">Name</string>
-    <string name="savedPlacesAddressLabel">Address search</string>
-    <string name="savedPlacesAddressPlaceholder">Search for an address</string>
-    <string name="savedPlacesAddressHint">To find a place, enter a street name and house number (for example: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesAddressLabel">Place or address</string>
+    <string name="savedPlacesAddressPlaceholder">e.g. Rue du Midi 12</string>
     <string name="savedPlacesUseHere">I\'m here now</string>
     <string name="savedPlacesHereLocating">Locating your position…</string>
     <string name="savedPlacesHereFound">Current position selected.</string>

@@ -13,6 +13,7 @@ import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneId
@@ -128,6 +129,19 @@ internal fun appointmentDateText(
         .replaceFirstChar { it.titlecase(locale) }
 
 /**
+ * The day, month and year of [date], as the language of [locale] writes them, without the day of
+ * the week ("December 4, 2026" / "4 décembre 2026").
+ *
+ * @param date the day to write.
+ * @param locale the app language.
+ * @return the day, month and year.
+ */
+internal fun dayMonthYearText(
+    date: LocalDate = LocalDate.now(),
+    locale: Locale = Locale.getDefault(),
+): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(date)
+
+/**
  * The clock time of [dateTime], as the language of [locale] writes it ("10:00 AM" / "10:00").
  *
  * @param dateTime the time to write.
@@ -153,9 +167,26 @@ internal fun appointmentEndText(
     start: LocalDateTime = LocalDateTime.now(),
     end: LocalDateTime = start,
     locale: Locale = Locale.getDefault(),
+): String = appointmentTimeOnDayText(end, start.toLocalDate(), locale)
+
+/**
+ * A time of an appointment shown on [day], as the language of [locale] writes it. It is the clock
+ * time alone when it falls on [day] ("10:00 AM" / "10:00"). Otherwise the day is written too ("Dec
+ * 5, 2026, 1:00 AM" / "5 déc. 2026, 01:00"), so that an appointment starting the day before or
+ * ending the day after isn't read as fitting inside [day].
+ *
+ * @param dateTime the time to write.
+ * @param day the day the time is shown on.
+ * @param locale the app language.
+ * @return the time, with its day when it isn't [day].
+ */
+internal fun appointmentTimeOnDayText(
+    dateTime: LocalDateTime = LocalDateTime.now(),
+    day: LocalDate = dateTime.toLocalDate(),
+    locale: Locale = Locale.getDefault(),
 ): String =
-    if (end.toLocalDate() == start.toLocalDate()) appointmentClockText(end, locale)
+    if (dateTime.toLocalDate() == day) appointmentClockText(dateTime, locale)
     else
         DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
             .withLocale(locale)
-            .format(end)
+            .format(dateTime)

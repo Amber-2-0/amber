@@ -1,5 +1,6 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -76,7 +77,7 @@ class UploadTextViewModelTest {
     coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
     coEvery { mediaRepo.newMediaId(any()) } returns "media1"
     coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Unit
-    coEvery { placeRepo.search(any()) } returns Result.success(emptyList())
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.success(emptyList())
   }
 
   @After

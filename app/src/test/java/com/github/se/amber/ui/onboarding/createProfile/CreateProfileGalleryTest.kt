@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -7,6 +8,7 @@ import android.net.Uri
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -28,6 +30,7 @@ import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleReposito
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +49,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.shadows.ShadowToast
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -105,14 +107,23 @@ class CreateProfileGalleryTest {
   }
 
   @Test
-  fun aFailedSaveShowsAToastAndClearsTheError() {
+  fun aFailedSaveShowsAnErrorPopupAndClosingItClearsTheError() {
     val file = folder.newFile("failed.jpg")
     val photos = FakePersonPhotoRepository().apply { error = PersonPhotoError.Network }
     val viewModel = viewModel(file, photos)
     composeTestRule.showCreateProfile(viewModel, HeldGallery(null))
     viewModel.onGalleryResult("content://gallery/failed")
     composeTestRule.waitForIdle()
-    assertEquals(string(R.string.createProfileErrorPhoto), ShadowToast.getTextOfLatestToast())
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.createProfileErrorPhoto))
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     assertNull(viewModel.uiState.value.photoErrorMsgRes)
   }
 
@@ -251,6 +262,7 @@ class CreateProfileGalleryTest {
           profileRepository = idleProfiles(),
           photoRepository = photos,
           pictureReader = SelectedPictureReader { pickedImage(file) },
+          ioDispatcher = Dispatchers.Unconfined,
       )
 
   /** The string [id] in the app's default language. */

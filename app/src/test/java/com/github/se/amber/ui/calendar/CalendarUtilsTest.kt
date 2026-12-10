@@ -28,10 +28,34 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * Tests [calendarCells]: the layout of a month in a grid; [calendarIconSize]; the appointment
- * details popup: [appointmentDateText], [appointmentClockText] and [appointmentEndText]; and
- * [appointmentDays]: the days that have an appointment.
+ * details popup: [appointmentDateText], [appointmentClockText] and [appointmentEndText]; the day
+ * popup: [dayMonthYearText] and [appointmentTimeOnDayText]; and [appointmentDays]: the days that
+ * have an appointment.
  */
 class CalendarUtilsTest {
+  // ---------- dayMonthYearText ----------
+
+  @Test
+  fun dayMonthYearTextIsTheDayMonthAndYearInEnglish() {
+    assertEquals("December 4, 2026", dayMonthYearText(LocalDate.of(2026, 12, 4), Locale.US))
+  }
+
+  @Test
+  fun dayMonthYearTextIsTheDayMonthAndYearInFrench() {
+    assertEquals("4 décembre 2026", dayMonthYearText(LocalDate.of(2026, 12, 4), Locale.FRENCH))
+  }
+
+  @Test
+  fun dayMonthYearTextUsesThePhoneLanguageByDefault() {
+    val day = LocalDate.of(2026, 12, 4)
+    assertEquals(dayMonthYearText(day, Locale.getDefault()), dayMonthYearText(day))
+  }
+
+  @Test
+  fun dayMonthYearTextWithoutParametersIsWritten() {
+    assertTrue(dayMonthYearText().isNotBlank())
+  }
+
   // ---------- appointmentDateText ----------
 
   // Monday 30 November 2026, 10:00.
@@ -75,6 +99,47 @@ class CalendarUtilsTest {
         "1 déc. 2026 01:00",
         appointmentEndText(appointmentStart, appointmentStart.plusHours(15), Locale.FRENCH),
     )
+  }
+
+  // ---------- appointmentTimeOnDayText ----------
+
+  @Test
+  fun timeOnDayIsTheClockTimeWhenItIsOnThatDay() {
+    assertEquals(
+        appointmentClockText(appointmentStart, Locale.FRENCH),
+        appointmentTimeOnDayText(appointmentStart, appointmentStart.toLocalDate(), Locale.FRENCH),
+    )
+  }
+
+  @Test
+  fun timeOnDayHasTheDayWhenItIsTheDayBefore() {
+    // Monday 30 November 2026 at 10:00, shown on the popup of Tuesday 1 December.
+    assertEquals(
+        "30 nov. 2026 10:00",
+        appointmentTimeOnDayText(appointmentStart, LocalDate.of(2026, 12, 1), Locale.FRENCH),
+    )
+  }
+
+  @Test
+  fun timeOnDayIsOnItsOwnDayByDefault() {
+    assertEquals(
+        appointmentClockText(appointmentStart, Locale.FRENCH),
+        appointmentTimeOnDayText(dateTime = appointmentStart, locale = Locale.FRENCH),
+    )
+  }
+
+  @Test
+  fun timeOnDayUsesThePhoneLanguageByDefault() {
+    val day = LocalDate.of(2026, 12, 1)
+    assertEquals(
+        appointmentTimeOnDayText(appointmentStart, day, Locale.getDefault()),
+        appointmentTimeOnDayText(appointmentStart, day),
+    )
+  }
+
+  @Test
+  fun timeOnDayWithoutParametersIsWritten() {
+    assertTrue(appointmentTimeOnDayText().isNotBlank())
   }
 
   // ---------- Defaults of the formatting helpers ----------

@@ -1,6 +1,7 @@
 // Written by LaMaier, with the assistance of Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -17,6 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
@@ -26,6 +30,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -41,7 +46,9 @@ import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_LINES_MESSA
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.TEXT
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_HEIGHT_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_LINE_DEFAULT
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -76,6 +83,8 @@ class DisplayTextFieldTest {
     }
   }
 
+  private val ERROR_TEXT = "Wrong format"
+
   private fun focusField() {
     composeTestRule.onNodeWithTag(TEXT).performClick()
   }
@@ -90,6 +99,34 @@ class DisplayTextFieldTest {
   fun label_isDisplayed() {
     setField()
     composeTestRule.onNodeWithText("Label").assertIsDisplayed()
+  }
+
+  @Test
+  fun floatingLabel_staysInsideTheField() {
+    setField(value = "abc")
+
+    val fieldTop = composeTestRule.onNodeWithTag(TEXT).getUnclippedBoundsInRoot().top
+    val labelTop =
+        composeTestRule
+            .onNodeWithText("Label", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+            .top
+    // a label poking out above the field crosses its outline
+    assertTrue("label top $labelTop is above the field top $fieldTop", labelTop >= fieldTop)
+  }
+
+  @Test
+  fun error_isAnnouncedOnTheFieldOnlyWhileThereIsOne() {
+    var error by mutableStateOf<String?>(ERROR_TEXT)
+    composeTestRule.setContent { DisplayTextField(label = "Label", error = error) }
+
+    composeTestRule
+        .onNodeWithTag(TEXT)
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, ERROR_TEXT))
+    composeTestRule.runOnIdle { error = null }
+    composeTestRule
+        .onNodeWithTag(TEXT)
+        .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
   }
 
   @Test
@@ -403,6 +440,32 @@ class DisplayBoxWithIconTextTest {
     composeTestRule
         .onNodeWithTag(ICON, useUnmergedTree = true)
         .assertContentDescriptionEquals(iconDescription)
+  }
+
+  // ----- Spacing -----
+
+  @Test
+  fun iconTextSpacing_movesTheTextAwayFromTheIcon() {
+    var spacing by mutableStateOf(CAREGIVER_PADDING_SMALL)
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayBoxWithIconText(
+            icon = Icons.Default.Add,
+            contentDescription = iconDescription,
+            text = label,
+            iconTextSpacing = spacing,
+        )
+      }
+    }
+    val iconCircle = composeTestRule.onNodeWithTag(BOX, useUnmergedTree = true)
+    val text =
+        composeTestRule.onNodeWithTag(DisplayBoxWithIconTextTestTags.TEXT, useUnmergedTree = true)
+    fun gap() = text.getUnclippedBoundsInRoot().left - iconCircle.getUnclippedBoundsInRoot().right
+    val smallGap = gap()
+
+    composeTestRule.runOnIdle { spacing = CAREGIVER_PADDING_BIG }
+
+    assertTrue(gap() > smallGap)
   }
 
   // ----- Default values (what the preview renders) -----

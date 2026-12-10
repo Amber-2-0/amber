@@ -2,16 +2,20 @@
 
 package com.github.se.amber.model.appointment
 
+import com.github.se.amber.model.calendar.MINUTES_PER_DAY
 import kotlin.time.Duration.Companion.minutes
 
 /** The reminders an appointment gets when nobody chose any: one, 1 day before its start. */
-val DEFAULT_REMINDER_MINUTES: List<Int> = listOf(24 * 60)
+val DEFAULT_REMINDER_MINUTES: List<Int> = listOf(MINUTES_PER_DAY)
 
 /** The most reminders one appointment may have. A longer list is refused. */
 const val MAX_REMINDERS = 5
 
-/** The earliest a reminder may come before the start: 7 days, in minutes. */
-const val MAX_REMINDER_MINUTES = 7 * 24 * 60
+/** The earliest a reminder may come before the start, in days. */
+const val MAX_REMINDER_DAYS = 7
+
+/** The earliest a reminder may come before the start: [MAX_REMINDER_DAYS], in minutes. */
+const val MAX_REMINDER_MINUTES = MAX_REMINDER_DAYS * MINUTES_PER_DAY
 
 /**
  * Whether the user [uid] is linked to this appointment, and so gets its reminders.

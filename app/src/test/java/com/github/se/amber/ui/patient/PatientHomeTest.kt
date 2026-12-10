@@ -1,9 +1,9 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.patient
 
@@ -14,8 +14,11 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -37,6 +40,8 @@ import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -45,7 +50,6 @@ import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -53,7 +57,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 class PatientHomeScreenTest {
@@ -264,65 +267,70 @@ class PatientHomeScreenTest {
     assertEquals(emptyList<Tab>(), selectedTabs)
   }
 
-  // ---------- Messages d'erreur ----------
+  // ---------- Error message ----------
 
   @Test
-  fun noToastWhenThereIsNoError() {
+  fun noPopupWhenThereIsNoError() {
     setScreen()
     composeTestRule.waitForIdle()
 
-    assertNull(ShadowToast.getLatestToast())
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     verify(exactly = 0) { viewModel.clearErrorMsg() }
   }
 
   @Test
-  fun errorMessageIsClearedAfterBeingShown() {
+  fun errorIsShownInAPopupAndClosingItClearsTheError() {
     setScreen()
 
     stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorNoProfile)
     composeTestRule.waitForIdle()
 
-    assertEquals(string(R.string.patientHomeErrorNoProfile), ShadowToast.getTextOfLatestToast())
-    verify { viewModel.clearErrorMsg() }
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.patientHomeErrorNoProfile))
+    // The popup uses the style of the patient
+    composeTestRule
+        .onNode(hasParent(hasTestTag(PopupDialogForErrorsTestTags.DISMISS)), useUnmergedTree = true)
+        .assertWidthIsEqualTo(PATIENT_ICON_SIZE)
+    // Showing the popup is not enough to clear the error
+    verify(exactly = 0) { viewModel.clearErrorMsg() }
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
   }
 
   @Test
-  fun secondDifferentErrorShowsANewToast() {
+  fun secondDifferentErrorShowsItsOwnMessage() {
     setScreen()
 
     stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorNoProfile)
     composeTestRule.waitForIdle()
-    assertEquals(string(R.string.patientHomeErrorNoProfile), ShadowToast.getTextOfLatestToast())
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.patientHomeErrorNoProfile))
 
     stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorLoadProfile)
     composeTestRule.waitForIdle()
-    assertEquals(string(R.string.patientHomeErrorLoadProfile), ShadowToast.getTextOfLatestToast())
-
-    verify(exactly = 2) { viewModel.clearErrorMsg() }
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.patientHomeErrorLoadProfile))
   }
 
   @Test
-  fun errorPresentAtStartIsShownAndCleared() {
-    stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorLoadProfile)
-    setScreen()
-    composeTestRule.waitForIdle()
-
-    assertEquals(string(R.string.patientHomeErrorLoadProfile), ShadowToast.getTextOfLatestToast())
-    verify { viewModel.clearErrorMsg() }
-  }
-
-  @Test
-  fun sameErrorShownAgainAfterBeingCleared() {
+  fun sameErrorIsShownAgainAfterBeingCleared() {
     setScreen()
 
     repeat(2) {
       stateFlow.value = stateFlow.value.copy(errorMsgRes = R.string.patientHomeErrorNoProfile)
       composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+
       stateFlow.value = stateFlow.value.copy(errorMsgRes = null)
       composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     }
-
-    verify(exactly = 2) { viewModel.clearErrorMsg() }
   }
 
   // ---------- Preview ----------
@@ -347,13 +355,21 @@ class PatientHomeScreenTest {
     composeTestRule
         .onNodeWithTag(PatientHomeTestTags.GREETINGS)
         .assertTextEquals("Bonjour Alice\u00A0!")
+    composeTestRule
+        .onNodeWithTag(PatientHomeTestTags.CALENDAR_TITLE)
+        .assertTextEquals("Vos rendez-vous")
+    composeTestRule.onNodeWithText("Un jour entouré a un rendez-vous.").assertExists()
+    composeTestRule.onNodeWithText("Cliquez sur un jour pour voir ses rendez-vous.").assertExists()
   }
 
   /** Font size of the month title of the calendar, as it is drawn. */
-  private fun monthTitleFontSize(): TextUnit {
+  private fun monthTitleFontSize(): TextUnit = fontSizeOf(CalendarTestTags.MONTH_TITLE)
+
+  /** Font size of the text tagged [tag], as it is drawn. */
+  private fun fontSizeOf(tag: String): TextUnit {
     val results = mutableListOf<TextLayoutResult>()
     composeTestRule
-        .onNodeWithTag(CalendarTestTags.MONTH_TITLE)
+        .onNodeWithTag(tag)
         .fetchSemanticsNode()
         .config[SemanticsActions.GetTextLayoutResult]
         .action
@@ -361,12 +377,43 @@ class PatientHomeScreenTest {
     return results.first().layoutInput.style.fontSize
   }
 
-  // The screen is launched once: the calendar is displayed, and it has the sizes of the patient.
+  // The test renders the screen once, then checks that the calendar is displayed with the sizes of
+  // the patient.
   @Test
   fun displaysTheCalendar() {
     setScreen()
     composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
     assertEquals(Typography().headlineMedium.fontSize, monthTitleFontSize())
+  }
+
+  // The test renders the screen once, then checks the title above the calendar: it says what the
+  // calendar is for, with the secondary title size.
+  @Test
+  fun displaysTheCalendarTitleAboveTheCalendar() {
+    setScreen()
+    val title = composeTestRule.onNodeWithTag(PatientHomeTestTags.CALENDAR_TITLE)
+    title.performScrollTo().assertIsDisplayed().assertTextEquals(string(R.string.calendarTitle))
+    assertEquals(
+        Typography().headlineMedium.fontSize,
+        fontSizeOf(PatientHomeTestTags.CALENDAR_TITLE),
+    )
+    val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()
+    assertTrue(title.getBoundsInRoot().bottom <= calendar.top)
+  }
+
+  // The test renders the screen once, then checks the hint under the calendar: it explains the
+  // circles and what a click on a day does.
+  @Test
+  fun displaysTheCalendarHintUnderTheCalendar() {
+    setScreen()
+    val hint = composeTestRule.onNodeWithTag(PatientHomeTestTags.CALENDAR_HINT)
+    hint.performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.calendarHintCircle)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.calendarHintClickPatient)).assertIsDisplayed()
+    // A patient can't add an appointment, so the hint doesn't say so.
+    composeTestRule.onNodeWithText(string(R.string.calendarHintClickCaregiver)).assertDoesNotExist()
+    val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()
+    assertTrue(hint.getBoundsInRoot().top >= calendar.bottom)
   }
 
   @Test

@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.utils
 
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.se.amber.R
@@ -77,6 +79,21 @@ class InformationUtilsTest {
     val first = composeTestRule.onNodeWithText(FIRST).getUnclippedBoundsInRoot()
     val second = composeTestRule.onNodeWithText(SECOND).getUnclippedBoundsInRoot()
     assertTrue(second.top >= first.bottom)
+  }
+
+  @Test
+  fun centeredSentencesShareTheSameCenter() {
+    composeTestRule.setContent {
+      DisplayInformation(
+          sentences = listOf(SHORT_SENTENCE, LONG_SENTENCE),
+          textAlign = TextAlign.Center,
+      )
+    }
+    val short = composeTestRule.onNodeWithText(SHORT_SENTENCE).getUnclippedBoundsInRoot()
+    val long = composeTestRule.onNodeWithText(LONG_SENTENCE).getUnclippedBoundsInRoot()
+    val shortCenter = (short.left + short.right) / 2
+    val longCenter = (long.left + long.right) / 2
+    assertEquals(longCenter.value, shortCenter.value, 1f)
   }
 
   @Test
@@ -178,5 +195,7 @@ class InformationUtilsTest {
     const val ICON = "icon description"
     const val FIRST = "first line"
     const val SECOND = "second line"
+    const val SHORT_SENTENCE = "short"
+    const val LONG_SENTENCE = "a much longer sentence"
   }
 }
