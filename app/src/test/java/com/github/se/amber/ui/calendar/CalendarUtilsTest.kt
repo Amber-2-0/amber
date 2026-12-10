@@ -10,7 +10,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS_PATIENT
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -28,8 +32,10 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * Tests [calendarCells]: the layout of a month in a grid; [calendarIconSize]; the appointment
- * details popup: [appointmentDateText], [appointmentClockText] and [appointmentEndText]; the day
- * popup: [dayMonthYearText]; and [appointmentDays]: the days that have an appointment.
+ * details popup: [appointmentDateText], [appointmentClockText] and [appointmentEndText];
+ * [appointmentDetailsSpacing] and [appointmentDetailsDividerThickness];the day popup:
+ * [dayMonthYearText] and [appointmentTimeOnDayText]; and [appointmentDays]: the days that have an
+ * appointment.
  */
 class CalendarUtilsTest {
   // ---------- dayMonthYearText ----------
@@ -98,6 +104,47 @@ class CalendarUtilsTest {
         "1 déc. 2026 01:00",
         appointmentEndText(appointmentStart, appointmentStart.plusHours(15), Locale.FRENCH),
     )
+  }
+
+  // ---------- appointmentTimeOnDayText ----------
+
+  @Test
+  fun timeOnDayIsTheClockTimeWhenItIsOnThatDay() {
+    assertEquals(
+        appointmentClockText(appointmentStart, Locale.FRENCH),
+        appointmentTimeOnDayText(appointmentStart, appointmentStart.toLocalDate(), Locale.FRENCH),
+    )
+  }
+
+  @Test
+  fun timeOnDayHasTheDayWhenItIsTheDayBefore() {
+    // Monday 30 November 2026 at 10:00, shown on the popup of Tuesday 1 December.
+    assertEquals(
+        "30 nov. 2026 10:00",
+        appointmentTimeOnDayText(appointmentStart, LocalDate.of(2026, 12, 1), Locale.FRENCH),
+    )
+  }
+
+  @Test
+  fun timeOnDayIsOnItsOwnDayByDefault() {
+    assertEquals(
+        appointmentClockText(appointmentStart, Locale.FRENCH),
+        appointmentTimeOnDayText(dateTime = appointmentStart, locale = Locale.FRENCH),
+    )
+  }
+
+  @Test
+  fun timeOnDayUsesThePhoneLanguageByDefault() {
+    val day = LocalDate.of(2026, 12, 1)
+    assertEquals(
+        appointmentTimeOnDayText(appointmentStart, day, Locale.getDefault()),
+        appointmentTimeOnDayText(appointmentStart, day),
+    )
+  }
+
+  @Test
+  fun timeOnDayWithoutParametersIsWritten() {
+    assertTrue(appointmentTimeOnDayText().isNotBlank())
   }
 
   // ---------- Defaults of the formatting helpers ----------
@@ -248,6 +295,24 @@ class CalendarUtilsTest {
     assertEquals(CAREGIVER_ICON_SIZE, calendarIconSize(isPatient = false))
   }
 
+  // ---------- appointmentDetailsSpacing ----------
+
+  @Test
+  fun detailsSpacingDependsOnTheUser() {
+    assertEquals(PATIENT_PADDING_MEDIUM, appointmentDetailsSpacing(isPatient = true))
+    assertEquals(CAREGIVER_PADDING_MEDIUM, appointmentDetailsSpacing(isPatient = false))
+    assertEquals(PATIENT_PADDING_MEDIUM, appointmentDetailsSpacing())
+  }
+
+  // ---------- appointmentDetailsDividerThickness ----------
+
+  @Test
+  fun dividerThicknessDependsOnTheUser() {
+    assertEquals(DIVIDER_THICKNESS_PATIENT, appointmentDetailsDividerThickness(isPatient = true))
+    assertEquals(DIVIDER_THICKNESS, appointmentDetailsDividerThickness(isPatient = false))
+    assertEquals(DIVIDER_THICKNESS_PATIENT, appointmentDetailsDividerThickness())
+  }
+
   // ---------- appointmentDays ----------
 
   private fun appointmentAt(start: LocalDateTime, minutes: Int = 60) =
@@ -335,7 +400,8 @@ class CalendarUtilsTest {
   }
 
   /**
-   * Tests [calendarTitleTextStyle] and [calendarBodyTextStyle].
+   * Tests [calendarTitleTextStyle], [calendarBodyTextStyle], [appointmentDetailsDateTextStyle] and
+   * [appointmentDetailsTextStyle].
    *
    * The theme used here gives a different size to every style. A helper that returns the wrong
    * style therefore always fails, which would not be the case with the default sizes if two of them
@@ -353,6 +419,8 @@ class CalendarUtilsTest {
             headlineMedium = TextStyle(fontSize = 22.sp),
             bodyMedium = TextStyle(fontSize = 23.sp),
             bodyLarge = TextStyle(fontSize = 24.sp),
+            headlineSmall = TextStyle(fontSize = 25.sp),
+            titleMedium = TextStyle(fontSize = 26.sp),
         )
 
     /**
@@ -373,6 +441,38 @@ class CalendarUtilsTest {
       }
       composeTestRule.waitForIdle()
       assertEquals(wanted, actual)
+    }
+
+    /**
+     * Asserts, in a single composition, that a helper gives [expectedPatient] for a patient,
+     * [expectedCaregiver] for a caregiver, and the patient style by default. All the styles are
+     * read inside [testTypography].
+     */
+    private fun assertStylesDependOnTheUser(
+        expectedPatient: Typography.() -> TextStyle,
+        expectedCaregiver: Typography.() -> TextStyle,
+        patient: @Composable () -> TextStyle,
+        caregiver: @Composable () -> TextStyle,
+        default: @Composable () -> TextStyle,
+    ) {
+      var patientStyle: TextStyle? = null
+      var caregiverStyle: TextStyle? = null
+      var defaultStyle: TextStyle? = null
+      var wantedPatient: TextStyle? = null
+      var wantedCaregiver: TextStyle? = null
+      composeTestRule.setContent {
+        MaterialTheme(typography = testTypography) {
+          patientStyle = patient()
+          caregiverStyle = caregiver()
+          defaultStyle = default()
+          wantedPatient = MaterialTheme.typography.expectedPatient()
+          wantedCaregiver = MaterialTheme.typography.expectedCaregiver()
+        }
+      }
+      composeTestRule.waitForIdle()
+      assertEquals(wantedPatient, patientStyle)
+      assertEquals(wantedCaregiver, caregiverStyle)
+      assertEquals(wantedPatient, defaultStyle)
     }
 
     // ---------- calendarTitleTextStyle ----------
@@ -407,6 +507,32 @@ class CalendarUtilsTest {
     @Test
     fun bodyStyleIsThePatientOneByDefault() {
       assertStyle({ bodyLarge }) { calendarBodyTextStyle() }
+    }
+
+    // ---------- appointmentDetailsDateTextStyle ----------
+
+    @Test
+    fun detailsDateStyleDependsOnTheUser() {
+      assertStylesDependOnTheUser(
+          expectedPatient = { headlineSmall },
+          expectedCaregiver = { titleMedium },
+          patient = { appointmentDetailsDateTextStyle(isPatient = true) },
+          caregiver = { appointmentDetailsDateTextStyle(isPatient = false) },
+          default = { appointmentDetailsDateTextStyle() },
+      )
+    }
+
+    // ---------- appointmentDetailsTextStyle ----------
+
+    @Test
+    fun detailsStyleDependsOnTheUser() {
+      assertStylesDependOnTheUser(
+          expectedPatient = { titleLarge },
+          expectedCaregiver = { bodyLarge },
+          patient = { appointmentDetailsTextStyle(isPatient = true) },
+          caregiver = { appointmentDetailsTextStyle(isPatient = false) },
+          default = { appointmentDetailsTextStyle() },
+      )
     }
   }
 }

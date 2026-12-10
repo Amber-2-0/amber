@@ -1,8 +1,8 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding
 
@@ -219,7 +219,7 @@ class CreateCareCircleViewModelTest {
     assertFalse(viewModel.uiState.value.isCreated)
     assertEquals("Family", viewModel.uiState.value.name)
     assertEquals(
-        R.string.createCareCircleErrorOffline,
+        R.string.errorOffline,
         viewModel.errorEvents.first(),
     )
 

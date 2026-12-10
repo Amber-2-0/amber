@@ -1,7 +1,11 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
+import com.github.se.amber.R
+import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.media.audio.FakeAudioPlayer
 import com.github.se.amber.model.circle.CareCircle
@@ -13,15 +17,23 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import java.io.File
 import java.io.IOException
+import java.net.ConnectException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -48,8 +60,10 @@ class AudioPlaybackControllerTest {
     scope.cancel()
   }
 
-  private fun createController(circleProvider: () -> CareCircle? = { circle }) =
-      AudioPlaybackController(audioPlayer, mediaRepository, scope, circleProvider)
+  private fun createController(
+      player: AudioPlayer = audioPlayer,
+      circleProvider: () -> CareCircle? = { circle },
+  ) = AudioPlaybackController(player, mediaRepository, scope, circleProvider)
 
   @Test
   fun play_without_circle_does_nothing() {
@@ -105,6 +119,18 @@ class AudioPlaybackControllerTest {
   }
 
   @Test
+  fun restarting_an_audio_that_is_not_the_active_one_does_nothing() {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    val controller = createController()
+    controller.onPlayPause(audio)
+    audioPlayer.seekTo(2_000L)
+
+    controller.onRestart(secondAudio)
+
+    assertEquals(2_000L, audioPlayer.state.value.positionMs)
+  }
+
+  @Test
   fun card_stays_loading_until_file_arrives() {
     val pendingFile = CompletableDeferred<File>()
     val file = File("delayed.m4a")
@@ -127,13 +153,31 @@ class AudioPlaybackControllerTest {
     val controller = createController()
 
     controller.onPlayPause(audio)
-    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Error)
+    // not a connection error, so it doesn't say the phone is offline
+    assertEquals(
+        AudioPlaybackState.Error(R.string.audioPlaybackError, durationMs = audio.durationMs),
+        controller.playbackStates.value[audio.id],
+    )
     assertTrue(audioPlayer.played.isEmpty())
 
     coEvery { mediaRepository.getFile(circle, audio) } returns file
     controller.onPlayPause(audio)
     assertEquals(listOf(file), audioPlayer.played)
     assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Playing)
+  }
+
+  @Test
+  fun download_failing_offline_says_the_phone_is_offline() {
+    // what the file storage throws offline for a file that isn't on the phone
+    coEvery { mediaRepository.getFile(circle, audio) } throws ConnectException("offline")
+    val controller = createController()
+
+    controller.onPlayPause(audio)
+    assertEquals(
+        AudioPlaybackState.Error(R.string.errorOffline, durationMs = audio.durationMs),
+        controller.playbackStates.value[audio.id],
+    )
+    assertTrue(audioPlayer.played.isEmpty())
   }
 
   @Test
@@ -473,5 +517,262 @@ class AudioPlaybackControllerTest {
     audioPlayer.state.value = AudioState(file = File("other.m4a"))
 
     assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Idle)
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Audios removed from the list
+  // ---------------------------------------------------------------------------------------------
+
+  /** The download of [item] never finishes. */
+  private fun downloadNeverEnds(item: MediaItem.Audio) {
+    coEvery { mediaRepository.getFile(circle, item) } coAnswers { awaitCancellation() }
+  }
+
+  /** [audio] is playing, then [secondAudio] downloads until [pendingFile] completes. */
+  private fun playFirstThenDownloadSecond(
+      pendingFile: CompletableDeferred<File>
+  ): AudioPlaybackController {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("first.m4a")
+    coEvery { mediaRepository.getFile(circle, secondAudio) } coAnswers { pendingFile.await() }
+    val controller = createController()
+    controller.onPlayPause(audio)
+    controller.onPlayPause(secondAudio)
+    return controller
+  }
+
+  @Test
+  fun removing_the_downloading_audio_sets_its_card_back_to_idle() {
+    downloadNeverEnds(audio)
+    val controller = createController()
+    controller.onPlayPause(audio)
+
+    controller.onItemsChanged(emptyList())
+
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Idle)
+  }
+
+  @Test
+  fun removing_the_downloading_audio_keeps_its_duration() {
+    val longAudio = MediaItem.Audio(id = "a3", durationMs = 3_000L)
+    downloadNeverEnds(longAudio)
+    val controller = createController()
+    controller.onPlayPause(longAudio)
+
+    controller.onItemsChanged(emptyList())
+
+    assertEquals(3_000L, controller.playbackStates.value[longAudio.id]?.durationMs)
+  }
+
+  @Test
+  fun removing_the_paused_audio_keeps_the_download_of_another_audio() {
+    val pendingFile = CompletableDeferred<File>()
+    val secondFile = File("second.m4a")
+    val controller = playFirstThenDownloadSecond(pendingFile)
+
+    controller.onItemsChanged(listOf(secondAudio))
+    pendingFile.complete(secondFile)
+
+    assertEquals(secondFile, audioPlayer.state.value.file)
+  }
+
+  @Test
+  fun audio_downloaded_after_the_paused_one_is_removed_shows_as_playing() {
+    val pendingFile = CompletableDeferred<File>()
+    val controller = playFirstThenDownloadSecond(pendingFile)
+
+    controller.onItemsChanged(listOf(secondAudio))
+    pendingFile.complete(File("second.m4a"))
+
+    assertTrue(controller.playbackStates.value[secondAudio.id] is AudioPlaybackState.Playing)
+  }
+
+  @Test
+  fun download_finishing_after_the_paused_audio_is_removed_does_not_bring_its_card_back() {
+    val pendingFile = CompletableDeferred<File>()
+    val controller = playFirstThenDownloadSecond(pendingFile)
+
+    controller.onItemsChanged(listOf(secondAudio))
+    pendingFile.complete(File("second.m4a"))
+
+    assertNull(controller.playbackStates.value[audio.id])
+  }
+
+  @Test
+  fun removing_the_playing_audio_removes_its_card_state() {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    val controller = createController()
+    controller.onPlayPause(audio)
+
+    controller.onItemsChanged(emptyList())
+
+    assertNull(controller.playbackStates.value[audio.id])
+  }
+
+  @Test
+  fun removed_audio_is_downloaded_again_when_it_comes_back() {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    val controller = createController()
+    controller.onPlayPause(audio)
+    controller.onItemsChanged(emptyList())
+
+    controller.onItemsChanged(listOf(audio))
+    controller.onPlayPause(audio)
+
+    coVerify(exactly = 2) { mediaRepository.getFile(circle, audio) }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Screen hidden
+  // ---------------------------------------------------------------------------------------------
+
+  @Test
+  fun hiding_the_screen_pauses_the_playing_audio() {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    val controller = createController()
+    controller.onPlayPause(audio)
+
+    controller.onScreenHidden()
+
+    assertFalse(audioPlayer.state.value.isPlaying)
+  }
+
+  @Test
+  fun hiding_the_screen_shows_the_audio_as_paused() {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    val controller = createController()
+    controller.onPlayPause(audio)
+
+    controller.onScreenHidden()
+
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Paused)
+  }
+
+  @Test
+  fun audio_paused_by_hiding_the_screen_resumes_without_a_new_download() {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    val controller = createController()
+    controller.onPlayPause(audio)
+    controller.onScreenHidden()
+
+    controller.onPlayPause(audio)
+
+    coVerify(exactly = 1) { mediaRepository.getFile(circle, audio) }
+  }
+
+  @Test
+  fun hiding_the_screen_cancels_the_pending_download() {
+    val pendingFile = CompletableDeferred<File>()
+    coEvery { mediaRepository.getFile(circle, audio) } coAnswers { pendingFile.await() }
+    val controller = createController()
+    controller.onPlayPause(audio)
+
+    controller.onScreenHidden()
+    pendingFile.complete(File("late.m4a"))
+
+    assertTrue(audioPlayer.played.isEmpty())
+  }
+
+  @Test
+  fun hiding_the_screen_sets_the_downloading_card_back_to_idle() {
+    downloadNeverEnds(audio)
+    val controller = createController()
+    controller.onPlayPause(audio)
+
+    controller.onScreenHidden()
+
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Idle)
+  }
+
+  @Test
+  fun hiding_the_screen_before_playback_keeps_other_audio_playing() {
+    runBlocking { audioPlayer.play(File("other-screen.m4a")) }
+    val controller = createController()
+
+    controller.onScreenHidden()
+
+    assertTrue(audioPlayer.state.value.isPlaying)
+  }
+
+  @Test
+  fun hiding_the_screen_after_another_screen_took_the_player_keeps_it_playing() {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    val controller = createController()
+    controller.onPlayPause(audio)
+    runBlocking { audioPlayer.play(File("other-screen.m4a")) }
+
+    controller.onScreenHidden()
+
+    assertTrue(audioPlayer.state.value.isPlaying)
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Cancelled while the player starts the file
+  // ---------------------------------------------------------------------------------------------
+
+  /** Lets [playerStartingLate] start the file. */
+  private val started = CompletableDeferred<Unit>()
+
+  /**
+   * A player that starts the file once [started] completes, even if the job was cancelled
+   * meanwhile, and only then notices the cancel, as the real player can. The controller sees the
+   * file playing before the cancel is noticed.
+   */
+  private fun playerStartingLate(): AudioPlayer =
+      object : AudioPlayer by audioPlayer {
+        override suspend fun play(file: File) {
+          withContext(NonCancellable) {
+            started.await()
+            audioPlayer.play(file)
+            // Lets the controller read the new state first, so the card shows Playing
+            yield()
+          }
+          currentCoroutineContext().ensureActive()
+        }
+      }
+
+  /** [audio] is downloaded, and [playerStartingLate] has not started its file yet. */
+  private fun controllerStartingTheAudio(): AudioPlaybackController {
+    coEvery { mediaRepository.getFile(circle, audio) } returns File("audio.m4a")
+    val controller = createController(playerStartingLate())
+    controller.onPlayPause(audio)
+    return controller
+  }
+
+  @Test
+  fun hiding_screen_while_player_starts_the_file_stops_it_and_shows_the_card_as_idle() {
+    val controller = controllerStartingTheAudio()
+
+    controller.onScreenHidden()
+    started.complete(Unit)
+
+    assertNull(audioPlayer.state.value.file)
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Idle)
+  }
+
+  @Test
+  fun removing_audio_while_player_starts_its_file_stops_it_and_does_not_bring_its_card_back() {
+    val controller = controllerStartingTheAudio()
+
+    controller.onItemsChanged(emptyList())
+    started.complete(Unit)
+
+    assertNull(audioPlayer.state.value.file)
+    assertNull(controller.playbackStates.value[audio.id])
+  }
+
+  @Test
+  fun tapping_the_audio_again_while_the_player_starts_it_keeps_the_new_download_loading() {
+    var downloads = 0
+    coEvery { mediaRepository.getFile(circle, audio) } coAnswers
+        {
+          if (++downloads == 1) File("audio.m4a") else awaitCancellation()
+        }
+    val controller = createController(playerStartingLate())
+    controller.onPlayPause(audio)
+
+    controller.onPlayPause(audio)
+    started.complete(Unit)
+
+    assertTrue(controller.playbackStates.value[audio.id] is AudioPlaybackState.Loading)
   }
 }

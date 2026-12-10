@@ -1,4 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -18,6 +20,7 @@ import com.github.se.amber.R
 import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,7 +38,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.shadows.ShadowToast
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -77,12 +79,12 @@ class CreateProfileCameraTest {
         .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
         .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
     assertEquals(file.path, viewModel.uiState.value.photoPreviewPath)
-    assertTrue(camera.discarded.isEmpty())
+    assertEquals(listOf("content://capture/1"), camera.discarded)
 
     results.saved = false
     takePhoto()
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertDoesNotExist()
-    assertEquals(listOf("content://capture/2"), camera.discarded)
+    assertEquals(listOf("content://capture/1", "content://capture/2"), camera.discarded)
     assertEquals(file.path, viewModel.uiState.value.photoPreviewPath)
     composeTestRule
         .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
@@ -90,19 +92,27 @@ class CreateProfileCameraTest {
   }
 
   @Test
-  fun aMissingOrBlockedCameraShowsTheCameraMessageEachTime() {
+  fun aMissingOrBlockedCameraShowsTheCameraPopupEachTime() {
     val viewModel = viewModel()
     val results = CameraResults(error = ActivityNotFoundException())
     composeTestRule.showCreateProfile(viewModel, results)
     takePhoto()
-    assertEquals(1, ShadowToast.shownToastCount())
-    assertEquals(string(R.string.createProfileErrorCamera), ShadowToast.getTextOfLatestToast())
-    assertNull(viewModel.uiState.value.photoErrorMsgRes)
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.createProfileErrorCamera))
     assertFalse(viewModel.uiState.value.isPhotoBusy)
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+    assertNull(viewModel.uiState.value.photoErrorMsgRes)
+
     results.error = SecurityException("blocked")
     takePhoto()
-    assertEquals(2, ShadowToast.shownToastCount())
-    assertEquals(string(R.string.createProfileErrorCamera), ShadowToast.getTextOfLatestToast())
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.createProfileErrorCamera))
     assertEquals(listOf("content://capture/1", "content://capture/2"), camera.discarded)
   }
 

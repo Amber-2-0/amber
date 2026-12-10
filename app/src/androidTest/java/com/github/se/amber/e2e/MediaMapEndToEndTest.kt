@@ -4,8 +4,6 @@ package com.github.se.amber.e2e
 
 import android.Manifest
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -22,25 +20,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import com.github.se.amber.AmberApp
 import com.github.se.amber.R
-import com.github.se.amber.model.location.EARTH_RADIUS_METERS
-import com.github.se.amber.model.location.GeoLocation
-import com.github.se.amber.model.location.MAX_LONGITUDE
+import com.github.se.amber.e2e.E2eCaregiver.Companion.movedNorth
 import com.github.se.amber.model.location.SAME_PLACE_RADIUS_METERS
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.ui.map.MapMediaPopupTestTags
 import com.github.se.amber.ui.map.MapScreenTestTags
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.patient.PatientHomeTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
-import java.io.File
 import java.util.UUID
-import kotlin.math.PI
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -101,12 +90,12 @@ class MediaMapEndToEndTest {
     FirebaseEmulator.requireOrSkip()
     caregiver.setUp()
     val place = caregiver.savedPlace.location
-    picture = addPicture(place.copy(placeName = E2eCaregiver.PLACE_NAME))
-    // half the same-place radius away, so it joins the same pin; no name, as a search might give
-    nearbyPicture = addPicture(place.movedNorth(SAME_PLACE_RADIUS_METERS / 2))
+    picture = caregiver.addPicture(place.copy(placeName = E2eCaregiver.PLACE_NAME))
+    // half the same-place radius away, so it joins the same pin, with no name
+    nearbyPicture = caregiver.addPicture(place.movedNorth(SAME_PLACE_RADIUS_METERS / 2))
     // far enough that no pin can reach both, so it only shares one if the places were lost
     farPicture =
-        addPicture(
+        caregiver.addPicture(
             place
                 .movedNorth(SAME_PLACE_RADIUS_METERS * FAR_PLACE_RADIUS_COUNT)
                 .copy(placeName = LAKE)
@@ -209,60 +198,7 @@ class MediaMapEndToEndTest {
         node.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == label }
       }
 
-  /**
-   * Adds a small picture, as the caregiver, and waits until the background send has stored it in
-   * the emulators. Each picture is newer than the ones added before.
-   *
-   * @param location where the picture was taken
-   * @return the stored picture
-   */
-  private fun addPicture(location: GeoLocation): MediaItem.Picture = runBlocking {
-    val repository = MediaRepositoryProvider.repository
-    val circle = caregiver.circleRepository.getCircle(caregiver.circleId).getOrThrow()
-    val id = repository.newMediaId(caregiver.circleId)
-    val item =
-        MediaItem.Picture(
-            id = id,
-            authorId = caregiver.uid,
-            storagePath = "careCircles/${caregiver.circleId}/media/$id.jpg",
-            createdAt = System.currentTimeMillis(),
-            location = location,
-            width = PICTURE_SIZE,
-            height = PICTURE_SIZE,
-        )
-    repository.addMedia(circle, item, pictureFile(id))
-    withTimeout(SEND_TIMEOUT_MILLIS.milliseconds) {
-      // the approved media are those in Firestore: the send is over once this one shows
-      repository.observeApprovedMedia(caregiver.circleId).first { media ->
-        media.any { it.id == id }
-      }
-    }
-    item
-  }
-
-  /**
-   * A small one-colour JPEG in the app's cache, for [addPicture] to move.
-   *
-   * @param id the picture's media id, which names the file
-   */
-  private fun pictureFile(id: String): File {
-    val file = File(context.cacheDir, "e2e-map-$id.jpg")
-    val bitmap = Bitmap.createBitmap(PICTURE_SIZE, PICTURE_SIZE, Bitmap.Config.ARGB_8888)
-    bitmap.eraseColor(Color.rgb(PICTURE_RED, PICTURE_GREEN, PICTURE_BLUE))
-    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-    bitmap.recycle()
-    return file
-  }
-
-  /**
-   * This place moved [meters] north, with no place name.
-   *
-   * @param meters how far north
-   */
-  private fun GeoLocation.movedNorth(meters: Double): GeoLocation =
-      GeoLocation(lat = checkNotNull(lat) + meters / METERS_PER_DEGREE_OF_LATITUDE, lng = lng)
-
-  /** Holds the journey's names, the pictures' look and the timeouts. */
+  /** Holds the journey's names, the far picture's distance and the map's timeout. */
   private companion object {
     const val PATIENT_NAME = "Rose"
     const val PATIENT_LAST_NAME = "Dupont"
@@ -270,17 +206,7 @@ class MediaMapEndToEndTest {
     const val LAKE = "The lake"
     // about a kilometre: well beyond the radius, so the two pins can't merge
     const val FAR_PLACE_RADIUS_COUNT = 40
-    const val PICTURE_SIZE = 64
-    // a warm orange, like a sunset at Grandma's
-    const val PICTURE_RED = 230
-    const val PICTURE_GREEN = 140
-    const val PICTURE_BLUE = 60
-    const val JPEG_QUALITY = 90
-    // the send is a WorkManager job: it uploads the file, then creates the document
-    const val SEND_TIMEOUT_MILLIS = 60_000L
     // the map reads the circle and its media from the emulators before showing its pins
     const val MAP_TIMEOUT_MILLIS = 30_000L
-    // the same everywhere on a sphere: half the Earth's circumference over half a turn
-    const val METERS_PER_DEGREE_OF_LATITUDE = PI * EARTH_RADIUS_METERS / MAX_LONGITUDE
   }
 }

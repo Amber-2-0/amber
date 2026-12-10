@@ -12,6 +12,7 @@ import com.github.se.amber.data.circle.FakePlacesRepository
 import com.github.se.amber.data.circle.PlaceWrite
 import com.github.se.amber.data.circle.PlaceWriteFailure
 import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.location.FakeLocationUpdatesRepository
 import com.github.se.amber.data.location.LocationUpdate
 import com.github.se.amber.data.location.LocationUpdatesRepositoryProvider
@@ -99,6 +100,7 @@ class SavedPlacesViewModelTest {
   private val activeCircle = FakeActiveCircleRepository("circle1")
   private val search = FakePlaceSearch()
   private val location = FakeLocationUpdatesRepository(permission = true)
+  private val connectivity = FakeConnectivityMonitor()
 
   private val caregiver =
       UserProfile(uid = "care", role = Role.CAREGIVER, circleIds = listOf("circle1", "circle2"))
@@ -129,6 +131,7 @@ class SavedPlacesViewModelTest {
           activeCircleRepository = activeCircle,
           placeSearchRepository = placeSearchRepository,
           locationUpdatesRepository = location,
+          connectivityMonitor = connectivity,
           placeSearchDebounce = placeSearchDebounce,
       )
 
@@ -469,9 +472,21 @@ class SavedPlacesViewModelTest {
           search.answers.getValue(query).complete(Result.failure(IllegalStateException()))
           assertFalse(viewModel.content.isSearching)
           assertEquals(emptyList<FoundPlace>(), viewModel.content.searchResults)
-          assertEquals(R.string.savedPlacesErrorSearch, viewModel.content.errorMsgRes)
+          // online, so it's the search service, not the connection
+          assertEquals(R.string.savedPlacesErrorSearchFailed, viewModel.content.errorMsgRes)
           viewModel.clearErrorMsg()
         }
+      }
+
+  @Test
+  fun addressSearch_failingOffline_asksToCheckTheConnection() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+        connectivity.isOnline.value = false
+
+        viewModel.searchAddress("Geneva")
+        search.answers.getValue("Geneva").complete(Result.failure(IllegalStateException()))
+        assertEquals(R.string.savedPlacesErrorSearch, viewModel.content.errorMsgRes)
       }
 
   @Test

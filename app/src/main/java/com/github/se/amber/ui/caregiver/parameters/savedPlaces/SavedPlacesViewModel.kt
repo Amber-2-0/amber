@@ -14,6 +14,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.PlaceWrite
 import com.github.se.amber.data.circle.SavedPlacesRepository
 import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.location.LocationUpdate
 import com.github.se.amber.data.location.LocationUpdatesRepository
 import com.github.se.amber.data.location.LocationUpdatesRepositoryProvider
@@ -173,6 +175,8 @@ internal val PLACE_SEARCH_DEBOUNCE = 300.milliseconds
  * A supplied [initialState] is used only by previews and screen tests and skips automatic loading.
  *
  * @param initialState Optional preview / test state.
+ * @param connectivityMonitor Tells a search that failed because the phone is offline from one the
+ *   search service refused, so only the first one asks to check the connection.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedPlacesViewModel(
@@ -182,6 +186,7 @@ class SavedPlacesViewModel(
     activeCircleRepository: ActiveCircleRepository? = null,
     placeSearchRepository: PlaceSearchRepository? = null,
     locationUpdatesRepository: LocationUpdatesRepository? = null,
+    connectivityMonitor: ConnectivityMonitor? = null,
     private val placeSearchDebounce: Duration = PLACE_SEARCH_DEBOUNCE,
 ) : ViewModel() {
 
@@ -197,6 +202,7 @@ class SavedPlacesViewModel(
   private val activeCircleRepositoryOverride = activeCircleRepository
   private val placeSearchRepositoryOverride = placeSearchRepository
   private val locationUpdatesRepositoryOverride = locationUpdatesRepository
+  private val connectivityMonitorOverride = connectivityMonitor
 
   // Resolved lazily so preview/test ViewModels with only [initialState] never touch Firebase.
   private val placesRepository: SavedPlacesRepository by lazy {
@@ -213,6 +219,9 @@ class SavedPlacesViewModel(
   }
   private val locationUpdatesRepository: LocationUpdatesRepository by lazy {
     locationUpdatesRepositoryOverride ?: LocationUpdatesRepositoryProvider.default.repository
+  }
+  private val connectivityMonitor: ConnectivityMonitor by lazy {
+    connectivityMonitorOverride ?: ConnectivityMonitorProvider.monitor
   }
 
   /** The places, or why there are none yet. */
@@ -376,7 +385,9 @@ class SavedPlacesViewModel(
           form.value.copy(searchResults = result.getOrDefault(emptyList()), isSearching = false)
       result.onFailure { e ->
         Log.e(TAG, "Error searching an address", e)
-        errorMsgRes.value = R.string.savedPlacesErrorSearch
+        errorMsgRes.value =
+            if (connectivityMonitor.isOnline.value) R.string.savedPlacesErrorSearchFailed
+            else R.string.savedPlacesErrorSearch
       }
     }
   }

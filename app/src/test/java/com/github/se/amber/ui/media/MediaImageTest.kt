@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from
 // Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 package com.github.se.amber.ui.media
 
 import android.content.Context
@@ -23,8 +24,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -693,12 +696,17 @@ class MediaImageTest {
     }
     setImages(m1)
     waitForText()
+    composeTestRule
+        .onNodeWithTag(MediaImageTestTags.OFFLINE_MESSAGE)
+        .assertIsDisplayed()
+        .assertTextEquals(context.getString(R.string.mediaImageOffline))
 
     comeBackOnline()
 
     waitForImage()
     assertEquals(listOf("m1", "m1"), repository.requests)
     composeTestRule.onNodeWithText(RETRY).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(MediaImageTestTags.OFFLINE_MESSAGE).assertDoesNotExist()
   }
 
   @Test
@@ -742,6 +750,8 @@ class MediaImageTest {
     }
     setImages(shown, offline, diskFull, undecodable)
     waitUntil { composeTestRule.onAllNodesWithText(RETRY).fetchSemanticsNodes().size == 3 }
+    // Only the one that failed offline says it will appear once back online
+    composeTestRule.onAllNodesWithTag(MediaImageTestTags.OFFLINE_MESSAGE).assertCountEquals(1)
 
     comeBackOnline()
 
@@ -753,6 +763,7 @@ class MediaImageTest {
     assertEquals(1, repository.requests.count { it == "diskFull" })
     assertEquals(1, repository.requests.count { it == "undecodable" })
     assertEquals(2, composeTestRule.onAllNodesWithText(RETRY).fetchSemanticsNodes().size)
+    composeTestRule.onNodeWithTag(MediaImageTestTags.OFFLINE_MESSAGE).assertDoesNotExist()
   }
 
   @Test

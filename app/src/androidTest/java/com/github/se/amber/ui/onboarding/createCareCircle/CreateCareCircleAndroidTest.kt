@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding
 
@@ -126,9 +127,13 @@ class CreateCareCircleInstrumentedTest {
 
     override suspend fun getPhotoFile(circle: CareCircle, storagePath: String) = error("unused")
 
-    override suspend fun savePendingPhoto(file: File) = Result.success(Unit)
+    override suspend fun savePendingPhoto(file: File) = Result.success(file)
 
     override suspend fun uploadPendingPhoto(circle: CareCircle) = Result.success(Unit)
+
+    override suspend fun pendingPhoto(): File? = null
+
+    override suspend fun removePendingPhoto() = Result.success(Unit)
 
     override suspend fun clearLocalPhotos() = Unit
   }

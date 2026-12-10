@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -60,11 +61,13 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param isSaving true while a create-profile request is in flight.
  * @param isLoading true while the saved profile is being read, before the role buttons can be used.
  * @param errorMsgRes actionable repository failure message, or null when there is none. Shown under
- *   the role buttons. The photo toast uses [photoErrorMsgRes], so the two messages don't share a
+ *   the role buttons. The photo popup uses [photoErrorMsgRes], so the two messages don't share a
  *   field.
  * @param isPhotoBusy true while a profile photo is being chosen, taken or saved.
- * @param photoPreviewPath local preview file shown in the photo circle, or null when there is none.
- * @param photoErrorMsgRes toast message for the last photo failure, or null when there is none.
+ * @param photoPreviewPath pending photo shown in the photo circle, or null when there is none.
+ * @param photoVersion goes up each time the photo changes. The pending photo keeps the same path,
+ *   so the circle uses this to load the new picture instead of the one it already has.
+ * @param photoErrorMsgRes popup message for the last photo failure, or null when there is none.
  */
 data class CreateProfileUIState(
     val name: String = "",
@@ -76,6 +79,7 @@ data class CreateProfileUIState(
     @param:StringRes val errorMsgRes: Int? = null,
     val isPhotoBusy: Boolean = false,
     val photoPreviewPath: String? = null,
+    val photoVersion: Int = 0,
     @param:StringRes val photoErrorMsgRes: Int? = null,
 ) {
   /** Why [name] is refused, or null; a blank or unfinished one only once validation ran. */
@@ -119,15 +123,16 @@ data class CreateProfileUIState(
  *
  * On start it reads the saved profile, so after a relaunch the form shows the saved name and
  * nickname, and choosing the same role again only navigates. The role buttons stay disabled until
- * that read ends.
+ * that read ends. It also shows the pending photo picked before the relaunch, which is still
+ * uploaded with the circle.
  *
  * @param profileRepository source of profile create/read operations.
  * @param photoRepository pending-photo store that keeps the optional profile photo.
  * @param pictureReader reads a picture chosen in the gallery.
  * @param capturedPictureSource creates, reads and discards the files the camera app writes to.
- * @param cleanupScope scope that outlives this screen, used to delete the preview and the capture
- *   files once the screen is gone.
- * @param ioDispatcher dispatcher on which a gallery preview file is deleted.
+ * @param cleanupScope scope that outlives this screen, used to discard a capture the camera has not
+ *   returned once the screen is gone.
+ * @param ioDispatcher dispatcher on which a gallery copy is deleted.
  */
 class CreateProfileViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
@@ -139,10 +144,7 @@ class CreateProfileViewModel(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
-  /**
-   * The gallery copy, the camera capture behind the preview, and the repository's pending copy.
-   * Busy and the error message live on [uiState], not here.
-   */
+  /** The pending photo shown in the circle. Busy and the error message live on [uiState]. */
   private val pendingPhoto =
       PendingProfilePhoto(
           photos = photoRepository,
@@ -180,6 +182,24 @@ class CreateProfileViewModel(
 
   init {
     viewModelScope.launch { loadSavedProfile() }
+    viewModelScope.launch { loadPendingPhoto() }
+  }
+
+  /**
+   * Shows the pending photo kept from before a relaunch. Keeps the initial when there is none or
+   * the read fails. Ignores the result when the user picked or removed a photo in the meantime.
+   */
+  private suspend fun loadPendingPhoto() {
+    val file =
+        try {
+          photoRepository.pendingPhoto()
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          Log.e(TAG, "Couldn't read the pending photo", e)
+          null
+        } ?: return
+    if (pendingPhoto.showPending(file)) showPreview()
   }
 
   /**
@@ -451,7 +471,7 @@ class CreateProfileViewModel(
     if (!tryStartBusy()) return
     viewModelScope.launch {
       try {
-        val uri = capturedPictureSource.newCaptureUri(keeping = pendingPhoto.savedCaptureUri)
+        val uri = capturedPictureSource.newCaptureUri()
         inFlightCapture = uri
         captureRequestsChannel.send(uri)
       } catch (e: CancellationException) {
@@ -494,7 +514,7 @@ class CreateProfileViewModel(
   }
 
   /**
-   * Deletes the file of a capture the user cancelled. The current preview stays.
+   * Deletes the file of a capture the user cancelled. The current photo stays.
    *
    * @param uri a URI sent through [captureRequests].
    */
@@ -520,7 +540,30 @@ class CreateProfileViewModel(
     onCaptureCancelled(uri)
   }
 
-  /** Clears [CreateProfileUIState.photoErrorMsgRes] once the toast was shown. */
+  /**
+   * Removes the chosen photo, so nothing is uploaded with the circle, and shows the initial again.
+   * A failure keeps the photo and shows the error popup. Ignored while a picture is being chosen or
+   * saved. A remove button on the screen might come later.
+   */
+  fun onRemovePhoto() {
+    if (!tryStartBusy()) return
+    viewModelScope.launch {
+      try {
+        pendingPhoto
+            .removePending()
+            .fold(
+                onSuccess = { showPreview() },
+                onFailure = { showPhotoError(it, R.string.createProfileErrorRemovePhoto) },
+            )
+      } finally {
+        _uiState.update { it.copy(isPhotoBusy = false) }
+      }
+    }
+  }
+
+  /**
+   * Clears [CreateProfileUIState.photoErrorMsgRes] once the popup showing the error was dismissed.
+   */
   fun clearPhotoErrorMsg() {
     _uiState.update { it.copy(photoErrorMsgRes = null) }
   }
@@ -536,27 +579,35 @@ class CreateProfileViewModel(
     return true
   }
 
-  /** Copies the preview path onto [uiState] after a photo was saved. */
+  /** Copies the photo shown onto [uiState] after a photo was saved, shown or removed. */
   private fun showPreview() {
     _uiState.update {
-      it.copy(photoPreviewPath = pendingPhoto.previewPath, photoErrorMsgRes = null)
+      it.copy(
+          photoPreviewPath = pendingPhoto.shown?.path,
+          photoVersion = pendingPhoto.version,
+          photoErrorMsgRes = null,
+      )
     }
   }
 
-  /** Shows the toast for [error] and logs it, so a failure on a phone leaves a trace. */
-  private fun showPhotoError(error: Throwable) {
-    Log.e(TAG, "Couldn't save the profile photo", error)
-    _uiState.update { it.copy(photoErrorMsgRes = error.photoErrorMessage()) }
+  /**
+   * Shows the popup [messageRes] for [error] and logs it, so a failure on a phone leaves a trace.
+   */
+  private fun showPhotoError(
+      error: Throwable,
+      @StringRes messageRes: Int = error.photoErrorMessage(),
+  ) {
+    Log.e(TAG, "The profile photo operation failed", error)
+    _uiState.update { it.copy(photoErrorMsgRes = messageRes) }
   }
 
-  /** Deletes the preview and the capture files. The repository's pending copy stays. */
+  /**
+   * Discards the capture the camera has not returned yet. The pending photo stays, so it is still
+   * uploaded with the circle.
+   */
   override fun onCleared() {
-    val inFlight = inFlightCapture
-    val saved = pendingPhoto.savedCaptureUri
-    cleanupScope.launch {
-      pendingPhoto.release()
-      if (inFlight != null && inFlight != saved) pendingPhoto.discard(inFlight)
-    }
+    val inFlight = inFlightCapture ?: return
+    cleanupScope.launch { pendingPhoto.discard(inFlight) }
   }
 }
 
@@ -591,11 +642,11 @@ private fun Throwable.errorMessage(): Int =
       is ProfileReadError.PermissionDenied -> R.string.createProfileErrorPermissionDenied
       is ProfileCreationError.Network,
       is ProfileUpdateError.Network,
-      is ProfileReadError.Network -> R.string.createProfileErrorOffline
+      is ProfileReadError.Network -> R.string.errorOffline
       else -> R.string.createProfileErrorUnknown
     }
 
-/** Maps a photo failure to the toast shown on the create-profile screen. */
+/** Maps a photo failure to the popup shown on the create-profile screen. */
 @StringRes
 private fun Throwable.photoErrorMessage(): Int =
     if (this is PersonPhotoError.CannotPreparePhoto) {

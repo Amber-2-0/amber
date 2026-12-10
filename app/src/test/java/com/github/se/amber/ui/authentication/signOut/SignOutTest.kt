@@ -3,6 +3,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.signOut
 
@@ -68,7 +69,7 @@ class SignOutScreenTest {
   }
 
   @Test
-  fun signOutScreenDisplaysEverythingWithUnsentMediaWarning() {
+  fun signOutScreenDisplaysEverythingWithUnsentWarning() {
     setScreen()
 
     composeTestRule.onNodeWithTag(SignOutTestTags.TITLE).assertIsDisplayed()
@@ -77,9 +78,19 @@ class SignOutScreenTest {
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.signOutExplanation))
     composeTestRule
-        .onNodeWithTag(SignOutTestTags.MEDIA_WARNING)
+        .onNodeWithTag(SignOutTestTags.UNSENT_WARNING)
         .assertIsDisplayed()
-        .assertTextEquals(string(R.string.signOutMediaWarning))
+        .assertTextEquals(string(R.string.signOutUnsentWarning))
+    composeTestRule.onNodeWithTag(SignOutTestTags.BUTTON).assertIsDisplayed()
+    verify(exactly = 1) { viewModel.checkUnsentChanges() }
+  }
+
+  @Test
+  fun caregiverWithNothingUnsentDoesNotSeeTheWarning() {
+    stateFlow.value = SignOutUIState(hasUnsentChanges = false)
+    setScreen()
+
+    composeTestRule.onNodeWithTag(SignOutTestTags.UNSENT_WARNING).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SignOutTestTags.BUTTON).assertIsDisplayed()
   }
 
@@ -110,7 +121,9 @@ class SignOutScreenTest {
         .onNodeWithTag(SignOutTestTags.EXPLANATION)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.signOutExplanation))
-    composeTestRule.onNodeWithTag(SignOutTestTags.MEDIA_WARNING).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(SignOutTestTags.UNSENT_WARNING).assertDoesNotExist()
+    // A patient adds nothing that could be unsent
+    verify(exactly = 0) { viewModel.checkUnsentChanges() }
   }
 
   @Test
@@ -224,8 +237,8 @@ class SignOutScreenTest {
         .onNodeWithTag(SignOutTestTags.EXPLANATION)
         .assertTextEquals(string(R.string.signOutExplanation))
     composeTestRule
-        .onNodeWithTag(SignOutTestTags.MEDIA_WARNING)
-        .assertTextEquals(string(R.string.signOutMediaWarning))
+        .onNodeWithTag(SignOutTestTags.UNSENT_WARNING)
+        .assertTextEquals(string(R.string.signOutUnsentWarning))
 
     composeTestRule.onNodeWithText("Déconnexion").assertIsDisplayed()
     composeTestRule.onNodeWithText("Se déconnecter").assertIsDisplayed()

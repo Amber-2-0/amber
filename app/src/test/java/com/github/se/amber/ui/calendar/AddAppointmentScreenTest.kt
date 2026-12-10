@@ -1,4 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -13,19 +16,27 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
+import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
+import com.github.se.amber.ui.utils.picker.DatePickerTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 /** Tests what [AddAppointmentScreen] shows and what it sends to [AddAppointmentViewModel]. */
 @RunWith(RobolectricTestRunner::class)
@@ -42,16 +54,31 @@ class AddAppointmentScreenTest {
 
   private val day = LocalDate.of(2026, 11, 21)
 
-  private fun string(id: Int): String =
-      ApplicationProvider.getApplicationContext<Context>().getString(id)
+  private fun string(id: Int, vararg formatArgs: Any): String =
+      ApplicationProvider.getApplicationContext<Context>().getString(id, *formatArgs)
 
   @Test
   fun screenShowsTheTitleTheFieldsTheButtonAndCancel() {
-    showScreen()
+    showScreen(
+        viewModel(AddAppointmentUIState(startTime = LocalTime.of(9, 45), durationMinutes = 90))
+    )
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.TITLE_FIELD).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.NOTE_FIELD).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.addAppointmentTimeLabel)).assertIsDisplayed()
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR).assertTextEquals("09")
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.MINUTE).assertTextEquals("45")
+    composeTestRule
+        .onNodeWithText(string(R.string.addAppointmentDurationLabel))
+        .performScrollTo()
+        .assertIsDisplayed()
+    boxValue(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.HOUR).assertTextEquals("01")
+    boxValue(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.MINUTE)
+        .assertTextEquals("30")
+    composeTestRule
+        .onNodeWithTag(AddAppointmentTestTags.NOTE_FIELD)
+        .performScrollTo()
+        .assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
@@ -141,6 +168,35 @@ class AddAppointmentScreenTest {
   }
 
   @Test
+  fun aSuccessfulAddShowsTheSuccessToast() {
+    ShadowToast.reset()
+    val events = MutableSharedFlow<AddAppointmentEvent>(extraBufferCapacity = 1)
+    val viewModel = viewModel()
+    every { viewModel.events } returns events
+    showScreen(viewModel)
+
+    composeTestRule.waitForIdle()
+    events.tryEmit(AddAppointmentEvent.Added)
+    composeTestRule.waitForIdle()
+    assertEquals(string(R.string.addAppointmentSuccess), ShadowToast.getTextOfLatestToast())
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun aSuccessfulAddShowsTheFrenchSuccessToast() {
+    ShadowToast.reset()
+    val events = MutableSharedFlow<AddAppointmentEvent>(extraBufferCapacity = 1)
+    val viewModel = viewModel()
+    every { viewModel.events } returns events
+    showScreen(viewModel)
+
+    composeTestRule.waitForIdle()
+    events.tryEmit(AddAppointmentEvent.Added)
+    composeTestRule.waitForIdle()
+    assertEquals(string(R.string.addAppointmentSuccess), ShadowToast.getTextOfLatestToast())
+  }
+
+  @Test
   fun theAddedEventDoesNotCallGoBack() {
     var wentBack = false
     val events = MutableSharedFlow<AddAppointmentEvent>(extraBufferCapacity = 1)
@@ -200,10 +256,76 @@ class AddAppointmentScreenTest {
         .onNodeWithTag(AddAppointmentTestTags.TITLE)
         .assertTextEquals(string(R.string.addAppointmentTitle))
     composeTestRule.onNodeWithText(string(R.string.addAppointmentTitleLabel)).assertIsDisplayed()
-    composeTestRule.onNodeWithText(string(R.string.addAppointmentNoteLabel)).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(string(R.string.addAppointmentNoteLabel))
+        .performScrollTo()
+        .assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON)
         .assertTextEquals(string(R.string.addAppointmentAddButton))
+  }
+
+  @Test
+  fun locationSectionIsShownAndTheTypedAddressIsSentToTheViewModel() {
+    val viewModel = viewModel()
+    showScreen(viewModel)
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.SECTION)
+        .performScrollTo()
+        .assertIsDisplayed()
+    field(UploadMediaLocationTestTags.SEARCH_FIELD).performScrollTo().performTextInput("Lausanne")
+    verify { viewModel.setPlaceQuery("Lausanne") }
+  }
+
+  @Test
+  fun tappingASavedPlacePicksItById() {
+    val viewModel = viewModel(AddAppointmentUIState(savedPlaceNamesById = mapOf("home" to "Home")))
+    showScreen(viewModel)
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.SAVED_PLACE)
+        .performScrollTo()
+        .assertTextEquals("Home")
+        .performClick()
+    verify(exactly = 1) { viewModel.selectPlace("home") }
+  }
+
+  @Test
+  fun addButtonIsDisabledWhileATypedPlaceIsNotPicked() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(
+                title = "Dr. Martin",
+                location = LocationUIState(query = "Lausanne", pickedPlace = null),
+            )
+        )
+    showScreen(viewModel)
+    composeTestRule.onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON).assertIsNotEnabled()
+  }
+
+  @Test
+  fun searchProblemsSayTheAppointmentCanBeAddedWithoutAPlace() {
+    val state =
+        MutableStateFlow(
+            AddAppointmentUIState(
+                location = LocationUIState(query = "Grandma's house", searchFailed = true)
+            )
+        )
+    val viewModel = viewModel()
+    every { viewModel.uiState } returns state
+    showScreen(viewModel)
+
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.SEARCH_FAILED)
+        .assertTextEquals(string(R.string.addAppointmentLocationSearchFailed))
+    state.value = state.value.copy(location = state.value.location.copy(searchFailed = false))
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT)
+        .assertTextEquals(string(R.string.addAppointmentLocationNoPlaceFound))
+    Espresso.pressBack()
+    composeTestRule
+        .onNodeWithTag(DisplayTextFieldTestTags.ERROR_MESSAGE)
+        .assertTextEquals(string(R.string.addAppointmentLocationNoPlaceFound))
   }
 
   @Test
@@ -212,18 +334,95 @@ class AddAppointmentScreenTest {
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.TITLE_FIELD).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(AddAppointmentTestTags.NOTE_FIELD).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(AddAppointmentTestTags.NOTE_FIELD)
+        .performScrollTo()
+        .assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON).assertIsDisplayed()
+  }
+
+  @Test
+  fun choosingATimeSendsEachChangeToTheViewModel() {
+    val state = MutableStateFlow(AddAppointmentUIState(startTime = LocalTime.of(0, 0)))
+    val viewModel = viewModel(state)
+    every { viewModel.setStartTime(any(), any()) } answers
+        {
+          state.update { it.copy(startTime = LocalTime.of(firstArg(), secondArg())) }
+        }
+    showScreen(viewModel)
+
+    selectIndex(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR, index = 14)
+    verify { viewModel.setStartTime(14, 0) }
+    selectIndex(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.MINUTE, index = 30)
+    verify { viewModel.setStartTime(14, 30) }
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR).assertTextEquals("14")
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.MINUTE).assertTextEquals("30")
+  }
+
+  @Test
+  fun theTimeShownIsAlwaysTheViewModelTime() {
+    val state = MutableStateFlow(AddAppointmentUIState(startTime = LocalTime.of(0, 0)))
+    val viewModel = viewModel(state)
+    showScreen(viewModel)
+
+    selectIndex(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR, index = 14)
+    verify { viewModel.setStartTime(14, 0) }
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR).assertTextEquals("00")
+
+    state.update { it.copy(startTime = LocalTime.of(8, 15)) }
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.HOUR).assertTextEquals("08")
+    boxValue(AddAppointmentTestTags.TIME_FIELD, DatePickerTestTags.MINUTE).assertTextEquals("15")
+  }
+
+  @Test
+  fun choosingADurationSendsEachChangeToTheViewModel() {
+    val state = MutableStateFlow(AddAppointmentUIState(durationMinutes = 60))
+    val viewModel = viewModel(state)
+    every { viewModel.setDuration(any(), any()) } answers
+        {
+          state.update { it.copy(durationMinutes = firstArg<Int>() * 60 + secondArg<Int>()) }
+        }
+    showScreen(viewModel)
+
+    selectIndex(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.HOUR, index = 2)
+    verify { viewModel.setDuration(2, 0) }
+    selectIndex(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.MINUTE, index = 15)
+    verify { viewModel.setDuration(2, 15) }
+    boxValue(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.HOUR).assertTextEquals("02")
+    boxValue(AddAppointmentTestTags.DURATION_FIELD, DatePickerTestTags.MINUTE)
+        .assertTextEquals("15")
   }
 
   private fun viewModel(
       state: AddAppointmentUIState = AddAppointmentUIState()
-  ): AddAppointmentViewModel {
+  ): AddAppointmentViewModel = viewModel(MutableStateFlow(state))
+
+  private fun viewModel(state: MutableStateFlow<AddAppointmentUIState>): AddAppointmentViewModel {
     val viewModel = mockk<AddAppointmentViewModel>(relaxed = true)
-    every { viewModel.uiState } returns MutableStateFlow(state)
+    every { viewModel.uiState } returns state
     every { viewModel.events } returns emptyFlow()
     return viewModel
   }
+
+  /** Opens the [tagSuffix] box of the picker in [sectionTag] and picks the row at [index]. */
+  private fun selectIndex(sectionTag: String, tagSuffix: String, index: Int) {
+    composeTestRule
+        .onNode(
+            hasTestTag(DatePickerTestTags.box(tagSuffix)) and hasAnyAncestor(hasTestTag(sectionTag))
+        )
+        .performScrollTo()
+        .performClick()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.DIALOG_LIST).performScrollToIndex(index)
+    composeTestRule.onNodeWithTag(DatePickerTestTags.item(index)).performClick()
+    composeTestRule.waitForIdle()
+  }
+
+  private fun boxValue(sectionTag: String, tagSuffix: String) =
+      composeTestRule.onNode(
+          hasTestTag(DatePickerTestTags.boxValue(tagSuffix)) and
+              hasAnyAncestor(hasTestTag(sectionTag)),
+          useUnmergedTree = true,
+      )
 
   private fun showScreen(
       viewModel: AddAppointmentViewModel = viewModel(),
