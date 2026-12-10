@@ -11,6 +11,7 @@ import com.github.se.amber.data.appointment.FakeAppointmentRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.toEpochMillis
@@ -24,6 +25,9 @@ import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -229,9 +233,35 @@ class AppointmentDetailsDeleteViewModelTest {
       }
 
   @Test
+  fun aSuccessThatIgnoresTheCancelDoesNotCloseTheNewAppointment() =
+      runTest(dispatcher) {
+        val (repo, answer) = deleteAnsweredLater()
+        val viewModel = viewModel(repo).also { it.showAppointment(series, ZoneOffset.UTC) }
+        val events = mutableListOf<AppointmentDetailsEvent>()
+        backgroundScope.launch { viewModel.events.toList(events) }
+        viewModel.deleteAppointment()
+        viewModel.showAppointment(oneOff, ZoneOffset.UTC)
+        answer().resume(Result.success(Unit))
+        assertTrue(events.isEmpty())
+        assertEquals("Dentist", viewModel.uiState.value.title)
+        assertFalse(viewModel.uiState.value.isDeleting)
+      }
+
+  @Test
+  fun aFailureThatIgnoresTheCancelShowsNoErrorOnTheNewAppointment() {
+    val (repo, answer) = deleteAnsweredLater()
+    val viewModel = viewModel(repo).also { it.showAppointment(series, ZoneOffset.UTC) }
+    viewModel.deleteAppointment()
+    viewModel.showAppointment(oneOff, ZoneOffset.UTC)
+    answer().resume(Result.failure(AppointmentError.Unknown(RuntimeException("offline"))))
+    assertNull(viewModel.uiState.value.errorMsgRes)
+    assertFalse(viewModel.uiState.value.isDeleting)
+  }
+
+  @Test
   fun aNewWriteClearsThePreviousError() {
     val viewModel = showing(oneOff)
-    appointments.failWith = AppointmentError.PermissionDenied()
+    appointments.failWith = AppointmentError.Unknown(RuntimeException("offline"))
     viewModel.deleteAppointment()
     assertEquals(R.string.appointmentDetailsErrorDelete, viewModel.uiState.value.errorMsgRes)
     appointments.failWith = null
@@ -253,11 +283,63 @@ class AppointmentDetailsDeleteViewModelTest {
   @Test
   fun aFailedCancellationShowsTheCancelMessageAndKeepsTheSeries() {
     val viewModel = showing(secondOccurrence)
-    appointments.failWith = AppointmentError.PermissionDenied()
+    appointments.failWith = AppointmentError.Unknown(RuntimeException("offline"))
     viewModel.cancelOccurrence()
     assertEquals(R.string.appointmentDetailsErrorCancel, viewModel.uiState.value.errorMsgRes)
     assertFalse(viewModel.uiState.value.isDeleting)
     assertEquals(emptyList<Long>(), stored(SERIES)?.recurrence?.cancelledStarts)
+  }
+
+  @Test
+  fun cancellingInASeriesWithTheMostCancelledStartsSaysToDeleteIt() {
+    // Past starts, so that the occurrence shown is not among them.
+    val cancelled = (1..MAX_CANCELLED_STARTS).map { firstStart - it * week }
+    val full = series.copy(recurrence = Recurrence(cancelledStarts = cancelled))
+    runBlocking { appointments.addAppointment(signedIn.circle, full) }
+    val viewModel = showing(full.copy(startAt = firstStart + week))
+    viewModel.cancelOccurrence()
+    assertEquals(
+        R.string.appointmentDetailsErrorTooManyCancelled,
+        viewModel.uiState.value.errorMsgRes,
+    )
+    assertEquals(cancelled, stored(SERIES)?.recurrence?.cancelledStarts)
+  }
+
+  @Test
+  fun aSignedOutWriteSaysToSignIn() {
+    val viewModel = showing(secondOccurrence)
+    appointments.failWith = AppointmentError.NotAuthenticated()
+    viewModel.cancelOccurrence()
+    assertEquals(R.string.appointmentErrorNotSignedIn, viewModel.uiState.value.errorMsgRes)
+    viewModel.deleteAppointment()
+    assertEquals(R.string.appointmentErrorNotSignedIn, viewModel.uiState.value.errorMsgRes)
+    assertEquals(series, stored(SERIES))
+  }
+
+  @Test
+  fun aRefusedWriteSaysThePermissionIsMissing() {
+    val viewModel = showing(secondOccurrence)
+    appointments.failWith = AppointmentError.PermissionDenied()
+    viewModel.cancelOccurrence()
+    assertEquals(
+        R.string.appointmentErrorPermissionDenied,
+        viewModel.uiState.value.errorMsgRes,
+    )
+    viewModel.deleteAppointment()
+    assertEquals(
+        R.string.appointmentErrorPermissionDenied,
+        viewModel.uiState.value.errorMsgRes,
+    )
+  }
+
+  @Test
+  fun anInvalidIdShowsTheMessageOfTheWrite() {
+    val viewModel = showing(secondOccurrence)
+    appointments.failWith = AppointmentError.InvalidAppointmentId()
+    viewModel.cancelOccurrence()
+    assertEquals(R.string.appointmentDetailsErrorCancel, viewModel.uiState.value.errorMsgRes)
+    viewModel.deleteAppointment()
+    assertEquals(R.string.appointmentDetailsErrorDelete, viewModel.uiState.value.errorMsgRes)
   }
 
   @Test
@@ -285,7 +367,7 @@ class AppointmentDetailsDeleteViewModelTest {
     signedIn.signOut()
     val viewModel = showing(oneOff)
     viewModel.deleteAppointment()
-    assertEquals(R.string.addAppointmentErrorNoCircle, viewModel.uiState.value.errorMsgRes)
+    assertEquals(R.string.appointmentErrorNoCircle, viewModel.uiState.value.errorMsgRes)
     assertEquals(oneOff, stored(ONE_OFF))
   }
 
@@ -389,6 +471,21 @@ class AppointmentDetailsDeleteViewModelTest {
 
   private fun stored(id: String): Appointment? =
       appointments.appointmentsOf(CIRCLE).firstOrNull { it.id == id }?.copy(patientId = "")
+
+  /**
+   * A repository whose deletion of [SERIES] waits until the returned function's continuation is
+   * resumed. The wait doesn't notice a cancel, so the answer can come after the write was stopped,
+   * as a repository that has already started its write would do.
+   */
+  private fun deleteAnsweredLater(): Pair<AppointmentRepository, () -> Continuation<Result<Unit>>> {
+    var pending: Continuation<Result<Unit>>? = null
+    val repo = mockk<AppointmentRepository>()
+    coEvery { repo.deleteAppointment(CIRCLE, SERIES) } coAnswers
+        {
+          suspendCoroutine { pending = it }
+        }
+    return repo to { requireNotNull(pending) { "The deletion hasn't started" } }
+  }
 
   /** A view model showing [appointment]. */
   private fun showing(appointment: Appointment) =

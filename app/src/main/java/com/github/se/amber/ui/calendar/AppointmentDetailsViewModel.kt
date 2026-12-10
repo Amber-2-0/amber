@@ -8,6 +8,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepository
@@ -16,6 +17,7 @@ import com.github.se.amber.data.circle.findActiveCircleId
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.isRepeating
 import com.github.se.amber.model.appointment.zoneOrNull
 import com.github.se.amber.model.authentication.AuthRepository
@@ -33,6 +35,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -218,17 +221,21 @@ class AppointmentDetailsViewModel(
             }
         if (circleId == null) {
           forgetCircle(circleLookup)
-          fail(R.string.addAppointmentErrorNoCircle)
+          fail(R.string.appointmentErrorNoCircle)
           return@launch
         }
-        action(circleId)
+        val result = action(circleId)
+        // The repository may answer after showAppointment stopped this write. Its result then
+        // belongs to the previous appointment, and must not close or mark the one now shown.
+        ensureActive()
+        result
             .onSuccess {
               _uiState.update { it.copy(isDeleting = false) }
               _events.send(AppointmentDetailsEvent.Deleted)
             }
             .onFailure { error ->
               Log.e(TAG, "Writing the appointment failed", error)
-              fail(failureMsgRes)
+              fail(errorMsgResOf(error, failureMsgRes))
             }
       } catch (e: CancellationException) {
         // Still active: showAppointment didn't stop this write, a step of it was cancelled on its
@@ -269,6 +276,26 @@ class AppointmentDetailsViewModel(
         throw e
       } catch (e: Exception) {
         Result.failure(e)
+      }
+
+  /**
+   * The message to show for a failed cancellation or deletion. Only the failures the user can act
+   * on get their own message. The others, such as an invalid id, get [failureMsgRes].
+   *
+   * @param error the failure returned by the repository.
+   * @param failureMsgRes the generic message of the write.
+   */
+  @StringRes
+  private fun errorMsgResOf(error: Throwable, @StringRes failureMsgRes: Int): Int =
+      when (error) {
+        // Only a cancellation fails this way: the series holds MAX_CANCELLED_STARTS cancelled
+        // starts, so trying again can't work.
+        is AppointmentError.InvalidAppointment if
+            error.reason == AppointmentValidationError.INVALID_RECURRENCE
+         -> R.string.appointmentDetailsErrorTooManyCancelled
+        is AppointmentError.NotAuthenticated -> R.string.appointmentErrorNotSignedIn
+        is AppointmentError.PermissionDenied -> R.string.appointmentErrorPermissionDenied
+        else -> failureMsgRes
       }
 
   /** Stops the cancellation or deletion and shows [errorMsgRes]. */

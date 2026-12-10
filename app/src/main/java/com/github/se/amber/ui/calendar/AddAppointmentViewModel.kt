@@ -412,7 +412,7 @@ open class AddAppointmentViewModel(
               return@launch
             }
         if (circleId == null) {
-          fail(R.string.addAppointmentErrorNoCircle)
+          fail(R.string.appointmentErrorNoCircle)
           return@launch
         }
         val circle =
@@ -490,8 +490,8 @@ open class AddAppointmentViewModel(
             }
         is AppointmentError.NoPatient -> R.string.addAppointmentErrorNoPatient
         is AppointmentError.NotFound -> R.string.addAppointmentErrorNotFound
-        is AppointmentError.NotAuthenticated -> R.string.addAppointmentErrorNotSignedIn
-        is AppointmentError.PermissionDenied -> R.string.addAppointmentErrorPermissionDenied
+        is AppointmentError.NotAuthenticated -> R.string.appointmentErrorNotSignedIn
+        is AppointmentError.PermissionDenied -> R.string.appointmentErrorPermissionDenied
         is AppointmentError.Unknown -> R.string.addAppointmentErrorAdd
         else -> R.string.addAppointmentErrorAdd
       }

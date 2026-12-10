@@ -316,14 +316,14 @@ class AddAppointmentViewModelTest {
   fun noSignedInUserShowsTheNoCircleMessage() {
     every { authRepo.currentUser } returns null
     val viewModel = addWithTitle(TITLE)
-    assertEquals(R.string.addAppointmentErrorNoCircle, viewModel.uiState.value.errorMsgRes)
+    assertEquals(R.string.appointmentErrorNoCircle, viewModel.uiState.value.errorMsgRes)
   }
 
   @Test
   fun noProfileShowsTheNoCircleMessage() {
     coEvery { profileRepo.getProfile(UID) } returns Result.success(null)
     val viewModel = addWithTitle(TITLE)
-    assertEquals(R.string.addAppointmentErrorNoCircle, viewModel.uiState.value.errorMsgRes)
+    assertEquals(R.string.appointmentErrorNoCircle, viewModel.uiState.value.errorMsgRes)
   }
 
   @Test
@@ -337,7 +337,7 @@ class AddAppointmentViewModelTest {
   fun noActiveCircleSetsTheNoCircleMessage() {
     every { activeCircleRepo.activeCircleId(UID, listOf(CIRCLE)) } returns flowOf(null)
     val viewModel = addWithTitle(TITLE)
-    assertEquals(R.string.addAppointmentErrorNoCircle, viewModel.uiState.value.errorMsgRes)
+    assertEquals(R.string.appointmentErrorNoCircle, viewModel.uiState.value.errorMsgRes)
   }
 
   @Test
@@ -450,7 +450,7 @@ class AddAppointmentViewModelTest {
   @Test
   fun notAuthenticatedSetsItsMessage() {
     assertEquals(
-        R.string.addAppointmentErrorNotSignedIn,
+        R.string.appointmentErrorNotSignedIn,
         messageFor(AppointmentError.NotAuthenticated()),
     )
   }
@@ -458,7 +458,7 @@ class AddAppointmentViewModelTest {
   @Test
   fun permissionDeniedShowsItsMessage() {
     assertEquals(
-        R.string.addAppointmentErrorPermissionDenied,
+        R.string.appointmentErrorPermissionDenied,
         messageFor(AppointmentError.PermissionDenied()),
     )
   }
