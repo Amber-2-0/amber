@@ -27,6 +27,7 @@ import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.authentication.ReauthenticationError
 import com.github.se.amber.ui.utils.UiText
+import com.github.se.amber.ui.utils.networkErrorMessage
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -72,7 +73,8 @@ data class DeleteAccountUIState(
  * @param authRepository Reauthenticates the currently signed-in account.
  * @param profileRepository Reads the current caregiver profile.
  * @param circleRepository Reads each family to determine last-member and last-caregiver warnings.
- * @param connectivityMonitor Tells whether the phone is online before Google reauthentication.
+ * @param connectivityMonitor Tells whether the phone is online before Google reauthentication, and
+ *   whether a network failure says the phone is offline or that the server didn't answer.
  */
 class DeleteAccountViewModel(
     private val deletionRepository: AccountDeletionRepository =
@@ -229,7 +231,7 @@ class DeleteAccountViewModel(
     val messageRes =
         when (error) {
           ReauthenticationError.WrongAccount -> R.string.deleteAccountWrongAccountError
-          ReauthenticationError.Network -> R.string.errorOffline
+          ReauthenticationError.Network -> connectivityMonitor.networkErrorMessage()
           else -> R.string.deleteAccountReauthenticationError
         }
     _uiState.update { it.copy(isDeleting = false, errorMessageRes = messageRes) }
@@ -248,7 +250,7 @@ class DeleteAccountViewModel(
       @StringRes
       val messageRes =
           when (error) {
-            AccountDeletionError.Network -> R.string.errorOffline
+            AccountDeletionError.Network -> connectivityMonitor.networkErrorMessage()
             AccountDeletionError.ReauthenticationRequired ->
                 R.string.deleteAccountReauthenticationRequiredError
             is AccountDeletionError.LocalDataNotCleared -> R.string.deleteAccountCleanupError

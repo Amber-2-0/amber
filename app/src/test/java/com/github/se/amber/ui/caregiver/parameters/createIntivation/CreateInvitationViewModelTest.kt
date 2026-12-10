@@ -12,6 +12,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.invitation.InvitationCreationRepository
 import com.github.se.amber.data.invitation.InvitationCreationRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationCreationResult
@@ -69,6 +71,7 @@ class CreateInvitationViewModelTest {
   private lateinit var creation: FakeCreationRepository
   private lateinit var circles: FakeCareCircleRepository
   private val activeCircleRepository = mockk<ActiveCircleRepository>()
+  private val connectivity = FakeConnectivityMonitor(online = true)
 
   @Before
   fun setUp() {
@@ -240,6 +243,7 @@ class CreateInvitationViewModelTest {
                 lookupRepository = lookup,
                 activeCircleRepository = activeCircleRepository,
                 circleRepository = circles,
+                connectivityMonitor = connectivity,
             )
         advanceUntilIdle()
 
@@ -257,6 +261,7 @@ class CreateInvitationViewModelTest {
             InvitationLookupRepositoryProvider.default,
             ActiveCircleRepositoryProvider.default,
             CareCircleRepositoryProvider.default,
+            ConnectivityMonitorProvider,
         )
         try {
           every { ProfileRepositoryProvider.default.repository } returns profiles
@@ -264,6 +269,7 @@ class CreateInvitationViewModelTest {
           every { InvitationLookupRepositoryProvider.default.repository } returns lookup
           every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
           every { CareCircleRepositoryProvider.default.repository } returns circles
+          every { ConnectivityMonitorProvider.monitor } returns connectivity
 
           val prepared =
               CreateInvitationUIState(circleName = "Grandma's circle", generatedCode = "AB12CD34")
@@ -279,6 +285,7 @@ class CreateInvitationViewModelTest {
               InvitationLookupRepositoryProvider.default,
               ActiveCircleRepositoryProvider.default,
               CareCircleRepositoryProvider.default,
+              ConnectivityMonitorProvider,
           )
         }
       }
@@ -466,7 +473,7 @@ class CreateInvitationViewModelTest {
                     R.string.createInvitationErrorNotAuthenticated,
                 InvitationCreationResult.PermissionDenied to
                     R.string.createInvitationErrorPermissionDenied,
-                InvitationCreationResult.NetworkFailure to R.string.errorOffline,
+                InvitationCreationResult.NetworkFailure to R.string.errorServerUnreachable,
                 InvitationCreationResult.InvalidExpiry to
                     R.string.createInvitationErrorInvalidExpiry,
                 InvitationCreationResult.CollisionRetryLimitExceeded to
@@ -488,6 +495,25 @@ class CreateInvitationViewModelTest {
           assertEquals(listOf(existing), viewModel.uiState.value.invitations)
         }
         assertEquals(List(cases.size) { "circle-1" }, creation.requestedCircleIds)
+      }
+
+  @Test
+  fun aNetworkFailureSaysOfflineOnlyWhileThePhoneIsOffline() =
+      runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        creation.result = InvitationCreationResult.NetworkFailure
+
+        connectivity.isOnline.value = false
+        viewModel.createInvitation()
+        advanceUntilIdle()
+        assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMsgRes)
+
+        // Online, the same failure is a timeout or a server that didn't answer
+        connectivity.isOnline.value = true
+        viewModel.createInvitation()
+        advanceUntilIdle()
+        assertEquals(R.string.errorServerUnreachable, viewModel.uiState.value.errorMsgRes)
       }
 
   @Test
@@ -681,6 +707,7 @@ class CreateInvitationViewModelTest {
                 lookupRepository = lookup,
                 activeCircleRepository = activeCircleRepository,
                 circleRepository = circles,
+                connectivityMonitor = connectivity,
             )
 
         viewModel.createInvitation()
@@ -877,6 +904,7 @@ class CreateInvitationViewModelTest {
           lookupRepository = lookup,
           activeCircleRepository = activeCircleRepository,
           circleRepository = circles,
+          connectivityMonitor = connectivity,
       )
 
   private fun profile(vararg circleIds: String) =

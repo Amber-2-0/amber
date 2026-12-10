@@ -29,6 +29,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.invitation.InvitationCreationRepository
 import com.github.se.amber.data.invitation.InvitationLookupRepository
 import com.github.se.amber.data.invitation.InvitationStatus
@@ -188,6 +189,7 @@ class CreateInvitationScreenTest {
                       lookupRepository = mockk<InvitationLookupRepository>(relaxed = true),
                       activeCircleRepository = mockk<ActiveCircleRepository>(relaxed = true),
                       circleRepository = mockk<CareCircleRepository>(relaxed = true),
+                      connectivityMonitor = FakeConnectivityMonitor(),
                   )
                       as T
                 }

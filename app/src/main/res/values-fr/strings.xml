@@ -362,8 +362,9 @@
     <string name="popupDialogClose">Fermer</string>
     <string name="popupDialogErrorTitle">Erreur</string>
 
-    <!-- Shared: the one message for anything that failed because the phone is offline -->
+    <!-- Shared: the messages for anything that failed to reach the server, offline or not -->
     <string name="errorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="errorServerUnreachable">Impossible de joindre le serveur. Réessayez.</string>
 
     <!-- AddPersonDialog -->
     <string name="addPersonTitle">Ajouter une personne</string>

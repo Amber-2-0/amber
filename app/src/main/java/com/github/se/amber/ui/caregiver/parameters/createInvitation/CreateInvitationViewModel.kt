@@ -15,6 +15,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.invitation.InvitationCreationRepository
 import com.github.se.amber.data.invitation.InvitationCreationRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationCreationResult
@@ -25,6 +27,7 @@ import com.github.se.amber.data.invitation.InvitationSummary
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.utils.networkErrorMessage
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,6 +79,8 @@ data class CreateInvitationUIState(
  * @param lookupRepository loads invitations for the selected care circle.
  * @param activeCircleRepository the device's current active care circle.
  * @param circleRepository loads care-circle details such as the display name.
+ * @param connectivityMonitor tells a failed creation while offline from one the server didn't
+ *   answer.
  */
 class CreateInvitationViewModel(
     initialState: CreateInvitationUIState? = null,
@@ -88,6 +93,7 @@ class CreateInvitationViewModel(
         ActiveCircleRepositoryProvider.default.repository,
     private val circleRepository: CareCircleRepository =
         CareCircleRepositoryProvider.default.repository,
+    private val connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(initialState ?: CreateInvitationUIState())
   val uiState: StateFlow<CreateInvitationUIState> = _uiState.asStateFlow()
@@ -349,7 +355,7 @@ class CreateInvitationViewModel(
         is InvitationCreationResult.Created -> R.string.createInvitationCreated
         InvitationCreationResult.NotAuthenticated -> R.string.createInvitationErrorNotAuthenticated
         InvitationCreationResult.PermissionDenied -> R.string.createInvitationErrorPermissionDenied
-        InvitationCreationResult.NetworkFailure -> R.string.errorOffline
+        InvitationCreationResult.NetworkFailure -> connectivityMonitor.networkErrorMessage()
         InvitationCreationResult.InvalidExpiry -> R.string.createInvitationErrorInvalidExpiry
         InvitationCreationResult.CollisionRetryLimitExceeded ->
             R.string.createInvitationErrorCodesTaken

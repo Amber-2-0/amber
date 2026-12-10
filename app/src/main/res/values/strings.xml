@@ -360,8 +360,9 @@
     <string name="popupDialogClose">Close</string>
     <string name="popupDialogErrorTitle">Error</string>
 
-    <!-- Shared: the one message for anything that failed because the phone is offline -->
+    <!-- Shared: the messages for anything that failed to reach the server, offline or not -->
     <string name="errorOffline">You\'re offline. Check your connection and try again.</string>
+    <string name="errorServerUnreachable">Couldn\'t reach the server. Try again.</string>
 
     <!-- AddPersonDialog -->
     <string name="addPersonTitle">Add a person</string>

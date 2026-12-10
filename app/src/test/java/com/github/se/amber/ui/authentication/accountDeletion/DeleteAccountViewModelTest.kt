@@ -314,7 +314,8 @@ class DeleteAccountViewModelTest {
     viewModel.deleteAccount(context, credentialManager)
     advanceUntilIdle()
 
-    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
+    // Still online: a timeout or a server that didn't answer, not a lost connection
+    assertEquals(R.string.errorServerUnreachable, viewModel.uiState.value.errorMessageRes)
     assertFalse(viewModel.uiState.value.isDeleting)
     assertFalse(viewModel.uiState.value.localCleanupNeeded)
     coVerify(exactly = 0) { deletionRepository.deleteAccount() }
@@ -405,13 +406,41 @@ class DeleteAccountViewModelTest {
 
     viewModel.deleteAccount(context, credentialManager)
     advanceUntilIdle()
-    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
+    assertEquals(R.string.errorServerUnreachable, viewModel.uiState.value.errorMessageRes)
     assertFalse(viewModel.uiState.value.isDeleting)
 
     coEvery { deletionRepository.deleteAccount() } returns Result.success(Unit)
     viewModel.deleteAccount(context, credentialManager)
     advanceUntilIdle()
     coVerify(exactly = 2) { deletionRepository.deleteAccount() }
+  }
+
+  @Test
+  fun networkFailuresSayOfflineWhenThePhoneLostItsConnectionDuringTheCall() = runTest {
+    viewModel.loadWarnings()
+    advanceUntilIdle()
+    val credential = stubCredential()
+    coEvery { authRepository.reauthenticateWithGoogle(credential) } coAnswers
+        {
+          connectivity.isOnline.value = false
+          Result.failure(ReauthenticationError.Network)
+        }
+
+    viewModel.deleteAccount(context, credentialManager)
+    advanceUntilIdle()
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
+
+    connectivity.isOnline.value = true
+    coEvery { authRepository.reauthenticateWithGoogle(credential) } returns Result.success(Unit)
+    coEvery { deletionRepository.deleteAccount() } coAnswers
+        {
+          connectivity.isOnline.value = false
+          Result.failure(AccountDeletionError.Network)
+        }
+    viewModel.deleteAccount(context, credentialManager)
+    advanceUntilIdle()
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
+    assertFalse(viewModel.uiState.value.isDeleting)
   }
 
   @Test
