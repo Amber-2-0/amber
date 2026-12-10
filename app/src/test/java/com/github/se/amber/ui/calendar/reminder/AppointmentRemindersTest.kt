@@ -4,6 +4,7 @@ package com.github.se.amber.ui.calendar.reminder
 
 import android.content.Context
 import android.content.res.Resources
+import android.icu.text.ListFormatter
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
@@ -57,6 +58,10 @@ class AppointmentRemindersTest {
   private fun minutes(n: Int) =
       resources.getQuantityString(R.plurals.addAppointmentReminderMinutes, n, n)
 
+  /** The [parts] joined as a list in the configured language, with its commas and "and". */
+  private fun joined(vararg parts: String) =
+      ListFormatter.getInstance(resources.configuration.locales[0]).format(parts.toList())
+
   private fun before(duration: String) =
       resources.getString(R.string.addAppointmentReminderBefore, duration)
 
@@ -84,14 +89,14 @@ class AppointmentRemindersTest {
   @Test
   fun aSentenceListsTheDaysTheHoursAndTheMinutes() {
     assertEquals(
-        before("${days(1)} ${hours(2)} ${minutes(30)}"),
+        before(joined(days(1), hours(2), minutes(30))),
         sentenceOf(MINUTES_PER_DAY + 2 * MINUTES_PER_HOUR + 30),
     )
   }
 
   @Test
   fun aSentenceLeavesOutThePartsAt0() {
-    assertEquals(before("${days(2)} ${minutes(15)}"), sentenceOf(2 * MINUTES_PER_DAY + 15))
+    assertEquals(before(joined(days(2), minutes(15))), sentenceOf(2 * MINUTES_PER_DAY + 15))
   }
 
   @Test
@@ -219,6 +224,17 @@ class AppointmentRemindersTest {
   }
 
   // ---------- French ----------
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun aSentenceJoinsItsPartsInFrench() {
+    // The parts are joined with the French "et", not the English "and": "1 jour et 2 heures avant".
+    assertEquals("fr", resources.configuration.locales[0].language)
+    assertEquals(
+        before(joined(days(1), hours(2))),
+        sentenceOf(MINUTES_PER_DAY + 2 * MINUTES_PER_HOUR),
+    )
+  }
 
   @Test
   @Config(qualifiers = "fr")

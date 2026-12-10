@@ -4,9 +4,6 @@
     <string name="title_activity_main" translatable="false">Amber</string>
     <string name="title_activity_second" translatable="false">SecondActivity</string>
 
-    <!-- Shared: the space between words joined in code, such as "2 hours 30 minutes" -->
-    <string name="wordSeparator">" "</string>
-
     <!-- Navigation -->
     <string name="navigationTabHome">Home</string>
     <string name="navigationTabUpload">Upload</string>
