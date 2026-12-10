@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 
@@ -125,6 +126,14 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
     }
   }
 
+  /** The non-blocking error of the current state, if it has one. */
+  private fun currentErrorMsgRes(): Int? =
+      when (val state = _uiState.value) {
+        is SeeGeneralMediasUIState.Empty -> state.errorMsgRes
+        is SeeGeneralMediasUIState.Content -> state.errorMsgRes
+        else -> null
+      }
+
   /**
    * Non-blocking error: if something is already displayed we keep it and add a message, otherwise
    * we fall back to a blocking error for a user whose role is [isPatient].
@@ -196,12 +205,18 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
         }
 
     // 4. Media (live flow, already ordered newest first)
+    // True while the current failure was already shown, reset once media arrive again
+    var failureShown = false
     mediaRepository
         .observeApprovedMedia(circleId)
-        .retryWhen { e, attempt ->
+        .onEach { failureShown = false }
+        .retryWhen { e, _ ->
           Log.e(tag, "Error observing media", e)
-          // Show the message once, not on every retry
-          if (attempt == 0L) setNonBlockingErrorMsg(errors.loadMedia, isPatient)
+          // Show the message once per failure, not on every retry
+          if (!failureShown) {
+            failureShown = true
+            setNonBlockingErrorMsg(errors.loadMedia, isPatient)
+          }
           // Retry the subscription; the current list stays visible while we wait.
           delay(mediaRetryDelay)
           true
@@ -209,11 +224,13 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
         .collect { media ->
           val items = filterMedia(media)
           onItemsChanged(items)
+          // The error stays until the user closes the popup, even if the retry worked
+          val errorMsgRes = currentErrorMsgRes()
           _uiState.value =
               if (items.isEmpty()) {
-                SeeGeneralMediasUIState.Empty(profile, circle, isPatient)
+                SeeGeneralMediasUIState.Empty(profile, circle, isPatient, errorMsgRes)
               } else {
-                SeeGeneralMediasUIState.Content(profile, circle, isPatient, items)
+                SeeGeneralMediasUIState.Content(profile, circle, isPatient, items, errorMsgRes)
               }
         }
   }

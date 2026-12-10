@@ -1,6 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -16,6 +17,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
@@ -33,11 +36,15 @@ import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.Place
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import com.github.se.amber.ui.calendar.repeat.DEFAULT_RECURRENCE_END_YEARS
 import com.github.se.amber.ui.calendar.repeat.MAX_RECURRENCE_EVERY
 import com.github.se.amber.ui.calendar.repeat.MIN_RECURRENCE_EVERY
+import com.github.se.amber.ui.common.location.LocationField
+import com.github.se.amber.ui.common.location.LocationUIState
+import com.github.se.amber.ui.common.location.pickablePlaces
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -167,6 +174,9 @@ data class AppointmentRepeatUIState(
  * @property repeat how the appointment repeats.
  * @property isAdding whether the appointment is being saved, so it is not added twice.
  * @property errorMsgRes the error to display as a message, as a string resource, if any.
+ * @property location where the appointment takes place: the place typed, searched, and picked.
+ * @property savedPlaceNamesById the active circle's saved places that can be picked, by id, shown
+ *   by name. Empty until they are loaded, or if they can't be.
  */
 data class AddAppointmentUIState(
     val title: String = "",
@@ -177,6 +187,8 @@ data class AddAppointmentUIState(
     val repeat: AppointmentRepeatUIState = AppointmentRepeatUIState(),
     val isAdding: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
+    val location: LocationUIState = LocationUIState(),
+    val savedPlaceNamesById: Map<String, String> = emptyMap(),
 ) {
   /** The whole hours of [durationMinutes], shown in the duration picker. */
   val durationHourPart: Int
@@ -188,9 +200,12 @@ data class AddAppointmentUIState(
   val durationMinutePart: Int
     get() = durationMinutes % MINUTES_PER_HOUR
 
-  /** Whether the event has a title and is not being added already, so the button can be pressed. */
+  /**
+   * Whether the event has a title, is not being added already, and has no typed place left
+   * unpicked, so the button can be pressed.
+   */
   val canAdd: Boolean
-    get() = title.isNotBlank() && !isAdding
+    get() = title.isNotBlank() && !isAdding && location.hasValidPlace
 }
 
 /** One-shot events sent by [AddAppointmentViewModel] to the add appointment screen. */
@@ -202,18 +217,19 @@ sealed interface AddAppointmentEvent {
 /**
  * Holds the add appointment screen state.
  *
- * The screen asks for a title, a note, a start time, a duration and how the appointment repeats.
- * This class also holds the reminders of the appointment and the state of the "Add a reminder"
- * popup. Until the screen asks for the rest, the other fields of the [Appointment] take the
- * defaults below: an empty [GeoLocation] and no attendee. The day comes from the calendar tap
- * passed to [addAppointment]. Leaving the screen stays in the composable: this class does not
- * navigate.
+ * The screen asks for a title, a note, a start time, a duration, a place and how the appointment
+ * repeats. This class also holds the reminders of the appointment and the state of the "Add a
+ * reminder" popup. Until the screen asks for the rest, the other fields of the [Appointment] take
+ * the defaults below: no attendee, and an empty [GeoLocation] when no place was picked. The day
+ * comes from the calendar tap passed to [addAppointment]. Leaving the screen stays in the
+ * composable: this class does not navigate.
  *
  * @param appointmentRepo The repository used to save the appointment.
  * @param authRepo The repository used to access the currently authenticated user.
  * @param profileRepo The repository used to load the authenticated user's profile.
  * @param activeCircleRepo The repository used to find the care circle the user is working in.
  * @param careCircleRepo The repository used to load that care circle, which the appointment needs.
+ * @param placeRepo The repository used to find real places from what the user types.
  */
 open class AddAppointmentViewModel(
     private val appointmentRepo: AppointmentRepository =
@@ -224,6 +240,7 @@ open class AddAppointmentViewModel(
         ActiveCircleRepositoryProvider.default.repository,
     private val careCircleRepo: CareCircleRepository =
         CareCircleRepositoryProvider.default.repository,
+    placeRepo: PlaceSearchRepository = PlaceSearchRepositoryProvider.default.repository,
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(AddAppointmentUIState())
 
@@ -234,6 +251,19 @@ open class AddAppointmentViewModel(
 
   /** The one-shot events of the screen, such as [AddAppointmentEvent.Added]. */
   val events: Flow<AddAppointmentEvent> = _events.receiveAsFlow()
+
+  /** The place field: what the user types, the places it matches, and the place picked. */
+  private val locationField = LocationField(placeRepo, viewModelScope)
+
+  /** The active circle's saved places that are real points on the map, keyed by id. */
+  private var savedPlaces: Map<String, Place> = emptyMap()
+
+  init {
+    viewModelScope.launch {
+      locationField.state.collect { location -> _uiState.update { it.copy(location = location) } }
+    }
+    loadSavedPlaces()
+  }
 
   /** Stores [title] as the title of the appointment. */
   fun setTitle(title: String) {
@@ -374,13 +404,73 @@ open class AddAppointmentViewModel(
   // ---------- Saving ----------
 
   /**
+   * Updates the place search typed by the user; it is looked up once they stop typing. Any place
+   * picked before is dropped: the text no longer names it.
+   *
+   * @param query The text typed in the place field.
+   */
+  fun setPlaceQuery(query: String) {
+    locationField.setQuery(query)
+  }
+
+  /**
+   * Searches the typed place again after its search failed, e.g. once the network is back: the text
+   * didn't change, so [setPlaceQuery] doesn't search it again.
+   */
+  fun retryPlaceSearch() {
+    locationField.retry()
+  }
+
+  /**
+   * Picks a real place as where the appointment takes place.
+   *
+   * @param place One of [LocationUIState.suggestions].
+   */
+  fun selectPlace(place: GeoLocation) {
+    locationField.select(place)
+  }
+
+  /**
+   * Picks one of the circle's saved places, or drops it if it was already picked. An unknown id is
+   * ignored.
+   *
+   * @param placeId One of the keys of [AddAppointmentUIState.savedPlaceNamesById].
+   */
+  fun selectPlace(placeId: String) {
+    val place = savedPlaces[placeId] ?: return
+    locationField.toggleSaved(placeId, place.location.copy(placeName = place.name))
+  }
+
+  /**
+   * Loads the active circle's saved places to show as chips. A failure only leaves the chips empty:
+   * the place can still be searched, and the add reports its own errors.
+   */
+  private fun loadSavedPlaces() {
+    viewModelScope.launch {
+      try {
+        val circleId = activeCircleId().getOrNull() ?: return@launch
+        val circle = careCircleRepo.getCircle(circleId).getOrNull() ?: return@launch
+        savedPlaces = circle.pickablePlaces()
+        _uiState.update { state ->
+          state.copy(savedPlaceNamesById = savedPlaces.mapValues { it.value.name })
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.e(TAG, "Loading the saved places failed", e)
+      }
+    }
+  }
+
+  /**
    * Adds the typed event to the appointments of the active care circle, starting on [date] at
    * [AddAppointmentUIState.startTime] for [AddAppointmentUIState.durationMinutes].
    *
-   * Does nothing while an earlier add is still running or while the title is empty: the screen
-   * already disables its button then ([AddAppointmentUIState.canAdd]). When the appointment
-   * repeats, its end date can't be before [date]. Any problem is shown through
-   * [AddAppointmentUIState.errorMsgRes]. On success, [AddAppointmentEvent.Added] is sent.
+   * Does nothing while an earlier add is still running, while the title is empty, or while a typed
+   * place was not picked: the screen already disables its button then
+   * ([AddAppointmentUIState.canAdd]). When the appointment repeats, its end date can't be before
+   * [date]. Any problem is shown through [AddAppointmentUIState.errorMsgRes]. On success,
+   * [AddAppointmentEvent.Added] is sent.
    *
    * @param date the day of the appointment, the day clicked on the calendar. Today by default.
    */
@@ -397,9 +487,6 @@ open class AddAppointmentViewModel(
             id = appointmentRepo.newId(),
             title = state.title,
             notes = state.note,
-            // TODO: will need to add a field allowing the user to select
-            //  1. a location
-            //  2. chips for all the attendees
             startAt =
                 date
                     .atTime(state.startTime)
@@ -408,7 +495,7 @@ open class AddAppointmentViewModel(
                     .toEpochMilli(),
             durationMinutes = state.durationMinutes,
             recurrence = state.repeat.toRecurrence(ZoneId.systemDefault()),
-            location = GeoLocation(),
+            location = state.location.pickedPlace ?: GeoLocation(),
             attendeeIds = emptyList(),
             reminderMinutesBefore = state.reminders.minutesBefore,
         )

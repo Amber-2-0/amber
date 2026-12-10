@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.circle
 
@@ -46,6 +47,8 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
 
     val saved =
         FirebaseCareCircleRepository(AlwaysOnlineMonitor).addPerson(circle.id, person).getOrThrow()
+    // addPerson returns before the server has the write
+    Firebase.firestore.waitForPendingWrites().await()
     val after =
         checkNotNull(circleDocument.get(Source.SERVER).await().toObject(CareCircle::class.java))
 
@@ -65,6 +68,7 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
 
     val first = repository.addPerson(circle.id, Person(firstName = "Anne")).getOrThrow()
     val second = repository.addPerson(circle.id, Person(firstName = "Bob")).getOrThrow()
+    Firebase.firestore.waitForPendingWrites().await()
     val circleDocument = Firebase.firestore.collection("careCircles").document(circle.id)
     val stored =
         checkNotNull(circleDocument.get(Source.SERVER).await().toObject(CareCircle::class.java))
@@ -75,32 +79,46 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
     assertEquals(second, stored.people[second.id])
   }
 
-  // Create the circle as a member, switches to a different signed-in user, and attempts the write
+  // Creates the circle as a member, switches to a different signed-in user, and attempts the write.
+  // addPerson doesn't wait for the server, so the refusal only shows in what the server keeps.
   @Test
-  fun addPerson_deniesSignedInNonMember() = runBlocking {
-    val circle = createCaregiverCircle("Ada")
+  fun addPerson_signedInNonMemberIsNotKeptByServer() = runBlocking {
+    val ownerEmail = "person-${UUID.randomUUID()}@amber.test"
+    val circle = createCaregiverCircle("Ada", ownerEmail)
 
     // Creating another Auth user signs the test in as that user.
     val email = "outsider-${UUID.randomUUID()}@amber.test"
-    Firebase.auth.createUserWithEmailAndPassword(email, "Password123!").await()
+    Firebase.auth.createUserWithEmailAndPassword(email, PASSWORD).await()
     val outsiderId = checkNotNull(Firebase.auth.currentUser).uid
     assertTrue(outsiderId !in circle.memberIds)
 
     val result =
         FirebaseCareCircleRepository(AlwaysOnlineMonitor)
             .addPerson(circle.id, Person(firstName = "Anne"))
+    // Resolves once the server has refused the write
+    Firebase.firestore.waitForPendingWrites().await()
 
-    assertEquals(CareCircleError.PermissionDenied, result.exceptionOrNull())
+    Firebase.auth.signInWithEmailAndPassword(ownerEmail, PASSWORD).await()
+    val circleDocument = Firebase.firestore.collection("careCircles").document(circle.id)
+    val stored =
+        checkNotNull(circleDocument.get(Source.SERVER).await().toObject(CareCircle::class.java))
+    assertTrue(result.isSuccess)
+    assertTrue(stored.people.isEmpty())
   }
 
-  private suspend fun createCaregiverCircle(firstName: String): CareCircle {
+  private suspend fun createCaregiverCircle(
+      firstName: String,
+      email: String = "person-${UUID.randomUUID()}@amber.test",
+  ): CareCircle {
     val uniqueId = UUID.randomUUID().toString()
-    Firebase.auth
-        .createUserWithEmailAndPassword("person-$uniqueId@amber.test", "Password123!")
-        .await()
+    Firebase.auth.createUserWithEmailAndPassword(email, PASSWORD).await()
     FirebaseProfileRepository(AlwaysOnlineMonitor)
         .createProfile(Person(firstName = firstName), Role.CAREGIVER)
         .getOrThrow()
     return FirebaseOnboardingRepository().createInitialCareCircle("Family $uniqueId").getOrThrow()
+  }
+
+  private companion object {
+    const val PASSWORD = "Password123!"
   }
 }
