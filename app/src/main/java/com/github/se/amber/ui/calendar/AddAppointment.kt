@@ -37,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
+import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
@@ -64,7 +65,8 @@ object AddAppointmentTestTags {
 }
 
 /**
- * Displays the add appointment screen, with a title, start time, duration and note.
+ * Displays the add appointment screen, with a title, start time, duration, note and an optional
+ * place.
  *
  * What is typed or chosen is sent to [viewModel], and the add button asks it to add the event.
  *
@@ -176,6 +178,17 @@ fun AddAppointmentScreen(
                 maxChar = MAX_CHAR_DESCRIPTION,
             )
           }
+
+          DisplayLocation(
+              savedPlaceNamesById = uiState.savedPlaceNamesById,
+              state = uiState.location,
+              onSavedPlaceClick = viewModel::selectPlace,
+              onQueryChange = viewModel::setPlaceQuery,
+              onSuggestionClick = viewModel::selectPlace,
+              onRetrySearch = viewModel::retryPlaceSearch,
+              searchFailedText = stringResource(R.string.addAppointmentLocationSearchFailed),
+              noPlaceFoundText = stringResource(R.string.addAppointmentLocationNoPlaceFound),
+          )
         }
       },
       bottomBar = {
