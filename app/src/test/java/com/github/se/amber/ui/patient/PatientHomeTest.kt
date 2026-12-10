@@ -365,8 +365,8 @@ class PatientHomeScreenTest {
     composeTestRule
         .onNodeWithTag(PatientHomeTestTags.CALENDAR_TITLE)
         .assertTextEquals("Tous les événements")
-    composeTestRule.onNodeWithText("Un jour entouré a un rendez-vous.").assertExists()
-    composeTestRule.onNodeWithText("Cliquez sur un jour pour voir ses rendez-vous.").assertExists()
+    composeTestRule.onNodeWithText("Un jour entouré a un événement.").assertExists()
+    composeTestRule.onNodeWithText("Cliquez sur un jour pour voir ses événements.").assertExists()
   }
 
   /** Font size of the month title of the calendar, as it is drawn. */

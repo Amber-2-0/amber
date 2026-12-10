@@ -737,9 +737,9 @@
     <string name="calendarNextMonth">Mois suivant</string>
     <string name="calendarErrorLoadAppointments">Impossible de charger les rendez-vous</string>
     <string name="calendarTitle">Tous les événements</string>
-    <string name="calendarHintCircle">Un jour entouré a un rendez-vous.</string>
-    <string name="calendarHintClickPatient">Cliquez sur un jour pour voir ses rendez-vous.</string>
-    <string name="calendarHintClickCaregiver">Cliquez sur un jour pour voir ses rendez-vous ou en ajouter un.</string>
+    <string name="calendarHintCircle">Un jour entouré a un événement.</string>
+    <string name="calendarHintClickPatient">Cliquez sur un jour pour voir ses événements.</string>
+    <string name="calendarHintClickCaregiver">Cliquez sur un jour pour voir ses événements ou en ajouter un.</string>
 
     <!-- BoardOfPeople -->
     <string name="boardOfPeopleTitle">Toutes les personnes dans la communauté</string>

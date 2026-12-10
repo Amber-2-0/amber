@@ -724,9 +724,9 @@
     <string name="calendarNextMonth">Next month</string>
     <string name="calendarErrorLoadAppointments">Could not load the appointments</string>
     <string name="calendarTitle">All events</string>
-    <string name="calendarHintCircle">A circled day has an appointment.</string>
-    <string name="calendarHintClickPatient">Click on a day to see its appointments.</string>
-    <string name="calendarHintClickCaregiver">Click on a day to see its appointments or to add one.</string>
+    <string name="calendarHintCircle">A circled day has an event.</string>
+    <string name="calendarHintClickPatient">Click on a day to see its events.</string>
+    <string name="calendarHintClickCaregiver">Click on a day to see its events or to add one.</string>
 
     <!-- BoardOfPeople -->
     <string name="boardOfPeopleTitle">All people in the community</string>
