@@ -3,6 +3,7 @@
 package com.github.se.amber.ui.calendar.reminder
 
 import android.content.res.Resources
+import android.icu.text.ListFormatter
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -86,10 +87,15 @@ class AppointmentReminderPopupTest {
   @Test
   fun theSummarySaysWhenTheReminderComes() {
     setPopup(draftMinutes = MINUTES_PER_HOUR + 15)
+    // The parts are joined as a list in the app language: "1 hour and 15 minutes".
     val duration =
-        resources.getQuantityString(R.plurals.addAppointmentReminderHours, 1, 1) +
-            " " +
-            resources.getQuantityString(R.plurals.addAppointmentReminderMinutes, 15, 15)
+        ListFormatter.getInstance(resources.configuration.locales[0])
+            .format(
+                listOf(
+                    resources.getQuantityString(R.plurals.addAppointmentReminderHours, 1, 1),
+                    resources.getQuantityString(R.plurals.addAppointmentReminderMinutes, 15, 15),
+                )
+            )
     tag(SUMMARY)
         .assertTextEquals(resources.getString(R.string.addAppointmentReminderBeforeStart, duration))
   }

@@ -1,8 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Shared: the space between words joined in code, such as "2 heures 30 minutes" -->
-    <string name="wordSeparator">" "</string>
-
     <!-- Navigation -->
     <string name="navigationTabHome">Accueil</string>
     <string name="navigationTabUpload">Ajouter</string>
