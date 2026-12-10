@@ -98,7 +98,8 @@ class CaregiverHomeTranslationTest {
 
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
-        .assertTextEquals("Bienvenue\u00A0! Aucun patient n'est encore lié à ce cercle de soins.")
+        .assertTextEquals(context.getString(R.string.caregiverHomeWelcomeNoPatient))
+    translations.assertTranslated(R.string.caregiverHomeWelcomeNoPatient)
   }
 
   @Test
