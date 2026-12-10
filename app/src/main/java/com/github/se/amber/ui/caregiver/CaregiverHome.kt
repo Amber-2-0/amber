@@ -140,6 +140,7 @@ fun CaregiverHomeScreen(
                   Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
                       .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
               title = stringResource(R.string.calendarTitle),
+              titleStyle = MaterialTheme.typography.titleLarge,
           )
           Calendar(
               onAddAppointmentClick = onAddAppointmentClick,

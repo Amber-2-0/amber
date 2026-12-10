@@ -215,15 +215,15 @@ class CaregiverHomeScreenTest {
     assertEquals(Typography().titleLarge.fontSize, monthTitleFontSize())
   }
 
-  // The screen is launched once: the title says what the calendar is for, with the caregiver
-  // title size, right above the calendar.
+  // The screen is launched once: the title says what the calendar is for, smaller than the title
+  // of the screen, right above the calendar.
   @Test
   fun displaysTheCalendarTitleAboveTheCalendar() {
     setScreen()
     val title = composeTestRule.onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
     title.assertIsDisplayed().assertTextEquals(context.getString(R.string.calendarTitle))
     assertEquals(
-        Typography().headlineSmall.fontSize,
+        Typography().titleLarge.fontSize,
         fontSizeOf(CaregiverHomeTestTags.CALENDAR_TITLE),
     )
     val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()

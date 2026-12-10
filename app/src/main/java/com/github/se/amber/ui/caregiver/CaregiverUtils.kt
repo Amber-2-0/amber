@@ -91,9 +91,15 @@ import com.github.se.amber.ui.theme.SURFACE_MEDIUM
  *
  * @param modifier Modifier applied to the title, including any caller-provided test tag.
  * @param title Text to display.
+ * @param titleStyle Typography style of the title, e.g. a smaller one for a section title inside a
+ *   screen. Null keeps the style of the screen titles.
  */
 @Composable
-fun DisplayCaregiverTitle(modifier: Modifier = Modifier, title: String) {
+fun DisplayCaregiverTitle(
+    modifier: Modifier = Modifier,
+    title: String,
+    titleStyle: TextStyle? = null,
+) {
   // Do not force fillMaxWidth here: CenterAlignedTopAppBar centers wrap-content titles. Callers
   // that need a full-width block (e.g. a non-centered Column) pass Modifier.fillMaxWidth().
   Text(
@@ -101,7 +107,7 @@ fun DisplayCaregiverTitle(modifier: Modifier = Modifier, title: String) {
       text = title,
       textAlign = TextAlign.Center,
       color = MaterialTheme.colorScheme.primary,
-      style = MaterialTheme.typography.headlineSmall,
+      style = titleStyle ?: MaterialTheme.typography.headlineSmall,
   )
 }
 
