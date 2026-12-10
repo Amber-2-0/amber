@@ -7,7 +7,10 @@
 
 package com.github.se.amber.ui.onboarding.createProfile
 
+import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,11 +33,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
@@ -45,6 +50,11 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleRepository
 import com.github.se.amber.ui.authentication.signOut.PreviewSignOutAuthRepository
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
+import com.github.se.amber.ui.media.CameraConsentDialog
+import com.github.se.amber.ui.media.CameraSettingsDialog
+import com.github.se.amber.ui.media.androidWillAskCamera
+import com.github.se.amber.ui.media.clearCameraAsked
+import com.github.se.amber.ui.media.markCameraAsked
 import com.github.se.amber.ui.media.rememberCameraActions
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenu
@@ -57,6 +67,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.openAppSettings
 
 /** Stable tags for locating the form controls and validation messages in UI tests. */
 object CreateProfileTestTags {
@@ -105,6 +116,8 @@ fun CreateProfileScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val signOutState by signOutViewModel.uiState.collectAsStateWithLifecycle()
+  val context = LocalContext.current
+  val activity = LocalActivity.current
 
   signOutState.errorMsgRes?.let {
     PopupDialogForErrors(
@@ -132,6 +145,18 @@ fun CreateProfileScreen(
           onCaptureCancelled = viewModel::onCaptureCancelled,
           onCameraUnavailable = viewModel::onCameraUnavailable,
       )
+  val cameraPermissionLauncher =
+      rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) context.clearCameraAsked()
+        viewModel.onCameraPermissionResult(granted, context.androidWillAskCamera(activity))
+      }
+  val onTakePhotoClick = {
+    val granted =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+    if (granted) context.clearCameraAsked()
+    viewModel.onTakePhotoClick(granted, context.androidWillAskCamera(activity))
+  }
   LaunchedEffect(camera) { viewModel.captureRequests.collect(camera.openCamera) }
 
   Scaffold(
@@ -175,7 +200,7 @@ fun CreateProfileScreen(
           previewPath = uiState.photoPreviewPath,
           isBusy = uiState.isPhotoBusy,
           enabled = !uiState.isSaving && !signOutState.isSigningOut,
-          onTake = viewModel::onTakePhoto,
+          onTake = onTakePhotoClick,
           onChoose = {
             if (viewModel.onOpenGallery()) {
               try {
@@ -259,6 +284,25 @@ fun CreateProfileScreen(
       }
     }
   }
+
+  CameraConsentDialog(
+      isOpen = uiState.isCameraConsentOpen,
+      onDismiss = viewModel::dismissCameraConsent,
+      onAction = {
+        viewModel.dismissCameraConsent()
+        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        context.markCameraAsked()
+      },
+  )
+
+  CameraSettingsDialog(
+      isOpen = uiState.isCameraSettingsOpen,
+      onDismiss = viewModel::dismissCameraSettings,
+      onOpenSettings = {
+        viewModel.dismissCameraSettings()
+        context.openAppSettings()
+      },
+  )
 }
 
 /**

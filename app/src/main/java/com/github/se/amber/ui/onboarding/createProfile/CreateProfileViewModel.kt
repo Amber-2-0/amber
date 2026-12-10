@@ -66,6 +66,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param isPhotoBusy true while a profile photo is being chosen, taken or saved.
  * @param photoPreviewPath local preview file shown in the photo circle, or null when there is none.
  * @param photoErrorMsgRes popup message for the last photo failure, or null when there is none.
+ * @param isCameraConsentOpen Whether the popup explaining why the camera is needed is open.
+ * @param isCameraSettingsOpen Whether the popup telling the user to allow the camera in the phone's
+ *   settings is open.
  */
 data class CreateProfileUIState(
     val name: String = "",
@@ -78,6 +81,8 @@ data class CreateProfileUIState(
     val isPhotoBusy: Boolean = false,
     val photoPreviewPath: String? = null,
     @param:StringRes val photoErrorMsgRes: Int? = null,
+    val isCameraConsentOpen: Boolean = false,
+    val isCameraSettingsOpen: Boolean = false,
 ) {
   /** Why [name] is refused, or null; a blank or unfinished one only once validation ran. */
   val nameError: UiText?
@@ -442,6 +447,46 @@ class CreateProfileViewModel(
         _uiState.update { it.copy(isPhotoBusy = false) }
       }
     }
+  }
+
+  /**
+   * Handles a tap on Take a photo. If the camera is allowed, a capture file is prepared. Otherwise,
+   * if Android will show its popup, the popup explaining why the camera is needed opens first; if
+   * Android will not (it was refused twice), only the popup pointing to the phone's settings opens.
+   *
+   * @param granted Whether the camera is already allowed.
+   * @param androidWillAsk Whether Android would still show its permission popup.
+   */
+  fun onTakePhotoClick(granted: Boolean = false, androidWillAsk: Boolean = true) {
+    if (_uiState.value.isPhotoBusy || _uiState.value.isSaving) return
+    when {
+      granted -> onTakePhoto()
+      androidWillAsk -> _uiState.update { it.copy(isCameraConsentOpen = true) }
+      else -> _uiState.update { it.copy(isCameraSettingsOpen = true) }
+    }
+  }
+
+  /** Closes the popup that explains why the camera is needed. */
+  fun dismissCameraConsent() {
+    _uiState.update { it.copy(isCameraConsentOpen = false) }
+  }
+
+  /** Closes the popup telling the user to allow the camera in the phone's settings. */
+  fun dismissCameraSettings() {
+    _uiState.update { it.copy(isCameraSettingsOpen = false) }
+  }
+
+  /**
+   * Handles the answer of the Android camera popup. A capture is prepared if the camera was
+   * allowed. If it was refused and Android will not ask again (it was refused twice), the popup
+   * telling the user to go to the phone's settings is opened.
+   *
+   * @param granted Whether the user allowed the camera.
+   * @param canAskAgain Whether Android would still show its popup; only used when not [granted].
+   */
+  fun onCameraPermissionResult(granted: Boolean = false, canAskAgain: Boolean = true) {
+    if (granted) onTakePhoto()
+    else if (!canAskAgain) _uiState.update { it.copy(isCameraSettingsOpen = true) }
   }
 
   /**

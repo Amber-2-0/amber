@@ -353,14 +353,14 @@ class UploadAudioMicrophoneDialogsTest {
 
   @Test
   fun microphoneDialog_withDefaultParameters_isClosed() {
-    composeTestRule.setContent { AmberAppTheme(dynamicColor = false) { MicrophoneDialog() } }
+    composeTestRule.setContent { AmberAppTheme(dynamicColor = false) { MicrophoneConsentDialog() } }
     composeTestRule.onNodeWithText(consentFirstSentence).assertDoesNotExist()
   }
 
   @Test
   fun microphoneDialog_openWithDefaultParameters_displaysTheConsentSentence() {
     composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) { MicrophoneDialog(isOpen = true) }
+      AmberAppTheme(dynamicColor = false) { MicrophoneConsentDialog(isOpen = true) }
     }
     composeTestRule.onNodeWithText(consentFirstSentence).assertIsDisplayed()
   }

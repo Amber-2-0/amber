@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -185,6 +186,45 @@ class CreateProfilePhotoTest {
   }
 
   // ---------- Camera ----------
+
+  @Test
+  fun takePhotoClickAndPermissionResultOpenConsentSettingsOrCapture() = photoTest {
+    val vm = photoViewModel()
+    val requests = mutableListOf<String>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      vm.captureRequests.collect { requests += it }
+    }
+
+    assertFalse(vm.uiState.value.isCameraConsentOpen)
+    assertFalse(vm.uiState.value.isCameraSettingsOpen)
+
+    vm.onTakePhotoClick(granted = false, androidWillAsk = true)
+    assertTrue(vm.uiState.value.isCameraConsentOpen)
+    assertFalse(vm.uiState.value.isCameraSettingsOpen)
+    assertFalse(vm.uiState.value.isPhotoBusy)
+    vm.dismissCameraConsent()
+    assertFalse(vm.uiState.value.isCameraConsentOpen)
+
+    vm.onTakePhotoClick(granted = false, androidWillAsk = false)
+    assertTrue(vm.uiState.value.isCameraSettingsOpen)
+    assertFalse(vm.uiState.value.isCameraConsentOpen)
+    vm.dismissCameraSettings()
+    assertFalse(vm.uiState.value.isCameraSettingsOpen)
+
+    vm.onCameraPermissionResult(granted = false, canAskAgain = true)
+    assertFalse(vm.uiState.value.isCameraSettingsOpen)
+    assertTrue(requests.isEmpty())
+
+    vm.onCameraPermissionResult(granted = false, canAskAgain = false)
+    assertTrue(vm.uiState.value.isCameraSettingsOpen)
+    vm.dismissCameraSettings()
+
+    vm.onTakePhotoClick(granted = true, androidWillAsk = false)
+    advanceUntilIdle()
+    assertEquals(listOf("content://capture/1"), requests)
+    assertTrue(vm.uiState.value.isPhotoBusy)
+    assertFalse(vm.uiState.value.isCameraConsentOpen)
+  }
 
   @Test
   fun takeEmitsACaptureRequestAndStaysBusyUntilTheResult() = photoTest {

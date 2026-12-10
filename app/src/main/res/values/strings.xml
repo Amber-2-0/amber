@@ -320,6 +320,15 @@
     <string name="uploadPictureErrorCamera">Could not open the camera</string>
     <string name="uploadPictureErrorNotAPhoto">Only photos can be uploaded. Tap the camera to take a photo.</string>
 
+    <!-- Camera permission (Upload Pictures, Create Profile) -->
+    <string name="cameraPermissionTitle">Use of the camera</string>
+    <string name="cameraPermissionUnderstood">Got it</string>
+    <string name="cameraPermissionOpenSettings">Open settings</string>
+    <string name="cameraPermissionConsentTextFirst">Camera access is needed to take a photo.</string>
+    <string name="cameraPermissionConsentTextSecond">It is only used when you take a photo, after you tap the camera button.</string>
+    <string name="cameraPermissionSettingsTextFirst">You have declined camera access twice, so the app can no longer ask for it.</string>
+    <string name="cameraPermissionSettingsTextSecond">To take a photo, enable camera access for this app in your phone\'s settings.</string>
+
     <!-- UploadAudio -->
     <string name="uploadAudioTitle">Upload Audio</string>
     <string name="uploadAudioRecordIcon">Microphone</string>
