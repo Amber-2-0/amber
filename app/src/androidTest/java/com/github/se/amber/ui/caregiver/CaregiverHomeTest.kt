@@ -2,8 +2,8 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver
@@ -278,6 +278,15 @@ class CaregiverHomeScreenTest {
     )
     val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()
     assertTrue(title.getBoundsInRoot().bottom <= calendar.top)
+  }
+
+  @Test
+  fun calendarTitleShowsTheCircleName() {
+    uiStateFlow.value = uiStateFlow.value.copy(careCircle = circle.copy(name = "Family"))
+    setScreen()
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
+        .assertTextEquals(context.getString(R.string.caregiverHomeCalendarTitle, "Family"))
   }
 
   // The test renders the screen once, then checks the hint under the calendar: it explains the

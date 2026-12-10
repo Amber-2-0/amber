@@ -130,9 +130,8 @@ fun UploadAudioScreen(
   // twice: the ViewModel then only opens a popup pointing to the phone's settings.
   val micLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        // The microphone is allowed: if it is taken back, Android starts again from "never asked"
-        if (granted) context.clearMicrophoneAsked()
-        // Once asked, "no rationale" means Android will not show its popup anymore
+        // Grant clears history; a real Deny (with rationale) marks asked — not a Back dismiss
+        context.rememberMicrophoneAnswer(granted, activity)
         viewModel.onMicrophonePermissionResult(granted, context.androidWillAskMicrophone(activity))
       }
   val onRecordClick = {
@@ -326,7 +325,6 @@ fun UploadAudioScreen(
       onAction = {
         viewModel.dismissMicrophoneConsent()
         micLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        context.markMicrophoneAsked()
       },
   )
 

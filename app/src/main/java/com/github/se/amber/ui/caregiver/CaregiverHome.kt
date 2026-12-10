@@ -2,8 +2,8 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver
@@ -168,26 +168,32 @@ fun CaregiverHomeScreen(
                 onClick = onEnterInvitationClick,
             )
           } else {
-            DisplayCaregiverTitle(
-                modifier =
-                    Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
-                        .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
-                title = stringResource(R.string.calendarTitle),
-                titleStyle = MaterialTheme.typography.titleLarge,
-            )
-            Calendar(
-                onAddAppointmentClick = onAddAppointmentClick,
-                isPatient = false,
-            )
-            // Its default text and icon sizes are the ones of the caregiver calendar.
-            DisplayInformation(
-                modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.CALENDAR_HINT),
-                sentences =
-                    listOf(
-                        stringResource(R.string.calendarHintCircle),
-                        stringResource(R.string.calendarHintClickCaregiver),
-                    ),
-            )
+              DisplayCaregiverTitle(
+                  modifier =
+                      Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
+                          .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
+                  title =
+                      if (uiState.careCircle.name.isNotBlank()) {
+                          stringResource(R.string.caregiverHomeCalendarTitle, uiState.careCircle.name)
+                      } else {
+                          // Until the care circle has loaded, its name is unknown.
+                          stringResource(R.string.calendarTitle)
+                      },
+                  titleStyle = MaterialTheme.typography.titleLarge,
+              )
+              Calendar(
+                  onAddAppointmentClick = onAddAppointmentClick,
+                  isPatient = false,
+              )
+              // Its default text and icon sizes are the ones of the caregiver calendar.
+              DisplayInformation(
+                  modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.CALENDAR_HINT),
+                  sentences =
+                      listOf(
+                          stringResource(R.string.calendarHintCircle),
+                          stringResource(R.string.calendarHintClickCaregiver),
+                      ),
+              )
           }
         }
       },

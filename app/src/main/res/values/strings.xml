@@ -11,6 +11,7 @@
     <string name="navigationTabMedias">Medias</string>
     <string name="navigationTabMap">Map</string>
     <string name="navigationCancel">Cancel</string>
+    <string name="navigationGoBack">Go back</string>
     <string name="navigationSignOut">Sign out</string>
     <string name="navigationBack">Back</string>
 
@@ -254,6 +255,7 @@
     <string name="caregiverHomeWelcomePatient">Welcome! You are with %1$s!</string>
     <string name="caregiverHomeWelcomeNoPatient">Welcome! There is no main character linked to this community yet.</string>
     <string name="caregiverHomeWelcomeNoCareCircle">Welcome! You don\'t belong to any community. Create a new community or join an existing one by entering an invitation code.</string>
+    <string name="caregiverHomeCalendarTitle">All events in %1$s</string>
     <string name="caregiverHomeErrorNoProfile">No profile found.</string>
     <string name="caregiverHomeErrorLoadProfile">Failed to load the profile.</string>
     <string name="caregiverHomeErrorLoadCircle">Failed to load the community.</string>
@@ -265,6 +267,11 @@
     <string name="caregiverButtonDefaultText">Text</string>
     <!-- CaregiverIconButton: preview description (ui/caregiver/CaregiverUtils.kt) -->
     <string name="caregiverIconButtonAdd">Add</string>
+    <!-- CaregiverStepper: default button descriptions (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverStepperLess">Less</string>
+    <string name="caregiverStepperMore">More</string>
+    <!-- CaregiverRemovableList: default description of a remove button (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverRemovableListRemove">Remove %1$s</string>
 
     <!-- TextField: limits under the caregiver text fields (ui/caregiver/CaregiverUtils.kt) -->
     <plurals name="textFieldMaxCharReached">
@@ -320,6 +327,15 @@
     <string name="uploadPictureErrorRead">Could not read your picture</string>
     <string name="uploadPictureErrorCamera">Could not open the camera</string>
     <string name="uploadPictureErrorNotAPhoto">Only photos can be uploaded. Tap the camera to take a photo.</string>
+
+    <!-- Camera permission (Upload Pictures, Create Profile) -->
+    <string name="cameraPermissionTitle">Use of the camera</string>
+    <string name="cameraPermissionUnderstood">Got it</string>
+    <string name="cameraPermissionOpenSettings">Settings</string>
+    <string name="cameraPermissionConsentTextFirst">Camera access is needed to take a photo.</string>
+    <string name="cameraPermissionConsentTextSecond">It is only used when you take a photo, after you tap the camera button.</string>
+    <string name="cameraPermissionSettingsTextFirst">Camera access is turned off for this app, so Android won\'t ask again.</string>
+    <string name="cameraPermissionSettingsTextSecond">To take a photo, enable camera access for this app in your phone\'s settings.</string>
 
     <!-- UploadAudio -->
     <string name="uploadAudioTitle">Upload Audio</string>
@@ -634,6 +650,21 @@
     <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
     <string name="addAppointmentErrorNoCircle">No community found.</string>
     <string name="addAppointmentErrorAdd">Could not add the event</string>
+    <string name="addAppointmentReminders">Reminders</string>
+    <string name="addAppointmentReminderAdd">Add a reminder</string>
+    <plurals name="addAppointmentReminderHint">
+        <item quantity="one">Attendees get a notification before each time. Up to %1$d reminder.</item>
+        <item quantity="other">Attendees get a notification before each time. Up to %1$d reminders.</item>
+    </plurals>
+    <string name="addAppointmentReminderBefore">%1$s before</string>
+    <string name="addAppointmentReminderBeforeStart">%1$s before the start</string>
+    <string name="addAppointmentReminderAtStart">At the start</string>
+    <plurals name="addAppointmentReminderMaxHint">
+        <item quantity="one">At most %1$d day before.</item>
+        <item quantity="other">At most %1$d days before.</item>
+    </plurals>
+    <string name="addAppointmentReminderAlreadyAdded">This reminder is already in the list.</string>
+    <string name="addAppointmentReminderConfirm">Add reminder</string>
     <string name="addAppointmentLocationSearchFailed">Couldn\'t search places. Check your connection and try again, or clear the field to add the appointment without a location.</string>
     <string name="addAppointmentLocationNoPlaceFound">No places found. Try another search, or clear the field to add the appointment without a location.</string>
     <plurals name="addAppointmentReminderUnitDays">
@@ -685,14 +716,18 @@
         <item quantity="other">%1$d minutes</item>
     </plurals>
 
+    <string name="addAppointmentReminderNotificationsOff">Notifications are off on this phone, so reminders won\'t show here.</string>
+    <string name="addAppointmentReminderNotificationsOffIcon">Notifications off</string>
+    <string name="addAppointmentReminderOpenSettings">Turn on notifications</string>
+
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>
     <string name="calendarNextMonth">Next month</string>
     <string name="calendarErrorLoadAppointments">Could not load the appointments</string>
-    <string name="calendarTitle">Your appointments</string>
-    <string name="calendarHintCircle">A circled day has an appointment.</string>
-    <string name="calendarHintClickPatient">Click on a day to see its appointments.</string>
-    <string name="calendarHintClickCaregiver">Click on a day to see its appointments or to add one.</string>
+    <string name="calendarTitle">All events</string>
+    <string name="calendarHintCircle">A circled day has an event.</string>
+    <string name="calendarHintClickPatient">Click on a day to see its events.</string>
+    <string name="calendarHintClickCaregiver">Click on a day to see its events or to add one.</string>
 
     <!-- BoardOfPeople -->
     <string name="boardOfPeopleTitle">All people in the community</string>
@@ -728,22 +763,10 @@
     <string name="appointmentDetailsNoNote">No note</string>
     <string name="appointmentDetailsRemindersIcon">Reminders</string>
     <string name="appointmentDetailsNoReminder">No reminder</string>
-    <plurals name="appointmentDetailsReminderHours">
-        <item quantity="one">%1$d hour before</item>
-        <item quantity="other">%1$d hours before</item>
-    </plurals>
-    <plurals name="appointmentDetailsReminderDays">
-        <item quantity="one">%1$d day before</item>
-        <item quantity="other">%1$d days before</item>
-    </plurals>
-    <plurals name="appointmentDetailsReminderMinutes">
-        <item quantity="one">%1$d minute before</item>
-        <item quantity="other">%1$d minutes before</item>
-    </plurals>
 
     <!-- Saved places (caregiver) -->
     <string name="savedPlacesTitle">Saved places</string>
-    <string name="savedPlacesEmpty">No saved places yet. Add home, the doctor or the pharmacy so they are easy to find.</string>
+    <string name="savedPlacesEmpty">No saved places yet. Add one so it is easy to find later.</string>
     <string name="savedPlacesRetry">Retry</string>
     <string name="savedPlacesPlaceIcon">Saved place</string>
     <string name="savedPlacesAddButton">Add a place</string>

@@ -13,7 +13,9 @@ import androidx.test.core.app.ApplicationProvider
 import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,8 +24,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * Checks the reminder notification: its text in English and French, its channel, and that sign-out
- * removes the reminders only.
+ * Checks the reminder notification: its text in English and French, its channel, when it can be
+ * shown, and that sign-out removes the reminders only.
  */
 @RunWith(RobolectricTestRunner::class)
 class AndroidAppointmentReminderNotifierTest {
@@ -148,6 +150,50 @@ class AndroidAppointmentReminderNotifierTest {
     notifier.show(reminder())
 
     assertEquals(0, manager.activeNotifications.size)
+  }
+
+  @Test
+  fun showsNothingWhenTheNotificationsAreOffInTheSettings() {
+    shadowOf(manager).setNotificationsEnabled(false)
+
+    notifier.show(reminder())
+
+    assertEquals(0, manager.activeNotifications.size)
+  }
+
+  @Test
+  @Config(sdk = [32])
+  fun beforeAndroid13ShowsWithoutThePermission() {
+    shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+    notifier.show(reminder())
+
+    assertEquals(1, manager.activeNotifications.size)
+  }
+
+  @Test
+  fun remindersAreNotAllowedWhenTheirChannelIsTurnedOff() {
+    // The other notifications of the app stay on, only the reminder channel is off.
+    shadowOf(manager).setNotificationsEnabled(true)
+    manager.createNotificationChannel(
+        NotificationChannel(
+            AndroidAppointmentReminderNotifier.CHANNEL_ID,
+            "Appointment reminders",
+            NotificationManager.IMPORTANCE_NONE,
+        )
+    )
+
+    assertFalse(canShowAppointmentReminders(context))
+    notifier.show(reminder())
+    assertEquals(0, manager.activeNotifications.size)
+  }
+
+  @Test
+  fun remindersAreAllowedBeforeTheirChannelIsCreated() {
+    shadowOf(manager).setNotificationsEnabled(true)
+
+    assertNull(manager.getNotificationChannel(AndroidAppointmentReminderNotifier.CHANNEL_ID))
+    assertTrue(canShowAppointmentReminders(context))
   }
 
   @Test

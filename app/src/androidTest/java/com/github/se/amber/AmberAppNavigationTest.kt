@@ -9,6 +9,8 @@
 
 package com.github.se.amber
 
+import android.Manifest
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -26,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.testing.TestNavHostController
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
@@ -76,6 +79,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
 
 private const val NAVIGATION_TIMEOUT_MS = 5_000L
 private const val PERSON_ID = "person123"
@@ -168,6 +173,14 @@ class AmberAppNavigationTest {
   }
 
   @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+  // The add appointment screen asks for it on Android 13 and later. Granted, Android's popup never
+  // covers the screen. Older versions have no such permission.
+  @get:Rule
+  val notificationPermissionRule: TestRule =
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+          GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+      else RuleChain.emptyRuleChain()
 
   private lateinit var navController: TestNavHostController
 
