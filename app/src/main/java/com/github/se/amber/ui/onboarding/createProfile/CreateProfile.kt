@@ -157,6 +157,7 @@ fun CreateProfileScreen(
       ProfilePhotoField(
           name = uiState.name,
           previewPath = uiState.photoPreviewPath,
+          previewVersion = uiState.photoVersion,
           isBusy = uiState.isPhotoBusy,
           enabled = !uiState.isSaving && !signOutState.isSigningOut,
           onTake = viewModel::onTakePhoto,

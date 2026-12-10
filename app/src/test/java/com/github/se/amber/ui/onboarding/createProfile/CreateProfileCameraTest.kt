@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -78,12 +79,12 @@ class CreateProfileCameraTest {
         .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
         .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
     assertEquals(file.path, viewModel.uiState.value.photoPreviewPath)
-    assertTrue(camera.discarded.isEmpty())
+    assertEquals(listOf("content://capture/1"), camera.discarded)
 
     results.saved = false
     takePhoto()
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_BUSY).assertDoesNotExist()
-    assertEquals(listOf("content://capture/2"), camera.discarded)
+    assertEquals(listOf("content://capture/1", "content://capture/2"), camera.discarded)
     assertEquals(file.path, viewModel.uiState.value.photoPreviewPath)
     composeTestRule
         .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
