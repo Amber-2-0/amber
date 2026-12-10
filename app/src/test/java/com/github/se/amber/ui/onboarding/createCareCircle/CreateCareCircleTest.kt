@@ -222,6 +222,7 @@ class CreateCareCircleScreenTest {
   }
 
   @Test
+  @Config(qualifiers = "fr")
   fun repositoryFailure_showsTheOfflinePopupLeavesCreateEnabledAndClosingItRemovesIt() {
     repository.failure = OnboardingError.Network
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
