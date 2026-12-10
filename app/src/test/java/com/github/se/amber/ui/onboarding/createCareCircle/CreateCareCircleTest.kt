@@ -4,8 +4,9 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
-package com.github.se.amber.ui.onboarding
+package com.github.se.amber.ui.onboarding.createCareCircle
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
@@ -31,11 +32,9 @@ import com.github.se.amber.data.onboarding.OnboardingRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
-import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleScreen
-import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleTestTags
-import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleViewModel
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
+import com.github.se.amber.ui.utils.FrenchTranslationAssertions
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -59,10 +58,11 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 class CreateCareCircleScreenTest {
   @get:Rule val composeTestRule = createComposeRule()
+  private val context: Context = ApplicationProvider.getApplicationContext()
+  private val translations = FrenchTranslationAssertions(context)
 
   /** Text of [id] in the current test language. */
-  private fun string(id: Int): String =
-      ApplicationProvider.getApplicationContext<Context>().getString(id)
+  private fun string(id: Int): String = context.getString(id)
 
   private lateinit var repository: FakeOnboardingRepository
   private lateinit var viewModel: CreateCareCircleViewModel
@@ -148,7 +148,7 @@ class CreateCareCircleScreenTest {
 
   @Test
   fun cancelWhileTheFormIsIdle_callsOnBackOnceAndDoesNotCreate() {
-    composeTestRule.onNodeWithText("Cancel").assertExists()
+    composeTestRule.onNodeWithText(string(R.string.navigationCancel)).assertExists()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
 
     assertEquals(1, backCount)
@@ -207,7 +207,8 @@ class CreateCareCircleScreenTest {
     composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).performClick()
     composeTestRule
         .onNodeWithTag(CreateCareCircleTestTags.NAME_ERROR, useUnmergedTree = true)
-        .assertTextEquals("Le nom du cercle ne peut pas être vide")
+        .assertTextEquals(string(R.string.createCareCircleNameRequired))
+    translations.assertTranslated(R.string.createCareCircleNameRequired)
   }
 
   @Test
@@ -216,10 +217,12 @@ class CreateCareCircleScreenTest {
     repository.gate = CompletableDeferred()
     viewModel.onNameChange("Famille")
     composeTestRule.onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON).performClick()
-    composeTestRule.onNodeWithText("Création…").assertExists()
+    composeTestRule.onNodeWithText(string(R.string.createCareCircleCreating)).assertExists()
+    translations.assertTranslated(R.string.createCareCircleCreating)
   }
 
   @Test
+  @Config(qualifiers = "fr")
   fun repositoryFailure_showsTheOfflinePopupLeavesCreateEnabledAndClosingItRemovesIt() {
     repository.failure = OnboardingError.Network
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
@@ -231,6 +234,7 @@ class CreateCareCircleScreenTest {
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
         .assertTextEquals(string(R.string.errorOffline))
+    translations.assertTranslated(R.string.errorOffline)
     // The popup uses the style of the caregiver
     composeTestRule
         .onNode(hasParent(hasTestTag(PopupDialogForErrorsTestTags.DISMISS)), useUnmergedTree = true)

@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -246,6 +247,38 @@ class CreateProfileGalleryTest {
     gate.cancel()
   }
 
+  @Test
+  fun aPendingPhotoFromBeforeARelaunchIsShownInTheCircle() {
+    val pendingFile = folder.newFile("pending.jpg")
+    val photos = FakePersonPhotoRepository().apply { pendingPhoto = pendingFile }
+    val viewModel = viewModel(File("unused"), photos)
+
+    composeTestRule.showCreateProfile(viewModel, HeldGallery(null))
+
+    composeTestRule
+        .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
+        .assertContentDescriptionEquals(string(R.string.createProfilePhoto))
+    assertEquals(pendingFile.path, viewModel.uiState.value.photoPreviewPath)
+  }
+
+  @Test
+  fun removingThePendingPhotoShowsTheInitialAgain() {
+    val pendingFile = folder.newFile("pending.jpg")
+    val photos = FakePersonPhotoRepository().apply { pendingPhoto = pendingFile }
+    val viewModel = viewModel(File("unused"), photos)
+    composeTestRule.showCreateProfile(viewModel, HeldGallery(null))
+    composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput("Ada")
+
+    viewModel.onRemovePhoto()
+    composeTestRule.waitUntil { !viewModel.uiState.value.isPhotoBusy }
+
+    composeTestRule
+        .onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW)
+        .assertContentDescriptionEquals(string(R.string.createProfilePhotoEmpty))
+    composeTestRule.onNodeWithText("A", useUnmergedTree = true).assertIsDisplayed()
+    assertNull(photos.pendingPhoto)
+  }
+
   /** Opens the photo menu and picks Choose a photo, which launches the gallery. */
   private fun chooseFromGallery() {
     composeTestRule.onNodeWithTag(CreateProfileTestTags.PHOTO_PREVIEW).performClick()
@@ -262,7 +295,8 @@ class CreateProfileGalleryTest {
           profileRepository = idleProfiles(),
           photoRepository = photos,
           pictureReader = SelectedPictureReader { pickedImage(file) },
-          ioDispatcher = Dispatchers.Unconfined,
+          // The picked file is deleted on this dispatcher before the photo is shown
+          ioDispatcher = UnconfinedTestDispatcher(),
       )
 
   /** The string [id] in the app's default language. */

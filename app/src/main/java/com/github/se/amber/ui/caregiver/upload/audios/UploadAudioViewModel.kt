@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -457,6 +458,7 @@ class UploadAudioViewModel(
     // uploaded one was moved into the outbox: nothing is left at this path, so deleting does
     // nothing. An upload still running is left alone: the outbox may be moving the file right now.
     if (!state.common.isUploading) file?.let(::deleteOrWarn)
+    super.onCleared()
   }
 
   private companion object {

@@ -4,6 +4,7 @@
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
+import androidx.lifecycle.SavedStateHandle
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
@@ -35,10 +36,14 @@ import com.github.se.amber.model.location.toGeoLocation
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
+import com.github.se.amber.ui.utils.UiText
+import io.mockk.clearMocks
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.spyk
 import io.mockk.unmockkObject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -94,7 +99,7 @@ class SavedPlacesViewModelTest {
 
   /** A zero-width space: invisible, so a user can only paste it, and the rules remove it. */
   private val invisible = "\u200B"
-  private val circles = FakePlacesRepository()
+  private val circles = spyk(FakePlacesRepository())
   private val profiles = mockk<ProfileRepository>()
   private val activeCircle = FakeActiveCircleRepository("circle1")
   private val search = FakePlaceSearch()
@@ -111,6 +116,7 @@ class SavedPlacesViewModelTest {
   @Before
   fun setUp() {
     Dispatchers.setMain(dispatcher)
+    clearMocks(circles, answers = false, recordedCalls = true)
     coEvery { profiles.getCurrentProfile() } returns Result.success(caregiver)
     circles.places.value = mapOf("circle1" to listOf(bakery, home))
   }
@@ -732,4 +738,179 @@ class SavedPlacesViewModelTest {
     assertNull(selectedLocationToSave(null, HereState.Locating))
     assertNull(selectedLocationToSave(null, HereState.NotFound))
   }
+
+  @Test
+  fun addName_isRestoredFromSavedState() =
+      runTest(dispatcher) {
+        val savedState = SavedStateHandle(mapOf("savedPlacesAddName" to "Pharmacy"))
+        val viewModel =
+            SavedPlacesViewModel(
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+                connectivityMonitor = connectivity,
+                placeSearchDebounce = Duration.ZERO,
+                savedState = savedState,
+            )
+
+        assertEquals("Pharmacy", viewModel.content.addName)
+      }
+
+  @Test
+  fun addName_isPersistedAndClearedInSavedState() =
+      runTest(dispatcher) {
+        val savedState = SavedStateHandle()
+        val viewModel =
+            SavedPlacesViewModel(
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+                connectivityMonitor = connectivity,
+                placeSearchDebounce = Duration.ZERO,
+                savedState = savedState,
+            )
+
+        viewModel.setAddName("Home")
+        assertEquals("Home", savedState.get<String>("savedPlacesAddName"))
+
+        viewModel.closeForm()
+        assertEquals("", savedState.get<String>("savedPlacesAddName"))
+      }
+
+  @Test
+  fun placeName_blankOrSpacesCannotBeSaved_digitsAndLimitAreAccepted() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+        val limit = "a".repeat(InputValidation.SHORT_TEXT_MAX_LENGTH)
+
+        viewModel.setAddName("")
+        assertEquals(UiText.Resource(R.string.inputErrorBlank), viewModel.content.addNameError)
+        assertFalse(viewModel.content.canSaveAdd(GENEVA))
+
+        viewModel.setAddName("   ")
+        assertEquals(UiText.Resource(R.string.inputErrorBlank), viewModel.content.addNameError)
+        assertFalse(viewModel.content.canSaveAdd(GENEVA))
+
+        viewModel.setAddName("Fam\u200Bily")
+        assertEquals("Family", viewModel.content.addName)
+
+        viewModel.setAddName("Migros 2")
+        assertNull(viewModel.content.addNameError)
+        assertTrue(viewModel.content.canSaveAdd(GENEVA))
+
+        viewModel.setAddName(limit)
+        assertEquals(limit, viewModel.content.addName)
+        assertNull(viewModel.content.addNameError)
+
+        viewModel.setAddName(limit + "x")
+        assertEquals(limit, viewModel.content.addName)
+        assertNull(viewModel.content.addNameError)
+
+        viewModel.setRenameName("")
+        assertEquals(UiText.Resource(R.string.inputErrorBlank), viewModel.content.renameNameError)
+        assertFalse(viewModel.content.canSaveRename(home.name))
+
+        viewModel.setRenameName("   ")
+        assertFalse(viewModel.content.canSaveRename(home.name))
+
+        viewModel.setRenameName("Migros 2")
+        assertNull(viewModel.content.renameNameError)
+        assertTrue(viewModel.content.canSaveRename(home.name))
+
+        viewModel.beginRename(home)
+        assertEquals(home.name, viewModel.content.renameName)
+        assertFalse(viewModel.content.canSaveRename(home.name))
+
+        viewModel.setRenameName(limit + "!")
+        assertEquals(limit, viewModel.content.renameName)
+        assertTrue(viewModel.content.canSaveRename(home.name))
+
+        // Default originalName is "": any valid rename differs from it.
+        assertTrue(viewModel.content.canSaveRename())
+        viewModel.clearRenameName()
+        assertFalse(viewModel.content.canSaveRename())
+      }
+
+  @Test
+  fun saveAddAndRename_useTheCleanedNameAndRefuseAnUnchangedRename() =
+      runTest(dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.setAddName("  Migros 2  ")
+        viewModel.saveAddPlace(GENEVA)
+        assertTrue(viewModel.content.places.any { it.name == "Migros 2" })
+
+        viewModel.beginRename(home)
+        viewModel.saveRenamePlace(home)
+        runCurrent()
+        // An unchanged rename must not reach the repository.
+        coVerify(exactly = 0) { circles.updatePlace(any(), any()) }
+        assertEquals("Home", viewModel.content.places.first { it.id == home.id }.name)
+
+        viewModel.setRenameName("  My home  ")
+        viewModel.saveRenamePlace(home)
+        assertEquals("My home", viewModel.content.places.first { it.id == home.id }.name)
+
+        viewModel.setAddName(" ")
+        val before = viewModel.content.places.map { it.name }
+        viewModel.saveAddPlace(GENEVA)
+        assertEquals(before, viewModel.content.places.map { it.name })
+
+        viewModel.setRenameName(" ")
+        viewModel.saveRenamePlace(home)
+        assertEquals("My home", viewModel.content.places.first { it.id == home.id }.name)
+      }
+
+  @Test
+  fun previewState_setAddAndRenameNamesUpdateContentAndIgnoreNonContent() =
+      runTest(dispatcher) {
+        val viewModel =
+            SavedPlacesViewModel(
+                initialState = SavedPlacesUIState.Content(places = listOf(home)),
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+            )
+
+        viewModel.setAddName("Fam\u200Bily")
+        assertEquals("Family", viewModel.content.addName)
+        assertNull(viewModel.content.addNameError)
+        assertTrue(viewModel.content.canSaveAdd(GENEVA))
+
+        viewModel.beginRename(home)
+        assertEquals(home.name, viewModel.content.renameName)
+        assertFalse(viewModel.content.canSaveRename(home.name))
+        viewModel.setRenameName("My home")
+        assertTrue(viewModel.content.canSaveRename(home.name))
+        // Reads the preview rename field through formRenameName(); preview has no live list write.
+        viewModel.saveRenamePlace(home)
+        assertEquals("Home", viewModel.content.places.first { it.id == home.id }.name)
+
+        viewModel.setAddName("Preview shop")
+        viewModel.saveAddPlace(GENEVA)
+        assertEquals(listOf(home), viewModel.content.places)
+
+        viewModel.clearRenameName()
+        assertEquals("", viewModel.content.renameName)
+        assertEquals(UiText.Resource(R.string.inputErrorBlank), viewModel.content.renameNameError)
+
+        val blocked =
+            SavedPlacesViewModel(
+                initialState = SavedPlacesUIState.BlockingError(R.string.savedPlacesErrorLoad),
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+            )
+        blocked.setAddName("Pharmacy")
+        blocked.setRenameName("Pharmacy")
+        assertTrue(blocked.uiState.value is SavedPlacesUIState.BlockingError)
+      }
 }
