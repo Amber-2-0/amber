@@ -42,6 +42,7 @@ import com.github.se.amber.ui.calendar.reminder.openNotificationSettings
 import com.github.se.amber.ui.calendar.reminder.rememberReminderNotificationsAllowed
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
+import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
@@ -69,8 +70,8 @@ object AddAppointmentTestTags {
 }
 
 /**
- * Displays the add appointment screen, with a title, start time, duration, note and the reminders.
- * A reminder is added through a popup ([AppointmentReminderPopup]).
+ * Displays the add appointment screen, with a title, start time, duration, note, an optional
+ * place and the reminders. A reminder is added through a popup ([AppointmentReminderPopup]).
  *
  * What is typed or chosen is sent to [viewModel], and the add button asks it to add the event.
  *
@@ -184,6 +185,18 @@ fun AddAppointmentScreen(
                 maxChar = MAX_CHAR_DESCRIPTION,
             )
           }
+
+          DisplayLocation(
+              savedPlaceNamesById = uiState.savedPlaceNamesById,
+              state = uiState.location,
+              onSavedPlaceClick = viewModel::selectPlace,
+              onQueryChange = viewModel::setPlaceQuery,
+              onSuggestionClick = viewModel::selectPlace,
+              onRetrySearch = viewModel::retryPlaceSearch,
+              searchFailedText = stringResource(R.string.addAppointmentLocationSearchFailed),
+              noPlaceFoundText = stringResource(R.string.addAppointmentLocationNoPlaceFound),
+          )
+
           DisplayAppointmentReminders(
               reminderMinutesBefore = uiState.reminders.minutesBefore,
               onRemove = viewModel::removeReminder,

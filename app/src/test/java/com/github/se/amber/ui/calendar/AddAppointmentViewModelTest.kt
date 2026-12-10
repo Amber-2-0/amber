@@ -12,6 +12,7 @@ import com.github.se.amber.data.appointment.FakeAppointmentRepository
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleError
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
@@ -26,11 +27,14 @@ import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MINUTES_PER_DAY
 import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.REMINDER_MINUTE_STEP
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
+import com.github.se.amber.ui.common.location.LocationUIState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -74,6 +78,14 @@ class AddAppointmentViewModelTest {
   private val careCircleRepo = mockk<CareCircleRepository>()
   private val circle = CareCircle(id = CIRCLE, patientId = PATIENT)
   private val day = LocalDate.of(2026, 11, 21)
+  private val lausanne = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
+  private val lausanneAddress = "Place de la Gare, 1003 Lausanne"
+  private val doctor =
+      Place(id = "doctor", name = "Dr. Martin", location = GeoLocation(lat = 46.5, lng = 6.6))
+  private val unmapped = Place(id = "unmapped", name = "Grandma's house")
+  private val circleWithPlaces =
+      circle.copy(places = mapOf(doctor.id to doctor, unmapped.id to unmapped))
+  private var placeSearch = PlaceSearchRepository { _, _ -> Result.success(emptyList()) }
 
   @Before
   fun setUp() {
@@ -273,6 +285,131 @@ class AddAppointmentViewModelTest {
     appointments.failWith = AppointmentError.PermissionDenied()
     addWithTitle(TITLE)
     assertTrue(appointments.appointmentsOf(CIRCLE).isEmpty())
+  }
+
+  // ---- Place ----
+
+  @Test
+  fun cannotAddWithATypedPlaceThatWasNotPicked() {
+    val state = AddAppointmentUIState(title = TITLE, location = LocationUIState(query = "Lausanne"))
+    assertFalse(state.canAdd)
+  }
+
+  @Test
+  fun searchedPlaceThatIsSelectedIsSaved() {
+    placeSearch = PlaceSearchRepository { _, _ ->
+      Result.success(listOf(FoundPlace(lausanne, lausanneAddress)))
+    }
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setPlaceQuery("Lausanne")
+    dispatcher.scheduler.advanceUntilIdle()
+    val suggestion = viewModel.uiState.value.location.suggestions.single()
+
+    viewModel.selectPlace(suggestion)
+    viewModel.addAppointment(day)
+
+    assertEquals(lausanne.copy(placeName = lausanneAddress), saved().location)
+  }
+
+  @Test
+  fun savedPlaceChipIsSavedWithItsCoordinatesAndName() {
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(circleWithPlaces)
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+
+    viewModel.selectPlace(doctor.id)
+    viewModel.addAppointment(day)
+
+    assertEquals(doctor.location.copy(placeName = doctor.name), saved().location)
+  }
+
+  @Test
+  fun typedPlaceThatWasNotPickedSavesNothing() {
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setPlaceQuery("Lausanne")
+
+    viewModel.addAppointment(day)
+
+    assertTrue(appointments.appointmentsOf(CIRCLE).isEmpty())
+    assertFalse(viewModel.uiState.value.isAdding)
+    assertNull(viewModel.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun clearedPlaceFieldSavesAnEmptyLocation() {
+    val viewModel = viewModel()
+    viewModel.setTitle(TITLE)
+    viewModel.setPlaceQuery("Lausanne")
+    viewModel.setPlaceQuery("")
+
+    viewModel.addAppointment(day)
+
+    assertEquals(GeoLocation(), saved().location)
+  }
+
+  @Test
+  fun savedPlaceChipsAreTheCirclePlacesWithCoordinates() {
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(circleWithPlaces)
+    val viewModel = viewModel()
+    assertEquals(mapOf(doctor.id to doctor.name), viewModel.uiState.value.savedPlaceNamesById)
+  }
+
+  @Test
+  fun failedSavedPlacesLoadLeavesNoChipsAndNoError() {
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.failure(CareCircleError.Network)
+    val viewModel = viewModel()
+    assertTrue(viewModel.uiState.value.savedPlaceNamesById.isEmpty())
+    assertNull(viewModel.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun savedPlacesLoadThatThrowsLeavesNoChipsAndNoError() {
+    coEvery { profileRepo.getProfile(UID) } throws IllegalStateException("boom")
+    val viewModel = viewModel()
+    assertTrue(viewModel.uiState.value.savedPlaceNamesById.isEmpty())
+    assertNull(viewModel.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun unknownSavedPlaceIdIsIgnored() {
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(circleWithPlaces)
+    val viewModel = viewModel()
+    viewModel.selectPlace(unmapped.id)
+    assertNull(viewModel.uiState.value.location.pickedPlace)
+  }
+
+  @Test
+  fun selectingThePickedChipAgainDropsIt() {
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(circleWithPlaces)
+    val viewModel = viewModel()
+    viewModel.selectPlace(doctor.id)
+    viewModel.selectPlace(doctor.id)
+    assertNull(viewModel.uiState.value.location.pickedPlace)
+    assertNull(viewModel.uiState.value.location.selectedPlaceId)
+  }
+
+  @Test
+  fun retryPlaceSearchShowsThePlacesFoundOnceTheSearchWorks() {
+    var fails = true
+    placeSearch = PlaceSearchRepository { _, _ ->
+      if (fails) Result.failure(IllegalStateException("offline"))
+      else Result.success(listOf(FoundPlace(lausanne, lausanneAddress)))
+    }
+    val viewModel = viewModel()
+    viewModel.setPlaceQuery("Lausanne")
+    dispatcher.scheduler.advanceUntilIdle()
+    assertTrue(viewModel.uiState.value.location.searchFailed)
+
+    fails = false
+    viewModel.retryPlaceSearch()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(
+        listOf(lausanne.copy(placeName = lausanneAddress)),
+        viewModel.uiState.value.location.suggestions,
+    )
   }
 
   // ---- Result of the add ----
@@ -659,6 +796,8 @@ class AddAppointmentViewModelTest {
               profileRepo = profileRepo,
               activeCircleRepo = activeCircleRepo,
               careCircleRepo = careCircleRepo,
+              placeRepo =
+                  PlaceSearchRepository { query, near -> placeSearch.searchNear(query, near) },
           )
           .also { viewModels += it }
 
