@@ -5,6 +5,7 @@ package com.github.se.amber.ui.common.location
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,10 +58,10 @@ class LocationFieldTest {
   private fun runCurrent() = dispatcher.scheduler.runCurrent()
 
   @Test
-  fun aQueryShorterThanThreeIsNotSearched() {
+  fun aQueryShorterThanTheMinimumIsNotSearched() {
     val field = newField()
 
-    field.setQuery("La")
+    field.setQuery("L".repeat(MIN_PLACE_QUERY_LENGTH - 1))
     advanceUntilIdle()
 
     assertTrue(search.queries.isEmpty())
@@ -72,13 +73,14 @@ class LocationFieldTest {
   fun typingWaitsForThePauseAndSearchesOnlyTheLastText() {
     search.answer = { Result.success(listOf(FoundPlace(lausanne, lausanneAddress))) }
     val field = newField()
+    val pause = LocationField.SEARCH_DEBOUNCE.inWholeMilliseconds
 
     field.setQuery("Lau")
-    advanceTimeBy(200)
+    advanceTimeBy(pause - 1)
     field.setQuery("Lausa")
-    advanceTimeBy(200)
+    advanceTimeBy(pause - 1)
     field.setQuery("Lausanne")
-    advanceTimeBy(299)
+    advanceTimeBy(pause - 1)
     runCurrent()
     assertTrue(search.queries.isEmpty())
     assertTrue(field.state.value.isSearching)
@@ -100,15 +102,31 @@ class LocationFieldTest {
     advanceUntilIdle()
     assertEquals(listOf("Lausanne" to null), search.queries) // the search is running
 
-    field.select(geneva)
-    reply.complete(Result.success(listOf(FoundPlace(lausanne))))
+    field.select(lausanne) // named like the typed text, so only the picked place can stop it
+    reply.complete(Result.success(listOf(FoundPlace(geneva))))
     advanceUntilIdle()
 
     val state = field.state.value
-    assertEquals(geneva, state.pickedPlace)
-    assertEquals("Geneva", state.query)
+    assertEquals(lausanne, state.pickedPlace)
+    assertEquals("Lausanne", state.query)
     assertTrue(state.suggestions.isEmpty())
     assertFalse(state.isSearching)
+  }
+
+  @Test
+  fun aResultForOlderTextIsIgnoredWhileTheNewTextWaits() {
+    val reply = CompletableDeferred<Result<List<FoundPlace>>>()
+    search.answer = { if (it == "Lausanne") reply.await() else Result.success(emptyList()) }
+    val field = newField()
+    field.setQuery("Lausanne")
+    advanceUntilIdle() // the Lausanne search is running
+
+    field.setQuery("Geneva") // its pause starts, the old search isn't cancelled yet
+    reply.complete(Result.success(listOf(FoundPlace(lausanne))))
+    runCurrent()
+
+    assertTrue(field.state.value.suggestions.isEmpty())
+    assertTrue(field.state.value.isSearching)
   }
 
   @Test

@@ -187,7 +187,7 @@ class LocationField(
         }
   }
 
-  private companion object {
+  internal companion object {
     /** How long the user must stop typing before their search is sent. */
     val SEARCH_DEBOUNCE = 300.milliseconds
   }

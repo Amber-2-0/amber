@@ -321,7 +321,7 @@ class AddAppointmentViewModelTest {
     viewModel.selectPlace(doctor.id)
     viewModel.addAppointment(day)
 
-    assertEquals(GeoLocation(lat = 46.5, lng = 6.6, placeName = "Dr. Martin"), saved().location)
+    assertEquals(doctor.location.copy(placeName = doctor.name), saved().location)
   }
 
   @Test

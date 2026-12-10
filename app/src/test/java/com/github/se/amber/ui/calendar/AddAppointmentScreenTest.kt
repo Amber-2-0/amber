@@ -266,18 +266,13 @@ class AddAppointmentScreenTest {
   }
 
   @Test
-  fun locationSectionIsShownUnderTheNote() {
-    showScreen()
+  fun locationSectionIsShownAndTheTypedAddressIsSentToTheViewModel() {
+    val viewModel = viewModel()
+    showScreen(viewModel)
     composeTestRule
         .onNodeWithTag(UploadMediaLocationTestTags.SECTION)
         .performScrollTo()
         .assertIsDisplayed()
-  }
-
-  @Test
-  fun typedAddressIsSentToTheViewModel() {
-    val viewModel = viewModel()
-    showScreen(viewModel)
     field(UploadMediaLocationTestTags.SEARCH_FIELD).performScrollTo().performTextInput("Lausanne")
     verify { viewModel.setPlaceQuery("Lausanne") }
   }
