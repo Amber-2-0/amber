@@ -1,8 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.ui.caregiver.upload.media
+package com.github.se.amber.ui.utils.picker
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -32,11 +33,10 @@ private class FakeDateSelectionListener {
 }
 
 /**
- * UI tests for [com.github.se.amber.ui.caregiver.upload.media.DisplayScrollableDatePicker].
- * Everything is located through test tags, and expected values are derived from the date under test
- * (never from displayed strings).
+ * UI tests for [DisplayScrollableDatePicker]. Everything is located through test tags, and expected
+ * values are derived from the date under test (never from displayed strings).
  */
-class CaregiverUtilsAndroidTest {
+class DatePickerTest {
 
   // ------------------DisplayScrollableDatePickerTest-------------------------
 
@@ -354,5 +354,15 @@ class CaregiverUtilsAndroidTest {
     composeRule
         .onNodeWithTag(DatePickerTestTags.boxValue(DateField.DAY), useUnmergedTree = true)
         .assertTextEquals(DateField.DAY.format(DateField.DAY.valueIn(initialDate)!!, appLocale))
+  }
+
+  // ---------- preview ----------
+
+  @Test
+  fun preview_showsTheDatePicker() {
+    composeRule.setContent { DisplayScrollableDatePickerPreview() }
+    composeRule.onNodeWithTag(DatePickerTestTags.box(DateField.YEAR)).assertIsDisplayed()
+    composeRule.onNodeWithTag(DatePickerTestTags.box(DateField.MONTH)).assertIsDisplayed()
+    composeRule.onNodeWithTag(DatePickerTestTags.box(DateField.DAY)).assertIsDisplayed()
   }
 }

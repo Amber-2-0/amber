@@ -3,6 +3,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
@@ -39,7 +40,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -81,6 +86,7 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.PopupDialog
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.google.android.gms.maps.model.LatLng
 
 /** Stable tags for the place popup and each media/card pair. */
@@ -134,6 +140,9 @@ fun MapMediaPopup(
     onRestart: (MediaItem.Audio) -> Unit = {},
     onDismiss: () -> Unit = {},
 ) {
+
+  var cardErrorRes by rememberSaveable { mutableStateOf<Int?>(null) }
+
   PopupDialog(
       isPatient = true,
       title = marker.title(),
@@ -189,6 +198,7 @@ fun MapMediaPopup(
                     )
               }
               MediaCard(
+                  onError = { cardErrorRes = it },
                   modifier = Modifier.fillMaxWidth(),
                   media = media,
                   testTag = MapMediaPopupTestTags.card(media.id),
@@ -198,6 +208,13 @@ fun MapMediaPopup(
         }
       }
     }
+  }
+  cardErrorRes?.let { errorRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorRes,
+        onDismiss = { cardErrorRes = null },
+        isPatient = true,
+    )
   }
 }
 

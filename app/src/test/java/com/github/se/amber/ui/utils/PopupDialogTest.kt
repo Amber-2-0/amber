@@ -37,6 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Tests [PopupDialog] for both roles: its frame, title, close button, content and action button are
@@ -309,6 +310,19 @@ class PopupDialogTest {
 
     assertEquals(caregiverTitleSize, fontSizeOf(PopupDialogForErrorsTestTags.TITLE))
     assertEquals(caregiverErrorMessageSize, fontSizeOf(PopupDialogForErrorsTestTags.MESSAGE))
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun errorPopupIsShownInFrench() {
+    setErrorPopup(isPatient = true)
+
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.TITLE)
+        .assertTextEquals(string(R.string.popupDialogErrorTitle))
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(ERROR_MESSAGE_RES))
   }
 
   @Test

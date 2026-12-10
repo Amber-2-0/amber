@@ -1,5 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
@@ -7,6 +8,7 @@ package com.github.se.amber.ui.map
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -19,20 +21,33 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.R
+import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.location.DevicePosition
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.LAUSANNE_ADDRESS
+import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.TestPlaces.LAUSANNE
 import com.github.se.amber.model.location.found
 import com.github.se.amber.model.location.toMediaMarkers
 import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.ui.media.MediaCardTestTags
+import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.google.android.gms.maps.model.LatLng
+import io.mockk.coEvery
+import io.mockk.mockk
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -473,6 +488,40 @@ class MapUtilsTest {
   @Test
   fun mediaPopupPreviewRendersItsDefaultDialog() {
     composeTestRule.setContent { MapMediaPopupPreview() }
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertIsDisplayed()
+  }
+
+  @Test
+  fun mediaPopup_showsAndDismissesTheErrorOfAMediaCard() {
+    val profileRepository = mockk<ProfileRepository>()
+    coEvery { profileRepository.getProfile("author") } returns Result.success(null)
+    val viewModel = MediaCardViewModel(profileRepository, mockk(), mockk())
+    val owner =
+        object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+          override val viewModelStore = ViewModelStore()
+          override val defaultViewModelProviderFactory =
+              object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T = viewModel as T
+              }
+        }
+    val media = MediaItem.Text(id = "m1", authorId = "author")
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+        AmberAppTheme(dynamicColor = false) {
+          MapMediaPopup(marker = MediaMarker("pin", 46.5, 6.6, "Lausanne", listOf(media)))
+        }
+      }
+    }
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+
+    composeTestRule.onNodeWithTag(MediaCardTestTags.toggleButtonTextShow("m1")).performClick()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(context.getString(R.string.mediaCardErrorAuthorNotFound))
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertIsDisplayed()
   }
 }

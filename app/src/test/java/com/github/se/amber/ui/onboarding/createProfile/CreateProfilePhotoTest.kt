@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -34,7 +35,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * Photo behaviour of [CreateProfileViewModel]: the busy flag, the toast, and which files are kept.
+ * Photo behaviour of [CreateProfileViewModel]: the busy flag, the error message, and which files
+ * are kept.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateProfilePhotoTest {
