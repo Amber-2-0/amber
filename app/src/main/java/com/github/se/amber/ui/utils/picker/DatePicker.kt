@@ -78,7 +78,10 @@ internal object DatePickerTestTags {
 }
 
 /**
- * A part of a [MemoryDate] the user picks on its own.
+ * A part of a date the user picks on its own: the year, the month or the day.
+ *
+ * The members read and change a [MemoryDate], whose month and day may be unknown. The extensions in
+ * `BoundedDatePicker.kt` do the same for a whole [java.time.LocalDate] between two limits.
  *
  * @property labelRes the name shown on the field's box, as a string resource.
  * @property dialogTitleRes the title of the dialog that picks the field's value. It is a whole

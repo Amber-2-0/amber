@@ -39,7 +39,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.asString
-import com.github.se.amber.ui.utils.picker.DisplayScrollableDayPicker
+import com.github.se.amber.ui.utils.picker.DisplayScrollableBoundedDatePicker
 import com.github.se.amber.ui.utils.selectableChipColors
 import java.time.LocalDate
 
@@ -190,7 +190,7 @@ fun DisplayAppointmentRepeat(
             switchTestTag = AppointmentRepeatTestTags.NO_END_SWITCH,
         )
         if (untilDate != null) {
-          DisplayScrollableDayPicker(
+          DisplayScrollableBoundedDatePicker(
               modifier = Modifier.testTag(AppointmentRepeatTestTags.UNTIL_PICKER),
               date = untilDate,
               minDate = startDate,
