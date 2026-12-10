@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -359,7 +360,7 @@ class UploadAudioViewModelTest {
     assertEquals(NO_PLAYED_FRACTION, vm.uiState.value.playedFraction, 0f)
   }
 
-  // ---------- actions: TODO(), so they throw until implemented ----------
+  // ---------- recording actions ----------
 
   @Test
   fun startRecordingTwiceStartsTheRecorderOnce() {

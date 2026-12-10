@@ -1,6 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -332,8 +333,6 @@ open class AddAppointmentViewModel(
             id = appointmentRepo.newId(),
             title = state.title,
             notes = state.note,
-            // TODO: will need to add a field allowing the user to select
-            //  1. chips for all the attendees
             startAt =
                 date
                     .atTime(state.startTime)
