@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -6,6 +7,7 @@ import com.github.se.amber.model.circle.CareCircle
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,6 +21,8 @@ class CreateProfilePreviewFakesTest {
     assertTrue(PreviewPersonPhotoRepository.setPhoto(circle, "person", File("photo")).isSuccess)
     assertTrue(PreviewPersonPhotoRepository.savePendingPhoto(File("photo")).isSuccess)
     assertTrue(PreviewPersonPhotoRepository.uploadPendingPhoto(circle).isSuccess)
+    assertNull(PreviewPersonPhotoRepository.pendingPhoto())
+    assertTrue(PreviewPersonPhotoRepository.removePendingPhoto().isSuccess)
     assertTrue(PreviewPersonPhotoRepository.getPhotoFile(circle, "path").isFailure)
     PreviewPersonPhotoRepository.clearLocalPhotos()
   }
