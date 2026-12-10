@@ -6,8 +6,12 @@ package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
 import android.util.Log
 import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
@@ -177,6 +181,7 @@ internal val PLACE_SEARCH_DEBOUNCE = 300.milliseconds
  * @param initialState Optional preview / test state.
  * @param connectivityMonitor Tells a search that failed because the phone is offline from one the
  *   search service refused, so only the first one asks to check the connection.
+ * @param savedState Keeps the add-dialog name if Android kills the app while the dialog is open.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedPlacesViewModel(
@@ -188,6 +193,7 @@ class SavedPlacesViewModel(
     locationUpdatesRepository: LocationUpdatesRepository? = null,
     connectivityMonitor: ConnectivityMonitor? = null,
     private val placeSearchDebounce: Duration = PLACE_SEARCH_DEBOUNCE,
+    private val savedState: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
   /**
@@ -248,7 +254,8 @@ class SavedPlacesViewModel(
   )
 
   private val loaded = MutableStateFlow<Loaded>(Loaded.Loading)
-  private val form = MutableStateFlow(Form())
+  private val form =
+      MutableStateFlow(Form(addName = savedState.get<String>(ADD_NAME_KEY).orEmpty()))
   private val errorMsgRes = MutableStateFlow<Int?>(null)
 
   /** Fixed state for previews and screen tests when [initialState] was passed. */
@@ -288,6 +295,7 @@ class SavedPlacesViewModel(
 
   init {
     if (initialState == null) {
+      viewModelScope.launch { form.collect { savedState[ADD_NAME_KEY] = it.addName } }
       load()
       viewModelScope.launch {
         // Qualify with this so we use the lazy property, not the nullable constructor param.
@@ -442,8 +450,10 @@ class SavedPlacesViewModel(
   /**
    * Updates the add-dialog name: [InputValidation.PLACE_NAME.clean] removes pasted invisible
    * characters and cuts at the limit.
+   *
+   * @param name The name typed in the add dialog; defaults to empty to clear the field.
    */
-  fun setAddName(name: String) {
+  fun setAddName(name: String = "") {
     val cleaned = InputValidation.PLACE_NAME.clean(name)
     val preview = previewUiState
     if (preview != null) {
@@ -457,8 +467,10 @@ class SavedPlacesViewModel(
   /**
    * Updates the rename-dialog name: [InputValidation.PLACE_NAME.clean] removes pasted invisible
    * characters and cuts at the limit.
+   *
+   * @param name The name typed in the rename dialog; defaults to empty to clear the field.
    */
-  fun setRenameName(name: String) {
+  fun setRenameName(name: String = "") {
     val cleaned = InputValidation.PLACE_NAME.clean(name)
     val preview = previewUiState
     if (preview != null) {
@@ -469,14 +481,18 @@ class SavedPlacesViewModel(
     }
   }
 
-  /** Puts [place]'s current name into the rename field so the dialog can open on it. */
+  /**
+   * Puts [place]'s current name into the rename field so the dialog can open on it.
+   *
+   * @param place The place being renamed; required, so there is no default.
+   */
   fun beginRename(place: Place) {
     setRenameName(place.name)
   }
 
   /** Clears the rename field when the rename dialog closes. */
   fun clearRenameName() {
-    setRenameName("")
+    setRenameName()
   }
 
   /** Saves a new place named [name] at [location], found by the search or by "I'm here now". */
@@ -488,6 +504,8 @@ class SavedPlacesViewModel(
   /**
    * Saves the add-dialog name at [location], if [InputValidation.PLACE_NAME] accepts it. The stored
    * name is trimmed.
+   *
+   * @param location Where to save the place; required, so there is no default.
    */
   fun saveAddPlace(location: GeoLocation) {
     val typed = formAddName()
@@ -505,6 +523,8 @@ class SavedPlacesViewModel(
   /**
    * Saves the rename-dialog name onto [place], if [InputValidation.PLACE_NAME] accepts it and it
    * differs from the current name. The stored name is trimmed.
+   *
+   * @param place The place to rename; required, so there is no default.
    */
   fun saveRenamePlace(place: Place) {
     val typed = formRenameName()
@@ -614,7 +634,13 @@ class SavedPlacesViewModel(
         }
   }
 
-  private companion object {
-    const val TAG = "SavedPlacesViewModel"
+  companion object {
+    private const val TAG = "SavedPlacesViewModel"
+    private const val ADD_NAME_KEY = "savedPlacesAddName"
+
+    /** Gives the view model its saved state, which the default factory wouldn't. */
+    val Factory = viewModelFactory {
+      initializer { SavedPlacesViewModel(savedState = createSavedStateHandle()) }
+    }
   }
 }

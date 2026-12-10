@@ -130,7 +130,10 @@ object SavedPlacesTestTags {
  */
 @NonRestartableComposable
 @Composable
-fun SavedPlacesScreen(viewModel: SavedPlacesViewModel = viewModel(), onBackClick: () -> Unit = {}) {
+fun SavedPlacesScreen(
+    viewModel: SavedPlacesViewModel = viewModel(factory = SavedPlacesViewModel.Factory),
+    onBackClick: () -> Unit = {},
+) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val resources = LocalResources.current
   var showAddDialog by rememberSaveable { mutableStateOf(false) }

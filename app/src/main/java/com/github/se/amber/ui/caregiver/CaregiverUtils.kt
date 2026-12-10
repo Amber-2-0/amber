@@ -302,6 +302,9 @@ object DisplayTextFieldTestTags {
  *   focus.
  * @param error The optional error message displayed under the field, e.g. for a wrong format; it is
  *   shown instead of [emptyErrorMessage].
+ * @param containerModifier The modifier applied to the outer column that wraps the field and its
+ *   error; use this for the component's width, padding, alignment, or weight. [modifier] stays on
+ *   the editable field for tags, focus, or height.
  * @param minLines The minimum number of lines displayed by the text field.
  * @param maxLines The maximum number of lines displayed by the text field.
  * @param maxChar The maximum number of character displayed by the text field.
@@ -321,6 +324,7 @@ fun DisplayTextField(
     maxChar: Int = MAX_CHAR_DEFAULT,
     singleLine: Boolean = false,
     error: String? = null,
+    containerModifier: Modifier = Modifier,
 ) {
   assert(maxChar > 0)
   assert(minLines > 0)
@@ -350,7 +354,7 @@ fun DisplayTextField(
 
   // One Column so a parent Box cannot stack the field and its error on top of each other.
   // Keep [modifier] on the focusable field so caller testTags still hit RequestFocus / Error.
-  Column(modifier = Modifier.fillMaxWidth()) {
+  Column(modifier = containerModifier.fillMaxWidth()) {
     // OutlinedTextField can't take a border thickness, so this is its body with a thicker outline.
     CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
       BasicTextField(

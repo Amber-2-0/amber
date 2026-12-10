@@ -4,6 +4,7 @@
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
+import androidx.lifecycle.SavedStateHandle
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
@@ -36,10 +37,13 @@ import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.utils.UiText
+import io.mockk.clearMocks
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.spyk
 import io.mockk.unmockkObject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -95,7 +99,7 @@ class SavedPlacesViewModelTest {
 
   /** A zero-width space: invisible, so a user can only paste it, and the rules remove it. */
   private val invisible = "\u200B"
-  private val circles = FakePlacesRepository()
+  private val circles = spyk(FakePlacesRepository())
   private val profiles = mockk<ProfileRepository>()
   private val activeCircle = FakeActiveCircleRepository("circle1")
   private val search = FakePlaceSearch()
@@ -112,6 +116,7 @@ class SavedPlacesViewModelTest {
   @Before
   fun setUp() {
     Dispatchers.setMain(dispatcher)
+    clearMocks(circles, answers = false, recordedCalls = true)
     coEvery { profiles.getCurrentProfile() } returns Result.success(caregiver)
     circles.places.value = mapOf("circle1" to listOf(bakery, home))
   }
@@ -735,6 +740,48 @@ class SavedPlacesViewModelTest {
   }
 
   @Test
+  fun addName_isRestoredFromSavedState() =
+      runTest(dispatcher) {
+        val savedState = SavedStateHandle(mapOf("savedPlacesAddName" to "Pharmacy"))
+        val viewModel =
+            SavedPlacesViewModel(
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+                connectivityMonitor = connectivity,
+                placeSearchDebounce = Duration.ZERO,
+                savedState = savedState,
+            )
+
+        assertEquals("Pharmacy", viewModel.content.addName)
+      }
+
+  @Test
+  fun addName_isPersistedAndClearedInSavedState() =
+      runTest(dispatcher) {
+        val savedState = SavedStateHandle()
+        val viewModel =
+            SavedPlacesViewModel(
+                placesRepository = circles,
+                profileRepository = profiles,
+                activeCircleRepository = activeCircle,
+                placeSearchRepository = search,
+                locationUpdatesRepository = location,
+                connectivityMonitor = connectivity,
+                placeSearchDebounce = Duration.ZERO,
+                savedState = savedState,
+            )
+
+        viewModel.setAddName("Home")
+        assertEquals("Home", savedState.get<String>("savedPlacesAddName"))
+
+        viewModel.closeForm()
+        assertEquals("", savedState.get<String>("savedPlacesAddName"))
+      }
+
+  @Test
   fun placeName_blankOrSpacesCannotBeSaved_digitsAndLimitAreAccepted() =
       runTest(dispatcher) {
         val viewModel = createViewModel()
@@ -799,9 +846,12 @@ class SavedPlacesViewModelTest {
 
         viewModel.beginRename(home)
         viewModel.saveRenamePlace(home)
+        runCurrent()
+        // An unchanged rename must not reach the repository.
+        coVerify(exactly = 0) { circles.updatePlace(any(), any()) }
         assertEquals("Home", viewModel.content.places.first { it.id == home.id }.name)
 
-        viewModel.setRenameName("My home")
+        viewModel.setRenameName("  My home  ")
         viewModel.saveRenamePlace(home)
         assertEquals("My home", viewModel.content.places.first { it.id == home.id }.name)
 

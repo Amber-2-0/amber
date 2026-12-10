@@ -563,6 +563,8 @@ class SavedPlacesScreenTest {
 
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_DIALOG).assertDoesNotExist()
     verify { viewModel.clearRenameName() }
+    // Dismissing the dialog must never trigger a save.
+    verify(exactly = 0) { viewModel.saveRenamePlace(any()) }
     assertEquals("", (state.value as SavedPlacesUIState.Content).renameName)
   }
 
