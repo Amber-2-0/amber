@@ -1,6 +1,7 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.navigation
 
@@ -85,6 +86,16 @@ class TopNavigationMenuRobolectricTest {
   }
 
   @Test
+  @Config(qualifiers = "fr")
+  fun goBackLabelIsInFrenchWhenThePhoneIsInFrench() {
+    composeTestRule.setContent {
+      AmberAppTheme { TopNavigationMenu(action = TopNavigationAction.GO_BACK) }
+    }
+
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertTextEquals("Retour")
+  }
+
+  @Test
   @Config(qualifiers = "de")
   fun labelsFallBackToEnglishForAnUnsupportedLanguage() {
     composeTestRule.setContent { AmberAppTheme { TopNavigationMenu() } }
@@ -140,6 +151,33 @@ class TopNavigationMenuRobolectricTest {
 
     composeTestRule.onNodeWithTag(TITLE_TAG).assertDoesNotExist()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU).assertIsDisplayed()
+  }
+
+  @Test
+  fun cancelTopBar_defaultActionShowsCancel() {
+    composeTestRule.setContent { AmberAppTheme { CancelTopBar() } }
+
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.navigationCancel))
+  }
+
+  @Test
+  fun cancelTopBar_goBackActionShowsGoBack_andInvokesOnBackClick() {
+    var backClicks = 0
+    composeTestRule.setContent {
+      AmberAppTheme {
+        CancelTopBar(action = TopNavigationAction.GO_BACK, onBackClick = { backClicks++ })
+      }
+    }
+
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .assertIsDisplayed()
+        .assertTextEquals(string(R.string.navigationGoBack))
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    assertEquals(1, backClicks)
   }
 
   @Test

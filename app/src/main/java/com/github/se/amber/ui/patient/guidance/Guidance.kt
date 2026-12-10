@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -40,6 +41,7 @@ import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.PatientScreen
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
+import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientDialog
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
@@ -104,6 +106,7 @@ fun GuidanceScreen(
             isPatient = true,
             // While guiding, the map gets the space: the step card says where they're going
             showTitle = phase !is GuidancePhase.Guiding,
+            action = TopNavigationAction.GO_BACK,
             onBackClick = askOrLeave,
         )
       },

@@ -1,4 +1,5 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.boardOfPeople
 
@@ -41,6 +42,7 @@ import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
+import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BOARD_OF_PEOPLE_MIN_CELL_WIDTH
@@ -99,6 +101,7 @@ fun BoardOfPeopleScreen(
             titleTestTag = BoardOfPeopleTestTags.TITLE,
             isPatient = isPatient,
             showTitle = isRoleKnown,
+            action = TopNavigationAction.GO_BACK,
             onBackClick = onBack,
         )
       },
