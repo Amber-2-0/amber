@@ -142,6 +142,7 @@
     <string name="createProfileErrorUnknown">Impossible de créer votre profil. Veuillez réessayer.</string>
     <string name="createProfileErrorCannotPreparePhoto">Cette photo ne peut pas être utilisée. Choisissez-en une autre.</string>
     <string name="createProfileErrorPhoto">Impossible d\'enregistrer votre photo. Veuillez réessayer.</string>
+    <string name="createProfileErrorRemovePhoto">Impossible de supprimer votre photo. Veuillez réessayer.</string>
     <string name="createProfileErrorCamera">Impossible d\'ouvrir l\'appareil photo.</string>
 
     <!-- CreateCareCircle -->
@@ -736,7 +737,6 @@
     <string name="dayAppointmentsTime">%1$s – %2$s</string>
 
     <!-- AppointmentDetails -->
-    <string name="appointmentDetailsDone">OK</string>
     <string name="appointmentDetailsDateIcon">Date</string>
     <string name="appointmentDetailsTimeIcon">Heure</string>
     <string name="appointmentDetailsTime">%1$s – %2$s</string>

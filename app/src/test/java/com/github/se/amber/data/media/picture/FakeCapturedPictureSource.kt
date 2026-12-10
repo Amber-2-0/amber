@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.data.media.picture
 
@@ -32,11 +33,17 @@ class FakeCapturedPictureSource(private val fallback: File = File("unused")) :
   /** When true, [read] throws an [IOException]. */
   var failRead = false
 
+  /** When set, [read] throws this instead of the [failRead] [IOException]. */
+  var failReadWith: Exception? = null
+
   /** When set, [discard] throws this after recording the URI. */
   var failDiscard: Exception? = null
 
   /** When set, [newCaptureUri] suspends until this completes, after recording the call. */
   var createGate: CompletableDeferred<Unit>? = null
+
+  /** When set, [read] suspends until this completes. */
+  var readGate: CompletableDeferred<Unit>? = null
 
   private var next = 0
 
@@ -48,6 +55,8 @@ class FakeCapturedPictureSource(private val fallback: File = File("unused")) :
   }
 
   override suspend fun read(uri: String): PickedImage {
+    readGate?.await()
+    failReadWith?.let { throw it }
     if (failRead) throw IOException("unreadable")
     return PickedImage(files[uri] ?: fallback, 4, 6)
   }

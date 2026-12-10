@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
@@ -10,112 +11,73 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Keeps the one profile photo chosen while creating a profile, and the files behind its preview.
+ * Keeps the one profile photo chosen while creating a profile.
  *
- * Three files are involved, and only the last of them must stay:
- * - The gallery copy is the file a [SelectedPictureReader] returned. This class owns it once it is
- *   the preview: it is deleted when a later photo replaces it, when saving it was refused and it is
- *   not already the preview, and on [release].
- * - A camera capture is owned by [camera]. This class remembers the URI behind the preview and
- *   discards it when another photo replaces it, when that capture could not be saved, and on
- *   [release]. Discarding deletes the capture. The preview path is that same file, so replacing it
- *   or [release] also deletes the path.
- * - The repository's pending copy is written by [PersonPhotoRepository.savePendingPhoto]. It must
- *   stay: [release] does not delete it. The repository uploads it with the profile, or removes it
- *   on sign-out.
+ * The photo shown in the circle is always the repository's pending copy, the file that is uploaded
+ * with the circle. A picked picture is only the input of [PersonPhotoRepository.savePendingPhoto]:
+ * a gallery copy is deleted and a camera capture is discarded once that save is over, whether it
+ * worked or not. So the photo shown and the photo uploaded can't differ.
  *
- * Discarding the previous capture is only cleanup. A failure there is logged and does not fail the
- * save: the new photo is already pending and already the preview. Cancellation is rethrown.
+ * [version] counts the photo changes made here. It has two jobs. The pending copy always has the
+ * same path, so the screen uses [version] to tell a new photo from the previous one. And
+ * [showPending] uses it to ignore a read that started before the user changed the photo.
+ *
+ * Deleting an input file is only cleanup. A failure there is logged and does not fail the save.
+ * Cancellation is rethrown.
  *
  * @param photos store that keeps the pending profile photo.
- * @param camera discards a capture that is no longer the preview.
- * @param ioDispatcher dispatcher on which a gallery preview file is deleted.
+ * @param camera discards a capture once it is saved.
+ * @param ioDispatcher dispatcher on which a gallery copy is deleted.
  */
 class PendingProfilePhoto(
     private val photos: PersonPhotoRepository,
     private val camera: CapturedPictureSource,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-  /** Local preview file shown in the circle, or null when there is none. */
-  var previewPath: String? = null
+  /** The pending copy shown in the circle, or null when there is none. */
+  var shown: File? = null
     private set
 
-  /** The capture URI whose picture is the current preview, or null when it is not a capture. */
-  var savedCaptureUri: String? = null
+  /** How many times a save or a remove succeeded here. 0 until the user changes the photo. */
+  var version = 0
     private set
 
   /**
-   * Saves the gallery copy [file] as the pending photo and shows it.
+   * Shows [file], the pending copy read after a relaunch.
    *
-   * On success, discards the capture behind the previous preview, if there was one. On failure,
-   * deletes [file] when it is not already the preview. A failed [Result] contains the repository
-   * failure, or the exception that escaped [PersonPhotoRepository.savePendingPhoto].
+   * @return false, changing nothing, when the user saved or removed a photo since this screen
+   *   opened: the read may have started before that, so its result is out of date.
+   */
+  fun showPending(file: File): Boolean {
+    if (version != 0) return false
+    shown = file
+    return true
+  }
+
+  /**
+   * Saves the gallery copy [file] as the pending photo and shows it, then deletes [file]. On
+   * failure, the current photo stays. A failed [Result] contains the repository failure, or the
+   * exception that escaped [PersonPhotoRepository.savePendingPhoto].
    */
   suspend fun saveGalleryFile(file: File): Result<Unit> =
-      try {
-        photos
-            .savePendingPhoto(file)
-            .fold(
-                onSuccess = {
-                  showPreview(file)
-                  val previousCapture = savedCaptureUri
-                  savedCaptureUri = null
-                  if (previousCapture != null) discard(previousCapture)
-                  Result.success(Unit)
-                },
-                onFailure = { error ->
-                  deleteIfNotPreview(file)
-                  Result.failure(error)
-                },
-            )
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        deleteIfNotPreview(file)
-        Result.failure(e)
-      }
+      save(file).also { withContext(ioDispatcher) { deleteQuietly(file) } }
 
   /**
-   * Saves the camera picture [file] from [uri] as the pending photo and shows it.
-   *
-   * On success, [uri] becomes [savedCaptureUri] and the previous capture is discarded. On failure,
-   * [uri] is discarded and the current preview stays. A failed [Result] contains the repository
-   * failure, or the exception that escaped [PersonPhotoRepository.savePendingPhoto].
+   * Saves the camera picture [file] from [uri] as the pending photo and shows it, then discards
+   * [uri]. On failure, the current photo stays. A failed [Result] contains the repository failure,
+   * or the exception that escaped [PersonPhotoRepository.savePendingPhoto].
    */
-  suspend fun saveCapture(uri: String, file: File): Result<Unit> =
-      try {
-        photos
-            .savePendingPhoto(file)
-            .fold(
-                onSuccess = {
-                  showPreview(file)
-                  rememberSavedCapture(uri)
-                  Result.success(Unit)
-                },
-                onFailure = { error ->
-                  discard(uri)
-                  Result.failure(error)
-                },
-            )
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        discard(uri)
-        Result.failure(e)
-      }
+  suspend fun saveCapture(uri: String, file: File): Result<Unit> = save(file).also { discard(uri) }
 
   /**
-   * Discards the saved capture and deletes the preview file. The repository's pending copy stays.
-   * Does nothing when there is no preview.
+   * Deletes the pending copy, so nothing is uploaded later, and shows no photo. On failure, the
+   * photo stays. A failed [Result] contains the repository failure.
    */
-  suspend fun release() {
-    val capture = savedCaptureUri
-    val path = previewPath
-    savedCaptureUri = null
-    previewPath = null
-    if (capture != null) discard(capture)
-    if (path != null) delete(path)
-  }
+  suspend fun removePending(): Result<Unit> =
+      photos.removePendingPhoto().onSuccess {
+        shown = null
+        version++
+      }
 
   /**
    * Discards the capture [uri]. A failure is logged: this is cleanup, and the caller already has
@@ -131,30 +93,22 @@ class PendingProfilePhoto(
     }
   }
 
-  /** Makes [file] the preview and deletes the previous preview file when it is another one. */
-  private suspend fun showPreview(file: File) {
-    val previous = previewPath
-    previewPath = file.path
-    if (previous != null && previous != file.path) delete(previous)
-  }
+  private suspend fun save(file: File): Result<Unit> =
+      try {
+        photos.savePendingPhoto(file).map { pending ->
+          shown = pending
+          version++
+          Unit
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Result.failure(e)
+      }
 
-  /** Remembers [uri] as the capture behind the preview, discarding the previous capture. */
-  private suspend fun rememberSavedCapture(uri: String) {
-    val previous = savedCaptureUri
-    savedCaptureUri = uri
-    if (previous != null && previous != uri) discard(previous)
-  }
-
-  /**
-   * Deletes [file] when it is not the preview. A refused save must not remove the picture shown.
-   */
-  private suspend fun deleteIfNotPreview(file: File) {
-    if (file.path != previewPath) delete(file.path)
-  }
-
-  /** Deletes the file at [path] on [ioDispatcher]. A file that is already gone is fine. */
-  private suspend fun delete(path: String) {
-    withContext(ioDispatcher) { File(path).delete() }
+  /** Deletes [file]. A file that is already gone is fine, and a failure is only logged. */
+  private fun deleteQuietly(file: File) {
+    if (!file.delete() && file.exists()) Log.w(TAG, "Couldn't delete ${file.name}")
   }
 
   private companion object {
