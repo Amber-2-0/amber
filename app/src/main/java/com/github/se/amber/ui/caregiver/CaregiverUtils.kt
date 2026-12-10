@@ -141,7 +141,7 @@ fun DisplayCaregiverSectionTitle(modifier: Modifier = Modifier, title: String = 
     )
     HorizontalDivider(
         modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL),
-        color = MaterialTheme.colorScheme.outlineVariant,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
     )
   }
 }
