@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor (Agent).
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.session
 
@@ -66,6 +67,7 @@ class DeviceSessionRepositoryTest {
                 ioDispatcher = Dispatchers.Unconfined,
             ),
             authRepository,
+            stopCircleReads = { calls += "stopCircleReads" },
         )
   }
 
@@ -76,7 +78,7 @@ class DeviceSessionRepositoryTest {
     assertTrue(result.isSuccess)
     assertFalse(picked.exists())
     assertTrue(otherFile.exists())
-    assertEquals(listOf("clearMedia", "clearMemory", "signOut"), calls)
+    assertEquals(listOf("stopCircleReads", "clearMedia", "clearMemory", "signOut"), calls)
     assertEquals(listOf("clearLocalPhotos"), photoRepository.calls)
   }
 
@@ -91,7 +93,7 @@ class DeviceSessionRepositoryTest {
     // later clearing steps still ran; the session stays open so they can be tried again
     assertFalse(picked.exists())
     assertTrue(otherFile.exists())
-    assertEquals(listOf("clearMemory"), calls)
+    assertEquals(listOf("stopCircleReads", "clearMemory"), calls)
     coVerify(exactly = 0) { authRepository.signOut() }
   }
 
@@ -108,6 +110,6 @@ class DeviceSessionRepositoryTest {
 
     assertSame(failure, result.exceptionOrNull())
     assertFalse(picked.exists())
-    assertEquals(listOf("clearMedia", "clearMemory", "signOut"), calls)
+    assertEquals(listOf("stopCircleReads", "clearMedia", "clearMemory", "signOut"), calls)
   }
 }

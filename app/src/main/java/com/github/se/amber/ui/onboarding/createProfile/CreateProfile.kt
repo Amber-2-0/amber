@@ -3,11 +3,14 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
+import android.Manifest
 import android.content.ActivityNotFoundException
-import android.widget.Toast
+import android.content.pm.PackageManager
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
@@ -46,6 +50,8 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleRepository
 import com.github.se.amber.ui.authentication.signOut.PreviewSignOutAuthRepository
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
+import com.github.se.amber.ui.media.CameraConsentDialog
+import com.github.se.amber.ui.media.CameraSettingsDialog
 import com.github.se.amber.ui.media.rememberCameraActions
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenu
@@ -56,7 +62,12 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.utils.PopupDialogForErrors
+import com.github.se.amber.ui.utils.androidWillAskPermission
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.clearPermissionAsked
+import com.github.se.amber.ui.utils.openAppSettings
+import com.github.se.amber.ui.utils.rememberPermissionAnswer
 
 /** Stable tags for locating the form controls and validation messages in UI tests. */
 object CreateProfileTestTags {
@@ -103,26 +114,26 @@ fun CreateProfileScreen(
     viewModel: CreateProfileViewModel = viewModel(),
     signOutViewModel: SignOutViewModel = viewModel(),
 ) {
-  val context = LocalContext.current
-  val resources = LocalResources.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val signOutState by signOutViewModel.uiState.collectAsStateWithLifecycle()
+  val context = LocalContext.current
+  val activity = LocalActivity.current
 
-  LaunchedEffect(signOutState.errorMsgRes) {
-    signOutState.errorMsgRes?.let { errorMsgRes ->
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      signOutViewModel.clearErrorMsg()
-    }
+  signOutState.errorMsgRes?.let {
+    PopupDialogForErrors(
+        errorMsgRes = it,
+        onDismiss = signOutViewModel::clearErrorMsg,
+    )
   }
 
   val currentOnSignedOut by rememberUpdatedState(onSignedOut)
   LaunchedEffect(signOutState.signedOut) { if (signOutState.signedOut) currentOnSignedOut() }
 
-  LaunchedEffect(uiState.photoErrorMsgRes) {
-    uiState.photoErrorMsgRes?.let { photoErrorMsgRes ->
-      Toast.makeText(context, resources.getString(photoErrorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearPhotoErrorMsg()
-    }
+  uiState.photoErrorMsgRes?.let {
+    PopupDialogForErrors(
+        errorMsgRes = it,
+        onDismiss = viewModel::clearPhotoErrorMsg,
+    )
   }
   val galleryLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -134,6 +145,24 @@ fun CreateProfileScreen(
           onCaptureCancelled = viewModel::onCaptureCancelled,
           onCameraUnavailable = viewModel::onCameraUnavailable,
       )
+  val cameraPermissionLauncher =
+      rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        context.rememberPermissionAnswer(Manifest.permission.CAMERA, granted, activity)
+        viewModel.onCameraPermissionResult(
+            granted,
+            context.androidWillAskPermission(Manifest.permission.CAMERA, activity),
+        )
+      }
+  val onTakePhotoClick = {
+    val granted =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+    if (granted) context.clearPermissionAsked(Manifest.permission.CAMERA)
+    viewModel.onTakePhotoClick(
+        granted,
+        context.androidWillAskPermission(Manifest.permission.CAMERA, activity),
+    )
+  }
   LaunchedEffect(camera) { viewModel.captureRequests.collect(camera.openCamera) }
 
   Scaffold(
@@ -175,9 +204,10 @@ fun CreateProfileScreen(
       ProfilePhotoPicker(
           name = uiState.name,
           previewPath = uiState.photoPreviewPath,
+          previewVersion = uiState.photoVersion,
           isBusy = uiState.isPhotoBusy,
           enabled = !uiState.isSaving && !signOutState.isSigningOut,
-          onTake = viewModel::onTakePhoto,
+          onTake = onTakePhotoClick,
           onChoose = {
             if (viewModel.onOpenGallery()) {
               try {
@@ -261,6 +291,24 @@ fun CreateProfileScreen(
       }
     }
   }
+
+  CameraConsentDialog(
+      isOpen = uiState.isCameraConsentOpen,
+      onDismiss = viewModel::dismissCameraConsent,
+      onAction = {
+        viewModel.dismissCameraConsent()
+        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+      },
+  )
+
+  CameraSettingsDialog(
+      isOpen = uiState.isCameraSettingsOpen,
+      onDismiss = viewModel::dismissCameraSettings,
+      onOpenSettings = {
+        viewModel.dismissCameraSettings()
+        context.openAppSettings()
+      },
+  )
 }
 
 /**

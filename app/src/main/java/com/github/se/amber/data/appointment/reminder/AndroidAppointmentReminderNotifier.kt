@@ -18,17 +18,35 @@ import java.time.format.DateTimeFormatter
 /**
  * Whether this phone shows the appointment reminders.
  *
- * The user can turn the notifications of the app off in the phone's settings. Android 13 and later
- * also need the notification permission, which is off until the user allows it.
+ * The user can turn the notifications of the app off in the phone's settings. They can also turn
+ * off only the reminder channel and keep the other notifications. Android 13 and later also need
+ * the notification permission, which is off until the user allows it.
+ *
+ * The channel is created when the first reminder is shown. Until then, it counts as on.
  *
  * @param context any context of the app.
  * @return true when the reminders can be shown.
  */
-fun canShowAppointmentReminders(context: Context): Boolean =
-    NotificationManagerCompat.from(context).areNotificationsEnabled() &&
-        (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-                PackageManager.PERMISSION_GRANTED)
+fun canShowAppointmentReminders(context: Context): Boolean {
+  val notificationsOn = NotificationManagerCompat.from(context).areNotificationsEnabled()
+  val channel =
+      context
+          .getSystemService(NotificationManager::class.java)
+          .getNotificationChannel(AndroidAppointmentReminderNotifier.CHANNEL_ID)
+  val channelOn = channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+  return notificationsOn && channelOn && hasNotificationPermission(context)
+}
+
+/**
+ * Whether the app has the notification permission. Before Android 13, it always has it.
+ *
+ * @param context any context of the app.
+ * @return true when the permission is granted.
+ */
+fun hasNotificationPermission(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
 
 /**
  * Shows the reminders with Android's [NotificationManager], on their own channel, so the user can

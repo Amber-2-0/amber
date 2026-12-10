@@ -2,6 +2,7 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -25,12 +26,18 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import com.github.se.amber.R
+import com.github.se.amber.model.authentication.AuthRepository
+import com.github.se.amber.model.calendar.MINUTES_PER_DAY
+import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.ui.calendar.reminder.AppointmentReminderTestTags
 import com.github.se.amber.ui.calendar.reminder.AppointmentRemindersTestTags
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import com.github.se.amber.ui.caregiver.DisplayCaregiverRemovableListTestTags
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
+import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.picker.DatePickerTestTags
@@ -218,6 +225,46 @@ class AddAppointmentScreenTest {
   }
 
   @Test
+  fun thePopupOpensAndClosesWithARealViewModelAndAddsTheReminder() {
+    // No user is signed in, so the ViewModel loads no saved places and needs no data.
+    val authRepo = mockk<AuthRepository> { every { currentUser } returns null }
+    val viewModel =
+        AddAppointmentViewModel(
+            appointmentRepo = mockk(relaxed = true),
+            authRepo = authRepo,
+            profileRepo = mockk(relaxed = true),
+            activeCircleRepo = mockk(relaxed = true),
+            careCircleRepo = mockk(relaxed = true),
+            placeRepo = { _, _ -> Result.success(emptyList()) },
+        )
+    showScreen(viewModel)
+    val dialog = composeTestRule.onNodeWithTag(AppointmentReminderTestTags.DIALOG)
+    val addButton = composeTestRule.onNodeWithTag(AppointmentRemindersTestTags.ADD_BUTTON)
+    dialog.assertDoesNotExist()
+
+    addButton.performScrollTo().performClick()
+    dialog.assertIsDisplayed()
+    composeTestRule.onNodeWithTag(AppointmentReminderTestTags.CANCEL_BUTTON).performClick()
+    dialog.assertDoesNotExist()
+
+    addButton.performScrollTo().performClick()
+    // One hour more than the default, which is already in the list.
+    composeTestRule
+        .onNodeWithTag(AppointmentReminderTestTags.increase(ReminderStep.HOURS))
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(AppointmentReminderTestTags.CONFIRM_BUTTON)
+        .assertIsEnabled()
+        .performClick()
+    dialog.assertDoesNotExist()
+
+    assertEquals(
+        listOf(MINUTES_PER_DAY + MINUTES_PER_HOUR, MINUTES_PER_DAY),
+        viewModel.uiState.value.reminders.minutesBefore,
+    )
+  }
+
+  @Test
   fun thePopupSendsItsClicksToTheViewModel() {
     val viewModel =
         viewModel(
@@ -394,6 +441,69 @@ class AddAppointmentScreenTest {
     composeTestRule
         .onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON)
         .assertTextEquals(string(R.string.addAppointmentAddButton))
+  }
+
+  @Test
+  fun locationSectionIsShownAndTheTypedAddressIsSentToTheViewModel() {
+    val viewModel = viewModel()
+    showScreen(viewModel)
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.SECTION)
+        .performScrollTo()
+        .assertIsDisplayed()
+    field(UploadMediaLocationTestTags.SEARCH_FIELD).performScrollTo().performTextInput("Lausanne")
+    verify { viewModel.setPlaceQuery("Lausanne") }
+  }
+
+  @Test
+  fun tappingASavedPlacePicksItById() {
+    val viewModel = viewModel(AddAppointmentUIState(savedPlaceNamesById = mapOf("home" to "Home")))
+    showScreen(viewModel)
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.SAVED_PLACE)
+        .performScrollTo()
+        .assertTextEquals("Home")
+        .performClick()
+    verify(exactly = 1) { viewModel.selectPlace("home") }
+  }
+
+  @Test
+  fun addButtonIsDisabledWhileATypedPlaceIsNotPicked() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(
+                title = "Dr. Martin",
+                location = LocationUIState(query = "Lausanne", pickedPlace = null),
+            )
+        )
+    showScreen(viewModel)
+    composeTestRule.onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON).assertIsNotEnabled()
+  }
+
+  @Test
+  fun searchProblemsSayTheAppointmentCanBeAddedWithoutAPlace() {
+    val state =
+        MutableStateFlow(
+            AddAppointmentUIState(
+                location = LocationUIState(query = "Grandma's house", searchFailed = true)
+            )
+        )
+    val viewModel = viewModel()
+    every { viewModel.uiState } returns state
+    showScreen(viewModel)
+
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.SEARCH_FAILED)
+        .assertTextEquals(string(R.string.addAppointmentLocationSearchFailed))
+    state.value = state.value.copy(location = state.value.location.copy(searchFailed = false))
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT)
+        .assertTextEquals(string(R.string.addAppointmentLocationNoPlaceFound))
+    Espresso.pressBack()
+    composeTestRule
+        .onNodeWithTag(DisplayTextFieldTestTags.ERROR_MESSAGE)
+        .assertTextEquals(string(R.string.addAppointmentLocationNoPlaceFound))
   }
 
   @Test

@@ -3,9 +3,11 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.pictures
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.Uri
@@ -63,6 +65,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel as defaultViewModel
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
 import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
@@ -100,6 +103,10 @@ import org.junit.Test
 class UploadPicturesTest {
 
   @get:Rule val composeTestRule = createComposeRule()
+
+  /** Capture tests assume CAMERA is already allowed; permission popups are covered separately. */
+  @get:Rule
+  val cameraPermission: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.CAMERA)
 
   private val context: Context = ApplicationProvider.getApplicationContext()
 
@@ -220,13 +227,14 @@ class UploadPicturesTest {
       composeTestRule.waitForIdle()
     }
 
-    // no permission is asked for: nothing is launched until the camera itself is opened
+    // CAMERA is already granted: the button tells the ViewModel, and nothing is launched until the
+    // camera itself is opened through [cameraRequests]
     composeTestRule
         .onNodeWithTag(UploadPictureScreenTestTags.TAKE_PICTURE)
         .performScrollTo()
         .performClick()
     composeTestRule.waitForIdle()
-    verify(exactly = 1) { viewModel.onTakePicture() }
+    verify(exactly = 1) { viewModel.onTakePictureClick(granted = true, any()) }
     assertTrue(results.launchedContracts.isEmpty())
 
     openCamera("content://test/saved.jpg")
