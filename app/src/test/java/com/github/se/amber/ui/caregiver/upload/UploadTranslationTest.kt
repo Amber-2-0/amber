@@ -88,10 +88,13 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadChoosePicture))
         .assertIsDisplayed()
+    translations.assertTranslated(R.string.uploadChoosePicture)
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadChooseAudio))
         .assertIsDisplayed()
+    translations.assertTranslated(R.string.uploadChooseAudio)
     composeTestRule.onNodeWithText(context.getString(R.string.uploadChooseText)).assertIsDisplayed()
+    translations.assertTranslated(R.string.uploadChooseText)
 
     composeTestRule.runOnIdle { viewModel.setErrorMsg(R.string.uploadMediaErrorUploadFailed) }
     composeTestRule.waitForIdle()
@@ -112,12 +115,17 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadPictureTake))
         .assertIsDisplayed()
+    translations.assertTranslated(R.string.uploadPictureTake)
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadPictureChoose))
         .assertIsDisplayed()
+    translations.assertTranslated(R.string.uploadPictureChoose)
     composeTestRule.onNodeWithText(context.getString(R.string.personInvolvedTitle)).assertExists()
+    translations.assertTranslated(R.string.personInvolvedTitle)
     composeTestRule.onNodeWithText(context.getString(R.string.locationTitle)).assertExists()
+    translations.assertTranslated(R.string.locationTitle)
     composeTestRule.onNodeWithText(context.getString(R.string.uploadPictureUpload)).assertExists()
+    translations.assertTranslated(R.string.uploadPictureUpload)
   }
 
   @Test
@@ -133,15 +141,18 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadPictureTakeAnother))
         .assertIsDisplayed()
+    translations.assertTranslated(R.string.uploadPictureTakeAnother)
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadPictureChooseAnother))
         .assertIsDisplayed()
+    translations.assertTranslated(R.string.uploadPictureChooseAnother)
     composeTestRule
         .onNodeWithTag(UploadPictureScreenTestTags.PICTURE_SELECTED)
         .assertContentDescriptionEquals(context.getString(R.string.uploadPictureSelected))
     composeTestRule
         .onNodeWithText(context.getString(R.string.uploadPictureReplaceInfo))
         .assertExists()
+    translations.assertTranslated(R.string.uploadPictureReplaceInfo)
     translations.assertTranslated(R.string.uploadPictureSelected)
   }
 
@@ -195,12 +206,15 @@ class UploadTranslationTest {
     composeTestRule
         .onNodeWithTag(AddPersonDialogTestTags.CLOSE)
         .assertContentDescriptionEquals(context.getString(R.string.popupDialogClose))
+    translations.assertTranslated(R.string.popupDialogClose)
     composeTestRule
         .onNodeWithText(context.getString(R.string.addPersonFirstName))
         .assertIsDisplayed()
+    translations.assertTranslated(R.string.addPersonFirstName)
     composeTestRule
         .onNodeWithText(context.getString(R.string.addPersonNickname))
         .assertIsDisplayed()
+    translations.assertTranslated(R.string.addPersonNickname)
     composeTestRule
         .onNodeWithText(context.getString(R.string.inputErrorNameFormat))
         .performScrollTo()
@@ -223,8 +237,11 @@ class UploadTranslationTest {
     composeTestRule.setContent { DisplayScrollableDatePicker(initialDate = MemoryDate(2020)) }
 
     composeTestRule.onNodeWithText(context.getString(R.string.datePickerYear)).assertIsDisplayed()
+    translations.assertTranslated(R.string.datePickerYear)
     composeTestRule.onNodeWithText(context.getString(R.string.datePickerMonth)).assertIsDisplayed()
+    translations.assertTranslated(R.string.datePickerMonth)
     composeTestRule.onNodeWithText(context.getString(R.string.datePickerDay)).assertIsDisplayed()
+    translations.assertTranslated(R.string.datePickerDay)
     composeTestRule.onNodeWithTag(DatePickerTestTags.box(DateField.DAY)).performClick()
     composeTestRule
         .onNodeWithTag(DatePickerTestTags.MONTH_REQUIRED_ERROR)
