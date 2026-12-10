@@ -11,8 +11,13 @@ import com.github.se.amber.model.appointment.occurrencesIn
 import com.github.se.amber.model.calendar.dayWindow
 import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS_PATIENT
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneId
@@ -45,13 +50,59 @@ internal fun calendarBodyTextStyle(isPatient: Boolean = true): TextStyle =
     if (isPatient) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium
 
 /**
- * Size of the month arrows of the calendar.
+ * Size of the month arrows of the calendar, and of the icons of the appointment details popup.
  *
  * @param isPatient Boolean indicating if the user viewing the calendar is a Patient.
  * @return the patient icon size for a patient, the caregiver icon size otherwise.
  */
 internal fun calendarIconSize(isPatient: Boolean = true): Dp =
     if (isPatient) PATIENT_ICON_SIZE else CAREGIVER_ICON_SIZE
+
+/**
+ * Text style of the date line of the appointment details popup, the most important information
+ * after the title.
+ *
+ * Patient screens need larger text than caregiver ones.
+ *
+ * @param isPatient Boolean indicating if the user viewing the popup is a Patient.
+ * @return the typography style to apply to the date of the appointment.
+ */
+@Composable
+internal fun appointmentDetailsDateTextStyle(isPatient: Boolean = true): TextStyle =
+    if (isPatient) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium
+
+/**
+ * Text style of the other lines of the appointment details popup: time, location, note and
+ * reminders.
+ *
+ * Patient screens need larger text than caregiver ones.
+ *
+ * @param isPatient Boolean indicating if the user viewing the popup is a Patient.
+ * @return the typography style to apply to the lines of the popup.
+ */
+@Composable
+internal fun appointmentDetailsTextStyle(isPatient: Boolean = true): TextStyle =
+    if (isPatient) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge
+
+/**
+ * Space between two lines of the appointment details popup. Larger for a patient, so that the
+ * larger lines stay easy to tell apart.
+ *
+ * @param isPatient Boolean indicating if the user viewing the popup is a Patient.
+ * @return the patient medium padding for a patient, the caregiver medium padding otherwise.
+ */
+internal fun appointmentDetailsSpacing(isPatient: Boolean = true): Dp =
+    if (isPatient) PATIENT_PADDING_MEDIUM else CAREGIVER_PADDING_MEDIUM
+
+/**
+ * Thickness of the line between the location and the note of the appointment details popup. Thicker
+ * for a patient, so that it stays visible next to the larger lines.
+ *
+ * @param isPatient Boolean indicating if the user viewing the popup is a Patient.
+ * @return the patient divider thickness for a patient, the caregiver one otherwise.
+ */
+internal fun appointmentDetailsDividerThickness(isPatient: Boolean = true): Dp =
+    if (isPatient) DIVIDER_THICKNESS_PATIENT else DIVIDER_THICKNESS
 
 /**
  * Lays out the days of [month] as the cells of a calendar grid, week after week.
@@ -128,6 +179,19 @@ internal fun appointmentDateText(
         .replaceFirstChar { it.titlecase(locale) }
 
 /**
+ * The day, month and year of [date], as the language of [locale] writes them, without the day of
+ * the week ("December 4, 2026" / "4 décembre 2026").
+ *
+ * @param date the day to write.
+ * @param locale the app language.
+ * @return the day, month and year.
+ */
+internal fun dayMonthYearText(
+    date: LocalDate = LocalDate.now(),
+    locale: Locale = Locale.getDefault(),
+): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(date)
+
+/**
  * The clock time of [dateTime], as the language of [locale] writes it ("10:00 AM" / "10:00").
  *
  * @param dateTime the time to write.
@@ -153,9 +217,26 @@ internal fun appointmentEndText(
     start: LocalDateTime = LocalDateTime.now(),
     end: LocalDateTime = start,
     locale: Locale = Locale.getDefault(),
+): String = appointmentTimeOnDayText(end, start.toLocalDate(), locale)
+
+/**
+ * A time of an appointment shown on [day], as the language of [locale] writes it. It is the clock
+ * time alone when it falls on [day] ("10:00 AM" / "10:00"). Otherwise the day is written too ("Dec
+ * 5, 2026, 1:00 AM" / "5 déc. 2026, 01:00"), so that an appointment starting the day before or
+ * ending the day after isn't read as fitting inside [day].
+ *
+ * @param dateTime the time to write.
+ * @param day the day the time is shown on.
+ * @param locale the app language.
+ * @return the time, with its day when it isn't [day].
+ */
+internal fun appointmentTimeOnDayText(
+    dateTime: LocalDateTime = LocalDateTime.now(),
+    day: LocalDate = dateTime.toLocalDate(),
+    locale: Locale = Locale.getDefault(),
 ): String =
-    if (end.toLocalDate() == start.toLocalDate()) appointmentClockText(end, locale)
+    if (dateTime.toLocalDate() == day) appointmentClockText(dateTime, locale)
     else
         DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
             .withLocale(locale)
-            .format(end)
+            .format(dateTime)

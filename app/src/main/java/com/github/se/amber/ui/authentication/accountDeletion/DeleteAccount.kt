@@ -1,10 +1,10 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +39,7 @@ import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_FIFTEENTH
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 
 /** Tags for the title, explanation, and confirmation button. */
@@ -81,12 +82,14 @@ fun DeleteAccountScreen(
   BackHandler(enabled = uiState.isDeleting) {}
   LaunchedEffect(Unit) { viewModel.loadWarnings() }
 
-  LaunchedEffect(uiState.errorMessageRes) {
-    uiState.errorMessageRes?.let { messageRes ->
-      Toast.makeText(context, resources.getString(messageRes), Toast.LENGTH_LONG).show()
-      viewModel.clearError()
-    }
+  uiState.errorMessageRes?.let { errorMessageRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMessageRes,
+        onDismiss = viewModel::clearError,
+        isPatient = isPatient,
+    )
   }
+
   Scaffold(
       topBar = {
         CancelTopBar(

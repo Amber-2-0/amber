@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Navigation -->
     <string name="navigationTabHome">Accueil</string>
@@ -28,16 +28,17 @@
     <string name="screenTitleDeleteAccount">Supprimer son compte</string>
     <string name="screenTitleCaregiverChangeCareCircle">Changer de cercle de soins</string>
     <string name="screenTitleCaregiverSavedPlaces">Lieux enregistrés</string>
+    <string name="screenTitleCaregiverAddAppointment">Ajouter un événement</string>
     <string name="screenTitlePatientHome">Accueil</string>
     <string name="screenTitlePatientSeeMedias">Voir les médias</string>
-    <string name="screenTitlePatientSeePictures">Voir les photos</string>
-    <string name="screenTitlePatientSeeAudios">Voir les audios</string>
-    <string name="screenTitlePatientSeeTexts">Voir les textes</string>
-    <string name="screenTitlePatientSeeMediasSpecificPerson">Voir les médias avec une personne</string>
     <string name="screenTitlePatientMap">Carte</string>
     <string name="screenTitlePatientGuidance">Aller quelque part</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
     <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soins</string>
+    <string name="screenTitleCommonSeePictures">Voir les photos</string>
+    <string name="screenTitleCommonSeeAudios">Voir les audios</string>
+    <string name="screenTitleCommonSeeTexts">Voir les textes</string>
+    <string name="screenTitleCommonSeeMediasSpecificPerson">Voir les médias avec une personne</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Vos souvenirs, à portée de main</string>
@@ -46,7 +47,6 @@
     <string name="signInGoogleLoading">Connexion…</string>
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
     <string name="signInErrorFailed">La connexion a échoué. Veuillez réessayer.</string>
-    <string name="signInErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="signInTermsFooter">En vous connectant, vous acceptez nos %1$s et notre %2$s.</string>
 
     <!-- Terms -->
@@ -72,7 +72,7 @@
     <!-- SignOut -->
     <string name="signOutTitle">Déconnexion</string>
     <string name="signOutExplanation">Vous serez déconnecté sur cet appareil. Vous pourrez vous reconnecter à tout moment.</string>
-    <string name="signOutMediaWarning">Les médias non envoyés seront perdus.</string>
+    <string name="signOutUnsentWarning">Certaines modifications n\'ont pas encore été envoyées. Elles seront perdues si vous vous déconnectez maintenant.</string>
     <string name="signOutButton">Se déconnecter</string>
     <string name="signOutSuccess">Déconnexion réussie</string>
     <string name="signOutError">Impossible de se déconnecter. Veuillez réessayer.</string>
@@ -139,7 +139,6 @@
     <string name="createProfileErrorExists">Un profil existe déjà pour ce compte.</string>
     <string name="createProfileErrorAlreadyInCircle">Vous avez déjà rejoint un cercle de soins, donc votre rôle ne peut pas être modifié.</string>
     <string name="createProfileErrorPermissionDenied">Vous n\'avez pas l\'autorisation d\'enregistrer votre profil.</string>
-    <string name="createProfileErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="createProfileErrorUnknown">Impossible de créer votre profil. Veuillez réessayer.</string>
     <string name="createProfileErrorCannotPreparePhoto">Cette photo ne peut pas être utilisée. Choisissez-en une autre.</string>
     <string name="createProfileErrorPhoto">Impossible d\'enregistrer votre photo. Veuillez réessayer.</string>
@@ -154,7 +153,6 @@
     <string name="createCareCircleInviteLater">Vous pourrez inviter des membres dans le cercle après sa création.</string>
     <string name="createCareCircleNameRequired">Le nom du cercle ne peut pas être vide</string>
     <string name="createCareCircleErrorInvalidName">Saisissez un nom de cercle de soins, puis réessayez.</string>
-    <string name="createCareCircleErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="createCareCircleErrorSessionExpired">Votre session a expiré. Connectez-vous, puis réessayez.</string>
     <string name="createCareCircleErrorProfileMissing">Votre profil est introuvable. Complétez votre profil, puis réessayez.</string>
     <string name="createCareCircleErrorNotCaregiver">Seuls les aidants peuvent créer un cercle de soins. Vérifiez votre profil, puis réessayez.</string>
@@ -176,7 +174,6 @@
     <string name="invitationRedemptionErrorProfileMissing">Complétez votre profil, puis réessayez.</string>
     <string name="invitationRedemptionErrorCircleUnavailable">Ce cercle de soins n\'est pas disponible. Demandez une nouvelle invitation.</string>
     <string name="invitationRedemptionErrorPatientSlotTaken">Ce cercle a déjà un patient. Demandez de l\'aide à l\'aidant.</string>
-    <string name="invitationRedemptionErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="invitationRedemptionErrorUnknown">Impossible d\'utiliser cette invitation. Veuillez réessayer.</string>
 
     <!-- CaregiverParameter -->
@@ -216,8 +213,6 @@
     <string name="deleteAccountCheckFamiliesError">Impossible de vérifier vos familles. Veuillez réessayer.</string>
     <string name="deleteAccountCleanupError">Votre compte a été supprimé, mais les données de cet appareil n\'ont pas pu être effacées. Appuyez sur «&#160;Terminer la suppression&#160;» pour réessayer.</string>
     <string name="deleteAccountUnknownError">Impossible de supprimer le compte. Veuillez réessayer.</string>
-    <string name="deleteAccountNetworkError">Vérifiez votre connexion et réessayez.</string>
-    <string name="deleteAccountErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="deleteAccountWrongAccountError">Utilisez le compte Google avec lequel vous êtes connecté.</string>
     <string name="deleteAccountNoGoogleAccountError">Aucun compte Google trouvé. Ajoutez-en un à votre appareil pour confirmer la suppression du compte.</string>
     <string name="deleteAccountReauthenticationError">Impossible de confirmer votre compte Google. Veuillez réessayer.</string>
@@ -226,20 +221,22 @@
     <!-- CreateInvitation -->
     <string name="createInvitationTitle">Créer une invitation</string>
     <string name="createInvitationButton">Créer une invitation</string>
-    <string name="createInvitationPlaceholder">Appuyez sur le bouton de gauche pour créer un code</string>
+    <string name="createInvitationHeroTitle">Invitez quelqu\'un dans votre communauté</string>
+    <string name="createInvitationForCircle">Invitation pour&#160;: %1$s</string>
+    <string name="createInvitationPlaceholder">Votre nouveau code apparaîtra ici</string>
     <string name="createInvitationUsage">Ce code ne peut être utilisé qu\'une seule fois.\nIl reste actif 30 jours après sa création.</string>
-    <string name="createInvitationListHeader">Code | Date de création | Statut</string>
-    <string name="createInvitationListRow">%1$s | %2$s | %3$s</string>
+    <string name="createInvitationListHeader">Vos invitations</string>
+    <string name="createInvitationListEmpty">Aucune invitation pour l\'instant</string>
+    <string name="createInvitationCreatedAt">Créée le %1$s</string>
     <string name="createInvitationCopyCode">Copier le code %1$s</string>
     <string name="createInvitationClipboardLabel">Code d\'invitation</string>
     <string name="createInvitationCodeCopied">Code copié</string>
-    <string name="createInvitationStatusActive">ACTIVE</string>
-    <string name="createInvitationStatusExpired">EXPIRÉE</string>
-    <string name="createInvitationStatusUsed">UTILISÉE</string>
+    <string name="createInvitationStatusActive">Active</string>
+    <string name="createInvitationStatusExpired">Expirée</string>
+    <string name="createInvitationStatusUsed">Utilisée</string>
     <string name="createInvitationCreated">Invitation créée</string>
     <string name="createInvitationErrorNotAuthenticated">Connectez-vous pour créer une invitation</string>
     <string name="createInvitationErrorPermissionDenied">Vous n\'avez pas l\'autorisation de créer une invitation</string>
-    <string name="createInvitationErrorNetwork">Erreur réseau. Vérifiez votre connexion, puis réessayez</string>
     <string name="createInvitationErrorInvalidExpiry">La date d\'expiration de l\'invitation n\'est pas valide</string>
     <string name="createInvitationErrorCodesTaken">Tous les codes d\'invitation générés étaient déjà pris. Réessayez</string>
     <string name="createInvitationErrorSave">L\'enregistrement de l\'invitation a échoué</string>
@@ -247,6 +244,7 @@
     <string name="createInvitationErrorLoadInvitations">Impossible de charger les invitations</string>
     <string name="createInvitationErrorRefreshAfterCreate">L\'invitation a été créée, mais la liste n\'a pas pu être actualisée</string>
     <string name="createInvitationErrorLoadProfile">Impossible de charger votre profil</string>
+    <string name="createInvitationErrorLoadCircle">Impossible de charger la communauté</string>
     <string name="createInvitationErrorProfileNotFound">Votre profil est introuvable</string>
     <string name="createInvitationErrorNoCircle">Aucun cercle de soins</string>
 
@@ -308,9 +306,12 @@
     <!-- UploadPicture -->
     <string name="uploadPictureTitle">Ajouter une photo</string>
     <string name="uploadPictureIcon">Photo</string>
-    <string name="uploadPictureTake">Prendre une nouvelle photo</string>
-    <string name="uploadPictureChoose">Appuyez pour choisir une photo existante</string>
+    <string name="uploadPictureTake">Prendre une photo</string>
+    <string name="uploadPictureTakeAnother">Prendre une autre photo</string>
+    <string name="uploadPictureChoose">Choisir une photo existante</string>
+    <string name="uploadPictureChooseAnother">Choisir une autre photo</string>
     <string name="uploadPictureSelected">Photo sélectionnée</string>
+    <string name="uploadPictureReplaceInfo">Prendre ou choisir une autre photo remplacera celle-ci.</string>
     <string name="uploadPictureDescriptionLabel">Description</string>
     <string name="uploadPictureDescriptionPlaceholder">Saisissez une description de la photo</string>
     <string name="uploadPictureDescriptionEmpty">La description ne peut pas être vide</string>
@@ -359,6 +360,11 @@
 
     <!-- PopupDialog: shared by the add-person and date picker dialogs (ui/utils/PopupDialog.kt) -->
     <string name="popupDialogClose">Fermer</string>
+    <string name="popupDialogErrorTitle">Erreur</string>
+
+    <!-- Shared: the messages for anything that failed to reach the server, offline or not -->
+    <string name="errorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="errorServerUnreachable">Impossible de joindre le serveur. Réessayez.</string>
 
     <!-- AddPersonDialog -->
     <string name="addPersonTitle">Ajouter une personne</string>
@@ -374,8 +380,12 @@
 
     <!-- UploadMediaLocation -->
     <string name="locationTitle">Lieu - facultatif</string>
-    <string name="locationSearchLabel">Autre lieu</string>
-    <string name="locationSearchPlaceholder">Rechercher une ville, une adresse…</string>
+    <string name="locationSearchLabel">Saisir une adresse</string>
+    <plurals name="locationSearchPlaceholder">
+        <item quantity="one">Ville ou rue, au moins %1$d lettre</item>
+        <item quantity="many">Ville ou rue, au moins %1$d lettres</item>
+        <item quantity="other">Ville ou rue, au moins %1$d lettres</item>
+    </plurals>
     <string name="locationSearching">Recherche…</string>
     <plurals name="locationQueryTooShort">
         <item quantity="one">Saisissez au moins %1$d lettre pour rechercher, ou videz le champ.</item>
@@ -390,9 +400,17 @@
     <string name="datePickerYear">Année</string>
     <string name="datePickerMonth">Mois</string>
     <string name="datePickerDay">Jour</string>
+    <string name="datePickerHour">Heure</string>
+    <string name="datePickerMinute">Minute</string>
+    <string name="datePickerHours">Heures</string>
+    <string name="datePickerMinutes">Minutes</string>
     <string name="datePickerSelectYear">Choisir l\'année</string>
     <string name="datePickerSelectMonth">Choisir le mois</string>
     <string name="datePickerSelectDay">Choisir le jour</string>
+    <string name="datePickerSelectHour">Choisir l\'heure</string>
+    <string name="datePickerSelectMinute">Choisir la minute</string>
+    <string name="datePickerSelectHours">Choisir les heures</string>
+    <string name="datePickerSelectMinutes">Choisir les minutes</string>
     <string name="datePickerUnknown">Inconnu</string>
     <string name="datePickerMonthRequired">Choisissez un mois avant de choisir un jour.</string>
     <string name="datePickerDone">OK</string>
@@ -406,6 +424,7 @@
     <!-- MediaImage -->
     <string name="mediaImageFallbackDescription">Photo</string>
     <string name="mediaImageRetryDescription">Charger la photo à nouveau</string>
+    <string name="mediaImageOffline">Cette photo n\'est pas encore sur votre téléphone. Elle apparaîtra quand vous serez de nouveau en ligne.</string>
 
     <!-- PersonPhoto -->
     <string name="personPhotoDescription">Photo de %1$s</string>
@@ -414,6 +433,7 @@
     <!-- PatientHome -->
     <string name="patientHomeTitle">Accueil</string>
     <string name="patientHomeGreeting">Bonjour %1$s&#160;!</string>
+    <string name="patientHomeGreetingNoName">Bonjour&#160;!</string>
     <string name="patientHomeBoardOfPeopleButton">Voir mes proches</string>
     <string name="patientHomeBoardOfPeopleButtonIcon">recherche personne</string>
     <string name="patientHomeErrorNoProfile">Aucun profil trouvé.</string>
@@ -500,6 +520,8 @@
     <string name="audioPlaybackError">Cet audio n\'a pas pu être lu.</string>
     <!-- MediaMap -->
     <string name="patientMapSearchHint">Rechercher un lieu</string>
+    <string name="patientMapMemories">Souvenirs sur la carte</string>
+    <string name="patientMapClearSearch">Effacer le lieu</string>
     <string name="patientMapOverview">VUE D\'ENSEMBLE</string>
     <string name="patientMapYourPosition">Votre position</string>
     <string name="patientMapPermissionNeeded">Autorisez la localisation pour voir votre position</string>
@@ -529,7 +551,7 @@
     <string name="guidanceSearchError">La recherche n\'a pas marché. Réessayez</string>
     <string name="guidanceGoSomewhere">Aller quelque part</string>
     <string name="guidanceDestinationsError">Certains de vos lieux n\'ont pas pu être chargés</string>
-    <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessous.</string>
+    <string name="guidanceNoDestinations">Aucun lieu enregistré. Cherchez une adresse ci-dessus.</string>
     <string name="guidanceSearchHint">Chercher une adresse</string>
     <string name="guidanceSearching">Recherche des lieux…</string>
     <string name="guidanceNoSearchResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
@@ -538,6 +560,9 @@
     <string name="guidanceKindSavedPlace">Lieu enregistré</string>
     <string name="guidanceKindMemory">Souvenir</string>
     <string name="guidanceKindSearch">Adresse</string>
+    <string name="guidanceGroupSavedPlaces">Lieux enregistrés</string>
+    <string name="guidanceGroupAppointment">Rendez-vous d\'aujourd\'hui</string>
+    <string name="guidanceGroupMemories">Souvenirs</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Recherche du chemin vers %1$s…</string>
     <string name="guidanceConfirmTitle">Aller à %1$s&#160;?</string>
@@ -589,9 +614,12 @@
     <string name="addAppointmentTitle">Ajouter un événement</string>
     <string name="addAppointmentTitleLabel">Titre</string>
     <string name="addAppointmentTitlePlaceholder">Saisissez un titre</string>
+    <string name="addAppointmentTimeLabel">Heure</string>
+    <string name="addAppointmentDurationLabel">Durée</string>
     <string name="addAppointmentNoteLabel">Note - Optionnel</string>
     <string name="addAppointmentNotePlaceholder">Saisissez une note pour vous ou le patient</string>
     <string name="addAppointmentAddButton">Ajouter l\'événement</string>
+    <string name="addAppointmentSuccess">Événement enregistré</string>
     <string name="addAppointmentErrorTitleEmpty">Le titre ne peut pas être vide</string>
     <string name="addAppointmentErrorNotSignedIn">Connectez-vous pour ajouter un événement</string>
     <string name="addAppointmentErrorInvalidCircle">Le cercle de soins est invalide</string>
@@ -605,11 +633,77 @@
     <string name="addAppointmentErrorPermissionDenied">Vous n\'avez pas la permission d\'ajouter un événement</string>
     <string name="addAppointmentErrorNoCircle">Aucun cercle de soins trouvé.</string>
     <string name="addAppointmentErrorAdd">Impossible d\'ajouter l\'événement</string>
+    <string name="addAppointmentLocationSearchFailed">Impossible de rechercher des lieux. Vérifiez votre connexion, puis réessayez, ou videz le champ pour ajouter sans lieu.</string>
+    <string name="addAppointmentLocationNoPlaceFound">Aucun lieu trouvé. Essayez une autre recherche, ou videz le champ pour ajouter sans lieu.</string>
+    <plurals name="addAppointmentReminderUnitDays" tools:ignore="ImpliedQuantity">
+        <item quantity="one">jour</item>
+        <item quantity="many">jours</item>
+        <item quantity="other">jours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderUnitHours" tools:ignore="ImpliedQuantity">
+        <item quantity="one">heure</item>
+        <item quantity="many">heures</item>
+        <item quantity="other">heures</item>
+    </plurals>
+    <plurals name="addAppointmentReminderUnitMinutes" tools:ignore="ImpliedQuantity">
+        <item quantity="one">minute</item>
+        <item quantity="many">minutes</item>
+        <item quantity="other">minutes</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreDays">
+        <item quantity="one">%1$d jour de plus</item>
+        <item quantity="many">%1$d jours de plus</item>
+        <item quantity="other">%1$d jours de plus</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessDays">
+        <item quantity="one">%1$d jour de moins</item>
+        <item quantity="many">%1$d jours de moins</item>
+        <item quantity="other">%1$d jours de moins</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreHours">
+        <item quantity="one">%1$d heure de plus</item>
+        <item quantity="many">%1$d heures de plus</item>
+        <item quantity="other">%1$d heures de plus</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessHours">
+        <item quantity="one">%1$d heure de moins</item>
+        <item quantity="many">%1$d heures de moins</item>
+        <item quantity="other">%1$d heures de moins</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreMinutes">
+        <item quantity="one">%1$d minute de plus</item>
+        <item quantity="many">%1$d minutes de plus</item>
+        <item quantity="other">%1$d minutes de plus</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessMinutes">
+        <item quantity="one">%1$d minute de moins</item>
+        <item quantity="many">%1$d minutes de moins</item>
+        <item quantity="other">%1$d minutes de moins</item>
+    </plurals>
+    <plurals name="addAppointmentReminderDays">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d jours</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderHours">
+        <item quantity="one">%1$d heure</item>
+        <item quantity="many">%1$d heures</item>
+        <item quantity="other">%1$d heures</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMinutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="many">%1$d minutes</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
 
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Mois précédent</string>
     <string name="calendarNextMonth">Mois suivant</string>
     <string name="calendarErrorLoadAppointments">Impossible de charger les rendez-vous</string>
+    <string name="calendarTitle">Vos rendez-vous</string>
+    <string name="calendarHintCircle">Un jour entouré a un rendez-vous.</string>
+    <string name="calendarHintClickPatient">Cliquez sur un jour pour voir ses rendez-vous.</string>
+    <string name="calendarHintClickCaregiver">Cliquez sur un jour pour voir ses rendez-vous ou en ajouter un.</string>
 
     <!-- BoardOfPeople -->
     <string name="boardOfPeopleTitle">Toutes les personnes dans le cercle de soins</string>
@@ -624,8 +718,15 @@
     <string name="boardOfPeopleErrorLoadCircle">Échec du chargement du cercle de soins.</string>
     <string name="boardOfPeopleErrorLoadMembers">Échec du chargement des personnes du cercle de soins.</string>
 
+    <!-- DayAppointments -->
+    <string name="dayAppointmentsTitle">Événement le</string>
+    <string name="dayAppointmentsAdd">Ajouter un événement</string>
+    <string name="dayAppointmentsEmpty">Pas d\'événement planifié</string>
+    <string name="dayAppointmentsAddHint">Vous pouvez en ajouter un en cliquant sur le bouton</string>
+    <string name="dayAppointmentsRetry">Réessayer</string>
+    <string name="dayAppointmentsTime">%1$s – %2$s</string>
+
     <!-- AppointmentDetails -->
-    <string name="appointmentDetailsDone">OK</string>
     <string name="appointmentDetailsDateIcon">Date</string>
     <string name="appointmentDetailsTimeIcon">Heure</string>
     <string name="appointmentDetailsTime">%1$s – %2$s</string>
@@ -662,9 +763,8 @@
     <string name="savedPlacesAddButton">Ajouter un lieu</string>
     <string name="savedPlacesAddTitle">Ajouter un lieu enregistré</string>
     <string name="savedPlacesNameLabel">Nom</string>
-    <string name="savedPlacesAddressLabel">Recherche d\'adresse</string>
-    <string name="savedPlacesAddressPlaceholder">Rechercher une adresse</string>
-    <string name="savedPlacesAddressHint">Pour trouver un lieu, saisissez un nom de rue et un numéro (par exemple&#160;: Rue du Midi 12, Lausanne).</string>
+    <string name="savedPlacesAddressLabel">Lieu ou adresse</string>
+    <string name="savedPlacesAddressPlaceholder">ex. Rue du Midi 12</string>
     <string name="savedPlacesUseHere">Je suis ici</string>
     <string name="savedPlacesHereLocating">Localisation en cours…</string>
     <string name="savedPlacesHereFound">Position actuelle sélectionnée.</string>
@@ -692,5 +792,6 @@
     <string name="savedPlacesErrorSave">Impossible d\'enregistrer le lieu.</string>
     <string name="savedPlacesErrorDelete">Impossible de supprimer le lieu.</string>
     <string name="savedPlacesErrorSearch">Impossible de rechercher l\'adresse. Vérifiez votre connexion.</string>
+    <string name="savedPlacesErrorSearchFailed">Impossible de rechercher l\'adresse. Réessayez plus tard.</string>
     <string name="savedPlacesErrorStopped">La liste ne se met plus à jour. Touchez Réessayer avant de modifier un lieu.</string>
 </resources>

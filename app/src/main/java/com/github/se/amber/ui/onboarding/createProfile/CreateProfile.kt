@@ -3,10 +3,10 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -51,6 +50,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 
 /** Stable tags for locating the form controls and validation messages in UI tests. */
@@ -98,26 +98,24 @@ fun CreateProfileScreen(
     viewModel: CreateProfileViewModel = viewModel(),
     signOutViewModel: SignOutViewModel = viewModel(),
 ) {
-  val context = LocalContext.current
-  val resources = LocalResources.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val signOutState by signOutViewModel.uiState.collectAsStateWithLifecycle()
 
-  LaunchedEffect(signOutState.errorMsgRes) {
-    signOutState.errorMsgRes?.let { errorMsgRes ->
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      signOutViewModel.clearErrorMsg()
-    }
+  signOutState.errorMsgRes?.let {
+    PopupDialogForErrors(
+        errorMsgRes = it,
+        onDismiss = signOutViewModel::clearErrorMsg,
+    )
   }
 
   val currentOnSignedOut by rememberUpdatedState(onSignedOut)
   LaunchedEffect(signOutState.signedOut) { if (signOutState.signedOut) currentOnSignedOut() }
 
-  LaunchedEffect(uiState.photoErrorMsgRes) {
-    uiState.photoErrorMsgRes?.let { photoErrorMsgRes ->
-      Toast.makeText(context, resources.getString(photoErrorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearPhotoErrorMsg()
-    }
+  uiState.photoErrorMsgRes?.let {
+    PopupDialogForErrors(
+        errorMsgRes = it,
+        onDismiss = viewModel::clearPhotoErrorMsg,
+    )
   }
 
   Scaffold(

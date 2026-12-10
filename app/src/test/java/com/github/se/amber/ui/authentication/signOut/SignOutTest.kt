@@ -2,6 +2,8 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.signOut
 
@@ -18,6 +20,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -66,7 +69,7 @@ class SignOutScreenTest {
   }
 
   @Test
-  fun signOutScreenDisplaysEverythingWithUnsentMediaWarning() {
+  fun signOutScreenDisplaysEverythingWithUnsentWarning() {
     setScreen()
 
     composeTestRule.onNodeWithTag(SignOutTestTags.TITLE).assertIsDisplayed()
@@ -75,9 +78,19 @@ class SignOutScreenTest {
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.signOutExplanation))
     composeTestRule
-        .onNodeWithTag(SignOutTestTags.MEDIA_WARNING)
+        .onNodeWithTag(SignOutTestTags.UNSENT_WARNING)
         .assertIsDisplayed()
-        .assertTextEquals(string(R.string.signOutMediaWarning))
+        .assertTextEquals(string(R.string.signOutUnsentWarning))
+    composeTestRule.onNodeWithTag(SignOutTestTags.BUTTON).assertIsDisplayed()
+    verify(exactly = 1) { viewModel.checkUnsentChanges() }
+  }
+
+  @Test
+  fun caregiverWithNothingUnsentDoesNotSeeTheWarning() {
+    stateFlow.value = SignOutUIState(hasUnsentChanges = false)
+    setScreen()
+
+    composeTestRule.onNodeWithTag(SignOutTestTags.UNSENT_WARNING).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SignOutTestTags.BUTTON).assertIsDisplayed()
   }
 
@@ -108,7 +121,9 @@ class SignOutScreenTest {
         .onNodeWithTag(SignOutTestTags.EXPLANATION)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.signOutExplanation))
-    composeTestRule.onNodeWithTag(SignOutTestTags.MEDIA_WARNING).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(SignOutTestTags.UNSENT_WARNING).assertDoesNotExist()
+    // A patient adds nothing that could be unsent
+    verify(exactly = 0) { viewModel.checkUnsentChanges() }
   }
 
   @Test
@@ -171,13 +186,46 @@ class SignOutScreenTest {
   }
 
   @Test
-  fun errorMessageTriggersClearErrorMsg() {
+  fun errorPopupIsDisplayedWhenErrorIsSet() {
     stateFlow.value = SignOutUIState(errorMsgRes = R.string.signOutError)
     setScreen()
 
-    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.signOutError))
+  }
 
-    verify { viewModel.clearErrorMsg() }
+  @Test
+  fun closingTheErrorPopupClearsTheError() {
+    stateFlow.value = SignOutUIState(errorMsgRes = R.string.signOutError)
+    setScreen()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun errorPopupIsShownInFrench() {
+    stateFlow.value = SignOutUIState(errorMsgRes = R.string.signOutError)
+    setScreen()
+
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals("Impossible de se déconnecter. Veuillez réessayer.")
+  }
+
+  @Test
+  fun patientErrorPopupIsDisplayedAndClosingItClearsTheError() {
+    stateFlow.value = SignOutUIState(errorMsgRes = R.string.signOutError)
+    setScreen(isPatient = true)
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
   }
 
   @Test
@@ -189,24 +237,11 @@ class SignOutScreenTest {
         .onNodeWithTag(SignOutTestTags.EXPLANATION)
         .assertTextEquals(string(R.string.signOutExplanation))
     composeTestRule
-        .onNodeWithTag(SignOutTestTags.MEDIA_WARNING)
-        .assertTextEquals(string(R.string.signOutMediaWarning))
+        .onNodeWithTag(SignOutTestTags.UNSENT_WARNING)
+        .assertTextEquals(string(R.string.signOutUnsentWarning))
 
     composeTestRule.onNodeWithText("Déconnexion").assertIsDisplayed()
     composeTestRule.onNodeWithText("Se déconnecter").assertIsDisplayed()
-  }
-
-  @Test
-  @Config(qualifiers = "fr")
-  fun errorToastIsShownInFrench() {
-    stateFlow.value = SignOutUIState(errorMsgRes = R.string.signOutError)
-    setScreen()
-    composeTestRule.waitForIdle()
-
-    assertEquals(
-        "Impossible de se déconnecter. Veuillez réessayer.",
-        ShadowToast.getTextOfLatestToast(),
-    )
   }
 
   @Test
@@ -226,6 +261,7 @@ class SignOutScreenTest {
     composeTestRule.waitForIdle()
 
     assertEquals(0, ShadowToast.shownToastCount())
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test

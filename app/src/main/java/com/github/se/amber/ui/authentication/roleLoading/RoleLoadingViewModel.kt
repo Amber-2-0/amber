@@ -1,7 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.roleLoading
 
@@ -11,12 +11,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
 import com.github.se.amber.data.account.AccountDeletionRepositoryProvider
+import com.github.se.amber.data.circle.OfflineCircleCache
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.data.session.SessionRepositoryProvider
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.user.Role
+import com.github.se.amber.model.user.UserProfile
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +74,8 @@ data class RoleLoadingUIState(
  * @param sessionRepositoryProvider Gives the repository that clears this phone and then ends the
  *   session. It is created when the user signs out, so loading a role doesn't build the media
  *   layer.
+ * @param cacheCircles Reads the user's circles in the background once the role is loaded, so their
+ *   screens still work if the phone goes offline before the user opens them ([OfflineCircleCache]).
  */
 class RoleLoadingViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
@@ -80,6 +84,7 @@ class RoleLoadingViewModel(
         AccountDeletionRepositoryProvider.default,
     private val sessionRepositoryProvider: SessionRepositoryProvider =
         SessionRepositoryProvider.default,
+    private val cacheCircles: (UserProfile) -> Unit = { OfflineCircleCache.default.load(it) },
 ) : ViewModel() {
   private val _state = MutableStateFlow(RoleLoadingUIState())
   val state: StateFlow<RoleLoadingUIState> = _state
@@ -119,6 +124,7 @@ class RoleLoadingViewModel(
           .fold(
               onSuccess = { profile ->
                 val hasCircle = profile?.circleIds?.any { it.isNotBlank() } == true
+                if (profile != null && hasCircle) cacheCircles(profile)
                 setRoleState(
                     when {
                       profile == null -> RoleState.NoProfile

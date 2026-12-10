@@ -1,8 +1,8 @@
 // Written by Alaabrine with the aid of an AI coding agent
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.invitationRedemption
 
@@ -262,10 +262,7 @@ class InvitationRedemptionViewModelTest {
     viewModel.onSubmit(onSuccess)
     advanceUntilIdle()
 
-    assertEquals(
-        UiText.Resource(InvitationError.Network.errorMessage()),
-        viewModel.uiState.value.errorMessage,
-    )
+    assertEquals(UiText.Resource(R.string.errorOffline), viewModel.uiState.value.errorMessage)
     assertEquals(0, successCount)
     assertFalse(viewModel.uiState.value.isRedeeming)
   }

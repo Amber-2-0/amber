@@ -112,7 +112,7 @@ class UploadPictureViewModelTest {
         Result.success(mockk<UserProfile> { every { circleIds } returns listOf("circle1") })
     coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
     coEvery { mediaRepo.newMediaId(any()) } returns "media1"
-    coEvery { placeRepo.search(any()) } returns Result.success(emptyList())
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.success(emptyList())
   }
 
   @After

@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.data.media.picture
 
@@ -46,6 +47,7 @@ class CapturedPictureSourceAndroidTest {
   @After
   fun tearDown() {
     File(context.cacheDir, CAPTURED_PICTURES_DIR).deleteRecursively()
+    File(context.cacheDir, CAPTURED_PERSON_PICTURES_DIR).deleteRecursively()
     File(context.cacheDir, GALLERY_PICTURE).delete()
     context.cacheDir.listFiles { file -> file.name.startsWith("picked_") }?.forEach { it.delete() }
   }
@@ -145,5 +147,31 @@ class CapturedPictureSourceAndroidTest {
 
     assertFalse(captureFile(discarded).exists())
     assertTrue(captureFile(kept).exists())
+  }
+
+  @Test
+  fun personCaptureDoesNotDeleteMemoryCapture() = runBlocking {
+    val personSource =
+        CapturedPictureSourceAndroid(
+            context = context,
+            captureDirectory = CAPTURED_PERSON_PICTURES_DIR,
+        )
+    val memoryUri = source.newCaptureUri()
+    writeJpeg(memoryUri)
+    val memoryFile = captureFile(memoryUri)
+
+    val personUri = personSource.newCaptureUri()
+    assertTrue(memoryFile.exists())
+    writeJpeg(personUri)
+    val personPicture = personSource.read(personUri)
+    assertTrue(personPicture.file.exists())
+
+    personSource.discard(personUri)
+
+    assertFalse(personPicture.file.exists())
+    assertTrue(memoryFile.exists())
+    val memoryPicture = source.read(memoryUri)
+    assertEquals(WIDTH, memoryPicture.width)
+    assertEquals(HEIGHT, memoryPicture.height)
   }
 }

@@ -7,6 +7,12 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
+/** Minutes in an hour. */
+const val MINUTES_PER_HOUR = 60
+
+/** Minutes in a day. */
+const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+
 /**
  * When the event starts, as the date and the clock time in [zone]. The screens and the notification
  * text show it.
