@@ -314,6 +314,51 @@ class AppointmentDetailsDeleteViewModelTest {
     val viewModel = showing(oneOff)
     viewModel.deleteAppointment()
     assertNull(viewModel.uiState.value.errorMsgRes)
+    assertFalse(viewModel.uiState.value.isDeleting)
+  }
+
+  // ---------- Trying again ----------
+
+  @Test
+  fun afterACancelledLookupTheNextWriteReadsTheCircleAgain() {
+    signedIn.throwOnProfile(CancellationException("cancelled"))
+    val viewModel = showing(oneOff)
+    viewModel.deleteAppointment()
+    signedIn.readProfile()
+    viewModel.deleteAppointment()
+    assertNull(stored(ONE_OFF))
+  }
+
+  @Test
+  fun afterAnUnreadableProfileTheNextWriteReadsTheCircleAgain() {
+    signedIn.failProfile()
+    val viewModel = showing(secondOccurrence)
+    viewModel.cancelOccurrence()
+    signedIn.readProfile()
+    viewModel.cancelOccurrence()
+    assertEquals(listOf(secondOccurrence.startAt), stored(SERIES)?.recurrence?.cancelledStarts)
+    assertNull(viewModel.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun afterNoCircleTheNextWriteReadsTheCircleAgain() {
+    signedIn.signOut()
+    val viewModel = showing(oneOff)
+    viewModel.deleteAppointment()
+    signedIn.signIn()
+    viewModel.deleteAppointment()
+    assertNull(stored(ONE_OFF))
+  }
+
+  @Test
+  fun aCircleFoundIsKeptForTheNextWrite() {
+    val viewModel = showing(oneOff)
+    appointments.failWith = AppointmentError.PermissionDenied()
+    viewModel.deleteAppointment()
+    appointments.failWith = null
+    viewModel.deleteAppointment()
+    assertNull(stored(ONE_OFF))
+    coVerify(exactly = 1) { signedIn.profileRepo.getProfile(UID) }
   }
 
   // ---------- Default repositories ----------

@@ -7,7 +7,7 @@ import com.github.se.amber.model.authentication.AuthRepository
 import kotlinx.coroutines.flow.first
 
 /**
- * Finds once the id of the care circle the signed-in user is working in. It is the circle a
+ * Reads the id of the care circle the signed-in user is working in, once. It is the circle a
  * ViewModel writes to, such as the one an appointment is added to or deleted from.
  *
  * Fails when the profile can't be read: that is a failure, not a missing circle.
