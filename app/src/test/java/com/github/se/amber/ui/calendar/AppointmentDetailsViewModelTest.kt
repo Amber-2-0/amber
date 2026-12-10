@@ -237,10 +237,11 @@ class AppointmentDetailsViewModelTest {
   }
 
   @Test
-  fun aSeriesWithoutAZoneItCanReadCountsItsLastDayInTheGivenZone() {
-    val untilAt = LocalDateTime.of(2027, 3, 1, 12, 0).toEpochMillis(zone)
+  fun aSeriesWithoutAZoneItCanReadCountsItsLastDayInThePopupZoneNotInUtc() {
+    // 00:30 on 2 March in Zurich is still 1 March in UTC, where the engine counts such a series.
+    val untilAt = LocalDateTime.of(2027, 3, 2, 0, 30).toEpochMillis(zone)
     val series = appointment.copy(recurrence = Recurrence(untilAt = untilAt, zoneId = "Not/AZone"))
-    assertEquals(LocalDate.of(2027, 3, 1), stateOf(series).repeatUntil)
+    assertEquals(LocalDate.of(2027, 3, 2), stateOf(series).repeatUntil)
   }
 
   @Test

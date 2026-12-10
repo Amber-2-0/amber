@@ -6,16 +6,18 @@ import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Tests the limits of [DisplayScrollableDayPicker]: [dayFieldRange] and [withDayField]. */
-class DayPickerRangeTest {
+/**
+ * Tests the limits of [DisplayScrollableBoundedDatePicker]: the [DateField] extensions for a
+ * [LocalDate], [rangeIn] and [applyTo].
+ */
+class BoundedDatePickerFieldsTest {
 
   private val minDate = LocalDate.of(2026, 12, 7)
   private val maxDate = LocalDate.of(2028, 3, 15)
 
-  private fun range(field: DateField, date: LocalDate) =
-      dayFieldRange(field, date, minDate, maxDate)
+  private fun range(field: DateField, date: LocalDate) = field.rangeIn(date, minDate, maxDate)
 
-  // ---------- dayFieldRange ----------
+  // ---------- rangeIn ----------
 
   @Test
   fun theYearsGoFromTheFirstToTheLastAllowedYear() {
@@ -58,28 +60,28 @@ class DayPickerRangeTest {
   fun aSingleAllowedDayOffersOnlyThatDay() {
     val day = LocalDate.of(2027, 5, 9)
     for (field in DateField.entries) {
-      val value = dayFieldValue(field, day)
-      assertEquals(value..value, dayFieldRange(field, day, day, day))
+      val value = field.valueIn(day)
+      assertEquals(value..value, field.rangeIn(day, day, day))
     }
   }
 
-  // ---------- withDayField ----------
+  // ---------- applyTo ----------
 
   @Test
   fun eachFieldReplacesItsOwnPart() {
     val date = LocalDate.of(2027, 1, 10)
     assertEquals(
         LocalDate.of(2028, 1, 10),
-        date.withDayField(DateField.YEAR, 2028, minDate, maxDate),
+        DateField.YEAR.applyTo(date, 2028, minDate, maxDate),
     )
-    assertEquals(LocalDate.of(2027, 6, 10), date.withDayField(DateField.MONTH, 6, minDate, maxDate))
-    assertEquals(LocalDate.of(2027, 1, 25), date.withDayField(DateField.DAY, 25, minDate, maxDate))
+    assertEquals(LocalDate.of(2027, 6, 10), DateField.MONTH.applyTo(date, 6, minDate, maxDate))
+    assertEquals(LocalDate.of(2027, 1, 25), DateField.DAY.applyTo(date, 25, minDate, maxDate))
   }
 
   @Test
   fun aShorterMonthMovesTheDayToItsLastDay() {
     val date = LocalDate.of(2027, 3, 31)
-    assertEquals(LocalDate.of(2027, 4, 30), date.withDayField(DateField.MONTH, 4, minDate, maxDate))
+    assertEquals(LocalDate.of(2027, 4, 30), DateField.MONTH.applyTo(date, 4, minDate, maxDate))
   }
 
   @Test
@@ -87,19 +89,19 @@ class DayPickerRangeTest {
     val date = LocalDate.of(2028, 2, 29)
     assertEquals(
         LocalDate.of(2027, 2, 28),
-        date.withDayField(DateField.YEAR, 2027, minDate, maxDate),
+        DateField.YEAR.applyTo(date, 2027, minDate, maxDate),
     )
   }
 
   @Test
   fun aDayBeforeTheFirstAllowedDayBecomesTheFirstAllowedDay() {
     val date = LocalDate.of(2027, 12, 1)
-    assertEquals(minDate, date.withDayField(DateField.YEAR, 2026, minDate, maxDate))
+    assertEquals(minDate, DateField.YEAR.applyTo(date, 2026, minDate, maxDate))
   }
 
   @Test
   fun aDayAfterTheLastAllowedDayBecomesTheLastAllowedDay() {
     val date = LocalDate.of(2027, 11, 30)
-    assertEquals(maxDate, date.withDayField(DateField.YEAR, 2028, minDate, maxDate))
+    assertEquals(maxDate, DateField.YEAR.applyTo(date, 2028, minDate, maxDate))
   }
 }

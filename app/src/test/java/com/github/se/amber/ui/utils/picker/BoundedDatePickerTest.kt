@@ -18,17 +18,16 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Compose tests for [DisplayScrollableDayPicker]. */
+/** Compose tests for [DisplayScrollableBoundedDatePicker]. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
-class DayPickerTest {
+class BoundedDatePickerTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -99,7 +98,7 @@ class DayPickerTest {
   fun aDayOutsideTheLimitsIsShownAtTheClosestLimit() {
     var shown by mutableStateOf(LocalDate.of(2020, 1, 1))
     composeTestRule.setContent {
-      DisplayScrollableDayPicker(date = shown, minDate = minDate, maxDate = maxDate)
+      DisplayScrollableBoundedDatePicker(date = shown, minDate = minDate, maxDate = maxDate)
     }
     boxValue(DateField.YEAR).assertTextEquals("2026")
     boxValue(DateField.DAY).assertTextEquals("07")
@@ -111,21 +110,29 @@ class DayPickerTest {
   }
 
   @Test
-  fun aLastDayBeforeTheFirstDayIsRefused() {
-    assertThrows(IllegalArgumentException::class.java) {
-      composeTestRule.setContent {
-        DisplayScrollableDayPicker(
-            date = minDate,
-            minDate = minDate,
-            maxDate = minDate.minusDays(1),
-        )
-      }
+  fun aLastDayBeforeTheFirstDayOnlyOffersTheFirstDayInsteadOfCrashing() {
+    val selections = mutableListOf<LocalDate>()
+    composeTestRule.setContent {
+      DisplayScrollableBoundedDatePicker(
+          date = LocalDate.of(2027, 5, 1),
+          minDate = minDate,
+          maxDate = minDate.minusDays(1),
+          onDateSelected = { selections += it },
+      )
     }
+
+    boxValue(DateField.YEAR).assertTextEquals("2026")
+    boxValue(DateField.MONTH).assertTextEquals("Dec")
+    boxValue(DateField.DAY).assertTextEquals("07")
+    composeTestRule.onNodeWithTag(DatePickerTestTags.box(DateField.DAY)).performClick()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.item(1)).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(DatePickerTestTags.item(0)).performClick()
+    assertEquals(listOf(minDate), selections)
   }
 
   @Test
-  fun previewShowsTheDayPicker() {
-    composeTestRule.setContent { DisplayScrollableDayPickerPreview() }
+  fun previewShowsTheBoundedDatePicker() {
+    composeTestRule.setContent { DisplayScrollableBoundedDatePickerPreview() }
 
     boxValue(DateField.YEAR).assertTextEquals("2026")
     boxValue(DateField.MONTH).assertTextEquals("Dec")
@@ -141,7 +148,7 @@ class DayPickerTest {
     val selections = mutableListOf<LocalDate>()
     composeTestRule.setContent {
       var current by remember { mutableStateOf(start) }
-      DisplayScrollableDayPicker(
+      DisplayScrollableBoundedDatePicker(
           date = current,
           minDate = minDate,
           maxDate = maxDate,
