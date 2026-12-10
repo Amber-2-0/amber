@@ -39,13 +39,16 @@ class DisplayCaregiverRemovableListTest {
   private val items = listOf("Mum", "Paul", "Anna")
 
   @Test
-  fun eachItemHasItsRowInOrder() {
+  fun displaysOneRowPerItemWithItsRemoveButton() {
     composeTestRule.setContent { AmberAppTheme { DisplayCaregiverRemovableList(items = items) } }
     composeTestRule.onNodeWithTag(LIST).assertIsDisplayed()
     items.forEachIndexed { index, text ->
       composeTestRule
           .onNode(hasText(text) and hasAnyAncestor(hasTestTag(item(index))), useUnmergedTree = true)
           .assertIsDisplayed()
+      composeTestRule
+          .onNodeWithTag(remove(index))
+          .assertContentDescriptionEquals(string(R.string.caregiverRemovableListRemove, text))
     }
   }
 
@@ -58,14 +61,6 @@ class DisplayCaregiverRemovableListTest {
     composeTestRule.onNodeWithTag(remove(2)).performClick()
     composeTestRule.onNodeWithTag(remove(0)).performClick()
     assertEquals(listOf(2, 0), removed)
-  }
-
-  @Test
-  fun removeButtonsAreDescribedWithTheirItem() {
-    composeTestRule.setContent { AmberAppTheme { DisplayCaregiverRemovableList(items = items) } }
-    composeTestRule
-        .onNodeWithTag(remove(1))
-        .assertContentDescriptionEquals(string(R.string.caregiverRemovableListRemove, "Paul"))
   }
 
   @Test

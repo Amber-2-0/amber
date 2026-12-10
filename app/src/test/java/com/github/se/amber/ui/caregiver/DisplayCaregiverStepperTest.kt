@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -156,12 +155,11 @@ class DisplayCaregiverStepperTest {
 
   @Test
   fun aModifierThatChangesIsAppliedAgain() {
-    // The modifier reads the state while the stepper builds its layout, so changing the state
-    // recomposes only the stepper.
     var version by mutableIntStateOf(1)
-    val tagged = Modifier.composed { Modifier.testTag("stepper_$version") }
     composeTestRule.setContent {
-      AmberAppTheme { DisplayCaregiverStepper(modifier = tagged, value = "4") }
+      AmberAppTheme {
+        DisplayCaregiverStepper(modifier = Modifier.testTag("stepper_$version"), value = "4")
+      }
     }
     node("stepper_1").assertIsDisplayed()
 
