@@ -1,5 +1,4 @@
-<resources>
-
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Navigation -->
     <string name="navigationTabHome">Accueil</string>
     <string name="navigationTabUpload">Ajouter</string>
@@ -15,8 +14,8 @@
     <string name="screenTitleAuth">Authentification</string>
     <string name="screenTitleRoleLoading">Chargement du rôle</string>
     <string name="screenTitleCreateProfile">Créer un profil</string>
-    <string name="screenTitleCaregiverChoice">Créer un cercle de soins ou saisir une invitation</string>
-    <string name="screenTitleCreateCareCircle">Créer un cercle de soins</string>
+    <string name="screenTitleCaregiverChoice">Créer une communauté ou saisir une invitation</string>
+    <string name="screenTitleCreateCareCircle">Créer une communauté</string>
     <string name="screenTitleEnterInvitation">Saisir une invitation</string>
     <string name="screenTitleCaregiverHome">Accueil</string>
     <string name="screenTitleCaregiverUpload">Ajouter des photos, des audios ou des textes</string>
@@ -27,7 +26,7 @@
     <string name="screenTitleSignOut">Déconnexion</string>
     <string name="screenTitleCaregiverCreateInvitationCode">Créer un code d\'invitation</string>
     <string name="screenTitleDeleteAccount">Supprimer son compte</string>
-    <string name="screenTitleCaregiverChangeCareCircle">Changer de cercle de soins</string>
+    <string name="screenTitleCaregiverChangeCareCircle">Changer de communauté</string>
     <string name="screenTitleCaregiverSavedPlaces">Lieux enregistrés</string>
     <string name="screenTitleCaregiverAddAppointment">Ajouter un événement</string>
     <string name="screenTitlePatientHome">Accueil</string>
@@ -35,7 +34,7 @@
     <string name="screenTitlePatientMap">Carte</string>
     <string name="screenTitlePatientGuidance">Aller quelque part</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
-    <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans mon cercle de soins</string>
+    <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans ma communauté</string>
     <string name="screenTitleCommonSeePictures">Voir les photos</string>
     <string name="screenTitleCommonSeeAudios">Voir les audios</string>
     <string name="screenTitleCommonSeeTexts">Voir les textes</string>
@@ -43,24 +42,23 @@
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Vos souvenirs, à portée de main</string>
-    <string name="signInDescription">Photos, voix, lieux et rendez-vous, gardés près de vous avec les personnes qui prennent soin de vous.</string>
+    <string name="signInDescription">Photos, voix, lieux et rendez-vous, gardés près de vous avec vos proches.</string>
     <string name="signInGoogle">Se connecter avec Google</string>
     <string name="signInGoogleLoading">Connexion…</string>
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
     <string name="signInErrorFailed">La connexion a échoué. Veuillez réessayer.</string>
-    <string name="signInErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="signInTermsFooter">En vous connectant, vous acceptez nos %1$s et notre %2$s.</string>
 
     <!-- Terms -->
     <string name="termsOfServiceTitle">Conditions d\'utilisation</string>
     <string name="privacyPolicyTitle">Politique de confidentialité</string>
     <string name="termsClose">Fermer</string>
-    <string name="termsOfServiceBody">Amber est un projet étudiant réalisé à l\'EPFL. Il aide les personnes qui perdent la mémoire, et celles qui prennent soin d\'elles, à partager des souvenirs et à organiser leur quotidien.\n\nIl faut un compte Google pour utiliser Amber. Protégez-le&#160;: toute personne qui peut s\'y connecter peut voir vos cercles de soin.\n\nN\'ajoutez que des photos, des messages vocaux et des textes que vous avez le droit de partager, et que les personnes qui y figurent accepteraient de partager avec le cercle.\n\nAmber aide, mais ne remplace ni les soins médicaux ni le jugement d\'une personne. Par exemple, le guidage vers un lieu peut se tromper&#160;: il ne faut pas s\'y fier seul.\n\nAmber est fourni tel quel, sans garantie. Comme projet étudiant, il peut changer ou s\'arrêter à tout moment.\n\nVous pouvez arrêter d\'utiliser Amber et supprimer votre compte à tout moment dans les paramètres.</string>
-    <string name="privacyPolicyBody">Ce qu\'Amber garde&#160;: votre profil (nom, surnom et rôle), vos cercles de soin, et ce que vous y ajoutez&#160;: photos, messages vocaux, textes, lieux et rendez-vous.\n\nQui peut le voir&#160;: seulement les membres du cercle de soin concerné. Amber ne vend pas vos données et ne vous montre pas de publicités.\n\nVotre position&#160;: quand vous utilisez la carte ou le guidage, la position de votre téléphone montre où vous êtes et sert à trouver un itinéraire à pied. Amber l\'envoie à Google pour trouver l\'itinéraire.\n\nOù elles sont gardées&#160;: chez Google Firebase, qu\'Amber utilise pour la connexion et pour garder vos données.\n\nSur votre téléphone&#160;: Amber garde certaines données pour fonctionner hors ligne, comme le dernier itinéraire et le cercle de soin choisi.\n\nSupprimer vos données&#160;: supprimer votre compte dans les paramètres supprime définitivement votre compte et les photos, messages vocaux, textes et rendez-vous que vous avez ajoutés.</string>
+    <string name="termsOfServiceBody">Amber est un projet étudiant réalisé à l\'EPFL. Il aide les personnes qui perdent la mémoire, et leurs proches, à partager des souvenirs et à organiser leur quotidien.\n\nIl faut un compte Google pour utiliser Amber. Protégez-le&#160;: toute personne qui peut s\'y connecter peut voir vos communautés.\n\nN\'ajoutez que des photos, des messages vocaux et des textes que vous avez le droit de partager, et que les personnes qui y figurent accepteraient de partager avec la communauté.\n\nAmber aide, mais ne remplace ni les soins médicaux ni le jugement d\'une personne. Par exemple, le guidage vers un lieu peut être imprécis&#160;: il est conseillé de vérifier les directions données en cas de doute.\n\nAmber est fourni tel quel, sans garantie. Comme projet étudiant, il peut changer ou s\'arrêter à tout moment.\n\nVous pouvez cesser d\'utiliser Amber et supprimer votre compte n\'importe quand dans les paramètres.</string>
+    <string name="privacyPolicyBody">Ce qu\'Amber garde&#160;: votre profil (nom, surnom et rôle), vos communautés, et ce que vous y ajoutez&#160;: photos, messages vocaux, textes, lieux et rendez-vous.\n\nQui peut le voir&#160;: seulement les membres de la communauté concernée. Amber ne vend pas vos données et ne vous montre pas de publicités.\n\nVotre position&#160;: quand vous utilisez la carte ou le guidage, la position de votre téléphone montre où vous êtes et sert à trouver un itinéraire à pied. Amber l\'envoie à Google pour trouver l\'itinéraire.\n\nOù elles sont gardées&#160;: chez Google Firebase, qu\'Amber utilise pour la connexion et pour garder vos données.\n\nSur votre téléphone&#160;: Amber garde certaines données pour fonctionner hors ligne, comme le dernier itinéraire et la communauté choisie.\n\nSupprimer vos données&#160;: supprimer votre compte dans les paramètres supprime définitivement votre compte et les photos, messages vocaux, textes et rendez-vous que vous avez ajoutés.</string>
     <string name="consentTitle">Avant de commencer</string>
     <string name="consentIntro">En utilisant Amber, vous acceptez que&#160;:</string>
-    <string name="consentPointData">Votre profil et ce que vous ajoutez soient gardés pour votre cercle de soin.</string>
-    <string name="consentPointShare">Les photos, messages vocaux et textes que vous ajoutez soient partagés avec les personnes du cercle.</string>
+    <string name="consentPointData">Votre profil et ce que vous ajoutez soient gardés pour votre communauté.</string>
+    <string name="consentPointShare">Les photos, messages vocaux et textes que vous ajoutez soient partagés avec les personnes de la communauté.</string>
     <string name="consentPointLocation">Votre position soit utilisée quand vous utilisez la carte ou le guidage.</string>
     <string name="consentPointDelete">Vous pouvez supprimer votre compte et ses données à tout moment.</string>
     <string name="consentAccept">Accepter et continuer</string>
@@ -74,7 +72,7 @@
     <!-- SignOut -->
     <string name="signOutTitle">Déconnexion</string>
     <string name="signOutExplanation">Vous serez déconnecté sur cet appareil. Vous pourrez vous reconnecter à tout moment.</string>
-    <string name="signOutMediaWarning">Les médias non envoyés seront perdus.</string>
+    <string name="signOutUnsentWarning">Certaines modifications n\'ont pas encore été envoyées. Elles seront perdues si vous vous déconnectez maintenant.</string>
     <string name="signOutButton">Se déconnecter</string>
     <string name="signOutSuccess">Déconnexion réussie</string>
     <string name="signOutError">Impossible de se déconnecter. Veuillez réessayer.</string>
@@ -113,12 +111,12 @@
     <!-- CaregiverChoice -->
     <string name="caregiverChoiceWelcome">Bienvenue</string>
     <string name="caregiverChoiceWelcomeName">Bienvenue, %1$s</string>
-    <string name="caregiverChoiceQuestion">Comment allez-vous rejoindre votre cercle de soins&#160;?</string>
-    <string name="caregiverChoiceCreateCircle">Créer un nouveau cercle de soins</string>
-    <string name="caregiverChoiceJoinCircle">Rejoindre un cercle de soins existant</string>
+    <string name="caregiverChoiceQuestion">Comment allez-vous rejoindre votre communauté&#160;?</string>
+    <string name="caregiverChoiceCreateCircle">Créer une nouvelle communauté</string>
+    <string name="caregiverChoiceJoinCircle">Rejoindre une communauté existante</string>
     <string name="caregiverChoiceInfo">Information</string>
-    <string name="caregiverChoiceInviteHintCondition">Pour rejoindre un cercle de soins existant, vous devez avoir un lien d\'invitation.</string>
-    <string name="caregiverChoiceInviteHintSolution">Tout aidant membre du cercle peut créer un lien pour vous.</string>
+    <string name="caregiverChoiceInviteHintCondition">Pour rejoindre une communauté existante, vous devez avoir un lien d\'invitation.</string>
+    <string name="caregiverChoiceInviteHintSolution">Tout proche membre de la communauté peut créer un lien pour vous.</string>
 
     <!-- CreateProfile -->
     <string name="createProfileTitle">Créer un compte</string>
@@ -127,8 +125,8 @@
     <string name="createProfileSurname">Nom</string>
     <string name="createProfileNickname">Surnom - facultatif</string>
     <string name="createProfileSelectRole">Veuillez choisir votre rôle</string>
-    <string name="createProfilePatient">Patient</string>
-    <string name="createProfileCaregiver">Aidant</string>
+    <string name="createProfilePatient">Personnage principal</string>
+    <string name="createProfileCaregiver">Proche</string>
     <string name="createProfileTakePhoto">Prendre une photo</string>
     <string name="createProfileChoosePhoto">Choisir une photo</string>
     <string name="createProfilePhoto">Photo de profil</string>
@@ -139,30 +137,29 @@
     <string name="createProfileErrorInvalidName">Saisissez votre prénom et votre nom, puis réessayez.</string>
     <string name="createProfileErrorSessionExpired">Votre session a expiré. Connectez-vous, puis réessayez.</string>
     <string name="createProfileErrorExists">Un profil existe déjà pour ce compte.</string>
-    <string name="createProfileErrorAlreadyInCircle">Vous avez déjà rejoint un cercle de soins, donc votre rôle ne peut pas être modifié.</string>
+    <string name="createProfileErrorAlreadyInCircle">Vous avez déjà rejoint une communauté, donc votre rôle ne peut pas être modifié.</string>
     <string name="createProfileErrorPermissionDenied">Vous n\'avez pas l\'autorisation d\'enregistrer votre profil.</string>
-    <string name="createProfileErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="createProfileErrorUnknown">Impossible de créer votre profil. Veuillez réessayer.</string>
     <string name="createProfileErrorCannotPreparePhoto">Cette photo ne peut pas être utilisée. Choisissez-en une autre.</string>
     <string name="createProfileErrorPhoto">Impossible d\'enregistrer votre photo. Veuillez réessayer.</string>
+    <string name="createProfileErrorRemovePhoto">Impossible de supprimer votre photo. Veuillez réessayer.</string>
     <string name="createProfileErrorCamera">Impossible d\'ouvrir l\'appareil photo.</string>
 
     <!-- CreateCareCircle -->
-    <string name="createCareCircleTitle">Nouveau cercle de soins</string>
-    <string name="createCareCircleNameLabel">Nom du cercle</string>
-    <string name="createCareCircleNamePlaceholder">Nommez votre cercle de soins</string>
+    <string name="createCareCircleTitle">Nouvelle communauté</string>
+    <string name="createCareCircleNameLabel">Nom de la communauté</string>
+    <string name="createCareCircleNamePlaceholder">Nommez votre communauté</string>
     <string name="createCareCircleCreate">Créer</string>
     <string name="createCareCircleCreating">Création…</string>
-    <string name="createCareCircleInviteLater">Vous pourrez inviter des membres dans le cercle après sa création.</string>
-    <string name="createCareCircleNameRequired">Le nom du cercle ne peut pas être vide</string>
-    <string name="createCareCircleErrorInvalidName">Saisissez un nom de cercle de soins, puis réessayez.</string>
-    <string name="createCareCircleErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="createCareCircleInviteLater">Vous pourrez inviter des membres dans la communauté après sa création.</string>
+    <string name="createCareCircleNameRequired">Le nom de la communauté ne peut pas être vide</string>
+    <string name="createCareCircleErrorInvalidName">Saisissez un nom de communauté, puis réessayez.</string>
     <string name="createCareCircleErrorSessionExpired">Votre session a expiré. Connectez-vous, puis réessayez.</string>
     <string name="createCareCircleErrorProfileMissing">Votre profil est introuvable. Complétez votre profil, puis réessayez.</string>
-    <string name="createCareCircleErrorNotCaregiver">Seuls les aidants peuvent créer un cercle de soins. Vérifiez votre profil, puis réessayez.</string>
-    <string name="createCareCircleErrorAlreadyExists">Vous avez déjà un cercle de soins. Retournez à l\'écran d\'accueil.</string>
+    <string name="createCareCircleErrorNotCaregiver">Seuls les proches peuvent créer une communauté. Vérifiez votre profil, puis réessayez.</string>
+    <string name="createCareCircleErrorAlreadyExists">Vous avez déjà une communauté. Retournez à l\'écran d\'accueil.</string>
     <string name="createCareCircleErrorPermissionDenied">La création a été refusée. Vérifiez votre compte, puis réessayez.</string>
-    <string name="createCareCircleErrorUnknown">Impossible de créer votre cercle de soins. Veuillez réessayer.</string>
+    <string name="createCareCircleErrorUnknown">Impossible de créer votre communauté. Veuillez réessayer.</string>
 
     <!-- InvitationRedemption -->
     <string name="invitationRedemptionTitle">Saisissez votre code d\'invitation</string>
@@ -174,52 +171,49 @@
     <string name="invitationRedemptionErrorNotFound">Aucune invitation ne correspond à ce code. Vérifiez-le, puis réessayez.</string>
     <string name="invitationRedemptionErrorExpired">Cette invitation a expiré. Demandez-en une nouvelle.</string>
     <string name="invitationRedemptionErrorAlreadyUsed">Cette invitation a déjà été utilisée. Demandez-en une nouvelle.</string>
-    <string name="invitationRedemptionErrorAlreadyInCircle">Vous faites déjà partie d\'un cercle de soins.</string>
+    <string name="invitationRedemptionErrorAlreadyInCircle">Vous faites déjà partie d\'une communauté.</string>
     <string name="invitationRedemptionErrorProfileMissing">Complétez votre profil, puis réessayez.</string>
-    <string name="invitationRedemptionErrorCircleUnavailable">Ce cercle de soins n\'est pas disponible. Demandez une nouvelle invitation.</string>
-    <string name="invitationRedemptionErrorPatientSlotTaken">Ce cercle a déjà un patient. Demandez de l\'aide à l\'aidant.</string>
-    <string name="invitationRedemptionErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="invitationRedemptionErrorCircleUnavailable">Cette communauté n\'est pas disponible. Demandez une nouvelle invitation.</string>
+    <string name="invitationRedemptionErrorPatientSlotTaken">Cette communauté a déjà un personnage principal. Demandez de l\'aide à un proche.</string>
     <string name="invitationRedemptionErrorUnknown">Impossible d\'utiliser cette invitation. Veuillez réessayer.</string>
 
     <!-- CaregiverParameter -->
     <string name="caregiverParameterTitle">Paramètres</string>
-    <string name="caregiverParameterBoardOfPeople">Toutes les personnes dans mon cercle de soin</string>
-    <string name="caregiverParameterCreateCareCircle">Créer un nouveau cercle de soins</string>
-    <string name="caregiverParameterSwitchCareCircle">Changer de cercle de soins</string>
+    <string name="caregiverParameterBoardOfPeople">Toutes les personnes dans ma communauté</string>
+    <string name="caregiverParameterCreateCareCircle">Créer une nouvelle communauté</string>
+    <string name="caregiverParameterSwitchCareCircle">Changer de communauté</string>
     <string name="caregiverParameterSavedPlaces">Lieux enregistrés</string>
     <string name="caregiverParameterCreateInvitation">Créer une invitation</string>
     <string name="caregiverParameterEnterInvitation">Saisir une invitation</string>
     <string name="caregiverParameterSignOut">Se déconnecter</string>
-    <string name="caregiverParameterInvitationHint">Pour ajouter quelqu\'un à votre cercle, appuyez sur «&#160;%1$s&#160;» et envoyez-lui le code.</string>
+    <string name="caregiverParameterInvitationHint">Pour ajouter quelqu\'un à votre communauté, appuyez sur «&#160;%1$s&#160;» et envoyez-lui le code.</string>
     <string name="caregiverParameterDeleteAccount">Supprimer son compte</string>
 
     <!-- ChangeCareCircle -->
-    <string name="changeCareCircleTitle">Changer de cercle de soins</string>
-    <string name="changeCareCircleCurrent">Cercle de soins actuel&#160;:</string>
-    <string name="changeCareCircleAll">Tous les cercles de soins&#160;:</string>
-    <string name="changeCareCircleNone">Aucun cercle de soins actif</string>
-    <string name="changeCareCircleInfo">Appuyez sur un cercle de la liste pour accéder à ce cercle de soins.</string>
-    <string name="changeCareCircleEmpty">Vous n\'êtes lié à aucun cercle de soins.\nVous pouvez en créer un depuis %1$s &gt; %2$s, ou en rejoindre un depuis %1$s &gt; %3$s.</string>
+    <string name="changeCareCircleTitle">Changer de communauté</string>
+    <string name="changeCareCircleCurrent">Communauté actuelle&#160;:</string>
+    <string name="changeCareCircleAll">Toutes les communautés&#160;:</string>
+    <string name="changeCareCircleNone">Aucune communauté active</string>
+    <string name="changeCareCircleInfo">Appuyez sur une communauté de la liste pour accéder à cette communauté.</string>
+    <string name="changeCareCircleEmpty">Vous n\'êtes lié à aucune communauté.\nVous pouvez en créer une depuis %1$s &gt; %2$s, ou en rejoindre une depuis %1$s &gt; %3$s.</string>
     <string name="changeCareCircleErrorLoadProfile">Impossible de charger votre profil.</string>
-    <string name="changeCareCircleErrorLoadCircle">Impossible de charger vos cercles de soins.</string>
-    <string name="changeCareCircleErrorChange">Impossible de changer de cercle de soins actif. Réessayez.</string>
+    <string name="changeCareCircleErrorLoadCircle">Impossible de charger vos communautés.</string>
+    <string name="changeCareCircleErrorChange">Impossible de changer de communauté active. Réessayez.</string>
     <string name="changeCareCircleRetry">Réessayer</string>
 
     <!-- DeleteAccount -->
     <string name="deleteAccountTitle">Supprimer son compte</string>
-    <string name="deleteAccountCaregiverExplanation">La suppression est définitive.\nVos contenus importés et vos histoires sont supprimés pour toute la famille, y compris des histoires des autres personnes. Les photos de vous importées par d\'autres personnes restent, même si vous y figurez. Vous êtes également retiré des rendez-vous.</string>
+    <string name="deleteAccountCaregiverExplanation">La suppression est définitive.\nVos contenus importés et vos souvenirs sont supprimés pour toute la communauté, y compris des souvenirs des autres personnes. Les photos de vous importées par d\'autres personnes restent, même si vous y figurez. Vous êtes également retiré des rendez-vous.</string>
     <string name="deleteAccountPatientExplanation">La suppression est définitive. Vous ne pourrez pas récupérer votre compte.\nTout ce que vous avez ajouté sera supprimé.</string>
     <string name="deleteAccountProgress">Suppression de votre compte en cours. Cela peut prendre quelques minutes.</string>
     <string name="deleteAccountCleanupLabel">Terminer la suppression</string>
-    <string name="deleteAccountCheckingLabel">Vérification de vos familles…</string>
+    <string name="deleteAccountCheckingLabel">Vérification de vos communautés…</string>
     <string name="deleteAccountRetryLabel">Réessayer</string>
-    <string name="deleteAccountLastMemberWarning">Vous êtes le dernier membre de %1$s. Cette famille et tous ses médias seront supprimés.</string>
-    <string name="deleteAccountLastCaregiverWarning">Vous êtes le dernier aidant de %1$s. Cette famille continuera sans personne pour la gérer.</string>
-    <string name="deleteAccountCheckFamiliesError">Impossible de vérifier vos familles. Veuillez réessayer.</string>
+    <string name="deleteAccountLastMemberWarning">Vous êtes le dernier membre de %1$s. Cette communauté et tous ses médias seront supprimés.</string>
+    <string name="deleteAccountLastCaregiverWarning">Vous êtes le dernier proche de %1$s. Cette communauté continuera sans personne pour la gérer.</string>
+    <string name="deleteAccountCheckFamiliesError">Impossible de vérifier vos communautés. Veuillez réessayer.</string>
     <string name="deleteAccountCleanupError">Votre compte a été supprimé, mais les données de cet appareil n\'ont pas pu être effacées. Appuyez sur «&#160;Terminer la suppression&#160;» pour réessayer.</string>
     <string name="deleteAccountUnknownError">Impossible de supprimer le compte. Veuillez réessayer.</string>
-    <string name="deleteAccountNetworkError">Vérifiez votre connexion et réessayez.</string>
-    <string name="deleteAccountErrorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
     <string name="deleteAccountWrongAccountError">Utilisez le compte Google avec lequel vous êtes connecté.</string>
     <string name="deleteAccountNoGoogleAccountError">Aucun compte Google trouvé. Ajoutez-en un à votre appareil pour confirmer la suppression du compte.</string>
     <string name="deleteAccountReauthenticationError">Impossible de confirmer votre compte Google. Veuillez réessayer.</string>
@@ -228,20 +222,22 @@
     <!-- CreateInvitation -->
     <string name="createInvitationTitle">Créer une invitation</string>
     <string name="createInvitationButton">Créer une invitation</string>
-    <string name="createInvitationPlaceholder">Appuyez sur le bouton de gauche pour créer un code</string>
+    <string name="createInvitationHeroTitle">Invitez quelqu\'un dans votre communauté</string>
+    <string name="createInvitationForCircle">Invitation pour&#160;: %1$s</string>
+    <string name="createInvitationPlaceholder">Votre nouveau code apparaîtra ici</string>
     <string name="createInvitationUsage">Ce code ne peut être utilisé qu\'une seule fois.\nIl reste actif 30 jours après sa création.</string>
-    <string name="createInvitationListHeader">Code | Date de création | Statut</string>
-    <string name="createInvitationListRow">%1$s | %2$s | %3$s</string>
+    <string name="createInvitationListHeader">Vos invitations</string>
+    <string name="createInvitationListEmpty">Aucune invitation pour l\'instant</string>
+    <string name="createInvitationCreatedAt">Créée le %1$s</string>
     <string name="createInvitationCopyCode">Copier le code %1$s</string>
     <string name="createInvitationClipboardLabel">Code d\'invitation</string>
     <string name="createInvitationCodeCopied">Code copié</string>
-    <string name="createInvitationStatusActive">ACTIVE</string>
-    <string name="createInvitationStatusExpired">EXPIRÉE</string>
-    <string name="createInvitationStatusUsed">UTILISÉE</string>
+    <string name="createInvitationStatusActive">Active</string>
+    <string name="createInvitationStatusExpired">Expirée</string>
+    <string name="createInvitationStatusUsed">Utilisée</string>
     <string name="createInvitationCreated">Invitation créée</string>
     <string name="createInvitationErrorNotAuthenticated">Connectez-vous pour créer une invitation</string>
     <string name="createInvitationErrorPermissionDenied">Vous n\'avez pas l\'autorisation de créer une invitation</string>
-    <string name="createInvitationErrorNetwork">Erreur réseau. Vérifiez votre connexion, puis réessayez</string>
     <string name="createInvitationErrorInvalidExpiry">La date d\'expiration de l\'invitation n\'est pas valide</string>
     <string name="createInvitationErrorCodesTaken">Tous les codes d\'invitation générés étaient déjà pris. Réessayez</string>
     <string name="createInvitationErrorSave">L\'enregistrement de l\'invitation a échoué</string>
@@ -249,25 +245,31 @@
     <string name="createInvitationErrorLoadInvitations">Impossible de charger les invitations</string>
     <string name="createInvitationErrorRefreshAfterCreate">L\'invitation a été créée, mais la liste n\'a pas pu être actualisée</string>
     <string name="createInvitationErrorLoadProfile">Impossible de charger votre profil</string>
+    <string name="createInvitationErrorLoadCircle">Impossible de charger la communauté</string>
     <string name="createInvitationErrorProfileNotFound">Votre profil est introuvable</string>
-    <string name="createInvitationErrorNoCircle">Aucun cercle de soins</string>
+    <string name="createInvitationErrorNoCircle">Aucune communauté</string>
 
     <!-- CaregiverHome -->
     <string name="caregiverHomeTitle">Accueil</string>
     <string name="caregiverHomeWelcomePatient">Bienvenue&#160;! Vous êtes avec %1$s&#160;!</string>
-    <string name="caregiverHomeWelcomeNoPatient">Bienvenue&#160;! Aucun patient n\'est encore lié à ce cercle de soins.</string>
+    <string name="caregiverHomeWelcomeNoPatient">Bienvenue&#160;! Aucun personnage principal n\'est encore lié à cette communauté.</string>
     <string name="caregiverHomeErrorNoProfile">Aucun profil trouvé.</string>
     <string name="caregiverHomeErrorLoadProfile">Impossible de charger le profil.</string>
-    <string name="caregiverHomeErrorNoCircle">Aucun cercle de soins trouvé pour cet aidant.</string>
-    <string name="caregiverHomeErrorLoadCircle">Impossible de charger le cercle de soins.</string>
-    <string name="caregiverHomeErrorNoPatient">Aucun patient n\'est encore lié à ce cercle de soins.</string>
-    <string name="caregiverHomeErrorNoPatientProfile">Aucun profil de patient trouvé.</string>
-    <string name="caregiverHomeErrorLoadPatientProfile">Impossible de charger le profil du patient.</string>
+    <string name="caregiverHomeErrorNoCircle">Aucune communauté trouvée pour ce proche.</string>
+    <string name="caregiverHomeErrorLoadCircle">Impossible de charger la communauté.</string>
+    <string name="caregiverHomeErrorNoPatient">Aucun personnage principal n\'est encore lié à cette communauté.</string>
+    <string name="caregiverHomeErrorNoPatientProfile">Aucun profil de personnage principal trouvé.</string>
+    <string name="caregiverHomeErrorLoadPatientProfile">Impossible de charger le profil du personnage principal.</string>
 
     <!-- CaregiverButton: default label of the caregiver buttons (ui/caregiver/CaregiverUtils.kt) -->
     <string name="caregiverButtonDefaultText">Texte</string>
     <!-- CaregiverIconButton: preview description (ui/caregiver/CaregiverUtils.kt) -->
     <string name="caregiverIconButtonAdd">Ajouter</string>
+    <!-- CaregiverStepper: default button descriptions (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverStepperLess">Moins</string>
+    <string name="caregiverStepperMore">Plus</string>
+    <!-- CaregiverRemovableList: default description of a remove button (ui/caregiver/CaregiverUtils.kt) -->
+    <string name="caregiverRemovableListRemove">Retirer %1$s</string>
 
     <!-- TextField: limits under the caregiver text fields (ui/caregiver/CaregiverUtils.kt) -->
     <plurals name="textFieldMaxCharReached">
@@ -285,9 +287,9 @@
     <string name="unknownMember">Membre inconnu %1$d</string>
     <string name="uploadMediaErrorUnverified">Votre identité ne peut pas être vérifiée</string>
     <string name="uploadMediaErrorLoadProfile">Impossible de charger votre profil</string>
-    <string name="uploadMediaErrorLoadCircle">Impossible de charger votre cercle de soins</string>
-    <string name="uploadMediaErrorStillLoading">Votre cercle de soins est encore en cours de chargement, réessayez</string>
-    <string name="uploadMediaErrorNoCircle">Votre cercle de soins n\'est pas configuré</string>
+    <string name="uploadMediaErrorLoadCircle">Impossible de charger votre communauté</string>
+    <string name="uploadMediaErrorStillLoading">Votre communauté est encore en cours de chargement, réessayez</string>
+    <string name="uploadMediaErrorNoCircle">Votre communauté n\'est pas configurée</string>
     <string name="uploadMediaErrorUploadFailed">L\'envoi a échoué, réessayez</string>
     <string name="uploadMediaErrorDescriptionEmpty">La description est vide</string>
     <string name="uploadMediaErrorSelectDate">La date ne peut pas être vide</string>
@@ -296,7 +298,7 @@
     <string name="uploadMediaErrorInvalidPersonName">Vérifiez les noms&#160;: utilisez uniquement des lettres, des espaces, des traits d\'union (-) et des apostrophes (\')</string>
     <string name="uploadMediaErrorAddPerson">Impossible d\'ajouter la personne</string>
     <string name="uploadMediaErrorPersonWithoutId">Cette personne n\'a pas été enregistrée, réessayez</string>
-    <string name="uploadMediaErrorCannotTagPerson">Cette personne a été enregistrée, mais ne peut pas être identifiée&#160;: votre cercle de soins n\'est pas chargé</string>
+    <string name="uploadMediaErrorCannotTagPerson">Cette personne a été enregistrée, mais ne peut pas être identifiée&#160;: votre communauté n\'est pas chargée</string>
 
     <!-- Upload -->
     <string name="uploadTitle">Ajouter un média</string>
@@ -326,6 +328,15 @@
     <string name="uploadPictureErrorCamera">Impossible d\'ouvrir l\'appareil photo</string>
     <string name="uploadPictureErrorNotAPhoto">Seules les photos peuvent être envoyées. Touchez l\'appareil photo pour prendre une photo.</string>
 
+    <!-- Camera permission (Upload Pictures, Create Profile) -->
+    <string name="cameraPermissionTitle">Utilisation de l\'appareil photo</string>
+    <string name="cameraPermissionUnderstood">J\'ai compris</string>
+    <string name="cameraPermissionOpenSettings">Paramètres</string>
+    <string name="cameraPermissionConsentTextFirst">L\'accès à l\'appareil photo est nécessaire pour prendre une photo.</string>
+    <string name="cameraPermissionConsentTextSecond">Il n\'est utilisé que lorsque vous prenez une photo, après votre appui sur le bouton de l\'appareil photo.</string>
+    <string name="cameraPermissionSettingsTextFirst">L\'accès à l\'appareil photo est désactivé pour cette application&#160;: Android ne le demandera plus.</string>
+    <string name="cameraPermissionSettingsTextSecond">Pour prendre une photo, activez l\'appareil photo pour cette application dans les paramètres de votre téléphone.</string>
+
     <!-- UploadAudio -->
     <string name="uploadAudioTitle">Ajouter un audio</string>
     <string name="uploadAudioRecordIcon">Micro</string>
@@ -348,23 +359,27 @@
     <string name="uploadAudioMicrophoneSettingsTextSecond">Pour enregistrer un audio, activez le micro pour cette application dans les paramètres de votre téléphone.</string>
     <string name="uploadAudioErrorMaxLength">Durée maximale d\'enregistrement atteinte. L\'app a été forcée de couper votre audio, mais il est conservé</string>
     <string name="uploadAudioInfoIcon">Information</string>
-    <string name="uploadAudioRecordingInfoFirst">Votre histoire est en cours d\'enregistrement</string>
+    <string name="uploadAudioRecordingInfoFirst">Votre audio est en cours d\'enregistrement</string>
     <string name="uploadAudioRecordingInfoSecond">Appuyez sur le carré pour terminer l\'enregistrement</string>
     <string name="uploadAudioRecordedInfo">Votre audio est enregistré&#160;!</string>
 
     <!-- UploadText -->
     <string name="uploadTextTitle">Ajouter un texte</string>
     <string name="uploadTextTitleLabel">Titre</string>
-    <string name="uploadTextTitlePlaceholder">Saisissez un titre pour l\'histoire.</string>
+    <string name="uploadTextTitlePlaceholder">Saisissez un titre pour le texte.</string>
     <string name="uploadTextTitleEmpty">Le titre ne peut pas être vide</string>
     <string name="uploadTextDescriptionLabel">Description</string>
-    <string name="uploadTextDescriptionPlaceholder">Saisissez une description de l\'histoire.</string>
+    <string name="uploadTextDescriptionPlaceholder">Saisissez une description du texte.</string>
     <string name="uploadTextDescriptionEmpty">La description ne peut pas être vide</string>
     <string name="uploadTextUpload">Ajouter le texte</string>
 
     <!-- PopupDialog: shared by the add-person and date picker dialogs (ui/utils/PopupDialog.kt) -->
     <string name="popupDialogClose">Fermer</string>
     <string name="popupDialogErrorTitle">Erreur</string>
+
+    <!-- Shared: the messages for anything that failed to reach the server, offline or not -->
+    <string name="errorOffline">Vous êtes hors ligne. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="errorServerUnreachable">Impossible de joindre le serveur. Réessayez.</string>
 
     <!-- AddPersonDialog -->
     <string name="addPersonTitle">Ajouter une personne</string>
@@ -376,7 +391,7 @@
 
     <!-- PersonInvolved -->
     <string name="personInvolvedTitle">Qui est concerné - facultatif</string>
-    <string name="personInvolvedEmpty">Personne ne fait partie de votre cercle de soins</string>
+    <string name="personInvolvedEmpty">Personne ne fait partie de votre communauté</string>
 
     <!-- UploadMediaLocation -->
     <string name="locationTitle">Lieu - facultatif</string>
@@ -400,9 +415,17 @@
     <string name="datePickerYear">Année</string>
     <string name="datePickerMonth">Mois</string>
     <string name="datePickerDay">Jour</string>
+    <string name="datePickerHour">Heure</string>
+    <string name="datePickerMinute">Minute</string>
+    <string name="datePickerHours">Heures</string>
+    <string name="datePickerMinutes">Minutes</string>
     <string name="datePickerSelectYear">Choisir l\'année</string>
     <string name="datePickerSelectMonth">Choisir le mois</string>
     <string name="datePickerSelectDay">Choisir le jour</string>
+    <string name="datePickerSelectHour">Choisir l\'heure</string>
+    <string name="datePickerSelectMinute">Choisir la minute</string>
+    <string name="datePickerSelectHours">Choisir les heures</string>
+    <string name="datePickerSelectMinutes">Choisir les minutes</string>
     <string name="datePickerUnknown">Inconnu</string>
     <string name="datePickerMonthRequired">Choisissez un mois avant de choisir un jour.</string>
     <string name="datePickerDone">OK</string>
@@ -416,6 +439,7 @@
     <!-- MediaImage -->
     <string name="mediaImageFallbackDescription">Photo</string>
     <string name="mediaImageRetryDescription">Charger la photo à nouveau</string>
+    <string name="mediaImageOffline">Cette photo n\'est pas encore sur votre téléphone. Elle apparaîtra quand vous serez de nouveau en ligne.</string>
 
     <!-- PersonPhoto -->
     <string name="personPhotoDescription">Photo de %1$s</string>
@@ -424,6 +448,7 @@
     <!-- PatientHome -->
     <string name="patientHomeTitle">Accueil</string>
     <string name="patientHomeGreeting">Bonjour %1$s&#160;!</string>
+    <string name="patientHomeGreetingNoName">Bonjour&#160;!</string>
     <string name="patientHomeBoardOfPeopleButton">Voir mes proches</string>
     <string name="patientHomeBoardOfPeopleButtonIcon">recherche personne</string>
     <string name="patientHomeErrorNoProfile">Aucun profil trouvé.</string>
@@ -449,8 +474,8 @@
     <string name="seePicturesRetry">Réessayer</string>
     <string name="seePicturesErrorNoProfile">Aucun profil trouvé.</string>
     <string name="seePicturesErrorLoadProfile">Impossible de charger le profil.</string>
-    <string name="seePicturesErrorNoCircle">Aucun cercle de soins trouvé pour ce patient.</string>
-    <string name="seePicturesErrorLoadCircle">Impossible de charger le cercle de soins.</string>
+    <string name="seePicturesErrorNoCircle">Aucune communauté trouvée pour ce personnage principal.</string>
+    <string name="seePicturesErrorLoadCircle">Impossible de charger la communauté.</string>
     <string name="seePicturesErrorLoadMedia">Impossible de charger les médias.</string>
 
     <!-- SeeAudios -->
@@ -459,8 +484,8 @@
     <string name="seeAudiosRetry">Réessayer</string>
     <string name="seeAudiosErrorNoProfile">Aucun profil trouvé.</string>
     <string name="seeAudiosErrorLoadProfile">Impossible de charger le profil.</string>
-    <string name="seeAudiosErrorNoCircle">Vous ne faites pas encore partie d\'un cercle de soins.</string>
-    <string name="seeAudiosErrorLoadCircle">Impossible de charger le cercle de soins.</string>
+    <string name="seeAudiosErrorNoCircle">Vous ne faites pas encore partie d\'une communauté.</string>
+    <string name="seeAudiosErrorLoadCircle">Impossible de charger la communauté.</string>
     <string name="seeAudiosErrorLoadMedia">Impossible de charger les médias.</string>
 
     <!-- SeeTexts -->
@@ -469,8 +494,8 @@
     <string name="seeTextsRetry">Réessayer</string>
     <string name="seeTextsErrorNoProfile">Aucun profil trouvé.</string>
     <string name="seeTextsErrorLoadProfile">Impossible de charger le profil.</string>
-    <string name="seeTextsErrorNoCircle">Aucun cercle de soins trouvé pour ce patient.</string>
-    <string name="seeTextsErrorLoadCircle">Impossible de charger le cercle de soins.</string>
+    <string name="seeTextsErrorNoCircle">Aucune communauté trouvée pour ce personnage principal.</string>
+    <string name="seeTextsErrorLoadCircle">Impossible de charger la communauté.</string>
     <string name="seeTextsErrorLoadMedia">Impossible de charger les médias.</string>
 
     <!-- SeeMediasSpecificPerson -->
@@ -480,8 +505,8 @@
     <string name="seeMediasSpecificPersonRetry">Réessayer</string>
     <string name="seeMediasSpecificPersonErrorNoProfile">Aucun profil trouvé.</string>
     <string name="seeMediasSpecificPersonErrorLoadProfile">Échec du chargement du profil.</string>
-    <string name="seeMediasSpecificPersonErrorNoCircle">Vous ne faites pas encore partie d\'un cercle de soins.</string>
-    <string name="seeMediasSpecificPersonErrorLoadCircle">Échec du chargement du cercle de soins.</string>
+    <string name="seeMediasSpecificPersonErrorNoCircle">Vous ne faites pas encore partie d\'une communauté.</string>
+    <string name="seeMediasSpecificPersonErrorLoadCircle">Échec du chargement de la communauté.</string>
     <string name="seeMediasSpecificPersonErrorLoadMedia">Échec du chargement des médias.</string>
 
     <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
@@ -498,8 +523,8 @@
     <string name="mediaCardErrorLoadAuthor">Impossible de charger le profil de l\'auteur.</string>
     <string name="mediaCardErrorAuthorNotFound">Auteur introuvable.</string>
     <string name="mediaCardErrorLoadProfile">Impossible de charger votre profil.</string>
-    <string name="mediaCardErrorNoCircle">Aucun cercle de soins trouvé.</string>
-    <string name="mediaCardErrorLoadCircle">Impossible de charger le cercle de soins.</string>
+    <string name="mediaCardErrorNoCircle">Aucune communauté trouvée.</string>
+    <string name="mediaCardErrorLoadCircle">Impossible de charger la communauté.</string>
 
     <!-- AudioPlayback -->
     <string name="audioPlaybackPlay">Lire</string>
@@ -525,8 +550,8 @@
     <string name="patientMapNoPlaceFound">Aucun lieu trouvé. Essayez une autre recherche.</string>
     <string name="mediaMapErrorNoProfile">Aucun profil trouvé.</string>
     <string name="mediaMapErrorLoadProfile">Impossible de charger le profil.</string>
-    <string name="mediaMapErrorNoCircle">Aucun cercle de soins trouvé.</string>
-    <string name="mediaMapErrorLoadCircle">Impossible de charger le cercle de soins.</string>
+    <string name="mediaMapErrorNoCircle">Aucune communauté trouvée.</string>
+    <string name="mediaMapErrorLoadCircle">Impossible de charger la communauté.</string>
     <string name="mediaMapErrorLoadMedia">Impossible de charger les souvenirs de la carte.</string>
 
     <!-- Guidance -->
@@ -604,41 +629,130 @@
     <string name="addAppointmentTitle">Ajouter un événement</string>
     <string name="addAppointmentTitleLabel">Titre</string>
     <string name="addAppointmentTitlePlaceholder">Saisissez un titre</string>
+    <string name="addAppointmentTimeLabel">Heure</string>
+    <string name="addAppointmentDurationLabel">Durée</string>
     <string name="addAppointmentNoteLabel">Note - Optionnel</string>
-    <string name="addAppointmentNotePlaceholder">Saisissez une note pour vous ou le patient</string>
+    <string name="addAppointmentNotePlaceholder">Saisissez une note pour vous ou le personnage principal</string>
     <string name="addAppointmentAddButton">Ajouter l\'événement</string>
     <string name="addAppointmentSuccess">Événement enregistré</string>
     <string name="addAppointmentErrorTitleEmpty">Le titre ne peut pas être vide</string>
     <string name="addAppointmentErrorNotSignedIn">Connectez-vous pour ajouter un événement</string>
-    <string name="addAppointmentErrorInvalidCircle">Le cercle de soins est invalide</string>
+    <string name="addAppointmentErrorInvalidCircle">La communauté est invalide</string>
     <string name="addAppointmentErrorInvalidId">L\'identifiant de l\'événement est invalide</string>
     <string name="addAppointmentErrorMissingStart">L\'événement doit avoir une date de début</string>
     <string name="addAppointmentErrorInvalidDuration">Impossible d\'ajouter l\'événement : sa durée doit être comprise entre 1 minute et 24 heures.</string>
     <string name="addAppointmentErrorInvalidReminders">Impossible d\'ajouter l\'événement : ses rappels ne sont pas valides.</string>
     <string name="addAppointmentErrorInvalidRecurrence">Impossible d\'ajouter l\'événement : sa répétition n\'est pas valide.</string>
-    <string name="addAppointmentErrorNoPatient">Le patient n\'a pas encore rejoint le cercle de soins.</string>
+    <string name="addAppointmentErrorNoPatient">Le personnage principal n\'a pas encore rejoint la communauté.</string>
     <string name="addAppointmentErrorNotFound">Cet événement n\'existe plus</string>
     <string name="addAppointmentErrorPermissionDenied">Vous n\'avez pas la permission d\'ajouter un événement</string>
-    <string name="addAppointmentErrorNoCircle">Aucun cercle de soins trouvé.</string>
+    <string name="addAppointmentErrorNoCircle">Aucune communauté trouvée.</string>
     <string name="addAppointmentErrorAdd">Impossible d\'ajouter l\'événement</string>
+    <string name="addAppointmentReminders">Rappels</string>
+    <string name="addAppointmentReminderAdd">Ajouter un rappel</string>
+    <plurals name="addAppointmentReminderHint">
+        <item quantity="one">Les participants reçoivent une notification avant chaque horaire. Jusqu\'à %1$d rappel.</item>
+        <item quantity="many">Les participants reçoivent une notification avant chaque horaire. Jusqu\'à %1$d rappels.</item>
+        <item quantity="other">Les participants reçoivent une notification avant chaque horaire. Jusqu\'à %1$d rappels.</item>
+    </plurals>
+    <string name="addAppointmentReminderBefore">%1$s avant</string>
+    <string name="addAppointmentReminderBeforeStart">%1$s avant le début</string>
+    <string name="addAppointmentReminderAtStart">Au début</string>
+    <plurals name="addAppointmentReminderMaxHint">
+        <item quantity="one">Au plus %1$d jour avant.</item>
+        <item quantity="many">Au plus %1$d jours avant.</item>
+        <item quantity="other">Au plus %1$d jours avant.</item>
+    </plurals>
+    <string name="addAppointmentReminderAlreadyAdded">Ce rappel est déjà dans la liste.</string>
+    <string name="addAppointmentReminderConfirm">Ajouter le rappel</string>
+    <string name="addAppointmentLocationSearchFailed">Impossible de rechercher des lieux. Vérifiez votre connexion, puis réessayez, ou videz le champ pour ajouter sans lieu.</string>
+    <string name="addAppointmentLocationNoPlaceFound">Aucun lieu trouvé. Essayez une autre recherche, ou videz le champ pour ajouter sans lieu.</string>
+    <plurals name="addAppointmentReminderUnitDays" tools:ignore="ImpliedQuantity">
+        <item quantity="one">jour</item>
+        <item quantity="many">jours</item>
+        <item quantity="other">jours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderUnitHours" tools:ignore="ImpliedQuantity">
+        <item quantity="one">heure</item>
+        <item quantity="many">heures</item>
+        <item quantity="other">heures</item>
+    </plurals>
+    <plurals name="addAppointmentReminderUnitMinutes" tools:ignore="ImpliedQuantity">
+        <item quantity="one">minute</item>
+        <item quantity="many">minutes</item>
+        <item quantity="other">minutes</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreDays">
+        <item quantity="one">%1$d jour de plus</item>
+        <item quantity="many">%1$d jours de plus</item>
+        <item quantity="other">%1$d jours de plus</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessDays">
+        <item quantity="one">%1$d jour de moins</item>
+        <item quantity="many">%1$d jours de moins</item>
+        <item quantity="other">%1$d jours de moins</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreHours">
+        <item quantity="one">%1$d heure de plus</item>
+        <item quantity="many">%1$d heures de plus</item>
+        <item quantity="other">%1$d heures de plus</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessHours">
+        <item quantity="one">%1$d heure de moins</item>
+        <item quantity="many">%1$d heures de moins</item>
+        <item quantity="other">%1$d heures de moins</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMoreMinutes">
+        <item quantity="one">%1$d minute de plus</item>
+        <item quantity="many">%1$d minutes de plus</item>
+        <item quantity="other">%1$d minutes de plus</item>
+    </plurals>
+    <plurals name="addAppointmentReminderLessMinutes">
+        <item quantity="one">%1$d minute de moins</item>
+        <item quantity="many">%1$d minutes de moins</item>
+        <item quantity="other">%1$d minutes de moins</item>
+    </plurals>
+    <plurals name="addAppointmentReminderDays">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d jours</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <plurals name="addAppointmentReminderHours">
+        <item quantity="one">%1$d heure</item>
+        <item quantity="many">%1$d heures</item>
+        <item quantity="other">%1$d heures</item>
+    </plurals>
+    <plurals name="addAppointmentReminderMinutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="many">%1$d minutes</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+
+    <string name="addAppointmentReminderNotificationsOff">Les notifications sont désactivées sur ce téléphone, les rappels ne s\'y afficheront donc pas.</string>
+    <string name="addAppointmentReminderNotificationsOffIcon">Notifications désactivées</string>
+    <string name="addAppointmentReminderOpenSettings">Activer les notifications</string>
 
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Mois précédent</string>
     <string name="calendarNextMonth">Mois suivant</string>
     <string name="calendarErrorLoadAppointments">Impossible de charger les rendez-vous</string>
+    <string name="calendarTitle">Vos rendez-vous</string>
+    <string name="calendarHintCircle">Un jour entouré a un rendez-vous.</string>
+    <string name="calendarHintClickPatient">Cliquez sur un jour pour voir ses rendez-vous.</string>
+    <string name="calendarHintClickCaregiver">Cliquez sur un jour pour voir ses rendez-vous ou en ajouter un.</string>
 
     <!-- BoardOfPeople -->
-    <string name="boardOfPeopleTitle">Toutes les personnes dans le cercle de soins</string>
-    <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucun cercle de soins.</string>
+    <string name="boardOfPeopleTitle">Toutes les personnes dans la communauté</string>
+    <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucune communauté.</string>
     <string name="boardOfPeopleRetry">Réessayer</string>
-    <string name="boardOfPeoplePatientSection">Patient&#160;:</string>
+    <string name="boardOfPeoplePatientSection">Personnage principal&#160;:</string>
     <string name="boardOfPeoplePatientSectionForPatient">Moi&#160;:</string>
-    <string name="boardOfPeopleCaregiversSection">Tous les aidants&#160;:</string>
+    <string name="boardOfPeopleCaregiversSection">Tous les proches&#160;:</string>
     <string name="boardOfPeopleOthersSection">Autres personnes&#160;:</string>
     <string name="boardOfPeopleErrorNoProfile">Aucun profil trouvé.</string>
     <string name="boardOfPeopleErrorLoadProfile">Échec du chargement du profil.</string>
-    <string name="boardOfPeopleErrorLoadCircle">Échec du chargement du cercle de soins.</string>
-    <string name="boardOfPeopleErrorLoadMembers">Échec du chargement des personnes du cercle de soins.</string>
+    <string name="boardOfPeopleErrorLoadCircle">Échec du chargement de la communauté.</string>
+    <string name="boardOfPeopleErrorLoadMembers">Échec du chargement des personnes de la communauté.</string>
 
     <!-- DayAppointments -->
     <string name="dayAppointmentsTitle">Événement le</string>
@@ -649,7 +763,6 @@
     <string name="dayAppointmentsTime">%1$s – %2$s</string>
 
     <!-- AppointmentDetails -->
-    <string name="appointmentDetailsDone">OK</string>
     <string name="appointmentDetailsDateIcon">Date</string>
     <string name="appointmentDetailsTimeIcon">Heure</string>
     <string name="appointmentDetailsTime">%1$s – %2$s</string>
@@ -662,25 +775,10 @@
     <string name="appointmentDetailsNoNote">Aucune note</string>
     <string name="appointmentDetailsRemindersIcon">Rappels</string>
     <string name="appointmentDetailsNoReminder">Aucun rappel</string>
-    <plurals name="appointmentDetailsReminderHours">
-        <item quantity="one">%1$d heure avant</item>
-        <item quantity="many">%1$d heures avant</item>
-        <item quantity="other">%1$d heures avant</item>
-    </plurals>
-    <plurals name="appointmentDetailsReminderDays">
-        <item quantity="one">%1$d jour avant</item>
-        <item quantity="many">%1$d jours avant</item>
-        <item quantity="other">%1$d jours avant</item>
-    </plurals>
-    <plurals name="appointmentDetailsReminderMinutes">
-        <item quantity="one">%1$d minute avant</item>
-        <item quantity="many">%1$d minutes avant</item>
-        <item quantity="other">%1$d minutes avant</item>
-    </plurals>
 
     <!-- Lieux enregistrés (aidant) -->
     <string name="savedPlacesTitle">Lieux enregistrés</string>
-    <string name="savedPlacesEmpty">Aucun lieu enregistré. Ajoutez la maison, le médecin ou la pharmacie pour les retrouver facilement.</string>
+    <string name="savedPlacesEmpty">Aucun lieu enregistré. Ajoutez-en un pour le retrouver facilement.</string>
     <string name="savedPlacesRetry">Réessayer</string>
     <string name="savedPlacesPlaceIcon">Lieu enregistré</string>
     <string name="savedPlacesAddButton">Ajouter un lieu</string>
@@ -710,10 +808,11 @@
     <!-- Lieux enregistrés (aidant) : erreurs -->
     <string name="savedPlacesErrorNoProfile">Aucun profil trouvé.</string>
     <string name="savedPlacesErrorLoadProfile">Impossible de charger le profil.</string>
-    <string name="savedPlacesErrorNoCircle">Aucun cercle de soins trouvé.</string>
+    <string name="savedPlacesErrorNoCircle">Aucune communauté trouvée.</string>
     <string name="savedPlacesErrorLoad">Impossible de charger les lieux enregistrés.</string>
     <string name="savedPlacesErrorSave">Impossible d\'enregistrer le lieu.</string>
     <string name="savedPlacesErrorDelete">Impossible de supprimer le lieu.</string>
     <string name="savedPlacesErrorSearch">Impossible de rechercher l\'adresse. Vérifiez votre connexion.</string>
+    <string name="savedPlacesErrorSearchFailed">Impossible de rechercher l\'adresse. Réessayez plus tard.</string>
     <string name="savedPlacesErrorStopped">La liste ne se met plus à jour. Touchez Réessayer avant de modifier un lieu.</string>
 </resources>

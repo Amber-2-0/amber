@@ -173,7 +173,7 @@ Loved ones use the phone's camera and microphone to add memories to a community.
 | **Location (GPS)** | The memories map shows the user's position and points out the memories within about 100 m; guidance follows the user's position along the walking route; **I'm here now** saves the current position as a saved place. The position on the map works without internet, as it uses the GPS. |
 | **Notifications**  | Amber shows reminder notifications before appointments, at the scheduled time, even after the phone restarts.                                                                                                                                                                              |
 
-Amber asks for microphone permission the first time a loved one records a voice memo, and for location permission when the map, the guidance, or **I'm here now** first needs it. Taking a picture opens the phone's own camera app, so Amber needs no camera permission. Searching for places and finding a walking route require a network connection.
+Amber asks for microphone permission the first time a loved one records a voice memo, for camera permission before taking a profile or memory photo, and for location permission when the map, the guidance, or **I'm here now** first needs it. Taking a picture still opens the phone's own camera app once camera access is allowed. Searching for places and finding a walking route require a network connection.
 
 Amber reads the position only when it is needed: while the memories map is on screen (it stops a few seconds after the map is closed or the app goes to the background), while locating a saved place, and during guidance, which keeps running when the phone is locked and stops on arrival or when the user ends it. Without location permission, the map still works, without the user's position. To compute a walking route, Amber sends the starting point and the destination to its Cloud Function, which requests the route from Google's Routes API without storing the position. The Cloud Function only records in Firestore how many routes each user has requested that day, to enforce a daily limit of 50 routes; this count is deleted with the account. Apart from this, the position stays on the phone and is not shared with the community: loved ones cannot see where the main character is, as Amber has no such feature.
 
@@ -206,7 +206,7 @@ Amber reads the position only when it is needed: while the memories map is on sc
    ```properties
    MAPS_API_KEY=your_key
    ```
-   Walking routes are computed by a Cloud Function, whose Google Routes API key (`ROUTES_API_KEY`) is stored as a Firebase secret and is only needed to deploy the functions.
+   Walking routes and place search are computed by Cloud Functions, whose Google API keys (`ROUTES_API_KEY`, `PLACES_API_KEY`) are stored as Firebase secrets and are only needed to deploy the functions (see [Deploy](#deploy)).
 4. Once Gradle has synced, run the `app` configuration on your phone or emulator (or run `./gradlew installDebug`).
 
 ### Run the checks
@@ -226,6 +226,12 @@ firebase emulators:exec --project demo-amber --only auth,firestore,functions './
 # Cloud Functions tests
 npm ci --prefix functions && npm test --prefix functions
 ```
+
+### Deploy
+
+- **Cloud Functions** deploy by themselves when `main` changes `functions/` (the *Deploy Cloud Functions* workflow). If a deploy fails, fix the cause and re-run the workflow from the Actions tab; don't deploy from a laptop. The workflow's service account needs Secret Manager Viewer, and the functions' runtime account (`<project-number>-compute@developer.gserviceaccount.com`) needs Secret Manager Secret Accessor, both for the whole project, so the functions can use their secrets.
+- **Firestore rules and indexes** deploy by themselves when `main` changes them (the *Deploy Firestore rules* workflow).
+- **Storage rules** (`functions/storage.rules`) ship with the functions, so the bucket of each new care circle gets them. The buckets of existing circles are updated by hand: after changing the rules, run `node scripts/refreshFamilyBucketRules.js` from `functions/`.
 
 ---
 

@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -73,6 +74,20 @@ class UploadAudioUtilsTest {
   @Test
   fun clearingWhenAndroidWasNeverAskedKeepsItForgotten() {
     context.clearMicrophoneAsked()
+    assertFalse(context.hasAskedMicrophone())
+  }
+
+  @Test
+  fun rememberMicrophoneAnswer_marksAskedOnlyOnARealRefusalWithRationale() {
+    rationale(shown = false)
+    context.rememberMicrophoneAnswer(granted = false, activity)
+    assertFalse(context.hasAskedMicrophone())
+
+    rationale(shown = true)
+    context.rememberMicrophoneAnswer(granted = false, activity)
+    assertTrue(context.hasAskedMicrophone())
+
+    context.rememberMicrophoneAnswer(granted = true, activity)
     assertFalse(context.hasAskedMicrophone())
   }
 

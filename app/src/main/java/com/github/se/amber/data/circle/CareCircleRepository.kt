@@ -32,9 +32,9 @@ interface CareCircleRepository {
    * nickname, and stores a blank nickname as null. This does not add the person to
    * [CareCircle.memberIds] or create a user account.
    *
-   * On a valid request, this function awaits Firestore's confirmation of the write before returning
-   * success. If the device is offline, Firestore may queue the write locally and this function
-   * remains suspended until the server confirms or rejects it after reconnection.
+   * It returns once the phone has saved the person, without waiting for the server, so it works
+   * offline: Firestore sends the write once the phone is back online. A refusal that comes later
+   * from the server is only logged.
    *
    * A failed [Result] contains a [CareCircleError]. Cancellation is rethrown.
    */

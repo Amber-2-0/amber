@@ -1,6 +1,7 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -510,6 +511,23 @@ class MediaMapViewModelTest {
     verify { audioPlayer.seekTo(0L) }
     viewModel.dismissMarker()
     assertNull(viewModel.content().selectedMarker)
+  }
+
+  @Test
+  fun hidingTheMapPausesThePlayingAudio() {
+    val file = File("voice.m4a")
+    coEvery { mediaRepository.getFile(any(), any()) } returns file
+    coEvery { audioPlayer.play(file) } coAnswers
+        {
+          audioState.value = AudioState(file = file, isPlaying = true, durationMs = 1000)
+        }
+    val viewModel = createViewModel()
+    viewModel.selectMarker(genevaOnly.single().id)
+    viewModel.onPlayPause(genevaMedia.single())
+
+    viewModel.onScreenHidden()
+
+    verify(exactly = 1) { audioPlayer.pause() }
   }
 
   @Test
