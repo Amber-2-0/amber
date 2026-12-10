@@ -1013,6 +1013,10 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     viewModelScope.launch {
       try {
         val file = personCaptures.read(uri).file
+        if (!_uiState.value.common.isAddPersonOpen) {
+          cleanupScope.launch { discardPersonCapture(uri) }
+          return@launch
+        }
         rememberPersonPhotoDraft(file = file, captureUri = uri)
       } catch (e: CancellationException) {
         throw e
@@ -1154,8 +1158,11 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   }
 
   /**
-   * Keeps [file] as the local draft preview, replacing any previous draft. The previous draft is
+   * Keeps a picture as the local draft preview, replacing any previous draft. The previous draft is
    * deleted on [cleanupScope].
+   *
+   * @param file the local copy of the picture, shown as the preview.
+   * @param captureUri the add-person capture behind [file], or null when it came from the gallery.
    */
   private fun rememberPersonPhotoDraft(file: File, captureUri: String?) {
     val previousCapture = personPhotoDraftCaptureUri
@@ -1187,7 +1194,11 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     }
   }
 
-  /** Deletes the add-person capture behind [uri]. A failure is only logged: the user can't act. */
+  /**
+   * Deletes an add-person capture. A failure is only logged: the user can't act.
+   *
+   * @param uri the capture URI returned by [CapturedPictureSource.newCaptureUri].
+   */
   private suspend fun discardPersonCapture(uri: String) {
     try {
       personCaptures.discard(uri)
@@ -1198,12 +1209,20 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     }
   }
 
-  /** Deletes a gallery draft [file] on [ioDispatcher]. */
+  /**
+   * Deletes a gallery draft on [ioDispatcher].
+   *
+   * @param file the local copy of the gallery picture to delete.
+   */
   private suspend fun deletePersonPhotoFile(file: File) {
     withContext(ioDispatcher) { file.delete() }
   }
 
-  /** Logs [error] and shows the generic add-person photo toast. */
+  /**
+   * Logs an error and shows the generic add-person photo toast.
+   *
+   * @param error the failure that prevented the picture from being kept.
+   */
   private fun showPersonPhotoError(error: Throwable) {
     Log.e(TAG, "Couldn't keep the add-person photo", error)
     updateCommon { it.copy(personPhotoErrorMsgRes = R.string.createProfileErrorPhoto) }

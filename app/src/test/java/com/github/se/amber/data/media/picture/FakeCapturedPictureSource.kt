@@ -42,6 +42,9 @@ class FakeCapturedPictureSource(private val fallback: File = File("unused")) :
   /** When set, [newCaptureUri] suspends until this completes, after recording the call. */
   var createGate: CompletableDeferred<Unit>? = null
 
+  /** When set, [read] suspends until this completes. */
+  var readGate: CompletableDeferred<Unit>? = null
+
   private var next = 0
 
   override suspend fun newCaptureUri(keeping: String?): String {
@@ -52,6 +55,7 @@ class FakeCapturedPictureSource(private val fallback: File = File("unused")) :
   }
 
   override suspend fun read(uri: String): PickedImage {
+    readGate?.await()
     failReadWith?.let { throw it }
     if (failRead) throw IOException("unreadable")
     return PickedImage(files[uri] ?: fallback, 4, 6)

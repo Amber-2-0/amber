@@ -1986,6 +1986,28 @@ class MediaViewModelTest {
   }
 
   @Test
+  fun dismissWhileCameraReadIsInFlightDiscardsTheCaptureWithoutAPreview() {
+    val file = folder.newFile("read-after-dismiss.jpg")
+    val camera = FakeCapturedPictureSource()
+    camera.files["content://capture/1"] = file
+    camera.readGate = CompletableDeferred()
+    val vm = createViewModel(capturedPictureSource = camera)
+    vm.onAddPerson()
+    vm.onTakePersonPhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onPersonPictureCaptured("content://capture/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    vm.dismissAddPerson()
+    camera.readGate?.complete(Unit)
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
+    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertEquals(listOf("content://capture/1"), camera.discarded)
+  }
+
+  @Test
   fun galleryResultWithoutOpeningThePickerStillSetsAPreview() {
     val file = folder.newFile("unrequested-gallery.jpg")
     val gate = CompletableDeferred<PickedImage>()
