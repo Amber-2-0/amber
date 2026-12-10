@@ -1,15 +1,15 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.utils
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -54,8 +54,9 @@ import com.github.se.amber.ui.theme.ROUND_CORNER
  *
  * The surface uses the theme colors and applies IME padding so form content remains accessible
  * while the keyboard is open. It is at least [POPUP_DIALOG_MIN_HEIGHT_FRACTION] of the screen high,
- * and taller if its content needs more, up to the screen height. The header stays visible while the
- * content and action scroll beneath it. Dismissal and action callbacks are owned by the caller.
+ * and taller if its content needs more, up to the screen height. The header and the content stay at
+ * the top and the action at the bottom; only the content scrolls when it is too tall. Dismissal and
+ * action callbacks are owned by the caller.
  *
  * The title, the close icon and the action button use the patient helpers and sizes when
  * [isPatient] is true, and the caregiver ones otherwise.
@@ -108,71 +109,74 @@ fun PopupDialog(
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-      // Keep the header outside the scroll area so the title and close button remain reachable.
-      // SpaceBetween still places the action at the bottom when the popup has spare height.
+      // The header and the content stay together at the top, the action button goes to the bottom:
+      // when the popup has spare height (see the minimum height), it is left between them. The
+      // header stays outside the scroll area so the title and close button remain reachable.
       Column(
           modifier = Modifier.imePadding().padding(CAREGIVER_PADDING_MEDIUM),
           verticalArrangement = Arrangement.SpaceBetween,
       ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-          if (isPatient) {
-            DisplayPatientTitle(
-                modifier = Modifier.weight(1f),
-                title = title,
-                testTag = titleTestTag,
-            )
-          } else {
-            DisplayCaregiverTitle(
-                modifier = Modifier.weight(1f).testTag(titleTestTag),
-                title = title,
-            )
+        Column(modifier = Modifier.weight(1f, fill = false)) {
+          // The close icon is above the title, so its place does not depend on the length of the
+          // title. The title is pushed down by the size of the icon.
+          val iconSize = if (isPatient) PATIENT_ICON_SIZE else CAREGIVER_ICON_SIZE
+          Box(modifier = Modifier.fillMaxWidth()) {
+            if (isPatient) {
+              DisplayPatientTitle(
+                  modifier = Modifier.fillMaxWidth().padding(top = iconSize),
+                  title = title,
+                  testTag = titleTestTag,
+              )
+            } else {
+              DisplayCaregiverTitle(
+                  modifier = Modifier.fillMaxWidth().padding(top = iconSize).testTag(titleTestTag),
+                  title = title,
+              )
+            }
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.TopEnd).testTag(dismissTestTag),
+            ) {
+              Icon(
+                  Icons.Default.Close,
+                  contentDescription = stringResource(R.string.popupDialogClose),
+                  modifier = Modifier.size(iconSize),
+                  tint = MaterialTheme.colorScheme.onSurface,
+              )
+            }
           }
-          IconButton(
-              onClick = onDismiss,
-              modifier = Modifier.testTag(dismissTestTag),
+
+          // Only the content scrolls when it is taller than the popup.
+          Column(
+              modifier =
+                  Modifier.weight(1f, fill = false)
+                      .verticalScroll(rememberScrollState())
+                      .padding(top = CAREGIVER_PADDING_MEDIUM),
           ) {
-            Icon(
-                Icons.Default.Close,
-                contentDescription = stringResource(R.string.popupDialogClose),
-                modifier = Modifier.size(if (isPatient) PATIENT_ICON_SIZE else CAREGIVER_ICON_SIZE),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
+            content()
           }
         }
 
-        Column(
-            modifier =
-                Modifier.weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(top = CAREGIVER_PADDING_MEDIUM),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-          content()
-
-          // The bottom action remains part of the scrollable body when content is tall.
-          if (actionText.isNotBlank()) {
-            val actionModifier =
-                Modifier.align(Alignment.CenterHorizontally).padding(top = CAREGIVER_PADDING_MEDIUM)
-            if (isPatient) {
-              DisplayPatientButton(
-                  modifier = actionModifier,
-                  onClick = onAction,
-                  enabled = actionEnabled,
-                  text = actionText,
-                  testTag = actionTestTag,
-              )
-            } else {
-              DisplayCaregiverButton(
-                  modifier = actionModifier,
-                  onClick = onAction,
-                  enabled = actionEnabled,
-                  text = actionText,
-                  buttonTestTag = actionTestTag,
-              )
-            }
+        // The bottom action stays visible below the scrollable content.
+        if (actionText.isNotBlank()) {
+          val actionModifier =
+              Modifier.align(Alignment.CenterHorizontally).padding(top = CAREGIVER_PADDING_MEDIUM)
+          if (isPatient) {
+            DisplayPatientButton(
+                modifier = actionModifier,
+                onClick = onAction,
+                enabled = actionEnabled,
+                text = actionText,
+                testTag = actionTestTag,
+            )
+          } else {
+            DisplayCaregiverButton(
+                modifier = actionModifier,
+                onClick = onAction,
+                enabled = actionEnabled,
+                text = actionText,
+                buttonTestTag = actionTestTag,
+            )
           }
         }
       }

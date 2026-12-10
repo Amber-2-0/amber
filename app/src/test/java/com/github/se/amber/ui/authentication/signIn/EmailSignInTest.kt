@@ -18,7 +18,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.credentials.CredentialManager
 import androidx.test.core.app.ApplicationProvider
@@ -267,10 +266,7 @@ class EmailSignInScreenTest {
         .onNodeWithTag(AuthenticationComponentTestTags.CONSENT_DIALOG)
         .assertIsDisplayed()
     composeTestRule.onNodeWithText(string(R.string.consentPointShare)).assertIsDisplayed()
-    composeTestRule
-        .onNodeWithTag(AuthenticationComponentTestTags.CONSENT_ACCEPT)
-        .performScrollTo()
-        .performClick()
+    composeTestRule.onNodeWithTag(AuthenticationComponentTestTags.CONSENT_ACCEPT).performClick()
     verify(exactly = 1) { model.acceptTerms(any(), credentialManager) }
     composeTestRule.onNodeWithTag(AuthenticationComponentTestTags.CONSENT_DECLINE).performClick()
     verify(exactly = 1) { model.declineTerms() }
@@ -288,7 +284,6 @@ class EmailSignInScreenTest {
       composeTestRule.onNodeWithText(string(document.bodyRes)).assertExists()
       composeTestRule
           .onNodeWithTag(AuthenticationComponentTestTags.TERMS_DOCUMENT_ACTION)
-          .performScrollTo()
           .performClick()
       composeTestRule
           .onNodeWithTag(AuthenticationComponentTestTags.TERMS_DOCUMENT)
