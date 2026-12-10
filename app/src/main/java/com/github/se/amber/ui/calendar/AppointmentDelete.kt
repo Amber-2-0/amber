@@ -54,11 +54,14 @@ internal object AppointmentDeleteTestTags {
  *   once.
  * @param occurrence the text of the "only this one" button, with the day and the time of the
  *   occurrence shown. Null when its start isn't known: only the whole series can then be deleted.
- * @param isDeleting whether a cancellation or a deletion is running. The buttons are disabled then.
+ * @param isDeleting whether a cancellation or a deletion is running. All the buttons are disabled
+ *   then, and the popup can't be left: the deletion would go on unseen, and its error would be
+ *   lost.
  * @param errorMsgRes the error of the last attempt, shown under the buttons, if any.
  * @param onCancelOccurrence called by the "only this one" button.
  * @param onDeleteAll called by the "whole series" button, or the delete button of a one-off.
- * @param onDismiss called by the Cancel button, the close icon and the system dismissal.
+ * @param onDismiss called by the Cancel button, the close icon and the system dismissal, unless a
+ *   deletion is running.
  */
 @Composable
 internal fun AppointmentDeletePopup(
@@ -74,7 +77,7 @@ internal fun AppointmentDeletePopup(
   PopupDialog(
       isPatient = false,
       title = stringResource(R.string.appointmentDeleteTitle),
-      onDismiss = onDismiss,
+      onDismiss = { if (!isDeleting) onDismiss() },
       minHeightFraction = POPUP_DIALOG_FIT_CONTENT,
       // No bottom button: the choices are in the content.
       dialogTestTag = AppointmentDeleteTestTags.DIALOG,
@@ -125,6 +128,7 @@ internal fun AppointmentDeletePopup(
       }
       DisplayCaregiverButton(
           onClick = onDismiss,
+          enabled = !isDeleting,
           text = stringResource(R.string.navigationCancel),
           widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
           buttonTestTag = AppointmentDeleteTestTags.CANCEL_BUTTON,

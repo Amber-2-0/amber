@@ -225,8 +225,7 @@ fun AppointmentDetailsPopup(
         )
       }
 
-      // TODO: a patient should be able to delete too. The delete popup is only sized for
-      //  caregivers so far, so the button is hidden for a patient.
+      // Only a caregiver can delete an appointment.
       if (!isPatient) {
         DisplayCaregiverButton(
             onClick = { isDeleteShown = true },

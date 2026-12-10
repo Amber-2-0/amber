@@ -128,12 +128,16 @@ class AppointmentDeleteTest {
   }
 
   @Test
-  fun whileDeletingOnlyCancelWorks() {
+  fun whileDeletingThePopupCannotBeLeft() {
     setPopup(isDeleting = true)
     tag(ONLY_THIS_ONE_BUTTON).assertIsNotEnabled().performClick()
     tag(WHOLE_SERIES_BUTTON).assertIsNotEnabled().performClick()
-    tag(CANCEL_BUTTON).assertIsEnabled().performClick()
-    assertEquals(listOf("dismiss"), calls)
+    tag(CANCEL_BUTTON).assertIsNotEnabled().performClick()
+    composeTestRule
+        .onNodeWithContentDescription(resources.getString(R.string.popupDialogClose))
+        .performClick()
+    assertEquals(emptyList<String>(), calls)
+    tag(DIALOG).assertIsDisplayed()
   }
 
   @Test
@@ -153,8 +157,11 @@ class AppointmentDeleteTest {
   @Test
   fun popupWithoutParametersAsksToConfirm() {
     composeTestRule.setContent { AmberAppTheme { AppointmentDeletePopup() } }
+    tag(BODY).assertTextEquals(resources.getString(R.string.appointmentDeleteBodyOnce, ""))
+    // The default callbacks do nothing: the popup stays shown.
     tag(CONFIRM_BUTTON).assertIsEnabled().performClick()
     tag(CANCEL_BUTTON).performClick()
+    tag(DIALOG).assertIsDisplayed()
   }
 
   @Test
@@ -162,8 +169,10 @@ class AppointmentDeleteTest {
     composeTestRule.setContent { AppointmentDeletePopupPreview() }
     tag(ONLY_THIS_ONE_BUTTON).assertIsDisplayed()
     tag(WHOLE_SERIES_BUTTON).assertIsDisplayed()
-    // The default callbacks do nothing.
+    // The default callbacks do nothing: the popup stays shown.
     tag(ONLY_THIS_ONE_BUTTON).performClick()
+    tag(WHOLE_SERIES_BUTTON).performClick()
+    tag(DIALOG).assertIsDisplayed()
   }
 
   @Test

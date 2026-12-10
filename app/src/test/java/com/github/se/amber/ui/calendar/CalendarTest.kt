@@ -396,7 +396,7 @@ class CalendarTest {
   }
 
   @Test
-  fun onlyACaregiverGetsTheDeleteButtonInTheDetails() {
+  fun aPatientGetsNoDeleteButtonInTheDetails() {
     launch(dayAppointments = listOf(dentist))
     openTheDetailsOfTheFirstAppointment()
     composeTestRule.onNodeWithTag(AppointmentDetailsTestTags.DELETE_BUTTON).assertDoesNotExist()

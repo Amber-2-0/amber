@@ -185,7 +185,7 @@ fun DisplayCaregiverButton(
         CaregiverButtonStyle.MAIN -> colorScheme.tertiary to colorScheme.onTertiary
         CaregiverButtonStyle.DESTRUCTIVE -> colorScheme.error to colorScheme.onError
         CaregiverButtonStyle.OUTLINED -> colorScheme.surface to colorScheme.error
-        CaregiverButtonStyle.NEUTRAL -> colorScheme.tertiaryContainer to colorScheme.onSurface
+        CaregiverButtonStyle.NEUTRAL -> colorScheme.tertiaryContainer to colorScheme.onTertiary
       }
   Button(
       onClick = onClick,
