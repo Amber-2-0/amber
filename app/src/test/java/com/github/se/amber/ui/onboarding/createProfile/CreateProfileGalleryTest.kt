@@ -262,6 +262,7 @@ class CreateProfileGalleryTest {
           profileRepository = idleProfiles(),
           photoRepository = photos,
           pictureReader = SelectedPictureReader { pickedImage(file) },
+          ioDispatcher = Dispatchers.Unconfined,
       )
 
   /** The string [id] in the app's default language. */
