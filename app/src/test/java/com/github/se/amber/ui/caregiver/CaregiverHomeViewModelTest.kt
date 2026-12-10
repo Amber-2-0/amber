@@ -135,16 +135,20 @@ class CaregiverHomeViewModelTest {
   fun load_profileNull_setsError() {
     coEvery { profileRepo.getCurrentProfile() } returns Result.success(null)
 
-    assertEquals(R.string.caregiverHomeErrorNoProfile, createVm().uiState.value.errorMsgRes)
-    assertFalse(createVm().uiState.value.hasNoCircle)
+    val state = createVm().uiState.value
+
+    assertEquals(R.string.caregiverHomeErrorNoProfile, state.errorMsgRes)
+    assertFalse(state.hasNoCircle)
   }
 
   @Test
   fun load_profileFailure_setsError() {
     coEvery { profileRepo.getCurrentProfile() } returns Result.failure(Exception("boom"))
 
-    assertEquals(R.string.caregiverHomeErrorLoadProfile, createVm().uiState.value.errorMsgRes)
-    assertFalse(createVm().uiState.value.hasNoCircle)
+    val state = createVm().uiState.value
+
+    assertEquals(R.string.caregiverHomeErrorLoadProfile, state.errorMsgRes)
+    assertFalse(state.hasNoCircle)
   }
 
   @Test
@@ -163,8 +167,10 @@ class CaregiverHomeViewModelTest {
     coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
     coEvery { circleRepo.getCircle("circle1") } returns Result.failure(Exception("nope"))
 
-    assertEquals(R.string.caregiverHomeErrorLoadCircle, createVm().uiState.value.errorMsgRes)
-    assertFalse(createVm().uiState.value.hasNoCircle)
+    val state = createVm().uiState.value
+
+    assertEquals(R.string.caregiverHomeErrorLoadCircle, state.errorMsgRes)
+    assertFalse(state.hasNoCircle)
   }
 
   @Test

@@ -134,20 +134,6 @@ class CaregiverHomeScreenTest {
   }
 
   @Test
-  fun welcomeText_staysEmptyWhileLinkedPatientLoads() {
-    uiStateFlow.value = uiStateFlow.value.copy(patient = UserProfile())
-    setScreen()
-
-    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
-
-    // Before the care circle loads, its blank ID must not show the no-patient message either.
-    uiStateFlow.value = CaregiverHomeUIState()
-    composeTestRule.waitForIdle()
-
-    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
-  }
-
-  @Test
   fun welcomeText_showsPatientFirstName() {
     setScreen()
     composeTestRule
@@ -193,6 +179,7 @@ class CaregiverHomeScreenTest {
     uiStateFlow.value = CaregiverHomeUIState(caregiver = caregiver)
     setScreen()
 
+    // Before the care circle loads, its blank ID must not show the no-patient message either.
     composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
     composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
     composeTestRule

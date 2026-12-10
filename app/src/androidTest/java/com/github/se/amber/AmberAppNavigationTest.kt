@@ -271,18 +271,17 @@ class AmberAppNavigationTest {
   }
 
   /**
-   * Runs [block] with a caregiver who belongs to a care circle (so the Home shows the calendar).
+   * Runs [block] with a caregiver who belongs to the care circle [circleId], or to no care circle
+   * when it is null (so the Home shows the calendar, or the two buttons).
    */
-  private fun withCaregiverInCircle(block: () -> Unit) {
-    val circleId = "circle1"
+  private fun withCaregiver(circleId: String?, block: () -> Unit) {
     val caregiver =
         UserProfile(
             uid = "caregiver1",
             role = Role.CAREGIVER,
             person = Person(id = "caregiver1", firstName = "Alice"),
-            circleIds = listOf(circleId),
+            circleIds = listOfNotNull(circleId),
         )
-    val circle = CareCircle(id = circleId, name = "Family", memberIds = listOf(caregiver.uid))
     val activeCircleRepository = mockk<ActiveCircleRepository>()
     every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(circleId)
 
@@ -292,8 +291,11 @@ class AmberAppNavigationTest {
         ActiveCircleRepositoryProvider.default,
     )
     try {
-      every { CareCircleRepositoryProvider.default.repository } returns
-          FakeCareCircleRepository(circle)
+      if (circleId != null) {
+        val circle = CareCircle(id = circleId, name = "Family", memberIds = listOf(caregiver.uid))
+        every { CareCircleRepositoryProvider.default.repository } returns
+            FakeCareCircleRepository(circle)
+      }
       every { ProfileRepositoryProvider.default.repository } returns
           FakeProfileRepository(caregiver)
       every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
@@ -301,38 +303,6 @@ class AmberAppNavigationTest {
     } finally {
       unmockkObject(
           CareCircleRepositoryProvider.default,
-          ProfileRepositoryProvider.default,
-          ActiveCircleRepositoryProvider.default,
-      )
-    }
-  }
-
-  /**
-   * Runs [block] with a caregiver who belongs to no care circle (so the Home shows the two
-   * buttons).
-   */
-  private fun withCaregiverWithoutCircle(block: () -> Unit) {
-    val caregiver =
-        UserProfile(
-            uid = "caregiver1",
-            role = Role.CAREGIVER,
-            person = Person(id = "caregiver1", firstName = "Alice"),
-            circleIds = emptyList(),
-        )
-    val activeCircleRepository = mockk<ActiveCircleRepository>()
-    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf<String?>(null)
-
-    mockkObject(
-        ProfileRepositoryProvider.default,
-        ActiveCircleRepositoryProvider.default,
-    )
-    try {
-      every { ProfileRepositoryProvider.default.repository } returns
-          FakeProfileRepository(caregiver)
-      every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
-      block()
-    } finally {
-      unmockkObject(
           ProfileRepositoryProvider.default,
           ActiveCircleRepositoryProvider.default,
       )
@@ -450,7 +420,7 @@ class AmberAppNavigationTest {
 
   @Test
   fun caregiverHome_noCircle_buttonsNavigateToCreateCareCircleAndEnterInvitation() {
-    withCaregiverWithoutCircle {
+    withCaregiver(circleId = null) {
       launch(NavGraphs.CAREGIVER)
       // Having no care circle is not an error: no popup covers the buttons.
       composeRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
@@ -526,7 +496,7 @@ class AmberAppNavigationTest {
 
   @Test
   fun caregiverHome_dayThenAddButton_navigatesToAddAppointment() {
-    withCaregiverInCircle {
+    withCaregiver(circleId = "circle1") {
       launch(NavGraphs.CAREGIVER)
 
       // Every month has a 1st, and the calendar starts on the current month.
