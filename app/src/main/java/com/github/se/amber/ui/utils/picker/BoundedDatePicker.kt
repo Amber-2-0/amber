@@ -2,6 +2,7 @@
 
 package com.github.se.amber.ui.utils.picker
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.ui.Modifier
@@ -27,19 +28,23 @@ import java.time.YearMonth
  * @param modifier The layout and styling applied to the picker.
  * @param date The day to display, moved between [minDate] and [maxDate] when it lies outside.
  * @param minDate The first day that can be picked.
- * @param maxDate The last day that can be picked. It can't be before [minDate].
+ * @param maxDate The last day that can be picked. One before [minDate] is a mistake of the caller:
+ *   it is logged, and [minDate] is used instead, so the screen doesn't crash.
  * @param onDateSelected Receives the chosen day when a box is confirmed.
  */
 @Composable
-fun DisplayScrollableDayPicker(
+fun DisplayScrollableBoundedDatePicker(
     modifier: Modifier = Modifier,
     date: LocalDate,
     minDate: LocalDate,
     maxDate: LocalDate,
     onDateSelected: (LocalDate) -> Unit = {},
 ) {
-  require(!maxDate.isBefore(minDate)) { "maxDate $maxDate is before minDate $minDate" }
-  val shown = date.coerceIn(minDate, maxDate)
+  if (maxDate.isBefore(minDate)) {
+    Log.w(TAG, "maxDate $maxDate is before minDate $minDate, so only minDate can be picked")
+  }
+  val lastDate = maxOf(minDate, maxDate)
+  val shown = date.coerceIn(minDate, lastDate)
   // Month names follow the app language
   val locale = LocalConfiguration.current.locales[0]
 
@@ -47,8 +52,8 @@ fun DisplayScrollableDayPicker(
       modifier = modifier,
       columns =
           DateField.entries.map { field ->
-            val range = dayFieldRange(field, shown, minDate, maxDate)
-            val value = dayFieldValue(field, shown)
+            val range = field.rangeIn(shown, minDate, lastDate)
+            val value = field.valueIn(shown)
             PickerColumn(
                 label = stringResource(field.labelRes),
                 dialogTitle = stringResource(field.dialogTitleRes),
@@ -57,7 +62,7 @@ fun DisplayScrollableDayPicker(
                 selectedIndex = value - range.first,
                 tagSuffix = field.name,
                 onSelected = { index ->
-                  onDateSelected(shown.withDayField(field, range.first + index, minDate, maxDate))
+                  onDateSelected(field.applyTo(shown, range.first + index, minDate, lastDate))
                 },
             )
           },
@@ -65,16 +70,12 @@ fun DisplayScrollableDayPicker(
 }
 
 /**
- * The values [field] can take for [date] so that the day stays between [minDate] and [maxDate]. The
- * months are limited in the first and the last year, and the days in the first and the last month.
+ * The values this field can take for [date] so that the day stays between [minDate] and [maxDate].
+ * The months are limited in the first and the last year, and the days in the first and the last
+ * month. It is the [DateField.range] of a whole day between two limits.
  */
-internal fun dayFieldRange(
-    field: DateField,
-    date: LocalDate,
-    minDate: LocalDate,
-    maxDate: LocalDate,
-): IntRange =
-    when (field) {
+internal fun DateField.rangeIn(date: LocalDate, minDate: LocalDate, maxDate: LocalDate): IntRange =
+    when (this) {
       DateField.YEAR -> minDate.year..maxDate.year
       DateField.MONTH -> {
         val first = if (date.year == minDate.year) minDate.monthValue else FIRST_MONTH
@@ -90,47 +91,49 @@ internal fun dayFieldRange(
       }
     }
 
-/** The value of [field] in [date]: its year, its month from 1 to 12, or its day of the month. */
-internal fun dayFieldValue(field: DateField, date: LocalDate): Int =
-    when (field) {
+/** The value of this field in [date]: its year, its month from 1 to 12, or its day of the month. */
+internal fun DateField.valueIn(date: LocalDate): Int =
+    when (this) {
       DateField.YEAR -> date.year
       DateField.MONTH -> date.monthValue
       DateField.DAY -> date.dayOfMonth
     }
 
 /**
- * This day with [field] set to [value]. The day of the month shrinks to fit a shorter month, and
+ * [date] with this field set to [value]. The day of the month shrinks to fit a shorter month, and
  * the result is moved between [minDate] and [maxDate].
  */
-internal fun LocalDate.withDayField(
-    field: DateField,
+internal fun DateField.applyTo(
+    date: LocalDate,
     value: Int,
     minDate: LocalDate,
     maxDate: LocalDate,
 ): LocalDate {
   val month =
-      when (field) {
-        DateField.YEAR -> YearMonth.of(value, monthValue)
-        DateField.MONTH -> YearMonth.of(year, value)
-        DateField.DAY -> YearMonth.from(this)
+      when (this) {
+        DateField.YEAR -> YearMonth.of(value, date.monthValue)
+        DateField.MONTH -> YearMonth.of(date.year, value)
+        DateField.DAY -> YearMonth.from(date)
       }
-  val day = if (field == DateField.DAY) value else dayOfMonth.coerceAtMost(month.lengthOfMonth())
+  val day =
+      if (this == DateField.DAY) value else date.dayOfMonth.coerceAtMost(month.lengthOfMonth())
   return month.atDay(day).coerceIn(minDate, maxDate)
 }
 
 private const val FIRST_MONTH = 1
 private const val LAST_MONTH = 12
 private const val FIRST_DAY = 1
+private const val TAG = "BoundedDatePicker"
 
-/** Preview of [DisplayScrollableDayPicker] using the Amber application theme. */
+/** Preview of [DisplayScrollableBoundedDatePicker] using the Amber application theme. */
 // Not restartable: the restart code that Compose generates adds branches the tests can't reach,
 // which lowers the coverage. For the preview, this aspect doesn't matter.
 @NonRestartableComposable
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-internal fun DisplayScrollableDayPickerPreview() {
+internal fun DisplayScrollableBoundedDatePickerPreview() {
   val today = LocalDate.of(2026, 12, 7)
   AmberAppTheme(dynamicColor = false) {
-    DisplayScrollableDayPicker(date = today, minDate = today, maxDate = today.plusYears(2))
+    DisplayScrollableBoundedDatePicker(date = today, minDate = today, maxDate = today.plusYears(2))
   }
 }

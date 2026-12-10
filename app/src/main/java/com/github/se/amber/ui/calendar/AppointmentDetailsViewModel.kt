@@ -31,8 +31,9 @@ import kotlinx.coroutines.flow.asStateFlow
  *   alone.
  * @property repeatRhythm how often the appointment repeats ("every 2 weeks"), or null when it
  *   happens once.
- * @property repeatUntil the last day an occurrence may start on, in the time zone of the series.
- *   Null when the series has no end, or when the appointment happens once.
+ * @property repeatUntil the last day an occurrence may start on, in the time zone of the series, or
+ *   in the zone of the popup when the series has none it can read. Null when the series has no end,
+ *   or when the appointment happens once.
  * @property location the name of the place, or null when there is none.
  * @property notes the note of the appointment, or null when there is none.
  * @property reminderMinutesBefore when the reminders come, in minutes before the start, the
@@ -100,7 +101,10 @@ internal fun appointmentDetailsState(
       start = if (hasStart) appointment.startDateTime(zone) else null,
       end = if (hasStart) appointment.endDateTime(zone) else null,
       repeatRhythm = recurrence?.let { recurrenceRhythm(it.unit, it.every) },
-      // The last day is the one of the series' own zone, where it was chosen.
+      // The last day is the one of the series' own zone, where it was chosen. A series without a
+      // zone it can read uses the popup's zone, where its occurrences are shown, so its last
+      // occurrence never falls after the shown day. The occurrence engine counts it in UTC instead,
+      // but that only moves the clock times, not the end, which is a fixed instant.
       repeatUntil = recurrence?.untilAt?.let { it.toLocalDate(recurrence.zoneOrNull() ?: zone) },
       location = appointment.location?.placeName?.takeIf { it.isNotBlank() }?.let(UiText::Dynamic),
       notes = appointment.notes.takeIf { it.isNotBlank() }?.let(UiText::Dynamic),
