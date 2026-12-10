@@ -1,9 +1,11 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.utils
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.window.DialogProperties
@@ -37,6 +40,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Tests [PopupDialog] for both roles: its frame, title, close button, content and action button are
@@ -224,6 +228,57 @@ class PopupDialogTest {
     assertEquals(0, actionCount)
   }
 
+  /** Long content scrolls to its last item while the shared header remains usable. */
+  private fun assertHeaderStaysVisibleAfterScrolling(isPatient: Boolean) {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        patientTitleSize = MaterialTheme.typography.headlineLarge.fontSize
+        caregiverTitleSize = MaterialTheme.typography.headlineSmall.fontSize
+        PopupDialog(
+            isPatient = isPatient,
+            title = TITLE_TEXT,
+            onDismiss = { dismissCount++ },
+            actionText = ACTION_TEXT,
+            onAction = { actionCount++ },
+            titleTestTag = TITLE_TAG,
+            dismissTestTag = DISMISS_TAG,
+            actionTestTag = ACTION_TAG,
+        ) {
+          Column {
+            repeat(100) { index ->
+              Text(
+                  text = CONTENT_TEXT,
+                  modifier = Modifier.testTag("$CONTENT_TAG$index"),
+              )
+            }
+          }
+        }
+      }
+    }
+
+    composeTestRule.onNodeWithTag("${CONTENT_TAG}99").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TITLE_TAG).assertIsDisplayed()
+    assertEquals(if (isPatient) patientTitleSize else caregiverTitleSize, titleFontSize())
+    composeTestRule.onNodeWithTag(DISMISS_TAG).assertIsDisplayed()
+
+    // The action still follows the content and can be reached by scrolling further.
+    composeTestRule.onNodeWithTag(ACTION_TAG).performScrollTo().assertIsDisplayed().performClick()
+    assertEquals(1, actionCount)
+    composeTestRule.onNodeWithTag(TITLE_TAG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DISMISS_TAG).performClick()
+    assertEquals(1, dismissCount)
+  }
+
+  @Test
+  fun patientPopupHeaderStaysVisibleWhileLongBodyScrolls() {
+    assertHeaderStaysVisibleAfterScrolling(isPatient = true)
+  }
+
+  @Test
+  fun caregiverPopupHeaderStaysVisibleWhileLongBodyScrolls() {
+    assertHeaderStaysVisibleAfterScrolling(isPatient = false)
+  }
+
   // ---------------------------------------------------------------------------------------------
   // PopupDialogForErrors
   // ---------------------------------------------------------------------------------------------
@@ -309,6 +364,19 @@ class PopupDialogTest {
 
     assertEquals(caregiverTitleSize, fontSizeOf(PopupDialogForErrorsTestTags.TITLE))
     assertEquals(caregiverErrorMessageSize, fontSizeOf(PopupDialogForErrorsTestTags.MESSAGE))
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun errorPopupIsShownInFrench() {
+    setErrorPopup(isPatient = true)
+
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.TITLE)
+        .assertTextEquals(string(R.string.popupDialogErrorTitle))
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(ERROR_MESSAGE_RES))
   }
 
   @Test

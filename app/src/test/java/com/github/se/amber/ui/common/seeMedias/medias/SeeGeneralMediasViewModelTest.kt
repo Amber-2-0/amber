@@ -469,7 +469,7 @@ class SeeGeneralMediasViewModelTest {
   // ---------------------------------------------------------------------------------------------
 
   @Test
-  fun `media flow reconnects after 3 seconds and clears the error`() {
+  fun `media flow reconnects after 3 seconds and keeps the error until it is closed`() {
     var subscriptions = 0
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flow {
@@ -494,7 +494,44 @@ class SeeGeneralMediasViewModelTest {
     assertEquals(2, subscriptions)
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
     assertEquals(listOf(picture1, picture2), state.items)
-    assertNull(state.errorMsgRes)
+    // The popup stays until the user closes it, even if the retry worked
+    assertEquals(testErrors.loadMedia, state.errorMsgRes)
+
+    viewModel.clearErrorMsg()
+
+    val cleared = viewModel.uiState.value as SeeGeneralMediasUIState.Content
+    assertEquals(listOf(picture1, picture2), cleared.items)
+    assertNull(cleared.errorMsgRes)
+  }
+
+  @Test
+  fun `a second media failure is shown again after the first one was closed`() {
+    var subscriptions = 0
+    coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
+        flow {
+          subscriptions++
+          // Media arrive each time, then the feed fails, except for the third subscription
+          emit(listOf(picture1))
+          if (subscriptions < 3) throw IOException("offline")
+          awaitCancellation()
+        }
+    val viewModel = createViewModel()
+    // First failure: shown, then closed by the user
+    assertEquals(
+        testErrors.loadMedia,
+        (viewModel.uiState.value as SeeGeneralMediasUIState.Content).errorMsgRes,
+    )
+    viewModel.clearErrorMsg()
+    assertNull((viewModel.uiState.value as SeeGeneralMediasUIState.Content).errorMsgRes)
+
+    // The retry works (media arrive again), then the feed fails a second time
+    advanceBy(3_000L)
+
+    assertEquals(2, subscriptions)
+    assertEquals(
+        testErrors.loadMedia,
+        (viewModel.uiState.value as SeeGeneralMediasUIState.Content).errorMsgRes,
+    )
   }
 
   @Test

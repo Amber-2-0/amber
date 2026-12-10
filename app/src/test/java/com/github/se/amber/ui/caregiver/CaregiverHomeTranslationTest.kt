@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import com.github.se.amber.R
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
@@ -70,6 +71,13 @@ class CaregiverHomeTranslationTest {
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
         .assertTextEquals("Bienvenue\u00A0! Vous êtes avec Arthur\u00A0!")
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
+        .assertTextEquals("Vos rendez-vous")
+    composeTestRule.onNodeWithText("Un jour entouré a un rendez-vous.").assertExists()
+    composeTestRule
+        .onNodeWithText("Cliquez sur un jour pour voir ses rendez-vous ou en ajouter un.")
+        .assertExists()
   }
 
   @Test

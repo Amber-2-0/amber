@@ -230,16 +230,19 @@
     <!-- CreateInvitation -->
     <string name="createInvitationTitle">Créer une invitation</string>
     <string name="createInvitationButton">Créer une invitation</string>
-    <string name="createInvitationPlaceholder">Appuyez sur le bouton de gauche pour créer un code</string>
+    <string name="createInvitationHeroTitle">Invitez quelqu\'un dans votre communauté</string>
+    <string name="createInvitationForCircle">Invitation pour&#160;: %1$s</string>
+    <string name="createInvitationPlaceholder">Votre nouveau code apparaîtra ici</string>
     <string name="createInvitationUsage">Ce code ne peut être utilisé qu\'une seule fois.\nIl reste actif 30 jours après sa création.</string>
-    <string name="createInvitationListHeader">Code | Date de création | Statut</string>
-    <string name="createInvitationListRow">%1$s | %2$s | %3$s</string>
+    <string name="createInvitationListHeader">Vos invitations</string>
+    <string name="createInvitationListEmpty">Aucune invitation pour l\'instant</string>
+    <string name="createInvitationCreatedAt">Créée le %1$s</string>
     <string name="createInvitationCopyCode">Copier le code %1$s</string>
     <string name="createInvitationClipboardLabel">Code d\'invitation</string>
     <string name="createInvitationCodeCopied">Code copié</string>
-    <string name="createInvitationStatusActive">ACTIVE</string>
-    <string name="createInvitationStatusExpired">EXPIRÉE</string>
-    <string name="createInvitationStatusUsed">UTILISÉE</string>
+    <string name="createInvitationStatusActive">Active</string>
+    <string name="createInvitationStatusExpired">Expirée</string>
+    <string name="createInvitationStatusUsed">Utilisée</string>
     <string name="createInvitationCreated">Invitation créée</string>
     <string name="createInvitationErrorNotAuthenticated">Connectez-vous pour créer une invitation</string>
     <string name="createInvitationErrorPermissionDenied">Vous n\'avez pas l\'autorisation de créer une invitation</string>
@@ -251,6 +254,7 @@
     <string name="createInvitationErrorLoadInvitations">Impossible de charger les invitations</string>
     <string name="createInvitationErrorRefreshAfterCreate">L\'invitation a été créée, mais la liste n\'a pas pu être actualisée</string>
     <string name="createInvitationErrorLoadProfile">Impossible de charger votre profil</string>
+    <string name="createInvitationErrorLoadCircle">Impossible de charger la communauté</string>
     <string name="createInvitationErrorProfileNotFound">Votre profil est introuvable</string>
     <string name="createInvitationErrorNoCircle">Aucun cercle de soins</string>
 
@@ -648,6 +652,8 @@
     <string name="addAppointmentReminderBefore">%1$s avant</string>
     <string name="addAppointmentReminderBeforeStart">%1$s avant le début</string>
     <string name="addAppointmentReminderAtStart">Au début</string>
+    <string name="addAppointmentLocationSearchFailed">Impossible de rechercher des lieux. Vérifiez votre connexion, puis réessayez, ou videz le champ pour ajouter sans lieu.</string>
+    <string name="addAppointmentLocationNoPlaceFound">Aucun lieu trouvé. Essayez une autre recherche, ou videz le champ pour ajouter sans lieu.</string>
     <plurals name="addAppointmentReminderUnitDays" tools:ignore="ImpliedQuantity">
         <item quantity="one">jour</item>
         <item quantity="many">jours</item>
@@ -713,6 +719,10 @@
     <string name="calendarPreviousMonth">Mois précédent</string>
     <string name="calendarNextMonth">Mois suivant</string>
     <string name="calendarErrorLoadAppointments">Impossible de charger les rendez-vous</string>
+    <string name="calendarTitle">Vos rendez-vous</string>
+    <string name="calendarHintCircle">Un jour entouré a un rendez-vous.</string>
+    <string name="calendarHintClickPatient">Cliquez sur un jour pour voir ses rendez-vous.</string>
+    <string name="calendarHintClickCaregiver">Cliquez sur un jour pour voir ses rendez-vous ou en ajouter un.</string>
 
     <!-- BoardOfPeople -->
     <string name="boardOfPeopleTitle">Toutes les personnes dans le cercle de soins</string>
