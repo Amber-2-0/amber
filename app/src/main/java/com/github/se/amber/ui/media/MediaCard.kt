@@ -38,6 +38,7 @@ import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.theme.WEIGHT_ONE
 
 /**
  * Test tags used to identify the elements of the [MediaCard]. Each tag is made unique by the id of
@@ -108,7 +109,7 @@ fun MediaCard(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
     ) {
       val textToDisplay =
           stringResource(if (expanded) R.string.mediaCardHideInfos else R.string.mediaCardShowInfos)
@@ -127,7 +128,8 @@ fun MediaCard(
       )
       Column(
           horizontalAlignment = Alignment.End,
-          modifier = Modifier.align(Alignment.Top).padding(end = PATIENT_PADDING_MINI),
+          modifier =
+              Modifier.weight(WEIGHT_ONE).align(Alignment.Top).padding(end = PATIENT_PADDING_MINI),
       ) {
         Text(
             text =
