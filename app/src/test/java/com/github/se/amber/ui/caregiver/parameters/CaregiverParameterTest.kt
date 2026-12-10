@@ -1,10 +1,10 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Lou-Anne Maier, with assistance from Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver.parameters
 
@@ -22,6 +22,7 @@ import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.FrenchTranslationAssertions
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,10 +38,11 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 class CaregiverParameterScreenTest {
   @get:Rule val composeTestRule = createComposeRule()
+  private val context: Context = ApplicationProvider.getApplicationContext()
+  private val translations = FrenchTranslationAssertions(context)
 
   /** Text of [id] in the current test language, with [args] for its placeholders. */
-  private fun string(id: Int, vararg args: Any): String =
-      ApplicationProvider.getApplicationContext<Context>().getString(id, *args)
+  private fun string(id: Int, vararg args: Any): String = context.getString(id, *args)
 
   private val invitationHint: String
     get() =
@@ -378,16 +380,28 @@ class CaregiverParameterScreenTest {
   fun screenIsShownInFrench() {
     setScreen()
 
-    composeTestRule.onNodeWithTag(CaregiverParametersTestTags.TITLE).assertTextEquals("Paramètres")
-    composeTestRule.onNodeWithText("Créer un nouveau cercle de soins").assertExists()
-    composeTestRule.onNodeWithText("Saisir une invitation").assertExists()
-    composeTestRule.onNodeWithText("Se déconnecter").assertExists()
+    composeTestRule
+        .onNodeWithTag(CaregiverParametersTestTags.TITLE)
+        .assertTextEquals(string(R.string.caregiverParameterTitle))
+    translations.assertTranslated(R.string.caregiverParameterTitle)
+    composeTestRule
+        .onNodeWithText(string(R.string.caregiverParameterCreateCareCircle))
+        .assertExists()
+    translations.assertTranslated(R.string.caregiverParameterCreateCareCircle)
+    composeTestRule
+        .onNodeWithText(string(R.string.caregiverParameterEnterInvitation))
+        .assertExists()
+    translations.assertTranslated(R.string.caregiverParameterEnterInvitation)
+    composeTestRule.onNodeWithText(string(R.string.caregiverParameterSignOut)).assertExists()
+    translations.assertTranslated(R.string.caregiverParameterSignOut)
     composeTestRule
         .onNodeWithTag(CaregiverParametersTestTags.INVITATION_HINT)
-        .assertTextEquals(
-            "Pour ajouter quelqu'un à votre cercle, appuyez sur «\u00A0Créer une invitation\u00A0» et " +
-                "envoyez-lui le code."
-        )
+        .assertTextEquals(invitationHint)
+    translations.assertTranslated(
+        R.string.caregiverParameterInvitationHint,
+        string(R.string.caregiverParameterCreateInvitation),
+    )
+    translations.assertTranslated(R.string.caregiverParameterCreateInvitation)
   }
 
   @Test

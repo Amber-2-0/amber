@@ -1,9 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -311,6 +311,9 @@ object DisplayTextFieldTestTags {
  *   focus.
  * @param error The optional error message displayed under the field, e.g. for a wrong format; it is
  *   shown instead of [emptyErrorMessage].
+ * @param containerModifier The modifier applied to the outer column that wraps the field and its
+ *   error; use this for the component's width, padding, alignment, or weight. [modifier] stays on
+ *   the editable field for tags, focus, or height.
  * @param minLines The minimum number of lines displayed by the text field.
  * @param maxLines The maximum number of lines displayed by the text field.
  * @param maxChar The maximum number of character displayed by the text field.
@@ -330,6 +333,7 @@ fun DisplayTextField(
     maxChar: Int = MAX_CHAR_DEFAULT,
     singleLine: Boolean = false,
     error: String? = null,
+    containerModifier: Modifier = Modifier,
 ) {
   assert(maxChar > 0)
   assert(minLines > 0)
@@ -357,56 +361,58 @@ fun DisplayTextField(
   val floatingLabelRoom =
       with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() / 2 }
 
-  // OutlinedTextField can't take a border thickness, so this is its body with a thicker outline.
-  CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .onFocusChanged { focusState -> if (focusState.isFocused) hasBeenFocused = true }
-                .testTag(TEXT)
-                // Like OutlinedTextField, so accessibility services say the field has an error
-                .semantics(mergeDescendants = true) { if (error != null) error(error) }
-                .padding(top = floatingLabelRoom),
-        textStyle = LocalTextStyle.current.copy(color = textColor),
-        cursorBrush = SolidColor(if (isError) colors.errorCursorColor else colors.cursorColor),
-        interactionSource = interactionSource,
-        singleLine = singleLine,
-        minLines = minLines,
-        maxLines = if (singleLine) 1 else maxLines,
-        decorationBox = { innerTextField ->
-          OutlinedTextFieldDefaults.DecorationBox(
-              value = value,
-              visualTransformation = VisualTransformation.None,
-              innerTextField = innerTextField,
-              // No fixed text style, so the label shrinks when it floats and fits in the gap
-              label = { Text(text = label, color = MaterialTheme.colorScheme.onSurface) },
-              placeholder =
-                  placeholder?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
-              singleLine = singleLine,
-              enabled = true,
-              isError = isError,
-              interactionSource = interactionSource,
-              colors = colors,
-              container = {
-                OutlinedTextFieldDefaults.Container(
-                    enabled = true,
-                    isError = isError,
-                    interactionSource = interactionSource,
-                    colors = colors,
-                    shape = shape,
-                    focusedBorderThickness = BORDER_THICKNESS,
-                    unfocusedBorderThickness = BORDER_THICKNESS,
-                )
-              },
-          )
-        },
-    )
-  }
+  // One Column so a parent Box cannot stack the field and its error on top of each other.
+  // Keep [modifier] on the focusable field so caller testTags still hit RequestFocus / Error.
+  Column(modifier = containerModifier.fillMaxWidth()) {
+    // OutlinedTextField can't take a border thickness, so this is its body with a thicker outline.
+    CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
+      BasicTextField(
+          value = value,
+          onValueChange = onValueChange,
+          modifier =
+              modifier
+                  .fillMaxWidth()
+                  .onFocusChanged { focusState -> if (focusState.isFocused) hasBeenFocused = true }
+                  .testTag(TEXT)
+                  // Like OutlinedTextField, so accessibility services say the field has an error
+                  .semantics(mergeDescendants = true) { if (error != null) error(error) }
+                  .padding(top = floatingLabelRoom),
+          textStyle = LocalTextStyle.current.copy(color = textColor),
+          cursorBrush = SolidColor(if (isError) colors.errorCursorColor else colors.cursorColor),
+          interactionSource = interactionSource,
+          singleLine = singleLine,
+          minLines = minLines,
+          maxLines = if (singleLine) 1 else maxLines,
+          decorationBox = { innerTextField ->
+            OutlinedTextFieldDefaults.DecorationBox(
+                value = value,
+                visualTransformation = VisualTransformation.None,
+                innerTextField = innerTextField,
+                // No fixed text style, so the label shrinks when it floats and fits in the gap
+                label = { Text(text = label, color = MaterialTheme.colorScheme.onSurface) },
+                placeholder =
+                    placeholder?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
+                singleLine = singleLine,
+                enabled = true,
+                isError = isError,
+                interactionSource = interactionSource,
+                colors = colors,
+                container = {
+                  OutlinedTextFieldDefaults.Container(
+                      enabled = true,
+                      isError = isError,
+                      interactionSource = interactionSource,
+                      colors = colors,
+                      shape = shape,
+                      focusedBorderThickness = BORDER_THICKNESS,
+                      unfocusedBorderThickness = BORDER_THICKNESS,
+                  )
+                },
+            )
+          },
+      )
+    }
 
-  Column {
     if (value.length >= maxChar && hasBeenFocused) {
       Text(
           modifier = Modifier.testTag(MAX_CHAR_MESSAGE),

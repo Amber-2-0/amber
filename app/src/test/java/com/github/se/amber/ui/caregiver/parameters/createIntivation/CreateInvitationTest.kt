@@ -1,6 +1,7 @@
 // Written by Yuhan YANG, with assistance from Cursor
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.createIntivation
 
@@ -28,6 +29,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.invitation.InvitationCreationRepository
 import com.github.se.amber.data.invitation.InvitationLookupRepository
 import com.github.se.amber.data.invitation.InvitationStatus
@@ -187,6 +189,7 @@ class CreateInvitationScreenTest {
                       lookupRepository = mockk<InvitationLookupRepository>(relaxed = true),
                       activeCircleRepository = mockk<ActiveCircleRepository>(relaxed = true),
                       circleRepository = mockk<CareCircleRepository>(relaxed = true),
+                      connectivityMonitor = FakeConnectivityMonitor(),
                   )
                       as T
                 }
@@ -225,7 +228,7 @@ class CreateInvitationScreenTest {
             CreateInvitationUIState(
                 circleName = "Cercle de Mamie",
                 invitations = listOf(invitation("ACTIV123")),
-                errorMsgRes = R.string.createInvitationErrorNetwork,
+                errorMsgRes = R.string.errorOffline,
             ),
         )
     )
@@ -245,7 +248,7 @@ class CreateInvitationScreenTest {
     composeTestRule.onNodeWithText(string(R.string.createInvitationListHeader)).assertExists()
     composeTestRule
         .onNodeWithTag(CreateInvitationTestTags.ERROR_MESSAGE)
-        .assertTextEquals(string(R.string.createInvitationErrorNetwork))
+        .assertTextEquals(string(R.string.errorOffline))
     composeTestRule
         .onNodeWithTag(CreateInvitationTestTags.codeRow("ACTIV123"))
         .assertTextEquals(

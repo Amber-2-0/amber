@@ -52,6 +52,7 @@ import com.github.se.amber.model.location.found
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -227,6 +228,28 @@ class SavedPlacesScreenTest {
             )
         )
     every { viewModel.uiState } returns state
+    every { viewModel.setAddName(any()) } answers
+        {
+          val content = state.value as SavedPlacesUIState.Content
+          state.value = content.copy(addName = InputValidation.PLACE_NAME.clean(firstArg<String>()))
+        }
+    every { viewModel.setRenameName(any()) } answers
+        {
+          val content = state.value as SavedPlacesUIState.Content
+          state.value =
+              content.copy(renameName = InputValidation.PLACE_NAME.clean(firstArg<String>()))
+        }
+    every { viewModel.beginRename(any()) } answers
+        {
+          val place = firstArg<Place>()
+          val content = state.value as SavedPlacesUIState.Content
+          state.value = content.copy(renameName = place.name)
+        }
+    every { viewModel.clearRenameName() } answers
+        {
+          val content = state.value as SavedPlacesUIState.Content
+          state.value = content.copy(renameName = "")
+        }
     setScreen(state.value, viewModel = viewModel)
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
     return AddDialog(state, viewModel)
@@ -529,6 +552,23 @@ class SavedPlacesScreenTest {
   }
 
   @Test
+  fun rename_dismissClearsTheTypedNameWithoutSaving() {
+    val (state, viewModel) = openAddDialog()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_CLOSE).performClick()
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("home")).performClick()
+    field(SavedPlacesTestTags.RENAME_NAME).performTextClearance()
+    field(SavedPlacesTestTags.RENAME_NAME).performTextInput("Temporary")
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_CLOSE).performClick()
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_DIALOG).assertDoesNotExist()
+    verify { viewModel.clearRenameName() }
+    // Dismissing the dialog must never trigger a save.
+    verify(exactly = 0) { viewModel.saveRenamePlace(any()) }
+    assertEquals("", (state.value as SavedPlacesUIState.Content).renameName)
+  }
+
+  @Test
   fun delete_dismissKeepsThePlace() {
     val repo = FakePlacesRepository(listOf(samplePlaces.first()))
     val viewModel = createViewModel(places = repo)
@@ -562,25 +602,63 @@ class SavedPlacesScreenTest {
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
     verify { viewModel.pickSuggestion(listOf(lausanne).found().single()) }
     composeTestRule.runOnIdle {
-      state.value = SavedPlacesUIState.Content(places = samplePlaces, pickedLocation = lausanne)
+      val content = state.value as SavedPlacesUIState.Content
+      state.value = content.copy(pickedLocation = lausanne)
     }
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsEnabled()
     composeTestRule.runOnIdle {
-      state.value = SavedPlacesUIState.Content(places = samplePlaces, feedLost = true)
+      val content = state.value as SavedPlacesUIState.Content
+      state.value = content.copy(feedLost = true)
     }
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsNotEnabled()
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_CLOSE).performClick()
 
     // Same composition: restore an editable list, then open rename (no second setContent).
-    composeTestRule.runOnIdle { state.value = SavedPlacesUIState.Content(places = samplePlaces) }
+    composeTestRule.runOnIdle {
+      state.value = SavedPlacesUIState.Content(places = samplePlaces, feedLost = false)
+    }
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("home")).performClick()
     field(SavedPlacesTestTags.RENAME_NAME).performTextClearance()
     field(SavedPlacesTestTags.RENAME_NAME).performTextInput("My home")
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_SAVE).assertIsEnabled()
     composeTestRule.runOnIdle {
-      state.value = SavedPlacesUIState.Content(places = samplePlaces, feedLost = true)
+      val content = state.value as SavedPlacesUIState.Content
+      state.value = content.copy(feedLost = true)
     }
     composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_SAVE).assertIsNotEnabled()
+  }
+
+  @Test
+  fun addAndRename_showWhyABlankNameIsRefusedAndAcceptDigits() {
+    val repo = FakePlacesRepository(listOf(samplePlaces.first()))
+    val viewModel = createViewModel(places = repo)
+    setScreen(state = SavedPlacesUIState.Loading, viewModel = viewModel)
+    waitUntilContent(viewModel)
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsNotEnabled()
+    composeTestRule
+        .onNodeWithTag(DisplayTextFieldTestTags.ERROR_MESSAGE)
+        .assertTextEquals(string(R.string.inputErrorBlank))
+    field(SavedPlacesTestTags.ADD_NAME).performTextInput("Migros 2")
+    field(SavedPlacesTestTags.ADD_ADDRESS).performTextInput("Rue du Midi")
+    waitUntilContent(viewModel) { it.searchResults.isNotEmpty() }
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.suggestion(0)).performClick()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.ADD_SAVE).assertIsEnabled().performClick()
+    composeTestRule.waitForIdle()
+    assertEquals("Migros 2", repo.saved().single { it.name == "Migros 2" }.name)
+
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.renameButton("home")).performClick()
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_SAVE).assertIsNotEnabled()
+    field(SavedPlacesTestTags.RENAME_NAME).performTextClearance()
+    composeTestRule
+        .onNodeWithTag(DisplayTextFieldTestTags.ERROR_MESSAGE)
+        .assertTextEquals(string(R.string.inputErrorBlank))
+    field(SavedPlacesTestTags.RENAME_NAME).performTextInput("Home")
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_SAVE).assertIsNotEnabled()
+    field(SavedPlacesTestTags.RENAME_NAME).performTextClearance()
+    field(SavedPlacesTestTags.RENAME_NAME).performTextInput("Migros 2")
+    composeTestRule.onNodeWithTag(SavedPlacesTestTags.RENAME_SAVE).assertIsEnabled()
   }
 
   @Test

@@ -1,7 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -36,6 +36,7 @@ import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.LAUSANNE_ADDRESS
 import com.github.se.amber.model.location.MediaMarker
+import com.github.se.amber.model.location.TestPlaces.LAUSANNE
 import com.github.se.amber.model.location.found
 import com.github.se.amber.model.location.toMediaMarkers
 import com.github.se.amber.model.media.MediaItem
@@ -64,6 +65,33 @@ class MapUtilsTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private val context: Context = ApplicationProvider.getApplicationContext()
+
+  @Test
+  fun mapLoadMessageExplainsFailuresAndOfflineMapsWithoutPinsOnly() {
+    val pins = listOf(MediaItem.Text(id = "text", location = LAUSANNE)).toMediaMarkers()
+    val failure = R.string.mediaMapErrorLoadMedia
+
+    assertEquals(null, mapLoadMessage(MediaMapUIState.Loading))
+    assertEquals(failure, mapLoadMessage(MediaMapUIState.BlockingError(failure)))
+    assertEquals(R.string.errorOffline, mapLoadMessage(MediaMapUIState.Empty(isOffline = true)))
+    // Online, an empty map really has no memories with a place
+    assertEquals(null, mapLoadMessage(MediaMapUIState.Empty(isOffline = false)))
+    // Offline pins are the saved ones: nothing to say
+    assertEquals(null, mapLoadMessage(MediaMapUIState.Content(pins, isOffline = true)))
+    assertEquals(failure, mapLoadMessage(MediaMapUIState.Content(pins, errorMsgRes = failure)))
+  }
+
+  @Test
+  fun loadStatusShowsItsMessageAndRetries() {
+    var retries = 0
+    composeTestRule.setContent {
+      AmberAppTheme { MapLoadStatus(messageRes = R.string.errorOffline, onRetry = { retries++ }) }
+    }
+
+    composeTestRule.onNodeWithText(context.getString(R.string.errorOffline)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(MapTestTags.LOAD_RETRY).performClick()
+    assertEquals(1, retries)
+  }
 
   @Test
   fun searchedPinPositionRequiresAValidPointWithoutAMemoryAtThatPlace() {

@@ -4,9 +4,11 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -248,6 +250,8 @@ object MapTestTags {
   const val POSITION_CARD = "map_position_card"
   const val RECENTER = "map_recenter"
   const val GO_SOMEWHERE = "map_go_somewhere"
+  const val LOAD_STATUS = "map_load_status"
+  const val LOAD_RETRY = "map_load_retry"
 
   fun suggestionName(index: Int = 0) = "map_search_suggestion_name_$index"
 
@@ -408,6 +412,59 @@ internal fun MapPlaceSuggestion(
             modifier = Modifier.testTag(MapTestTags.suggestionAddress(index)),
         )
       }
+    }
+  }
+}
+
+/**
+ * What the map says about its pins in [state], or null when there is nothing to say. Without it, a
+ * map whose pins failed to load, or that has none offline, looks like a map without memories.
+ */
+@StringRes
+internal fun mapLoadMessage(state: MediaMapUIState): Int? =
+    when (state) {
+      MediaMapUIState.Loading -> null
+      is MediaMapUIState.BlockingError -> state.errorMsgRes
+      // Offline, the memories may just not be on the phone yet
+      is MediaMapUIState.Empty -> if (state.isOffline) R.string.errorOffline else null
+      // The pins already shown stay; the message says they may be out of date
+      is MediaMapUIState.Content -> state.errorMsgRes
+    }
+
+/**
+ * Card under the search field saying why the map has no pins, or only older ones, with a Try again
+ * button.
+ *
+ * @param messageRes What to say, from [mapLoadMessage].
+ * @param onRetry Loads the pins again.
+ * @param modifier Positions the card on the map.
+ */
+@Composable
+internal fun MapLoadStatus(
+    @StringRes messageRes: Int,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+  Surface(
+      modifier =
+          modifier
+              .fillMaxWidth()
+              .padding(top = PATIENT_PADDING_MINI)
+              .testTag(MapTestTags.LOAD_STATUS),
+      shape = RoundedCornerShape(ROUND_CORNER),
+      color = MaterialTheme.colorScheme.surface,
+      shadowElevation = PATIENT_PADDING_MINI,
+  ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      MapSearchHint(stringResource(messageRes))
+      DisplayPatientButton(
+          modifier = Modifier.padding(PATIENT_PADDING_SMALL).testTag(MapTestTags.LOAD_RETRY),
+          onClick = onRetry,
+          text = stringResource(R.string.locationTryAgain),
+          textStyle = MaterialTheme.typography.bodyMedium,
+          buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
+          fillWidth = false,
+      )
     }
   }
 }
