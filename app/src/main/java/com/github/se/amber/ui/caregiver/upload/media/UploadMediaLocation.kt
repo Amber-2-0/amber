@@ -277,7 +277,7 @@ internal fun DisplayPlaceSuggestion(place: GeoLocation = GeoLocation(), onClick:
     Icon(
         imageVector = Icons.Outlined.Place,
         contentDescription = null, // the place name next to it says it all
-        tint = MaterialTheme.colorScheme.onSurface,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Text(
         text = place.placeName.orEmpty(),
@@ -297,7 +297,7 @@ internal fun DisplayPlaceSuggestion(place: GeoLocation = GeoLocation(), onClick:
 internal fun DisplayLocationHint(text: String = "", tag: String = "") {
   Text(
       text = text,
-      color = MaterialTheme.colorScheme.onSurface,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
       style = MaterialTheme.typography.bodySmall,
       modifier = Modifier.padding(CAREGIVER_PADDING_SMALL).testTag(tag),
   )

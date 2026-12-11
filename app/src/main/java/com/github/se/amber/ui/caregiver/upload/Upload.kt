@@ -18,8 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -32,10 +30,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags.UPLOAD_AUDIO_BUTTON
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags.UPLOAD_PICTURE_BUTTON
+import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
@@ -43,7 +43,7 @@ import com.github.se.amber.ui.navigation.CaregiverTab.Companion.caregiverTabs
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
-import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 
@@ -70,7 +70,6 @@ object UploadTestTags {
  * @param onSeeTextClick callback invoked when viewing uploaded texts is selected.
  * @param onTabSelected callback invoked when a bottom navigation tab is selected.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UploadScreen(
     viewModel: UploadViewModel = viewModel(),
@@ -94,14 +93,12 @@ fun UploadScreen(
 
   Scaffold(
       topBar = {
-        CenterAlignedTopAppBar(
-            title = {
-              DisplayCaregiverTitle(
-                  modifier = Modifier.testTag(UploadTestTags.TITLE),
-                  title = stringResource(R.string.uploadTitle),
-              )
-            }
-        )
+        AmberTopBar {
+          DisplayCaregiverTitle(
+              modifier = Modifier.testTag(UploadTestTags.TITLE),
+              title = stringResource(R.string.uploadTitle),
+          )
+        }
       },
       bottomBar = {
         BottomNavigationMenu(
@@ -117,60 +114,60 @@ fun UploadScreen(
                 Modifier.fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(CAREGIVER_PADDING_SMALL),
+                    .padding(CAREGIVER_PADDING_MEDIUM),
             verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
         ) {
-          DisplayCaregiverButton(
+          // Six choices of the same weight: one tinted row each, its icon in a circle. The three
+          // ways to add a memory come first; the three ways to see them are set apart below.
+          DisplayBoxWithIconText(
               modifier = Modifier.testTag(UPLOAD_PICTURE_BUTTON),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.PhotoCamera,
+              contentDescription = stringResource(R.string.uploadChoosePictureIcon),
               text = stringResource(R.string.uploadChoosePicture),
-              description = stringResource(R.string.uploadChoosePictureIcon),
-              onClick = { onUploadPictureClick() },
+              style = MaterialTheme.typography.titleMedium,
+              onClick = onUploadPictureClick,
           )
-
-          DisplayCaregiverButton(
+          DisplayBoxWithIconText(
               modifier = Modifier.testTag(UPLOAD_AUDIO_BUTTON),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.Mic,
+              contentDescription = stringResource(R.string.uploadChooseAudioIcon),
               text = stringResource(R.string.uploadChooseAudio),
-              description = stringResource(R.string.uploadChooseAudioIcon),
-              onClick = { onUploadAudioClick() },
+              style = MaterialTheme.typography.titleMedium,
+              onClick = onUploadAudioClick,
           )
-
-          DisplayCaregiverButton(
+          DisplayBoxWithIconText(
               modifier = Modifier.testTag(UploadTestTags.UPLOAD_TEXT_BUTTON),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.Description,
+              contentDescription = stringResource(R.string.uploadChooseTextIcon),
               text = stringResource(R.string.uploadChooseText),
-              description = stringResource(R.string.uploadChooseTextIcon),
-              onClick = { onUploadTextClick() },
+              style = MaterialTheme.typography.titleMedium,
+              onClick = onUploadTextClick,
           )
-          DisplayCaregiverButton(
+          DisplayBoxWithIconText(
               modifier =
-                  Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
+                  Modifier.padding(top = CAREGIVER_PADDING_MEDIUM)
                       .testTag(UploadTestTags.SEE_PICTURE_BUTTON),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.PhotoCamera,
+              contentDescription = stringResource(R.string.uploadSeePicturesIcon),
               text = stringResource(R.string.uploadSeePictures),
-              description = stringResource(R.string.uploadSeePicturesIcon),
-              onClick = { onSeePictureClick() },
+              style = MaterialTheme.typography.titleMedium,
+              onClick = onSeePictureClick,
           )
-          DisplayCaregiverButton(
+          DisplayBoxWithIconText(
               modifier = Modifier.testTag(UploadTestTags.SEE_AUDIO_BUTTON),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.Mic,
+              contentDescription = stringResource(R.string.uploadSeeAudiosIcon),
               text = stringResource(R.string.uploadSeeAudios),
-              description = stringResource(R.string.uploadSeeAudiosIcon),
-              onClick = { onSeeAudioClick() },
+              style = MaterialTheme.typography.titleMedium,
+              onClick = onSeeAudioClick,
           )
-          DisplayCaregiverButton(
+          DisplayBoxWithIconText(
               modifier = Modifier.testTag(UploadTestTags.SEE_TEXT_BUTTON),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.Description,
+              contentDescription = stringResource(R.string.uploadSeeTextsIcon),
               text = stringResource(R.string.uploadSeeTexts),
-              description = stringResource(R.string.uploadSeeTextsIcon),
-              onClick = { onSeeTextClick() },
+              style = MaterialTheme.typography.titleMedium,
+              onClick = onSeeTextClick,
           )
         }
       },
