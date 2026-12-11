@@ -650,6 +650,15 @@
     <string name="addAppointmentErrorNoCircle">Aucune communauté trouvée.</string>
     <string name="addAppointmentErrorAdd">Impossible d\'ajouter l\'événement</string>
     <string name="addAppointmentErrorUntilBeforeStart">La date de fin ne peut pas être avant le jour de l\'événement</string>
+    <string name="addAppointmentRecurrent">Récurrent</string>
+    <string name="addAppointmentRepeatEvery">Fréquence</string>
+    <string name="addAppointmentRepeatLess">Répéter moins souvent</string>
+    <string name="addAppointmentRepeatMore">Répéter plus souvent</string>
+    <string name="addAppointmentRepeatNoEnd">Sans date de fin</string>
+    <string name="addAppointmentRepeatSummaryNoEnd">Se répète %1$s à partir du %2$s, sans date de fin</string>
+    <string name="addAppointmentRepeatSummaryUntil">Se répète %1$s du %2$s au %3$s</string>
+    <!-- The "one" items below have no number: they are only used for 1, and for 0 in French,
+         which reads well too ("0 jour"). -->
     <plurals name="addAppointmentRepeatUnitDays" tools:ignore="ImpliedQuantity">
         <item quantity="one">jour</item>
         <item quantity="many">jours</item>
@@ -807,6 +816,9 @@
     <string name="appointmentDetailsNoNote">Aucune note</string>
     <string name="appointmentDetailsRemindersIcon">Rappels</string>
     <string name="appointmentDetailsNoReminder">Aucun rappel</string>
+    <string name="appointmentDetailsRepeatIcon">Répétition</string>
+    <string name="appointmentDetailsRepeats">Se répète %1$s</string>
+    <string name="appointmentDetailsRepeatsUntil">Se répète %1$s, jusqu\'au %2$s</string>
 
     <!-- Lieux enregistrés (aidant) -->
     <string name="savedPlacesTitle">Lieux enregistrés</string>

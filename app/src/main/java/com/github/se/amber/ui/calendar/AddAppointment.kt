@@ -40,6 +40,7 @@ import com.github.se.amber.ui.calendar.reminder.AppointmentReminderPopup
 import com.github.se.amber.ui.calendar.reminder.DisplayAppointmentReminders
 import com.github.se.amber.ui.calendar.reminder.openNotificationSettings
 import com.github.se.amber.ui.calendar.reminder.rememberReminderNotificationsAllowed
+import com.github.se.amber.ui.calendar.repeat.DisplayAppointmentRepeat
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
@@ -70,8 +71,9 @@ object AddAppointmentTestTags {
 }
 
 /**
- * Displays the add appointment screen, with a title, start time, duration, note, an optional place
- * and the reminders. A reminder is added through a popup ([AppointmentReminderPopup]).
+ * Displays the add appointment screen, with a title, start time, duration, note, an optional place,
+ * the reminders and how the appointment repeats. A reminder is added through a popup
+ * ([AppointmentReminderPopup]).
  *
  * What is typed or chosen is sent to [viewModel], and the add button asks it to add the event.
  *
@@ -204,6 +206,20 @@ fun AddAppointmentScreen(
               onAddClick = viewModel::openReminderDraft,
               notificationsOff = !notificationsAllowed,
               onOpenNotificationSettings = context::openNotificationSettings,
+          )
+
+          DisplayAppointmentRepeat(
+              isRecurrent = uiState.repeat.isRecurrent,
+              onRecurrentChange = { viewModel.setRecurrent(it, date) },
+              unit = uiState.repeat.unit,
+              onUnitSelected = viewModel::setRecurrenceUnit,
+              every = uiState.repeat.every,
+              onDecreaseEvery = viewModel::decreaseRecurrenceEvery,
+              onIncreaseEvery = viewModel::increaseRecurrenceEvery,
+              startDate = date,
+              untilDate = uiState.repeat.untilDate,
+              onNoEndDateChange = { viewModel.setNoEndDate(it, date) },
+              onUntilDateChange = viewModel::setUntilDate,
           )
         }
       },

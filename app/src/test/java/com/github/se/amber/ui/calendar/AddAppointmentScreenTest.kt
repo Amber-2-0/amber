@@ -28,18 +28,23 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import com.github.se.amber.R
+import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.calendar.MINUTES_PER_DAY
 import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.ui.calendar.reminder.AppointmentReminderTestTags
 import com.github.se.amber.ui.calendar.reminder.AppointmentRemindersTestTags
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
+import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags
+import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.caregiver.DisplayCaregiverRemovableListTestTags
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
 import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
+import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.picker.DateField
 import com.github.se.amber.ui.utils.picker.DatePickerTestTags
 import io.mockk.every
 import io.mockk.mockk
@@ -328,6 +333,86 @@ class AddAppointmentScreenTest {
     verify(exactly = 1) { second.confirmReminderDraft() }
     verify(exactly = 1) { second.dismissReminderDraft() }
     verify(exactly = 0) { first.increaseReminderDraft(any()) }
+  }
+
+  // ---------- Repeat ----------
+
+  @Test
+  fun theSwitchTurnsTheRepeatOn() {
+    val viewModel = viewModel()
+    showScreen(viewModel)
+    composeTestRule
+        .onNodeWithTag(AppointmentRepeatTestTags.RECURRENT_SWITCH)
+        .performScrollTo()
+        .performClick()
+    verify(exactly = 1) { viewModel.setRecurrent(true, day) }
+  }
+
+  @Test
+  fun theRepeatChoicesAreSentToTheViewModel() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(repeat = AppointmentRepeatUIState(isRecurrent = true, every = 2))
+        )
+    showScreen(viewModel)
+    composeTestRule
+        .onNodeWithTag(AppointmentRepeatTestTags.unitChip(RecurrenceUnit.MONTH))
+        .performScrollTo()
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(AppointmentRepeatTestTags.INCREASE_EVERY)
+        .performScrollTo()
+        .performClick()
+    composeTestRule
+        .onNodeWithTag(AppointmentRepeatTestTags.DECREASE_EVERY)
+        .performScrollTo()
+        .performClick()
+    verify(exactly = 1) { viewModel.setRecurrenceUnit(RecurrenceUnit.MONTH) }
+    verify(exactly = 1) { viewModel.increaseRecurrenceEvery() }
+    verify(exactly = 1) { viewModel.decreaseRecurrenceEvery() }
+    // The "No end date" switch is sent with the calendar day, for the default end
+    composeTestRule
+        .onNodeWithTag(AppointmentRepeatTestTags.NO_END_SWITCH)
+        .performScrollTo()
+        .performClick()
+    verify(exactly = 1) { viewModel.setNoEndDate(false, day) }
+  }
+
+  @Test
+  fun aDayPickedForTheEndDateIsSentToTheViewModel() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(
+                repeat = AppointmentRepeatUIState(isRecurrent = true, untilDate = day)
+            )
+        )
+    showScreen(viewModel)
+    // The picker starts on the calendar day, the 21st, so the fifth day offered is the 25th
+    selectIndex(AppointmentRepeatTestTags.UNTIL_PICKER, DateField.DAY.name, index = 4)
+    verify(exactly = 1) { viewModel.setUntilDate(day.withDayOfMonth(25)) }
+  }
+
+  @Test
+  fun theSummaryStartsOnTheCalendarDayWhenAdding() {
+    showScreen(
+        viewModel(AddAppointmentUIState(repeat = AppointmentRepeatUIState(isRecurrent = true)))
+    )
+    assertSummaryStartsOn(day)
+  }
+
+  /** Checks the repeat summary of a weekly series with no end starts on [firstDay]. */
+  private fun assertSummaryStartsOn(firstDay: LocalDate) {
+    val resources = ApplicationProvider.getApplicationContext<Context>().resources
+    val locale = resources.configuration.locales[0]
+    composeTestRule
+        .onNodeWithTag(AppointmentRepeatTestTags.SUMMARY)
+        .assertTextEquals(
+            resources.getString(
+                R.string.addAppointmentRepeatSummaryNoEnd,
+                recurrenceRhythm(RecurrenceUnit.WEEK, 1).asString(resources),
+                dayMonthYearText(firstDay, locale),
+            )
+        )
   }
 
   @Test

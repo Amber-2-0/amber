@@ -651,6 +651,14 @@
     <string name="addAppointmentErrorNoCircle">No community found.</string>
     <string name="addAppointmentErrorAdd">Could not add the event</string>
     <string name="addAppointmentErrorUntilBeforeStart">The end date can\'t be before the day of the event</string>
+    <string name="addAppointmentRecurrent">Recurrent</string>
+    <string name="addAppointmentRepeatEvery">Every</string>
+    <string name="addAppointmentRepeatLess">Repeat less often</string>
+    <string name="addAppointmentRepeatMore">Repeat more often</string>
+    <string name="addAppointmentRepeatNoEnd">No end date</string>
+    <string name="addAppointmentRepeatSummaryNoEnd">Repeats %1$s from %2$s, with no end date</string>
+    <string name="addAppointmentRepeatSummaryUntil">Repeats %1$s from %2$s, until %3$s</string>
+    <!-- The "one" items below have no number: they are only used for 1. -->
     <plurals name="addAppointmentRepeatUnitDays">
         <item quantity="one">day</item>
         <item quantity="other">days</item>
@@ -788,6 +796,9 @@
     <string name="appointmentDetailsNoNote">No note</string>
     <string name="appointmentDetailsRemindersIcon">Reminders</string>
     <string name="appointmentDetailsNoReminder">No reminder</string>
+    <string name="appointmentDetailsRepeatIcon">Repeats</string>
+    <string name="appointmentDetailsRepeats">Repeats %1$s</string>
+    <string name="appointmentDetailsRepeatsUntil">Repeats %1$s, until %2$s</string>
 
     <!-- Saved places (caregiver) -->
     <string name="savedPlacesTitle">Saved places</string>

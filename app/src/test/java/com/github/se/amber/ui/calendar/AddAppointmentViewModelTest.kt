@@ -37,6 +37,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.REMINDER_MINUTE_STEP
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
+import com.github.se.amber.ui.calendar.repeat.DEFAULT_RECURRENCE_END_YEARS
 import com.github.se.amber.ui.calendar.repeat.MAX_RECURRENCE_EVERY
 import com.github.se.amber.ui.common.location.LocationUIState
 import io.mockk.coEvery
@@ -734,7 +735,7 @@ class AddAppointmentViewModelTest {
   @Test
   fun theRepeatChoicesAreStored() {
     val viewModel = viewModel()
-    viewModel.setRecurrent(true)
+    viewModel.setRecurrent(true, day)
     viewModel.setRecurrenceUnit(RecurrenceUnit.MONTH)
     viewModel.increaseRecurrenceEvery()
     viewModel.setUntilDate(day.plusMonths(6))
@@ -747,6 +748,36 @@ class AddAppointmentViewModelTest {
         ),
         viewModel.uiState.value.repeat,
     )
+  }
+
+  @Test
+  fun turningTheRepeatOnEndsANewSeriesTheDefaultYearsAfterItsDay() {
+    val viewModel = viewModel()
+    viewModel.setRecurrent(true, day)
+    assertEquals(
+        day.plusYears(DEFAULT_RECURRENCE_END_YEARS),
+        viewModel.uiState.value.repeat.untilDate,
+    )
+  }
+
+  @Test
+  fun turningTheRepeatOnKeepsAnEndDateAlreadyChosen() {
+    val viewModel = viewModel()
+    viewModel.setUntilDate(day.plusMonths(3))
+    viewModel.setRecurrent(true, day)
+    assertEquals(day.plusMonths(3), viewModel.uiState.value.repeat.untilDate)
+  }
+
+  @Test
+  fun aSeriesWhoseEndIsRemovedIsSavedWithNoEnd() {
+    val viewModel = viewModel()
+    viewModel.setRecurrent(true, day)
+    viewModel.setNoEndDate(true, day)
+    viewModel.setTitle(TITLE)
+    viewModel.addAppointment(day)
+    val recurrence = saved().recurrence
+    assertEquals(RecurrenceUnit.WEEK, recurrence?.unit)
+    assertNull(recurrence?.untilAt)
   }
 
   @Test
@@ -763,27 +794,47 @@ class AddAppointmentViewModelTest {
   @Test
   fun turningTheRepeatOffKeepsTheLastChoice() {
     val viewModel = viewModel()
-    viewModel.setRecurrent(true)
+    viewModel.setRecurrent(true, day)
     viewModel.setRecurrenceUnit(RecurrenceUnit.DAY)
-    viewModel.setRecurrent(false)
+    viewModel.setRecurrent(false, day)
     assertFalse(viewModel.uiState.value.repeat.isRecurrent)
     assertEquals(RecurrenceUnit.DAY, viewModel.uiState.value.repeat.unit)
   }
 
   @Test
-  fun aNullEndDateRemovesTheEnd() {
+  fun noEndDateRemovesTheEndAndTurningItOffGivesTheDefaultEndBack() {
     val viewModel = viewModel()
-    viewModel.setUntilDate(day)
-    viewModel.setUntilDate(null)
+    viewModel.setRecurrent(true, day)
+    viewModel.setUntilDate(day.plusMonths(3))
+    viewModel.setNoEndDate(true, day)
     assertNull(viewModel.uiState.value.repeat.untilDate)
+    viewModel.setNoEndDate(false, day)
+    assertEquals(
+        day.plusYears(DEFAULT_RECURRENCE_END_YEARS),
+        viewModel.uiState.value.repeat.untilDate,
+    )
+  }
+
+  @Test
+  fun aSeriesTurnedOffWithNoEndGetsTheDefaultEndBackWhenTurnedOn() {
+    // A null end means both "not chosen yet" and "No end date", as the UI state's KDoc says
+    val viewModel = viewModel()
+    viewModel.setRecurrent(true, day)
+    viewModel.setNoEndDate(true, day)
+    viewModel.setRecurrent(false, day)
+    viewModel.setRecurrent(true, day)
+    assertEquals(
+        day.plusYears(DEFAULT_RECURRENCE_END_YEARS),
+        viewModel.uiState.value.repeat.untilDate,
+    )
   }
 
   @Test
   fun aOneOffIsSavedWithoutRecurrence() {
     val viewModel = viewModel()
     // A choice made then turned off is not saved.
-    viewModel.setRecurrent(true)
-    viewModel.setRecurrent(false)
+    viewModel.setRecurrent(true, day)
+    viewModel.setRecurrent(false, day)
     viewModel.setTitle(TITLE)
     viewModel.addAppointment(day)
     assertNull(saved().recurrence)
@@ -792,7 +843,7 @@ class AddAppointmentViewModelTest {
   @Test
   fun aSeriesIsSavedWithItsRhythmAndItsLastDay() {
     val viewModel = viewModel()
-    viewModel.setRecurrent(true)
+    viewModel.setRecurrent(true, day)
     viewModel.setRecurrenceUnit(RecurrenceUnit.DAY)
     viewModel.increaseRecurrenceEvery()
     viewModel.setUntilDate(day.plusDays(10))
@@ -812,7 +863,7 @@ class AddAppointmentViewModelTest {
   @Test
   fun aSeriesEndingBeforeItsDayIsRefused() {
     val viewModel = viewModel()
-    viewModel.setRecurrent(true)
+    viewModel.setRecurrent(true, day)
     viewModel.setUntilDate(day.minusDays(1))
     viewModel.setTitle(TITLE)
     viewModel.addAppointment(day)

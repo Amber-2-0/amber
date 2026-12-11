@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.github.se.amber.R
+import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.CLOSE_BUTTON
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DATE
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DIALOG
@@ -28,14 +29,18 @@ import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DIVIDER
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.LOCATION
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.NOTES
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.REMINDERS
+import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.REPEATS
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.TIME
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.TITLE
+import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS_PATIENT
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.utils.UiText
+import com.github.se.amber.ui.utils.asString
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -228,6 +233,41 @@ class AppointmentDetailsTest {
   fun patientPreviewIsDisplayed() {
     composeTestRule.setContent { AppointmentDetailsPopupPreview() }
     composeTestRule.onNodeWithTag(DIALOG).assertIsDisplayed()
+  }
+
+  // ---------- Repeat ----------
+
+  @Test
+  fun aOneOffHasNoRepeatLine() {
+    setPopup()
+    composeTestRule.onNodeWithTag(REPEATS).assertDoesNotExist()
+  }
+
+  @Test
+  fun aSeriesWithNoEndSaysHowOftenItRepeats() {
+    val rhythm = recurrenceRhythm(RecurrenceUnit.WEEK, 2)
+    setPopup(filledState.copy(repeatRhythm = rhythm))
+    textInLine(
+            REPEATS,
+            resources.getString(R.string.appointmentDetailsRepeats, rhythm.asString(resources)),
+        )
+        .assertIsDisplayed()
+  }
+
+  @Test
+  fun aSeriesWithAnEndSaysItsLastDay() {
+    val rhythm = recurrenceRhythm(RecurrenceUnit.DAY, 1)
+    val until = LocalDate.of(2027, 3, 1)
+    setPopup(filledState.copy(repeatRhythm = rhythm, repeatUntil = until))
+    textInLine(
+            REPEATS,
+            resources.getString(
+                R.string.appointmentDetailsRepeatsUntil,
+                rhythm.asString(resources),
+                dayMonthYearText(until, resources.configuration.locales[0]),
+            ),
+        )
+        .assertIsDisplayed()
   }
 
   // ---------- French ----------
