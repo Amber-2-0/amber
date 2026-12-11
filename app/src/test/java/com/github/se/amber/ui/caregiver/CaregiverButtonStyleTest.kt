@@ -64,15 +64,15 @@ class CaregiverButtonStyleTest {
   @Test
   fun eachStyleHasItsColors() {
     showEachStyle()
-    // The main style keeps the usual button color.
-    assertEquals(colors.tertiary, colorAt(CaregiverButtonStyle.MAIN, CONTAINER_X))
+    // The main style keeps the usual filled button color.
+    assertEquals(colors.primary, colorAt(CaregiverButtonStyle.MAIN, CONTAINER_X))
     // An action that deletes is filled with the error color.
     assertEquals(colors.error, colorAt(CaregiverButtonStyle.DESTRUCTIVE, CONTAINER_X))
     // The outlined style has an error border around the surface.
     assertEquals(colors.error, colorAt(CaregiverButtonStyle.OUTLINED, BORDER_X))
     assertEquals(colors.surface, colorAt(CaregiverButtonStyle.OUTLINED, CONTAINER_X))
-    // The neutral style is gray.
-    assertEquals(colors.tertiaryContainer, colorAt(CaregiverButtonStyle.NEUTRAL, CONTAINER_X))
+    // The neutral style uses the selected-chip tint.
+    assertEquals(colors.secondaryContainer, colorAt(CaregiverButtonStyle.NEUTRAL, CONTAINER_X))
   }
 
   @Test

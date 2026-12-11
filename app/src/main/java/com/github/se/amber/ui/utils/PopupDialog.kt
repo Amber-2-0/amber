@@ -3,6 +3,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.utils
 
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -40,6 +40,7 @@ import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientTitle
+import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.DIALOG_WIDTH
@@ -47,7 +48,6 @@ import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MAX_HEIGHT_FRACTION
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FOR_ERRORS
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FRACTION
-import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 
 /**
@@ -69,12 +69,14 @@ import com.github.se.amber.ui.theme.WEIGHT_ONE
  * @param actionText label for the bottom action button. Action button is hidden when it is blank.
  * @param onAction called when the enabled action button is pressed.
  * @param actionEnabled whether the bottom action can be pressed.
+ * @param actionWidthPercentage width of the caregiver action button, as a fraction of the popup.
  * @param minHeightFraction the min height fraction if it is needed to use another as the default
  * @param properties platform dialog behavior.
  * @param dialogTestTag test tag for the popup surface.
  * @param titleTestTag test tag for the title.
  * @param dismissTestTag test tag for the close button.
  * @param actionTestTag test tag for the bottom action button.
+ * @param header optional header shown at the top left, beside the close icon, in place of [title].
  * @param content caller-provided body between the header and action button.
  */
 @Composable
@@ -86,12 +88,14 @@ fun PopupDialog(
     actionText: String = "",
     onAction: () -> Unit = {},
     actionEnabled: Boolean = true,
+    actionWidthPercentage: Float = CAREGIVER_BUTTON_WIDTH_MEDIUM,
     minHeightFraction: Float = POPUP_DIALOG_MIN_HEIGHT_FRACTION,
     properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
     dialogTestTag: String = "",
     titleTestTag: String = "",
     dismissTestTag: String = "",
     actionTestTag: String = "",
+    header: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit = {},
 ) {
   Dialog(onDismissRequest = onDismiss, properties = properties) {
@@ -106,8 +110,8 @@ fun PopupDialog(
                 .fillMaxWidth(DIALOG_WIDTH)
                 .heightIn(min = minHeight, max = maxHeight)
                 .testTag(dialogTestTag),
-        shape = RoundedCornerShape(ROUND_CORNER),
-        color = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
       // The header and the content stay together at the top, the action button goes to the bottom:
@@ -122,7 +126,10 @@ fun PopupDialog(
           // title. The title is pushed down by the size of the icon.
           val iconSize = if (isPatient) PATIENT_ICON_SIZE else CAREGIVER_ICON_SIZE
           Box(modifier = Modifier.fillMaxWidth()) {
-            if (isPatient) {
+            if (header != null) {
+              // A custom header starts at the top left, beside the close icon instead of below it.
+              Box(modifier = Modifier.fillMaxWidth().padding(end = iconSize * 2)) { header() }
+            } else if (isPatient) {
               DisplayPatientTitle(
                   modifier = Modifier.fillMaxWidth().padding(top = iconSize),
                   title = title,
@@ -176,6 +183,7 @@ fun PopupDialog(
                 onClick = onAction,
                 enabled = actionEnabled,
                 text = actionText,
+                widthPercentage = actionWidthPercentage,
                 buttonTestTag = actionTestTag,
             )
           }

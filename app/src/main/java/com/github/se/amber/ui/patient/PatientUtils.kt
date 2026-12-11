@@ -3,12 +3,12 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -37,14 +36,12 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +69,7 @@ import com.github.se.amber.ui.theme.MAX_CHAR_DEFAULT
 import com.github.se.amber.ui.theme.MAX_LINE_DEFAULT
 import com.github.se.amber.ui.theme.MIN_LINE_DEFAULT
 import com.github.se.amber.ui.theme.PADDING_NULL
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_ELEVATION
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_PADDING_BETWEEN
@@ -80,7 +78,6 @@ import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
-import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 
 object PatientUtilsTestTags {
@@ -136,7 +133,7 @@ fun DisplayPatientTitle(
  * @param buttonHeight height of the button
  * @param buttonWidth fraction of the available width taken by the button. Ignored when [fillWidth]
  *   is false.
- * @param outlined if true, the button is transparent with a visible outline instead of the filled
+ * @param outlined if true, the button has no fill and a visible outline instead of the filled
  *   style. Use it for secondary actions.
  * @param fillWidth if true, the button fills the available width (scaled by [buttonWidth]) and is
  *   centered. If false, the button only wraps its content.
@@ -146,9 +143,15 @@ fun DisplayPatientTitle(
  * @param textStyle typography style of the button label
  * @param textCloseToButton boolean that is false if we want to keep the default padding of a button
  *   in Material3, and is true if we want a smaller padding
- * @param icon icon displayed after the label. No icon is displayed when null.
+ * @param icon icon displayed before the label. No icon is displayed when null.
  * @param description content description for the icon. Only used when [icon] is not null.
  * @param enabled say if the button is clickable or not
+ * @param containerColor fill of the button. Unspecified keeps the usual fill: `surface` when
+ *   [outlined], `primary` otherwise.
+ * @param contentColor color of the label and the icon. Unspecified keeps `primary` when [outlined]
+ *   and `onPrimary` otherwise. It MUST be the `on` color of [containerColor].
+ * @param borderColor color of the outline. Unspecified keeps `primary`. Ignored when [outlined] is
+ *   false.
  * @param onClick callback invoked when the button is selected.
  * @param testTag test tag of the button. Defaults to [PatientUtilsTestTags.BUTTON_WITH_ICON] when
  *   an icon is displayed, and to [PatientUtilsTestTags.BUTTON] otherwise.
@@ -169,6 +172,9 @@ fun DisplayPatientButton(
     icon: ImageVector? = null,
     description: String? = null,
     enabled: Boolean = true,
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
+    borderColor: Color = Color.Unspecified,
     onClick: () -> Unit = {},
     testTag: String? = null,
     iconTestTag: String = PatientUtilsTestTags.BUTTON_ICON,
@@ -186,6 +192,17 @@ fun DisplayPatientButton(
       testTag
           ?: if (icon != null) PatientUtilsTestTags.BUTTON_WITH_ICON
           else PatientUtilsTestTags.BUTTON
+  val colorScheme = MaterialTheme.colorScheme
+  // The outline of a disabled button fades with its label, so that it does not look pressable.
+  val outlineColor =
+      if (!enabled) colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+      else borderColor.takeIf { it != Color.Unspecified } ?: colorScheme.primary
+  val resolvedContainer =
+      containerColor.takeIf { it != Color.Unspecified }
+          ?: if (outlined) colorScheme.surface else colorScheme.primary
+  val resolvedContent =
+      contentColor.takeIf { it != Color.Unspecified }
+          ?: if (outlined) colorScheme.primary else colorScheme.onPrimary
   Button(
       onClick = onClick,
       modifier = modifier.then(sizeModifier).then(heightModifier).testTag(resolvedTestTag),
@@ -199,42 +216,38 @@ fun DisplayPatientButton(
             ButtonDefaults.ContentPadding
           },
       enabled = enabled,
-      shape = RoundedCornerShape(ROUND_CORNER),
-      border =
-          if (outlined) BorderStroke(BORDER_THICKNESS_PATIENT, MaterialTheme.colorScheme.tertiary)
-          else null,
+      shape = MaterialTheme.shapes.extraLarge,
+      border = if (outlined) BorderStroke(BORDER_THICKNESS_PATIENT, outlineColor) else null,
+      // A filled button casts a small shadow, so that it reads as something to press.
+      elevation =
+          if (outlined) null
+          else ButtonDefaults.buttonElevation(defaultElevation = PATIENT_BUTTON_ELEVATION),
       colors =
-          if (outlined) {
-            ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.tertiary,
-            )
-          } else {
-            ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.tertiary,
-                contentColor = MaterialTheme.colorScheme.onTertiary,
-            )
-          },
+          ButtonDefaults.buttonColors(
+              containerColor = resolvedContainer,
+              contentColor = resolvedContent,
+          ),
   ) {
+    // The icon and the label are centered together, the icon first: it is what the eye finds first.
     Row(
         modifier = if (fillWidth) Modifier.fillMaxSize() else Modifier,
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement =
+            Arrangement.spacedBy(PATIENT_PADDING_SMALL, Alignment.CenterHorizontally),
     ) {
-      Text(
-          text,
-          style = textStyle,
-          textAlign = TextAlign.Center,
-          modifier = if (fillWidth) Modifier.weight(WEIGHT_ONE) else Modifier,
-      )
       icon?.let {
         Icon(
             imageVector = it,
             contentDescription = description,
-            modifier =
-                (if (fillWidth) Modifier else Modifier.padding(start = PATIENT_PADDING_SMALL))
-                    .testTag(iconTestTag),
+            modifier = Modifier.size(PATIENT_ICON_SIZE).testTag(iconTestTag),
         )
       }
+      Text(
+          text,
+          style = textStyle,
+          textAlign = TextAlign.Center,
+          modifier = if (fillWidth) Modifier.weight(WEIGHT_ONE, fill = false) else Modifier,
+      )
     }
   }
 }
@@ -270,7 +283,7 @@ fun DisplayPatientIconButton(
     testTag: String = PatientUtilsTestTags.ICON_BUTTON,
     spinnerTestTag: String = "",
 ) {
-  val contentColor = MaterialTheme.colorScheme.onTertiary
+  val contentColor = MaterialTheme.colorScheme.onPrimary
   FilledIconButton(
       onClick = onClick,
       enabled = enabled,
@@ -282,10 +295,10 @@ fun DisplayPatientIconButton(
       shape = shape,
       colors =
           IconButtonDefaults.filledIconButtonColors(
-              containerColor = MaterialTheme.colorScheme.tertiary,
+              containerColor = MaterialTheme.colorScheme.primary,
               contentColor = contentColor,
               disabledContainerColor =
-                  MaterialTheme.colorScheme.tertiary.copy(alpha = DISABLED_ALPHA),
+                  MaterialTheme.colorScheme.primary.copy(alpha = DISABLED_ALPHA),
               disabledContentColor = contentColor.copy(alpha = DISABLED_ALPHA),
           ),
   ) {
@@ -356,54 +369,24 @@ fun DisplayPatientTextField(
     "minLines ($minLines) must not exceed maxLines ($maxLines)"
   }
 
-  var isFocused by remember { mutableStateOf(false) }
   var hasBeenFocused by rememberSaveable { mutableStateOf(false) }
 
   Column(modifier = modifier.fillMaxWidth()) {
+    // The outline, the label and their focused and error colors are Material's, from the theme.
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label =
-            label?.let {
-              {
-                Text(
-                    it,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-              }
-            },
-        placeholder =
-            placeholder?.let {
-              {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-              }
-            },
+        // No style on the label: Material shrinks it itself when it moves up to the outline
+        label = label?.let { { Text(it) } },
+        placeholder = placeholder?.let { { Text(it, style = MaterialTheme.typography.bodyLarge) } },
         leadingIcon = leadingIcon?.let { { Icon(it, contentDescription = null) } },
         trailingIcon = trailingIcon,
         modifier =
             Modifier.fillMaxWidth()
-                .border(
-                    width = BORDER_THICKNESS_PATIENT,
-                    color =
-                        if (isFocused) MaterialTheme.colorScheme.secondary
-                        else MaterialTheme.colorScheme.tertiary,
-                    shape = RoundedCornerShape(ROUND_CORNER),
-                )
-                .onFocusChanged { focus ->
-                  isFocused = focus.isFocused
-                  if (focus.isFocused) hasBeenFocused = true
-                }
+                .onFocusChanged { focus -> if (focus.isFocused) hasBeenFocused = true }
                 .testTag(testTag),
-        shape = RoundedCornerShape(ROUND_CORNER),
-        colors =
-            OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color.Transparent,
-                unfocusedBorderColor = Color.Transparent,
-            ),
+        shape = MaterialTheme.shapes.medium,
+        textStyle = MaterialTheme.typography.bodyLarge,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = if (singleLine) MIN_LINE_DEFAULT else maxLines,
@@ -538,8 +521,8 @@ fun DisplayPatientDialog(
   Dialog(onDismissRequest = onDismiss) {
     Surface(
         modifier = Modifier.fillMaxWidth(DIALOG_WIDTH).testTag(testTag),
-        shape = RoundedCornerShape(ROUND_CORNER),
-        color = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
       // Scrolls: the patient buttons have a fixed height, and large text may not fit
