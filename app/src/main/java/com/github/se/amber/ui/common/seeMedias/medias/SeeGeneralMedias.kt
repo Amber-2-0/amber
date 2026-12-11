@@ -163,7 +163,7 @@ fun <T : MediaItem> SeeGeneralMedias(
       bottomBar = {
         if (isRoleKnown) {
           BottomNavigationMenu(
-              selectedTab = if (isPatient) PatientTab.SeeMedias else CaregiverTab.Setting,
+              selectedTab = if (isPatient) PatientTab.SeeMedias else CaregiverTab.Upload,
               onTabSelected = onTabSelected,
               tabs = if (isPatient) PatientTab.patientTabs else CaregiverTab.caregiverTabs,
               modifier = Modifier.testTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU),

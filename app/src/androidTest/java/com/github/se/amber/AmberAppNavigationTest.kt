@@ -136,12 +136,15 @@ class AmberAppNavigationTest {
     val CAREGIVER_TAB_HOME = tabTag(CaregiverTab.Home)
     val CAREGIVER_TAB_UPLOAD = tabTag(CaregiverTab.Upload)
     val CAREGIVER_TAB_PARAMETERS = tabTag(CaregiverTab.Setting)
-    const val UPLOAD_PICTURE_BUTTON = UploadTestTags.PICTURE_BUTTON
+    const val UPLOAD_PICTURE_BUTTON = UploadTestTags.UPLOAD_PICTURE_BUTTON
     const val UPLOAD_PICTURE_BACK = TopNavigationMenuTestTags.BACK_BUTTON
-    const val UPLOAD_AUDIO_BUTTON = UploadTestTags.AUDIO_BUTTON
+    const val UPLOAD_AUDIO_BUTTON = UploadTestTags.UPLOAD_AUDIO_BUTTON
     const val UPLOAD_AUDIO_BACK = TopNavigationMenuTestTags.BACK_BUTTON
-    const val UPLOAD_TEXT_BUTTON = UploadTestTags.TEXT_BUTTON
+    const val UPLOAD_TEXT_BUTTON = UploadTestTags.UPLOAD_TEXT_BUTTON
     const val UPLOAD_TEXT_BACK = TopNavigationMenuTestTags.BACK_BUTTON
+    const val UPLOAD_SEE_PICTURE_BUTTON = UploadTestTags.SEE_PICTURE_BUTTON
+    const val UPLOAD_SEE_AUDIO_BUTTON = UploadTestTags.SEE_AUDIO_BUTTON
+    const val UPLOAD_SEE_TEXT_BUTTON = UploadTestTags.SEE_TEXT_BUTTON
     const val CREATE_CARE_CIRCLE_BUTTON = CaregiverParametersTestTags.CREATE_CARE_CIRCLE_BUTTON
     const val CREATE_INVITATION_BUTTON = CaregiverParametersTestTags.CREATE_INVITATION_BUTTON
     const val ENTER_INVITATION_BUTTON = CaregiverParametersTestTags.ENTER_INVITATION_BUTTON
@@ -422,6 +425,25 @@ class AmberAppNavigationTest {
     click(Tags.UPLOAD_TEXT_BUTTON)
 
     assertRoute(CaregiverScreen.UploadText.route)
+  }
+
+  @Test
+  fun upload_seeButtons_navigateToTheirScreen_andBackReturnsToUpload() {
+    launch(NavGraphs.CAREGIVER)
+    goTo(CaregiverScreen.Upload.route)
+
+    listOf(
+            Tags.UPLOAD_SEE_PICTURE_BUTTON to CommonScreen.SeePictures.route,
+            Tags.UPLOAD_SEE_AUDIO_BUTTON to CommonScreen.SeeAudios.route,
+            Tags.UPLOAD_SEE_TEXT_BUTTON to CommonScreen.SeeTexts.route,
+        )
+        .forEach { (button, route) ->
+          click(button)
+          waitForRoute(route)
+
+          click(TopNavigationMenuTestTags.BACK_BUTTON)
+          waitForRoute(CaregiverScreen.Upload.route)
+        }
   }
 
   @Test

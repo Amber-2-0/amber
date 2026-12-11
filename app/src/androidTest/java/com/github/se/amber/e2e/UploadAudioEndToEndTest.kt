@@ -118,7 +118,7 @@ class UploadAudioEndToEndTest {
   private fun openUploadAudio() {
     steps.waitFor(CaregiverHomeTestTags.TITLE)
     steps.click(BottomNavigationMenuTestTags.tabTag(CaregiverTab.Upload))
-    steps.click(UploadTestTags.AUDIO_BUTTON)
+    steps.click(UploadTestTags.UPLOAD_AUDIO_BUTTON)
     steps.waitFor(UploadAudioScreenTestTags.TITLE)
   }
 
