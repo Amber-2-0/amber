@@ -2,33 +2,44 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.media
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.data.media.picture.PersonPhotoRef
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
-import com.github.se.amber.ui.patient.DisplayPatientButton
+import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
+import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.PADDING_MINI
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
+import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
+import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.RELATED_PERSON_BUTTON_MAX_WIDTH
-import com.github.se.amber.ui.theme.ROUND_CORNER
+import com.github.se.amber.ui.theme.RELATED_PERSON_BUTTON_MIN_HEIGHT
 import java.util.Locale
 
 object MediaUtilsTestTags {
@@ -75,7 +86,8 @@ fun geoLocationIntoString(location: GeoLocation): String? {
 }
 
 /**
- * Displays a box with visible orange outlines around its content.
+ * Displays its content in a tinted, rounded box, which sets it apart without a border. Its tone is
+ * one step above a card, so it also stands out when it is placed inside one.
  *
  * @param modifier modifier to apply to the box
  * @param content content displayed inside the box
@@ -87,15 +99,39 @@ fun DisplayBox(
 ) {
   Surface(
       modifier = modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(ROUND_CORNER),
-      border = BorderStroke(BORDER_THICKNESS, MaterialTheme.colorScheme.outline),
+      shape = MaterialTheme.shapes.medium,
+      color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      contentColor = MaterialTheme.colorScheme.onSurface,
   ) {
-    Box(Modifier.padding(PADDING_MINI)) { content() }
+    Box(Modifier.padding(PATIENT_PADDING_SMALL)) { content() }
   }
 }
 
 /**
- * Displays a clickable button for a person related to a media.
+ * Displays a small icon followed by a text, such as the date or the place of a media.
+ *
+ * @param icon decorative icon shown before the text
+ * @param text text to display
+ * @param testTag test tag of the text
+ */
+@Composable
+fun MediaInfoLabel(icon: ImageVector, text: String, testTag: String) {
+  Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(PADDING_MINI),
+  ) {
+    Icon(icon, contentDescription = null, modifier = Modifier.size(CAREGIVER_ICON_SIZE))
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.testTag(testTag),
+    )
+  }
+}
+
+/**
+ * Displays a clickable chip for a person related to a media: their photo, or initial, then their
+ * name.
  *
  * When [Person.id] is set, the photo stored for that person in the signed-in user's active circle
  * is loaded.
@@ -113,22 +149,36 @@ fun DisplayRelatedPersonButton(
 ) {
   val nameToUse = person.nickname?.takeIf { it.isNotBlank() } ?: person.firstName
   val stored = person.id.takeIf { it.isNotBlank() }?.let(::PersonPhotoRef)
-  Column(
-      modifier = modifier.widthIn(max = RELATED_PERSON_BUTTON_MAX_WIDTH),
-      horizontalAlignment = Alignment.CenterHorizontally,
+  val colorScheme = MaterialTheme.colorScheme
+  Surface(
+      onClick = { onClick(person.id) },
+      modifier =
+          modifier
+              .widthIn(max = RELATED_PERSON_BUTTON_MAX_WIDTH)
+              .heightIn(min = RELATED_PERSON_BUTTON_MIN_HEIGHT)
+              .testTag(testTag ?: PatientUtilsTestTags.BUTTON),
+      shape = MaterialTheme.shapes.extraLarge,
+      color = colorScheme.surfaceContainerHigh,
+      contentColor = colorScheme.onSurface,
+      border = BorderStroke(BORDER_THICKNESS, colorScheme.outline),
   ) {
-    PersonPhoto(model = stored, name = nameToUse)
-    DisplayPatientButton(
-        buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
-        outlined = true,
-        fillWidth = false,
-        growWithText = true,
-        text = nameToUse,
-        textStyle = MaterialTheme.typography.titleMedium,
-        textCloseToButton = true,
-        onClick = { onClick(person.id) },
-        testTag = testTag,
-    )
+    Row(
+        modifier = Modifier.padding(start = PADDING_MINI, end = PATIENT_PADDING_SMALL),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
+    ) {
+      // Its own semantics node, so its initial is not read as part of the name of the button
+      PersonPhoto(
+          modifier = Modifier.size(PATIENT_ICON_SIZE).semantics(mergeDescendants = true) {},
+          model = stored,
+          name = nameToUse,
+      )
+      Text(
+          text = nameToUse,
+          style = MaterialTheme.typography.titleMedium,
+          modifier = Modifier.padding(vertical = PATIENT_PADDING_MINI),
+      )
+    }
   }
 }
 
