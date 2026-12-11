@@ -179,6 +179,11 @@
 
     <!-- CaregiverParameter -->
     <string name="caregiverParameterTitle">Paramètres</string>
+    <string name="caregiverParameterPeopleSection">Personnes</string>
+    <string name="caregiverParameterPlacesSection">Lieux</string>
+    <string name="caregiverParameterCirclesSection">Communautés</string>
+    <string name="caregiverParameterInvitationsSection">Invitations</string>
+    <string name="caregiverParameterAccountSection">Compte</string>
     <string name="caregiverParameterBoardOfPeople">Toutes les personnes dans ma communauté</string>
     <string name="caregiverParameterCreateCareCircle">Créer une nouvelle communauté</string>
     <string name="caregiverParameterSwitchCareCircle">Changer de communauté</string>
@@ -186,7 +191,6 @@
     <string name="caregiverParameterCreateInvitation">Créer une invitation</string>
     <string name="caregiverParameterEnterInvitation">Saisir une invitation</string>
     <string name="caregiverParameterSignOut">Se déconnecter</string>
-    <string name="caregiverParameterInvitationHint">Pour ajouter quelqu\'un à votre communauté, appuyez sur «&#160;%1$s&#160;» et envoyez-lui le code.</string>
     <string name="caregiverParameterDeleteAccount">Supprimer son compte</string>
 
     <!-- ChangeCareCircle -->

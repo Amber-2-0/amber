@@ -1,7 +1,9 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -14,6 +16,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.ERROR_MESSAGE
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_CHAR_MESSAGE
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_LINES_MESSAGE
@@ -29,6 +33,16 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class CaregiverUtilsUnitTest {
   @get:Rule val composeTestRule = createComposeRule()
+
+  @Test
+  fun sectionTitlePreviewShowsThePeopleHeading() {
+    composeTestRule.setContent { DisplayCaregiverSectionTitlePreview() }
+
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.caregiverParameterPeopleSection))
+        .assertIsDisplayed()
+  }
 
   @Test
   fun iconAboveTextPreviewShowsTheIconAndTheLabel() {

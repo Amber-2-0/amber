@@ -180,6 +180,11 @@
 
     <!-- CaregiverParameter -->
     <string name="caregiverParameterTitle">Parameters</string>
+    <string name="caregiverParameterPeopleSection">People</string>
+    <string name="caregiverParameterPlacesSection">Places</string>
+    <string name="caregiverParameterCirclesSection">Communities</string>
+    <string name="caregiverParameterInvitationsSection">Invitations</string>
+    <string name="caregiverParameterAccountSection">Account</string>
     <string name="caregiverParameterBoardOfPeople">All people in my community</string>
     <string name="caregiverParameterCreateCareCircle">Create a new community</string>
     <string name="caregiverParameterSwitchCareCircle">Switch community</string>
@@ -187,7 +192,6 @@
     <string name="caregiverParameterCreateInvitation">Create Invitation</string>
     <string name="caregiverParameterEnterInvitation">Enter Invitation</string>
     <string name="caregiverParameterSignOut">Sign out</string>
-    <string name="caregiverParameterInvitationHint">To add someone to your community, tap %1$s and send them the code.</string>
     <string name="caregiverParameterDeleteAccount">Delete account</string>
 
     <!-- ChangeCareCircle -->

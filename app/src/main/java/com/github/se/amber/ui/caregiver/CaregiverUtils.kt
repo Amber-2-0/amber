@@ -1,9 +1,11 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver
 
@@ -120,6 +122,30 @@ fun DisplayCaregiverTitle(
       color = MaterialTheme.colorScheme.primary,
       style = titleStyle ?: MaterialTheme.typography.headlineSmall,
   )
+}
+
+/**
+ * Labels a group of caregiver actions with a compact heading and a subtle divider.
+ *
+ * The caller controls the space before each group through [modifier], so buttons within a group can
+ * stay close together while separate groups have more breathing room.
+ *
+ * @param modifier Modifier applied to the full-width heading and divider group.
+ * @param title Localized title displayed above the divider.
+ */
+@Composable
+fun DisplayCaregiverSectionTitle(modifier: Modifier = Modifier, title: String = "") {
+  Column(modifier = modifier.fillMaxWidth()) {
+    Text(
+        text = title,
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleSmall,
+    )
+    HorizontalDivider(
+        modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+    )
+  }
 }
 
 /** Test tags owned by [DisplayCaregiverButton]. */
@@ -802,6 +828,15 @@ internal fun DisplayCaregiverIconButtonPreview() {
 @Composable
 private fun DisplayCaregiverTitlePreview() {
   AmberAppTheme { DisplayCaregiverTitle(title = "Title") }
+}
+
+/** Previews the shared section heading with the localized People label and the app theme. */
+@Preview(showBackground = true)
+@Composable
+internal fun DisplayCaregiverSectionTitlePreview() {
+  AmberAppTheme {
+    DisplayCaregiverSectionTitle(title = stringResource(R.string.caregiverParameterPeopleSection))
+  }
 }
 
 /** Preview of [DisplayCaregiverStepper], side by side and stacked with a label. */
