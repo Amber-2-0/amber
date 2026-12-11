@@ -1,6 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -187,6 +188,7 @@ fun Calendar(
     // Shown over the popup of the day, so that closing it goes back to the list.
     if (isDetailsShown) {
       AppointmentDetailsPopup(
+          isPatient = isPatient,
           onDismiss = { isDetailsShown = false },
           viewModel = appointmentDetailsViewModel,
       )

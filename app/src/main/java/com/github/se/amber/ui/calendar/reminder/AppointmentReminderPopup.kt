@@ -23,6 +23,7 @@ import com.github.se.amber.ui.caregiver.DisplayCaregiverStepper
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
+import com.github.se.amber.ui.theme.POPUP_DIALOG_FIT_CONTENT
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.PopupDialog
 
@@ -89,6 +90,7 @@ internal fun AppointmentReminderPopup(
       isPatient = false,
       title = stringResource(R.string.addAppointmentReminderAdd),
       onDismiss = onDismiss,
+      minHeightFraction = POPUP_DIALOG_FIT_CONTENT,
       // No bottom button: the add and cancel buttons are in the content, as in Figma.
       dialogTestTag = AppointmentReminderTestTags.DIALOG,
   ) {

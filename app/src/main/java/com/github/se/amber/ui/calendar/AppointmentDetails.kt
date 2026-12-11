@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Repeat
@@ -17,9 +18,14 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -36,7 +42,11 @@ import com.github.se.amber.model.calendar.MINUTES_PER_DAY
 import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.ui.calendar.reminder.reminderSentence
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
+import com.github.se.amber.ui.caregiver.CaregiverButtonStyle
+import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
+import com.github.se.amber.ui.theme.POPUP_DIALOG_FIT_CONTENT
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialog
 import com.github.se.amber.ui.utils.UiText
@@ -54,6 +64,7 @@ internal object AppointmentDetailsTestTags {
   const val NOTES = "appointment_details_notes"
   const val REMINDERS = "appointment_details_reminders"
   const val REPEATS = "appointment_details_repeats"
+  const val DELETE_BUTTON = "appointment_details_delete_button"
 }
 
 /**
@@ -66,16 +77,23 @@ internal object AppointmentDetailsTestTags {
  * information. The repeat line is only shown for a repeating appointment. The attendees aren't
  * shown yet.
  *
+ * A caregiver also gets a Delete button. It asks first ([AppointmentDeletePopup]): for a series, it
+ * offers to cancel only the occurrence shown, or to delete the whole series. The popup closes once
+ * it is done.
+ *
  * The popup shows what [viewModel] holds, so whoever opens it calls
  * [AppointmentDetailsViewModel.showAppointment] first, before showing the popup.
  *
- * There is no button at the bottom: the close icon is enough, for the patient and the caregiver.
+ * There is no button at the bottom to close it: the close icon is enough, for the patient and the
+ * caregiver.
  *
  * A patient gets the patient popup frame, larger text, larger icons, more space between the lines
  * and a thicker divider. The patient/caregiver choices come from the helpers of `CalendarUtils.kt`.
  *
- * @param isPatient Boolean indicating if the user viewing the popup is a Patient.
- * @param onDismiss called by the close button and the system dismissal.
+ * @param isPatient Boolean indicating if the user viewing the popup is a Patient. A patient can't
+ *   delete an appointment yet, so the Delete button is hidden.
+ * @param onDismiss called by the close button, the system dismissal, and once the appointment is
+ *   cancelled or deleted.
  * @param viewModel the ViewModel holding what is shown.
  */
 @Composable
@@ -88,11 +106,26 @@ fun AppointmentDetailsPopup(
   // The app language decides how the date and the times are written.
   val locale = LocalConfiguration.current.locales[0]
   val resources = LocalResources.current
+  // Whether the popup that asks what to delete is shown.
+  var isDeleteShown by rememberSaveable { mutableStateOf(false) }
+
+  val currentOnDismiss by rememberUpdatedState(onDismiss)
+  LaunchedEffect(viewModel) {
+    viewModel.events.collect { event ->
+      when (event) {
+        AppointmentDetailsEvent.Deleted -> {
+          isDeleteShown = false
+          currentOnDismiss()
+        }
+      }
+    }
+  }
 
   PopupDialog(
       isPatient = isPatient,
       // A blank title would leave the header empty, so a generic one is shown instead.
       title = uiState.title.ifBlank { stringResource(R.string.appointmentDetailsNoTitle) },
+      minHeightFraction = POPUP_DIALOG_FIT_CONTENT,
       onDismiss = onDismiss,
       dialogTestTag = AppointmentDetailsTestTags.DIALOG,
       titleTestTag = AppointmentDetailsTestTags.TITLE,
@@ -196,7 +229,45 @@ fun AppointmentDetailsPopup(
             testTag = AppointmentDetailsTestTags.REPEATS,
         )
       }
+
+      // Only a caregiver can delete an appointment.
+      if (!isPatient) {
+        DisplayCaregiverButton(
+            onClick = { isDeleteShown = true },
+            icon = Icons.Outlined.Delete,
+            description = stringResource(R.string.appointmentDetailsDelete),
+            text = stringResource(R.string.appointmentDetailsDelete),
+            widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
+            buttonTestTag = AppointmentDetailsTestTags.DELETE_BUTTON,
+            iconBeforeText = true,
+            buttonStyle = CaregiverButtonStyle.DESTRUCTIVE,
+        )
+      }
     }
+  }
+
+  if (isDeleteShown) {
+    val start = uiState.start
+    AppointmentDeletePopup(
+        title = uiState.title.ifBlank { stringResource(R.string.appointmentDetailsNoTitle) },
+        repeatRhythm = uiState.repeatRhythm?.asString(resources),
+        occurrence =
+            start?.let {
+              stringResource(
+                  R.string.appointmentDeleteOnlyThisOne,
+                  appointmentDateText(it, locale),
+                  appointmentClockText(it, locale),
+              )
+            },
+        isDeleting = uiState.isDeleting,
+        errorMsgRes = uiState.errorMsgRes,
+        onCancelOccurrence = viewModel::cancelOccurrence,
+        onDeleteAll = viewModel::deleteAppointment,
+        onDismiss = {
+          isDeleteShown = false
+          viewModel.clearErrorMsg()
+        },
+    )
   }
 }
 
@@ -264,4 +335,12 @@ private fun rememberPreviewViewModel(): AppointmentDetailsViewModel {
 internal fun AppointmentDetailsPopupPreview() {
   val viewModel = rememberPreviewViewModel()
   AmberAppTheme { AppointmentDetailsPopup(isPatient = true, viewModel = viewModel) }
+}
+
+/** Preview of the popup as a caregiver sees it, with the Delete button. */
+@Preview(showBackground = true)
+@Composable
+internal fun AppointmentDetailsPopupCaregiverPreview() {
+  val viewModel = rememberPreviewViewModel()
+  AmberAppTheme { AppointmentDetailsPopup(isPatient = false, viewModel = viewModel) }
 }

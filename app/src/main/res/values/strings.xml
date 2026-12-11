@@ -801,6 +801,12 @@
     <string name="appointmentDetailsRepeatsUntil">Repeats %1$s, until %2$s</string>
     <string name="appointmentDetailsErrorCancel">Could not cancel this event</string>
     <string name="appointmentDetailsErrorDelete">Could not delete the event</string>
+    <string name="appointmentDetailsDelete">Delete</string>
+    <string name="appointmentDeleteTitle">Delete the event</string>
+    <string name="appointmentDeleteBodyRepeating">“%1$s” repeats %2$s. What do you want to delete?</string>
+    <string name="appointmentDeleteBodyOnce">Do you want to delete “%1$s”?</string>
+    <string name="appointmentDeleteOnlyThisOne">Only this one\n%1$s, %2$s</string>
+    <string name="appointmentDeleteWholeSeries">The whole series\nEvery event of this series</string>
     <string name="appointmentDetailsErrorTooManyCancelled">This series has too many cancelled events. Delete it and add it again to cancel more.</string>
 
     <!-- Saved places (caregiver) -->

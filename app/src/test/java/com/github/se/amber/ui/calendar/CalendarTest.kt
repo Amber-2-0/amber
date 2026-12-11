@@ -24,6 +24,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -32,6 +33,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.se.amber.R
+import com.github.se.amber.data.appointment.FakeAppointmentRepository
 import com.github.se.amber.data.appointment.FakeUserAppointmentsObserver
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.ui.calendar.CalendarTestTags.CALENDAR
@@ -49,6 +51,7 @@ import java.time.ZoneOffset
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -403,6 +406,44 @@ class CalendarTest {
     composeTestRule.onNodeWithTag(DayAppointmentsTestTags.CLOSE_BUTTON).performClick()
     composeTestRule.onNodeWithTag(CalendarTestTags.day(13)).performClick()
     composeTestRule.onNodeWithTag(AppointmentDetailsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  fun aPatientGetsNoDeleteButtonInTheDetails() {
+    launch(dayAppointments = listOf(dentist))
+    openTheDetailsOfTheFirstAppointment()
+    composeTestRule.onNodeWithTag(AppointmentDetailsTestTags.DELETE_BUTTON).assertDoesNotExist()
+  }
+
+  // A caregiver deletes an appointment from the list of its day: the details close, and the list
+  // of the day is shown again.
+  @Test
+  fun deletingFromTheDetailsClosesThemAndGoesBackToTheListOfTheDay() {
+    val signedIn = SignedInCircle()
+    val appointments = FakeAppointmentRepository()
+    runBlocking { appointments.addAppointment(signedIn.circle, dentist) }
+    val details =
+        AppointmentDetailsViewModel(
+            appointmentRepo = { appointments },
+            authRepo = { signedIn.authRepo },
+            profileRepo = { signedIn.profileRepo },
+            activeCircleRepo = { signedIn.activeCircleRepo },
+        )
+    launch(
+        dayAppointments = listOf(dentist),
+        isPatient = false,
+        appointmentDetailsViewModel = details,
+    )
+    openTheDetailsOfTheFirstAppointment()
+    composeTestRule
+        .onNodeWithTag(AppointmentDetailsTestTags.DELETE_BUTTON)
+        .performScrollTo()
+        .performClick()
+    composeTestRule.onNodeWithTag(AppointmentDeleteTestTags.CONFIRM_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+    assertTrue(appointments.appointmentsOf(SignedInCircle.CIRCLE).isEmpty())
+    composeTestRule.onNodeWithTag(AppointmentDetailsTestTags.DIALOG).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(DayAppointmentsTestTags.appointment(0)).assertIsDisplayed()
   }
 
   @Test

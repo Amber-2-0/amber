@@ -86,6 +86,9 @@ val DIVIDER_THICKNESS_PATIENT = 2.dp
 val BORDER_THICKNESS = 3.dp
 val BORDER_THICKNESS_PATIENT = 3.dp
 
+/** The border of an outlined caregiver button, such as "Only this one" in the delete popup. */
+val CAREGIVER_BUTTON_BORDER_WIDTH = 2.dp
+
 // ------- SURFACE -------
 
 val SURFACE_SMALL = 24.dp
@@ -148,6 +151,9 @@ const val POPUP_DIALOG_MIN_HEIGHT_FRACTION = 0.5f
 
 /** Tallest a popup gets, as a fraction of the screen height. */
 const val POPUP_DIALOG_MAX_HEIGHT_FRACTION = 0.8f
+
+/** A popup with this minimum height is as tall as its content, as in Figma. */
+const val POPUP_DIALOG_FIT_CONTENT = 0f
 
 // ------- PICTURE ZOOM -------
 /** Scale of a picture at its normal size, not zoomed. */
