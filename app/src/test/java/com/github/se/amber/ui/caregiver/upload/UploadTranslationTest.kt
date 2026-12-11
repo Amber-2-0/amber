@@ -1,10 +1,10 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload
 
@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
+import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialog
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
@@ -42,6 +43,7 @@ import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -72,6 +74,7 @@ class UploadTranslationTest {
     every { viewModel.careCircle } returns MutableStateFlow(null)
     every { viewModel.involvedOptions } returns MutableStateFlow(options)
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
+    every { viewModel.personCaptureRequests } returns emptyFlow()
     composeTestRule.setContent { UploadPictureScreen(viewModel = viewModel) }
     composeTestRule.waitForIdle()
   }
@@ -208,7 +211,17 @@ class UploadTranslationTest {
         .assertContentDescriptionEquals(context.getString(R.string.popupDialogClose))
     translations.assertTranslated(R.string.popupDialogClose)
     composeTestRule
+        .onNodeWithTag(AddPersonDialogTestTags.PHOTO_PREVIEW)
+        .assertIsDisplayed()
+        .assertContentDescriptionEquals(context.getString(R.string.createProfilePhotoEmpty))
+    translations.assertTranslated(R.string.createProfilePhotoEmpty)
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.createProfileAddPhotoOptional))
+        .assertIsDisplayed()
+    translations.assertTranslated(R.string.createProfileAddPhotoOptional)
+    composeTestRule
         .onNodeWithText(context.getString(R.string.addPersonFirstName))
+        .performScrollTo()
         .assertIsDisplayed()
     translations.assertTranslated(R.string.addPersonFirstName)
     // The fields scroll above the action button, so the nickname field may need a scroll.
@@ -289,6 +302,18 @@ class UploadTranslationTest {
     )
     translations.assertTranslated(R.string.unknownMember, 3)
     translations.assertTranslated(R.string.uploadMediaErrorStillLoading)
+  }
+
+  /**
+   * Calls [AddPersonDialog] with every argument left at its default, mainly so SonarCloud counts
+   * the default-argument path of the new photo parameters as covered. It also checks that the
+   * dialog is closed by default.
+   */
+  @Test
+  fun addPersonDialogUsesItsDefaultPhotoArguments() {
+    composeTestRule.setContent { AddPersonDialog() }
+
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.PHOTO_PREVIEW).assertDoesNotExist()
   }
 
   @Test

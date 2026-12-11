@@ -8,11 +8,9 @@
 package com.github.se.amber.ui.onboarding.createProfile
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,7 +50,7 @@ import com.github.se.amber.ui.authentication.signOut.PreviewSignOutAuthRepositor
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
 import com.github.se.amber.ui.media.CameraConsentDialog
 import com.github.se.amber.ui.media.CameraSettingsDialog
-import com.github.se.amber.ui.media.rememberCameraActions
+import com.github.se.amber.ui.media.ProfilePhotoField
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenu
 import com.github.se.amber.ui.onboarding.AmberHeader
@@ -135,16 +133,6 @@ fun CreateProfileScreen(
         onDismiss = viewModel::clearPhotoErrorMsg,
     )
   }
-  val galleryLauncher =
-      rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        viewModel.onGalleryResult(uri?.toString())
-      }
-  val camera =
-      rememberCameraActions(
-          onPictureCaptured = viewModel::onPictureCaptured,
-          onCaptureCancelled = viewModel::onCaptureCancelled,
-          onCameraUnavailable = viewModel::onCameraUnavailable,
-      )
   val cameraPermissionLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         context.rememberPermissionAnswer(Manifest.permission.CAMERA, granted, activity)
@@ -163,7 +151,6 @@ fun CreateProfileScreen(
         context.androidWillAskPermission(Manifest.permission.CAMERA, activity),
     )
   }
-  LaunchedEffect(camera) { viewModel.captureRequests.collect(camera.openCamera) }
 
   Scaffold(
       modifier = modifier.fillMaxSize(),
@@ -201,26 +188,20 @@ fun CreateProfileScreen(
           color = MaterialTheme.colorScheme.primary,
       )
 
-      ProfilePhotoPicker(
+      ProfilePhotoField(
           name = uiState.name,
           previewPath = uiState.photoPreviewPath,
           previewVersion = uiState.photoVersion,
           isBusy = uiState.isPhotoBusy,
           enabled = !uiState.isSaving && !signOutState.isSigningOut,
           onTake = onTakePhotoClick,
-          onChoose = {
-            if (viewModel.onOpenGallery()) {
-              try {
-                galleryLauncher.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
-              } catch (_: ActivityNotFoundException) {
-                viewModel.onGalleryUnavailable()
-              } catch (_: SecurityException) {
-                viewModel.onGalleryUnavailable()
-              }
-            }
-          },
+          onOpenGallery = viewModel::onOpenGallery,
+          onGalleryResult = viewModel::onGalleryResult,
+          onGalleryUnavailable = viewModel::onGalleryUnavailable,
+          onPictureCaptured = viewModel::onPictureCaptured,
+          onCaptureCancelled = viewModel::onCaptureCancelled,
+          onCameraUnavailable = viewModel::onCameraUnavailable,
+          captureRequests = viewModel.captureRequests,
       )
 
       Text(

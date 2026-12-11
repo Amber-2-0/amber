@@ -19,6 +19,9 @@ import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.media.picture.CapturedPictureSource
+import com.github.se.amber.data.media.picture.PersonPhotoError
+import com.github.se.amber.data.media.picture.PersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.media.picture.capturedPersonPictures
 import com.github.se.amber.data.media.picture.reader
@@ -269,6 +272,7 @@ private sealed interface UploadCheck {
  * @param profileRepo The repository used to load the authenticated user's profile.
  * @param circleRepo The repository used to load the user's care circle.
  * @param placeRepo The repository used to find real places from what the user types.
+ * @param photoRepository Uploads an optional add-person profile photo after the person is created.
  * @param pictureReader Reads a picture chosen in the gallery for the add-person draft.
  * @param capturedPictureSource Creates, reads and discards camera files for the add-person draft.
  * @param cleanupScope Where [cancel] finishes its cleanup. It is not the ViewModel's own scope,
@@ -286,11 +290,17 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
         ActiveCircleRepositoryProvider.default.repository,
     protected val placeRepo: PlaceSearchRepository =
         PlaceSearchRepositoryProvider.default.repository,
+    photoRepository: PersonPhotoRepository? = null,
     pictureReader: SelectedPictureReader? = null,
     capturedPictureSource: CapturedPictureSource? = null,
     private val cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
+  /**
+   * Resolved only when an add-person photo is chosen or uploaded, so subclass unit tests that never
+   * touch that path do not need Firebase.
+   */
+  private val photos by lazy { photoRepository ?: PersonPhotoRepositoryProvider.default.repository }
   private val personPictureReader by lazy { pictureReader ?: reader }
   private val personCaptures by lazy { capturedPictureSource ?: capturedPersonPictures }
 
@@ -323,8 +333,8 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   val personCaptureRequests: Flow<String> = personCaptureRequestsChannel.receiveAsFlow()
 
   /**
-   * Local file kept as the optional add-person photo until the dialog is dismissed, the person is
-   * saved, or the screen is left. Not the signed-in user's pending onboarding photo.
+   * Local file kept as the optional add-person photo until [addPerson] uploads it with
+   * [PersonPhotoRepository.setPhoto]. Not the signed-in user's pending onboarding photo.
    */
   private var personPhotoDraftFile: File? = null
 
@@ -823,7 +833,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * The gallery picker came back for the add-person draft.
    *
    * [uri] null means the user dismissed it: only [CommonMediaUIState.isPersonPhotoBusy] is cleared.
-   * A URI is kept locally as the draft until the dialog is dismissed or the person is saved.
+   * A URI is kept locally as the draft until [addPerson] uploads it with setPhoto.
    */
   fun onPersonGalleryResult(uri: String?) {
     if (uri == null) {
@@ -980,6 +990,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
             )
             .onSuccess { person ->
               _careCircle.update { it?.copy(people = it.people + (person.id to person)) }
+              val photoErrorMsgRes = uploadPersonPhotoDraft(circle, person.id)
               clearPersonPhotoDraft()
               updateCommon {
                 it.copy(
@@ -991,7 +1002,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
                     isAddPersonSubmitted = false,
                     isPersonPhotoBusy = false,
                     personPhotoPreviewPath = null,
-                    personPhotoErrorMsgRes = null,
+                    personPhotoErrorMsgRes = photoErrorMsgRes,
                     shownIds = it.shownIds + person.id,
                 )
               }
@@ -1038,6 +1049,29 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
       updateCommon { it.copy(isPersonPhotoBusy = true, personPhotoErrorMsgRes = null) }
     }
     return true
+  }
+
+  /**
+   * Uploads the optional draft with [PersonPhotoRepository.setPhoto]. Person creation already
+   * succeeded: a photo failure, returned or thrown, only yields a toastable resource.
+   *
+   * @param circle the care circle the new person belongs to.
+   * @param personId the id of the person that was just created.
+   * @return toastable string resource id, or null when there is no draft or upload succeeded.
+   */
+  private suspend fun uploadPersonPhotoDraft(circle: CareCircle, personId: String): Int? {
+    val draft = personPhotoDraftFile ?: return null
+    val error =
+        try {
+          photos.setPhoto(circle, personId, draft).exceptionOrNull()
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          e
+        }
+    error ?: return null
+    Log.e(TAG, "Setting the person's photo failed", error)
+    return error.personPhotoErrorMessage()
   }
 
   /**
@@ -1108,7 +1142,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    */
   private fun showPersonPhotoError(error: Throwable) {
     Log.e(TAG, "Couldn't keep the add-person photo", error)
-    updateCommon { it.copy(personPhotoErrorMsgRes = R.string.createProfileErrorPhoto) }
+    updateCommon { it.copy(personPhotoErrorMsgRes = error.personPhotoErrorMessage()) }
   }
 
   /** Deletes the optional add-person draft when the screen leaves. */
@@ -1120,3 +1154,12 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     const val TAG = "MediaViewModel"
   }
 }
+
+/** Maps an add-person photo failure to the toast shown on the upload screens. */
+@StringRes
+private fun Throwable.personPhotoErrorMessage(): Int =
+    if (this is PersonPhotoError.CannotPreparePhoto) {
+      R.string.createProfileErrorCannotPreparePhoto
+    } else {
+      R.string.createProfileErrorPhoto
+    }

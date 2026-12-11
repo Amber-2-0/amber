@@ -2,10 +2,10 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.pictures
 
@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -306,20 +307,9 @@ fun UploadPictureScreen(
   )
 
   AddPersonDialog(
-      isOpen = uiState.common.isAddPersonOpen,
-      isAddingPerson = uiState.common.isAddingPerson,
-      canAddPerson = uiState.common.canAddPerson,
-      firstName = uiState.common.personFirstName,
-      lastName = uiState.common.personLastName,
-      nickname = uiState.common.personNickname,
-      firstNameError = uiState.common.personFirstNameError?.asString(resources),
-      lastNameError = uiState.common.personLastNameError?.asString(resources),
-      nicknameError = uiState.common.personNicknameError?.asString(resources),
-      onFirstNameChange = viewModel::setPersonFirstName,
-      onLastNameChange = viewModel::setPersonLastName,
-      onNicknameChange = viewModel::setPersonNickname,
-      onDismiss = viewModel::dismissAddPerson,
-      onSave = viewModel::addPerson,
+      common = uiState.common,
+      viewModel = viewModel,
+      resources = resources,
   )
 
   CameraConsentDialog(
@@ -433,6 +423,7 @@ private fun DisplaySelectedPicture(modifier: Modifier = Modifier, picture: File?
 /** Preview of [UploadPictureScreen] using the Amber application theme. */
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
+@NonRestartableComposable
 private fun UploadPictureScreenPreview() {
 
   AmberAppTheme(dynamicColor = false) { UploadPictureScreen() }
