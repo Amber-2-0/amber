@@ -3,12 +3,10 @@
 package com.github.se.amber.ui.media
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,13 +25,11 @@ import com.github.se.amber.R
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
-import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_STORY_COLLAPSED_MAX_LINES
 
 /** Test tags owned by [DisplayTextStory]. */
@@ -69,13 +65,8 @@ fun DisplayTextStory(
   Column(
       modifier =
           modifier
-              .border(
-                  BORDER_THICKNESS,
-                  MaterialTheme.colorScheme.outline,
-                  RoundedCornerShape(ROUND_CORNER),
-              )
-              .clip(RoundedCornerShape(ROUND_CORNER))
-              .background(MaterialTheme.colorScheme.surfaceVariant)
+              .clip(MaterialTheme.shapes.medium)
+              .background(MaterialTheme.colorScheme.surfaceContainerHigh)
               .padding(PATIENT_PADDING_SMALL),
       verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
   ) {

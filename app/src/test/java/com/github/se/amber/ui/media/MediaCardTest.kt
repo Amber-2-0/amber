@@ -40,7 +40,6 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -226,8 +225,8 @@ class MediaCardTest {
   private val cardWidth = 360.dp
 
   /**
-   * The toggle, the date and the location are displayed, the toggle stays inside the card, and a
-   * minimum gap of [PATIENT_PADDING_SMALL] separates it from the date and the location.
+   * The toggle, the date and the location are displayed, and the toggle is under both: they are
+   * stacked, so a long location cannot push the toggle out of the card.
    *
    * @param toggleTag the test tag of the toggle button (show or hide).
    */
@@ -242,15 +241,9 @@ class MediaCardTest {
     val locationBounds =
         composeTestRule.onNodeWithTag(MediaCardTestTags.location("m1")).getUnclippedBoundsInRoot()
     assertTrue("toggle must stay inside the card", toggleBounds.right <= cardWidth)
-    // keeps a minimum gap with the date and the location, even with a large font
-    assertTrue(
-        "toggle must keep a gap with the date",
-        toggleBounds.right + PATIENT_PADDING_SMALL <= dateBounds.left,
-    )
-    assertTrue(
-        "toggle must keep a gap with the location",
-        toggleBounds.right + PATIENT_PADDING_SMALL <= locationBounds.left,
-    )
+    assertTrue("toggle must not overlap the date", dateBounds.bottom <= toggleBounds.top)
+    assertTrue("toggle must not overlap the location", locationBounds.bottom <= toggleBounds.top)
+    assertTrue("date must be above the location", dateBounds.bottom <= locationBounds.top)
   }
 
   /** Checks the header layout both collapsed and expanded, in a narrow card with long texts. */
