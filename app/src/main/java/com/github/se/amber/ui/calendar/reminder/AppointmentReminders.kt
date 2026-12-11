@@ -96,7 +96,7 @@ fun DisplayAppointmentReminders(
                 MAX_REMINDERS,
                 MAX_REMINDERS,
             ),
-        color = MaterialTheme.colorScheme.outline,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall,
     )
     if (notificationsOff) {
