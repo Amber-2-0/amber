@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor
 
 package com.github.se.amber
 
@@ -11,8 +12,16 @@ import coil3.SingletonImageLoader
 import com.github.se.amber.data.account.AccountDeletionRepositoryProvider
 import com.github.se.amber.data.account.DeletionMarker
 import com.github.se.amber.data.account.SharedPreferencesDeletionMarker
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.media.image.MediaPictureFetcher
 import com.github.se.amber.data.media.image.MediaPictureKeyer
+import com.github.se.amber.data.media.picture.ActivePhotoCircle
+import com.github.se.amber.data.media.picture.PersonPhotoRefFetcher
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
+import com.github.se.amber.data.profile.ProfileRepositoryProvider
+import com.github.se.amber.data.work.AmberWorkerFactory
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.media.MediaRepositoryProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,9 +34,9 @@ import kotlinx.coroutines.launch
  * - the app's image loader, so that `MediaImage` gets its pictures from the media repository and
  *   keeps them decoded under their media id. It has no network fetcher: Coil never downloads
  *   anything by itself, the repository does;
- * - WorkManager, so that background jobs are created by [MediaRepositoryProvider.workerFactory] and
- *   get what they need. Its automatic setup is turned off in the manifest, so it reads
- *   [workManagerConfiguration] instead.
+ * - WorkManager, so that background jobs are created by [AmberWorkerFactory] and get what they
+ *   need. Its automatic setup is turned off in the manifest, so it reads [workManagerConfiguration]
+ *   instead.
  *
  * The only thing done at startup is finishing an interrupted account deletion, if there is one.
  */
@@ -60,11 +69,30 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
     }
   }
 
+  /**
+   * One cache for every photo looked up by person id. Built on the first photo, not at startup, so
+   * opening the app does not touch Firebase.
+   */
+  private val photoCircle: ActivePhotoCircle by lazy {
+    ActivePhotoCircle(
+        ProfileRepositoryProvider.default.repository,
+        ActiveCircleRepositoryProvider.default.repository,
+        CareCircleRepositoryProvider.default.repository,
+        AuthRepositoryProvider.repository,
+    )
+  }
+
   override fun newImageLoader(context: PlatformContext): ImageLoader =
       ImageLoader.Builder(context)
           .components {
             add(MediaPictureKeyer())
             add(MediaPictureFetcher.Factory { MediaRepositoryProvider.repository })
+            add(
+                PersonPhotoRefFetcher.Factory(
+                    { photoCircle },
+                    { PersonPhotoRepositoryProvider.default.repository },
+                )
+            )
           }
           // The media repository's cache is the only place media files are kept on disk: they are
           // private photos, so Coil must never keep its own copy. Our fetcher doesn't write to
@@ -73,6 +101,6 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
           .build()
 
   override val workManagerConfiguration: Configuration by lazy {
-    Configuration.Builder().setWorkerFactory(MediaRepositoryProvider.workerFactory).build()
+    Configuration.Builder().setWorkerFactory(AmberWorkerFactory()).build()
   }
 }

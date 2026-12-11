@@ -1,8 +1,12 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication.signOut
 
@@ -36,18 +40,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.authentication.DisplayAuthenticationButton
 import com.github.se.amber.ui.authentication.authenticationTextStyle
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
-import com.github.se.amber.ui.navigation.AmberTopBar
-import com.github.se.amber.ui.navigation.TopNavigationAction
-import com.github.se.amber.ui.patient.DisplayPatientTitle
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /** Test tags of [SignOutScreen]. */
 object SignOutTestTags {
   const val TITLE = "sign_out_title"
   const val EXPLANATION = "sign_out_explanation"
+  const val UNSENT_WARNING = "sign_out_unsent_warning"
   const val BUTTON = "sign_out_button"
 }
 
@@ -76,15 +79,18 @@ fun SignOutScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val textStyle = authenticationTextStyle(isPatient)
   val padding = if (isPatient) PATIENT_PADDING_MEDIUM else CAREGIVER_PADDING_BIG
-  // Configuration-aware resources, so the toast follows the app language
   val resources = LocalResources.current
 
-  LaunchedEffect(uiState.errorMsgRes) {
-    uiState.errorMsgRes?.let { errorMsgRes ->
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  uiState.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = isPatient,
+    )
   }
+
+  // Only caregivers add media, places and appointments
+  LaunchedEffect(isPatient) { if (!isPatient) viewModel.checkUnsentChanges() }
 
   LaunchedEffect(uiState.signedOut) {
     if (uiState.signedOut) {
@@ -98,19 +104,12 @@ fun SignOutScreen(
       containerColor = MaterialTheme.colorScheme.background,
       contentColor = MaterialTheme.colorScheme.onBackground,
       topBar = {
-        AmberTopBar(action = TopNavigationAction.CANCEL, onBackClick = onBack) {
-          if (isPatient) {
-            DisplayPatientTitle(
-                title = stringResource(R.string.signOutTitle),
-                testTag = SignOutTestTags.TITLE,
-            )
-          } else {
-            DisplayCaregiverTitle(
-                modifier = Modifier.testTag(SignOutTestTags.TITLE),
-                title = stringResource(R.string.signOutTitle),
-            )
-          }
-        }
+        CancelTopBar(
+            title = stringResource(R.string.signOutTitle),
+            titleTestTag = SignOutTestTags.TITLE,
+            isPatient = isPatient,
+            onBackClick = onBack,
+        )
       },
       content = { paddingValues ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
@@ -124,10 +123,11 @@ fun SignOutScreen(
               horizontalAlignment = Alignment.CenterHorizontally,
           ) {
             // The explanation is on a calm card, so the one button below is the only action
+            // Orange, like the selected tab: signing out is ordinary, not a deletion
             Surface(
                 shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                contentColor = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ) {
               Text(
                   text = stringResource(R.string.signOutExplanation),
@@ -137,11 +137,30 @@ fun SignOutScreen(
                       Modifier.fillMaxWidth().padding(padding).testTag(SignOutTestTags.EXPLANATION),
               )
             }
+            if (!isPatient && uiState.hasUnsentChanges) {
+              Surface(
+                  shape = MaterialTheme.shapes.large,
+                  color = MaterialTheme.colorScheme.errorContainer,
+                  contentColor = MaterialTheme.colorScheme.onErrorContainer,
+              ) {
+                Text(
+                    text = stringResource(R.string.signOutUnsentWarning),
+                    style = textStyle,
+                    textAlign = TextAlign.Center,
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(padding)
+                            .testTag(SignOutTestTags.UNSENT_WARNING),
+                )
+              }
+            }
             DisplayAuthenticationButton(
                 isPatient = isPatient,
                 text = stringResource(R.string.signOutButton),
                 onClick = viewModel::signOut,
                 enabled = !uiState.signedOut && !uiState.isSigningOut,
+                // The patient button follows the navigation tab, not the delete button
+                matchesNavigation = isPatient,
                 testTag = SignOutTestTags.BUTTON,
             )
           }

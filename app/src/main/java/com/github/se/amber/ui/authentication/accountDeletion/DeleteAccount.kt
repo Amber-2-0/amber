@@ -1,10 +1,11 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,10 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.authentication.DisplayAuthenticationButton
 import com.github.se.amber.ui.authentication.authenticationTextStyle
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
-import com.github.se.amber.ui.navigation.AmberTopBar
-import com.github.se.amber.ui.navigation.TopNavigationAction
-import com.github.se.amber.ui.patient.DisplayPatientTitle
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -55,6 +53,7 @@ import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_FIFTEENTH
 import com.github.se.amber.ui.theme.WEIGHT_ONE
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 
 /** Tags for the title, explanation, and confirmation button. */
@@ -97,33 +96,26 @@ fun DeleteAccountScreen(
   BackHandler(enabled = uiState.isDeleting) {}
   LaunchedEffect(Unit) { viewModel.loadWarnings() }
 
-  LaunchedEffect(uiState.errorMessageRes) {
-    uiState.errorMessageRes?.let { messageRes ->
-      Toast.makeText(context, resources.getString(messageRes), Toast.LENGTH_LONG).show()
-      viewModel.clearError()
-    }
+  uiState.errorMessageRes?.let { errorMessageRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMessageRes,
+        onDismiss = viewModel::clearError,
+        isPatient = isPatient,
+    )
   }
+
   Scaffold(
       containerColor = MaterialTheme.colorScheme.background,
       contentColor = MaterialTheme.colorScheme.onBackground,
       topBar = {
-        AmberTopBar(
-            // No way back while the account is being deleted
-            action = if (uiState.isDeleting) null else TopNavigationAction.CANCEL,
+        // No way back while the account is being deleted
+        CancelTopBar(
+            title = stringResource(R.string.deleteAccountTitle),
+            titleTestTag = DeleteAccountTestTags.TITLE,
+            isPatient = isPatient,
+            showCancel = !uiState.isDeleting,
             onBackClick = onBack,
-        ) {
-          if (isPatient) {
-            DisplayPatientTitle(
-                title = stringResource(R.string.deleteAccountTitle),
-                testTag = DeleteAccountTestTags.TITLE,
-            )
-          } else {
-            DisplayCaregiverTitle(
-                modifier = Modifier.testTag(DeleteAccountTestTags.TITLE),
-                title = stringResource(R.string.deleteAccountTitle),
-            )
-          }
-        }
+        )
       },
       content = { paddingValues ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
@@ -140,24 +132,34 @@ fun DeleteAccountScreen(
               verticalArrangement = Arrangement.spacedBy(padding, Alignment.CenterVertically),
               horizontalAlignment = Alignment.CenterHorizontally,
           ) {
+            // The warning is shown even when this account is not the last one in a community
             Surface(
+                modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                contentColor = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
             ) {
-              Text(
-                  text =
-                      stringResource(
-                          if (isPatient) R.string.deleteAccountPatientExplanation
-                          else R.string.deleteAccountCaregiverExplanation
-                      ),
-                  style = textStyle,
-                  textAlign = TextAlign.Center,
-                  modifier =
-                      Modifier.fillMaxWidth()
-                          .padding(padding)
-                          .testTag(DeleteAccountTestTags.EXPLANATION),
-              )
+              Row(
+                  modifier = Modifier.padding(padding),
+                  horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
+                  verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Icon(
+                    imageVector = Icons.Outlined.WarningAmber,
+                    contentDescription = null, // the explanation next to it says it
+                    modifier = Modifier.size(PATIENT_ICON_SIZE),
+                )
+                Text(
+                    text =
+                        stringResource(
+                            if (isPatient) R.string.deleteAccountPatientExplanation
+                            else R.string.deleteAccountCaregiverExplanation
+                        ),
+                    style = textStyle,
+                    modifier =
+                        Modifier.weight(WEIGHT_ONE).testTag(DeleteAccountTestTags.EXPLANATION),
+                )
+              }
             }
             if (uiState.warnings.isNotEmpty()) {
               DeleteAccountWarnings(

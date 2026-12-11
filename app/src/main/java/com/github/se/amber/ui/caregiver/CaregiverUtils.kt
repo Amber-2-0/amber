@@ -1,14 +1,19 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,20 +23,29 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.BlurOn
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,14 +55,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -61,36 +80,69 @@ import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_CHAR_MESSAG
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_LINES_MESSAGE
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.TEXT
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_BORDER_WIDTH
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_HEIGHT_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
-import com.github.se.amber.ui.theme.CAREGIVER_TITLE_WIDTH
 import com.github.se.amber.ui.theme.DISABLED_ALPHA
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
+import com.github.se.amber.ui.theme.ICON_IN_BOX
 import com.github.se.amber.ui.theme.MAX_CHAR_DEFAULT
 import com.github.se.amber.ui.theme.MAX_LINE_DEFAULT
 import com.github.se.amber.ui.theme.MIN_LINE_DEFAULT
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
+import com.github.se.amber.ui.theme.WEIGHT_ONE
 
 /**
  * Displays a title shared by caregiver screens.
  *
  * @param modifier Modifier applied to the title, including any caller-provided test tag.
  * @param title Text to display.
+ * @param titleStyle Typography style of the title, e.g. a smaller one for a section title inside a
+ *   screen. Null keeps the style of the screen titles.
  */
 @Composable
-fun DisplayCaregiverTitle(modifier: Modifier = Modifier, title: String) {
+fun DisplayCaregiverTitle(
+    modifier: Modifier = Modifier,
+    title: String,
+    titleStyle: TextStyle? = null,
+) {
+  // Do not force fillMaxWidth here: CenterAlignedTopAppBar centers wrap-content titles. Callers
+  // that need a full-width block (e.g. a non-centered Column) pass Modifier.fillMaxWidth().
   Text(
-      modifier =
-          modifier
-              .padding(top = CAREGIVER_PADDING_SMALL, bottom = CAREGIVER_PADDING_MEDIUM)
-              .fillMaxWidth(CAREGIVER_TITLE_WIDTH),
+      modifier = modifier.padding(top = CAREGIVER_PADDING_SMALL, bottom = CAREGIVER_PADDING_MEDIUM),
       text = title,
-      textAlign = TextAlign.Start,
+      textAlign = TextAlign.Center,
       color = MaterialTheme.colorScheme.primary,
-      style = MaterialTheme.typography.headlineSmall,
+      style = titleStyle ?: MaterialTheme.typography.headlineSmall,
   )
+}
+
+/**
+ * Labels a group of caregiver actions with a compact heading and a subtle divider.
+ *
+ * The caller controls the space before each group through [modifier], so buttons within a group can
+ * stay close together while separate groups have more breathing room.
+ *
+ * @param modifier Modifier applied to the full-width heading and divider group.
+ * @param title Localized title displayed above the divider.
+ */
+@Composable
+fun DisplayCaregiverSectionTitle(modifier: Modifier = Modifier, title: String = "") {
+  Column(modifier = modifier.fillMaxWidth()) {
+    Text(
+        text = title,
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleSmall,
+    )
+    HorizontalDivider(
+        modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL),
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
+  }
 }
 
 /** Test tags owned by [DisplayCaregiverButton]. */
@@ -100,12 +152,25 @@ object DisplayCaregiverButtonTestTags {
   const val BUTTON = "caregiver_button"
 }
 
+/** How a [DisplayCaregiverButton] is colored. */
+enum class CaregiverButtonStyle {
+  /** The usual filled button, in `primary`. */
+  MAIN,
+  /** A filled button for an action that removes something, in the error color of the theme. */
+  DESTRUCTIVE,
+  /** A button outlined and written in the error color, on the surface of the popup. */
+  OUTLINED,
+  /** A tonal button (`secondaryContainer`) for leaving without doing anything, such as Cancel. */
+  NEUTRAL,
+}
+
 /**
  * Displays a caregiver button with optional icon content.
  *
  * An icon and its content description must either both be provided or both be omitted. If there is
  * no icon, the text is centered. If there is an icon, the text is on the left and the icon on the
- * right, unless [iconAboveText] places the icon above the text.
+ * right, unless [iconAboveText] places the icon above the text, or [iconBeforeText] places it just
+ * before the centered text.
  *
  * @param modifier modifier applied to the button.
  * @param onClick callback invoked when the button is clicked.
@@ -119,6 +184,9 @@ object DisplayCaregiverButtonTestTags {
  * @param paddingTextAndIcon padding applied between the button content and its edges.
  * @param buttonTestTag The test tag applied to the button.
  * @param iconAboveText places [icon] above [text]. Ignored when [icon] is null.
+ * @param iconBeforeText places [icon] just before [text], both centered. Ignored when [icon] is
+ *   null or [iconAboveText] is set.
+ * @param buttonStyle how the button is colored. Defaults to [CaregiverButtonStyle.MAIN].
  */
 @Composable
 fun DisplayCaregiverButton(
@@ -134,10 +202,22 @@ fun DisplayCaregiverButton(
     paddingTextAndIcon: Dp = CAREGIVER_PADDING_SMALL,
     buttonTestTag: String = BUTTON,
     iconAboveText: Boolean = false,
+    iconBeforeText: Boolean = false,
+    buttonStyle: CaregiverButtonStyle = CaregiverButtonStyle.MAIN,
 ) {
   require((icon == null && description.isEmpty()) || (icon != null && description.isNotEmpty())) {
     "An icon requires a description, and a description requires an icon"
   }
+  val colorScheme = MaterialTheme.colorScheme
+  // A container color always goes with its `on` color.
+  val (containerColor, contentColor) =
+      when (buttonStyle) {
+        CaregiverButtonStyle.MAIN -> colorScheme.primary to colorScheme.onPrimary
+        CaregiverButtonStyle.DESTRUCTIVE -> colorScheme.error to colorScheme.onError
+        CaregiverButtonStyle.OUTLINED -> colorScheme.surface to colorScheme.error
+        CaregiverButtonStyle.NEUTRAL ->
+            colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
+      }
   Button(
       onClick = onClick,
       enabled = enabled,
@@ -147,10 +227,16 @@ fun DisplayCaregiverButton(
       // The icon and the text take the content color, which Material fades when disabled.
       colors =
           ButtonDefaults.buttonColors(
-              containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary,
+              containerColor = containerColor,
+              contentColor = contentColor,
           ),
       shape = MaterialTheme.shapes.large,
+      border =
+          if (buttonStyle == CaregiverButtonStyle.OUTLINED) {
+            BorderStroke(CAREGIVER_BUTTON_BORDER_WIDTH, colorScheme.error)
+          } else {
+            null
+          },
   ) {
     val iconAboveTheText = iconAboveText && icon != null
     val iconContent: @Composable () -> Unit = {
@@ -186,11 +272,21 @@ fun DisplayCaregiverButton(
       Row(
           modifier = Modifier.fillMaxWidth().padding(paddingTextAndIcon),
           horizontalArrangement =
-              if (icon == null) Arrangement.Center else Arrangement.SpaceBetween,
+              when {
+                icon == null -> Arrangement.Center
+                iconBeforeText ->
+                    Arrangement.spacedBy(CAREGIVER_PADDING_SMALL, Alignment.CenterHorizontally)
+                else -> Arrangement.SpaceBetween
+              },
           verticalAlignment = Alignment.CenterVertically,
       ) {
-        textContent()
-        iconContent()
+        if (iconBeforeText) {
+          iconContent()
+          textContent()
+        } else {
+          textContent()
+          iconContent()
+        }
       }
     }
   }
@@ -283,6 +379,9 @@ object DisplayTextFieldTestTags {
  *   focus.
  * @param error The optional error message displayed under the field, e.g. for a wrong format; it is
  *   shown instead of [emptyErrorMessage].
+ * @param containerModifier The modifier applied to the outer column that wraps the field and its
+ *   error; use this for the component's width, padding, alignment, or weight. [modifier] stays on
+ *   the editable field for tags, focus, or height.
  * @param minLines The minimum number of lines displayed by the text field.
  * @param maxLines The maximum number of lines displayed by the text field.
  * @param maxChar The maximum number of character displayed by the text field.
@@ -302,31 +401,80 @@ fun DisplayTextField(
     maxChar: Int = MAX_CHAR_DEFAULT,
     singleLine: Boolean = false,
     error: String? = null,
+    containerModifier: Modifier = Modifier,
 ) {
   assert(maxChar > 0)
   assert(minLines > 0)
 
   var hasBeenFocused by remember { mutableStateOf(false) }
+  val interactionSource = remember { MutableInteractionSource() }
+  val isFocused by interactionSource.collectIsFocusedAsState()
+  val isError = error != null
+  val shape = MaterialTheme.shapes.medium
+  // The outline, the label and their focused and error colors are Material's, from the theme: the
+  // field that has the focus is outlined in `primary`, a field with an error in `error`.
+  val colors = OutlinedTextFieldDefaults.colors()
+  val textColor =
+      when {
+        isError -> colors.errorTextColor
+        isFocused -> colors.focusedTextColor
+        else -> colors.unfocusedTextColor
+      }
+  // Half the floating label's height, the room OutlinedTextField keeps above its outline
+  val floatingLabelRoom =
+      with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() / 2 }
 
-  // The outline, the label and their focused and error colors are Material's, from the theme.
-  OutlinedTextField(
-      value = value,
-      onValueChange = onValueChange,
-      label = { Text(text = label) },
-      placeholder = placeholder?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
-      modifier =
-          modifier
-              .fillMaxWidth()
-              .onFocusChanged { focusState -> if (focusState.isFocused) hasBeenFocused = true }
-              .testTag(TEXT),
-      shape = MaterialTheme.shapes.medium,
-      singleLine = singleLine,
-      minLines = minLines,
-      maxLines = if (singleLine) 1 else maxLines,
-      isError = error != null,
-  )
+  // One Column so a parent Box cannot stack the field and its error on top of each other.
+  // Keep [modifier] on the focusable field so caller testTags still hit RequestFocus / Error.
+  Column(modifier = containerModifier.fillMaxWidth()) {
+    // The body of an OutlinedTextField, so that the error read by accessibility services is the
+    // message shown under the field.
+    CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
+      BasicTextField(
+          value = value,
+          onValueChange = onValueChange,
+          modifier =
+              modifier
+                  .fillMaxWidth()
+                  .onFocusChanged { focusState -> if (focusState.isFocused) hasBeenFocused = true }
+                  .testTag(TEXT)
+                  // Like OutlinedTextField, so accessibility services say the field has an error
+                  .semantics(mergeDescendants = true) { if (error != null) error(error) }
+                  .padding(top = floatingLabelRoom),
+          textStyle = LocalTextStyle.current.copy(color = textColor),
+          cursorBrush = SolidColor(if (isError) colors.errorCursorColor else colors.cursorColor),
+          interactionSource = interactionSource,
+          singleLine = singleLine,
+          minLines = minLines,
+          maxLines = if (singleLine) 1 else maxLines,
+          decorationBox = { innerTextField ->
+            OutlinedTextFieldDefaults.DecorationBox(
+                value = value,
+                visualTransformation = VisualTransformation.None,
+                innerTextField = innerTextField,
+                // No fixed text style, so the label shrinks when it floats and fits in the gap
+                label = { Text(text = label) },
+                placeholder =
+                    placeholder?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
+                singleLine = singleLine,
+                enabled = true,
+                isError = isError,
+                interactionSource = interactionSource,
+                colors = colors,
+                container = {
+                  OutlinedTextFieldDefaults.Container(
+                      enabled = true,
+                      isError = isError,
+                      interactionSource = interactionSource,
+                      colors = colors,
+                      shape = shape,
+                  )
+                },
+            )
+          },
+      )
+    }
 
-  Column {
     if (value.length >= maxChar && hasBeenFocused) {
       Text(
           modifier = Modifier.testTag(MAX_CHAR_MESSAGE),
@@ -375,6 +523,9 @@ object DisplayBoxWithIconTextTestTags {
  * @param iconContainerColor The color of the circle behind the icon. Give `errorContainer` for an
  *   action that cannot be undone.
  * @param iconColor The color of the icon; it MUST be the `on` color of [iconContainerColor].
+ * @param iconTextSpacing The space between the icon and the text.
+ * @param iconBoxSize The size of the circle behind the icon. Patient rows pass a larger one.
+ * @param contentPadding The padding inside the row. Patient rows pass a larger one.
  * @param onClick The callback invoked when the box is pressed.
  */
 @Composable
@@ -386,6 +537,9 @@ fun DisplayBoxWithIconText(
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     iconContainerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     iconColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    iconTextSpacing: Dp = CAREGIVER_PADDING_MEDIUM,
+    iconBoxSize: Dp = SURFACE_MEDIUM,
+    contentPadding: Dp = CAREGIVER_PADDING_MEDIUM,
     onClick: () -> Unit = {},
 ) {
   Row(
@@ -395,20 +549,21 @@ fun DisplayBoxWithIconText(
               .clip(MaterialTheme.shapes.medium)
               .background(MaterialTheme.colorScheme.surfaceContainer)
               .clickable(role = Role.Button, onClick = onClick)
-              .padding(CAREGIVER_PADDING_MEDIUM),
+              .padding(contentPadding)
+              .semantics(mergeDescendants = true) {},
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
+      horizontalArrangement = Arrangement.spacedBy(iconTextSpacing),
   ) {
     Box(
         modifier =
-            Modifier.size(SURFACE_MEDIUM)
+            Modifier.size(iconBoxSize)
                 .clip(CircleShape)
                 .background(iconContainerColor)
                 .testTag(BOX),
         contentAlignment = Alignment.Center,
     ) {
       Icon(
-          modifier = Modifier.testTag(ICON),
+          modifier = Modifier.size(iconBoxSize * ICON_IN_BOX).testTag(ICON),
           imageVector = icon,
           // Without a description the icon is decorative: TalkBack reads the text of the row
           contentDescription = contentDescription.ifEmpty { null },
@@ -423,6 +578,212 @@ fun DisplayBoxWithIconText(
         style = style,
     )
   }
+}
+
+/** Test tags owned by [DisplayCaregiverStepper]. */
+object DisplayCaregiverStepperTestTags {
+  const val DECREASE = "caregiver_stepper_decrease"
+  const val VALUE = "caregiver_stepper_value"
+  const val INCREASE = "caregiver_stepper_increase"
+}
+
+/**
+ * Displays a stepper: a value between a minus and a plus button, made of
+ * [DisplayCaregiverIconButton]s.
+ *
+ * Side by side, it shows the minus button, the value, then the plus button. Stacked, it shows the
+ * plus button on top, then the value, the minus button and the [label] under them, like one column
+ * of a time picker. The stepper only shows the value it is given and reports the clicks: the caller
+ * owns the value and its limits.
+ *
+ * @param modifier modifier applied to the stepper.
+ * @param value the value shown between the buttons.
+ * @param onDecrease called by the minus button.
+ * @param onIncrease called by the plus button.
+ * @param canDecrease whether the minus button accepts clicks.
+ * @param canIncrease whether the plus button accepts clicks.
+ * @param decreaseDescription content description of the minus button.
+ * @param increaseDescription content description of the plus button.
+ * @param label what the value counts, such as "days". Shown under a stacked stepper, after a side
+ *   by side one. Nothing is shown when it is empty.
+ * @param isVertical whether the buttons are stacked instead of side by side.
+ * @param decreaseTestTag test tag of the minus button.
+ * @param valueTestTag test tag of the value.
+ * @param increaseTestTag test tag of the plus button.
+ */
+@Composable
+fun DisplayCaregiverStepper(
+    modifier: Modifier = Modifier,
+    value: String = "0",
+    onDecrease: () -> Unit = {},
+    onIncrease: () -> Unit = {},
+    canDecrease: Boolean = true,
+    canIncrease: Boolean = true,
+    decreaseDescription: String = stringResource(R.string.caregiverStepperLess),
+    increaseDescription: String = stringResource(R.string.caregiverStepperMore),
+    label: String = "",
+    isVertical: Boolean = false,
+    decreaseTestTag: String = DisplayCaregiverStepperTestTags.DECREASE,
+    valueTestTag: String = DisplayCaregiverStepperTestTags.VALUE,
+    increaseTestTag: String = DisplayCaregiverStepperTestTags.INCREASE,
+) {
+  val decreaseButton: @Composable () -> Unit = {
+    DisplayCaregiverIconButton(
+        icon = Icons.Default.Remove,
+        description = decreaseDescription,
+        enabled = canDecrease,
+        onClick = onDecrease,
+        testTag = decreaseTestTag,
+    )
+  }
+  val increaseButton: @Composable () -> Unit = {
+    DisplayCaregiverIconButton(
+        icon = Icons.Default.Add,
+        description = increaseDescription,
+        enabled = canIncrease,
+        onClick = onIncrease,
+        testTag = increaseTestTag,
+    )
+  }
+  val valueText: @Composable () -> Unit = {
+    Text(
+        modifier = Modifier.testTag(valueTestTag),
+        text = value,
+        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.titleLarge,
+        textAlign = TextAlign.Center,
+    )
+  }
+  val labelText: @Composable () -> Unit = {
+    if (label.isNotEmpty()) {
+      Text(
+          text = label,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          style = MaterialTheme.typography.labelLarge,
+          textAlign = TextAlign.Center,
+      )
+    }
+  }
+
+  if (isVertical) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      increaseButton()
+      valueText()
+      decreaseButton()
+      labelText()
+    }
+  } else {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_REGULAR),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      decreaseButton()
+      valueText()
+      increaseButton()
+      labelText()
+    }
+  }
+}
+
+/** Test tags owned by [DisplayCaregiverRemovableList]. */
+object DisplayCaregiverRemovableListTestTags {
+  const val LIST = "caregiver_removable_list"
+
+  /** The row of the item at [index]. */
+  fun item(index: Int) = "caregiver_removable_list_item_$index"
+
+  /** The remove button of the item at [index]. */
+  fun remove(index: Int) = "caregiver_removable_list_remove_$index"
+}
+
+/**
+ * Displays a list of items in a tinted box, one row per item: an icon, the text of the item, then a
+ * button that removes it. A line separates two rows. Nothing is shown for an empty list.
+ *
+ * The list only shows the items it is given and reports the clicks: the caller removes the item.
+ *
+ * @param modifier modifier applied to the box.
+ * @param items the texts of the items, in the order they are shown.
+ * @param icon the icon at the start of each row. It only decorates the row.
+ * @param removeDescription gives the content description of the remove button of an item, from the
+ *   text of the item.
+ * @param onRemove called with the index of the item whose remove button is clicked.
+ * @param testTag test tag of the box.
+ */
+@Composable
+fun DisplayCaregiverRemovableList(
+    modifier: Modifier = Modifier,
+    items: List<String> = emptyList(),
+    icon: ImageVector = Icons.Outlined.Notifications,
+    removeDescription: (String) -> String = removableListDescription(),
+    onRemove: (Int) -> Unit = {},
+    testTag: String = DisplayCaregiverRemovableListTestTags.LIST,
+) {
+  if (items.isNotEmpty()) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .testTag(testTag)
+    ) {
+      items.forEachIndexed { index, item ->
+        if (index > 0) {
+          HorizontalDivider(
+              thickness = DIVIDER_THICKNESS,
+              color = MaterialTheme.colorScheme.outlineVariant,
+          )
+        }
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(start = CAREGIVER_PADDING_MEDIUM, end = CAREGIVER_PADDING_SMALL)
+                    .testTag(DisplayCaregiverRemovableListTestTags.item(index)),
+            horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_REGULAR),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Icon(
+              imageVector = icon,
+              contentDescription = null,
+              modifier = Modifier.size(CAREGIVER_ICON_SIZE),
+              tint = MaterialTheme.colorScheme.onSurface,
+          )
+          Text(
+              modifier = Modifier.weight(WEIGHT_ONE),
+              text = item,
+              color = MaterialTheme.colorScheme.onSurface,
+              style = MaterialTheme.typography.titleSmall,
+          )
+          IconButton(
+              modifier = Modifier.testTag(DisplayCaregiverRemovableListTestTags.remove(index)),
+              onClick = { onRemove(index) },
+          ) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = removeDescription(item),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
+ * The default content description of the remove buttons of [DisplayCaregiverRemovableList]: "Remove
+ * " followed by the text of the item, in the app language.
+ */
+@Composable
+private fun removableListDescription(): (String) -> String {
+  val resources = LocalResources.current
+  return { item -> resources.getString(R.string.caregiverRemovableListRemove, item) }
 }
 
 /** Preview of [DisplayBoxWithIconText] using the Amber application theme. */
@@ -466,4 +827,32 @@ internal fun DisplayCaregiverIconButtonPreview() {
 @Composable
 private fun DisplayCaregiverTitlePreview() {
   AmberAppTheme { DisplayCaregiverTitle(title = "Title") }
+}
+
+/** Previews the shared section heading with the localized People label and the app theme. */
+@Preview(showBackground = true)
+@Composable
+internal fun DisplayCaregiverSectionTitlePreview() {
+  AmberAppTheme {
+    DisplayCaregiverSectionTitle(title = stringResource(R.string.caregiverParameterPeopleSection))
+  }
+}
+
+/** Preview of [DisplayCaregiverStepper], side by side and stacked with a label. */
+@Preview(showBackground = true)
+@Composable
+internal fun DisplayCaregiverStepperPreview() {
+  AmberAppTheme {
+    Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM)) {
+      DisplayCaregiverStepper(value = "2", canDecrease = false)
+      DisplayCaregiverStepper(value = "1", label = "days", isVertical = true)
+    }
+  }
+}
+
+/** Preview of [DisplayCaregiverRemovableList] holding two names. */
+@Preview(showBackground = true)
+@Composable
+internal fun DisplayCaregiverRemovableListPreview() {
+  AmberAppTheme { DisplayCaregiverRemovableList(items = listOf("Mum", "Paul")) }
 }

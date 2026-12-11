@@ -1,5 +1,7 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.model.validation
 
@@ -70,37 +72,11 @@ class InputValidationTest {
     assertEquals("Family", InputValidation.DESCRIPTION.clean("\uFEFFFam\u2066ily\u200F"))
     assertEquals(InputError.WRONG_FORMAT, rule.check("Fam\u202Eily"))
     assertEquals(InputError.WRONG_FORMAT, rule.check("Fam\u200Bily"))
+    listOf('\u200E', '\u061C', '\u2060').forEach { mark ->
+      assertEquals("Family", rule.clean("Fam${mark}ily"))
+    }
     // The zero-width joiner builds emojis of several people, so it stays
     assertNull(rule.check("Family \uD83D\uDC68\u200D\uD83D\uDC67"))
-  }
-
-  @Test
-  fun email_acceptsAddressesAndRefusesMalformedOnes() {
-    listOf("person.name+tag@mail.example.ch", "a@b-c.example.com").forEach {
-      assertNull(it, InputValidation.EMAIL.check(it))
-    }
-    listOf(
-            "person",
-            "person@",
-            "@example.com",
-            "person@example",
-            "john..doe@example.com",
-            ".john@example.com",
-            "john.@example.com",
-            "a@-example.com",
-            "a@example-.com",
-            "a@example..com",
-            "a@example.com.",
-            "${"a".repeat(65)}@example.com",
-        )
-        .forEach { assertEquals(it, InputError.WRONG_FORMAT, InputValidation.EMAIL.check(it)) }
-  }
-
-  @Test
-  fun email_keepsSpacesSoThatOneInsideIsRefused() {
-    assertEquals(" person@example.com", InputValidation.EMAIL.clean(" person@example.com"))
-    assertNull(InputValidation.EMAIL.check(" person@example.com "))
-    assertEquals(InputError.WRONG_FORMAT, InputValidation.EMAIL.check("per son@example.com"))
   }
 
   @Test
@@ -140,5 +116,6 @@ class InputValidationTest {
   fun rule_refusesImpossibleLengths() {
     assertThrows(IllegalArgumentException::class.java) { InputRule(maxLength = 0) }
     assertThrows(IllegalArgumentException::class.java) { InputRule(maxLength = 3, minLength = 4) }
+    assertThrows(IllegalArgumentException::class.java) { InputRule(maxLength = 3, minLength = 0) }
   }
 }

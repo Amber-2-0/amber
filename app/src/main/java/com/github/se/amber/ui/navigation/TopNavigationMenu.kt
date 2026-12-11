@@ -1,7 +1,7 @@
 // Written by Lou-Anne Maier.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.navigation
 
@@ -33,6 +33,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
+import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
+import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
@@ -55,6 +57,7 @@ object TopNavigationMenuTestTags {
  */
 enum class TopNavigationAction(@param:StringRes val label: Int) {
   CANCEL(R.string.navigationCancel),
+  GO_BACK(R.string.navigationGoBack),
   SIGN_OUT(R.string.navigationSignOut),
 }
 
@@ -118,7 +121,8 @@ object AmberTopBarTestTags {
 }
 
 /**
- * Top bar of every screen: an optional back row ([TopNavigationMenu]) above the screen title.
+ * Top bar of every screen: an optional back row ([TopNavigationMenu]) above the centered screen
+ * title.
  *
  * It is as tall as its content, so a long or large title is never cut, and it clears the status bar
  * once for both parts.
@@ -142,7 +146,62 @@ fun AmberTopBar(
   ) {
     Column(modifier = Modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets)) {
       if (action != null) TopNavigationMenu(action = action, onBackClick = onBackClick)
-      Box(modifier = Modifier.padding(horizontal = CAREGIVER_PADDING_MEDIUM)) { title() }
+      // The title is centered, whether it wraps its content or takes the whole width
+      Box(
+          modifier = Modifier.fillMaxWidth().padding(horizontal = CAREGIVER_PADDING_MEDIUM),
+          contentAlignment = Alignment.Center,
+      ) {
+        title()
+      }
+    }
+  }
+}
+
+/** Stable tags for [CancelTopBar]. */
+object CancelTopBarTestTags {
+  const val TITLE = "cancel_top_bar_title"
+}
+
+/**
+ * [AmberTopBar] of the screens that can be left: the navigation menu, then the centered title. The
+ * menu says Cancel by default; screens that only return to the previous screen pass
+ * [TopNavigationAction.GO_BACK]. [showCancel] hides the menu (e.g. while an account is being
+ * deleted); the status-bar padding keeps the title below the system bar either way. [showTitle]
+ * hides the title itself, so its padding does not keep the bar tall (e.g. while the patient is
+ * being guided).
+ *
+ * @param modifier Modifier applied to the bar.
+ * @param title Text shown under the navigation menu.
+ * @param titleTestTag Test tag applied to the title.
+ * @param isPatient When true, uses the patient title style; otherwise the caregiver title.
+ * @param showCancel When false, hides [TopNavigationMenu] (e.g. during account deletion).
+ * @param showTitle When false, hides the title (e.g. while the patient is being guided).
+ * @param action Label of the navigation menu: [TopNavigationAction.CANCEL] when the user abandons
+ *   an upload or a form, [TopNavigationAction.GO_BACK] when the screen only returns.
+ * @param onBackClick Called when the back arrow is tapped.
+ */
+@Composable
+fun CancelTopBar(
+    modifier: Modifier = Modifier,
+    title: String = "",
+    titleTestTag: String = CancelTopBarTestTags.TITLE,
+    isPatient: Boolean = false,
+    showCancel: Boolean = true,
+    showTitle: Boolean = true,
+    action: TopNavigationAction = TopNavigationAction.CANCEL,
+    onBackClick: () -> Unit = {},
+) {
+  AmberTopBar(
+      modifier = modifier,
+      action = if (showCancel) action else null,
+      onBackClick = onBackClick,
+  ) {
+    if (showTitle) {
+      if (isPatient) {
+        DisplayPatientTitle(title = title, testTag = titleTestTag)
+      } else {
+        DisplayCaregiverTitle(modifier = Modifier.testTag(titleTestTag), title = title)
+      }
     }
   }
 }
@@ -168,4 +227,11 @@ internal fun AmberTopBarPreview() {
       )
     }
   }
+}
+
+/** Preview of [CancelTopBar] using the Amber application theme. */
+@Preview
+@Composable
+internal fun CancelTopBarPreview() {
+  AmberAppTheme(dynamicColor = false) { CancelTopBar(title = "Title") }
 }

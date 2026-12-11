@@ -1,4 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
+// Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -14,6 +16,7 @@ import com.github.se.amber.data.account.AccountDeletionError
 import com.github.se.amber.data.account.AccountDeletionRepository
 import com.github.se.amber.data.circle.CareCircleError
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.ReauthenticationError
@@ -50,6 +53,7 @@ class DeleteAccountViewModelTest {
   private val circleRepository = mockk<CareCircleRepository>()
   private val context = mockk<Context>()
   private val credentialManager = mockk<CredentialManager>()
+  private val connectivity = FakeConnectivityMonitor(online = true)
   private lateinit var viewModel: DeleteAccountViewModel
 
   @Before
@@ -66,6 +70,7 @@ class DeleteAccountViewModelTest {
             authRepository,
             profileRepository,
             circleRepository,
+            connectivity,
         )
   }
 
@@ -309,7 +314,8 @@ class DeleteAccountViewModelTest {
     viewModel.deleteAccount(context, credentialManager)
     advanceUntilIdle()
 
-    assertEquals(R.string.deleteAccountNetworkError, viewModel.uiState.value.errorMessageRes)
+    // Still online: a timeout or a server that didn't answer, not a lost connection
+    assertEquals(R.string.errorServerUnreachable, viewModel.uiState.value.errorMessageRes)
     assertFalse(viewModel.uiState.value.isDeleting)
     assertFalse(viewModel.uiState.value.localCleanupNeeded)
     coVerify(exactly = 0) { deletionRepository.deleteAccount() }
@@ -334,6 +340,43 @@ class DeleteAccountViewModelTest {
     coVerify(exactly = 1) { deletionRepository.deleteAccount() }
     coVerify(exactly = 1) { deletionRepository.clearLocalData() }
     coVerify(exactly = 1) { authRepository.reauthenticateWithGoogle(credential) }
+  }
+
+  @Test
+  fun offlineDeletionShowsOfflineMessageWithoutRequestingCredential() = runTest {
+    viewModel.loadWarnings()
+    advanceUntilIdle()
+    connectivity.isOnline.value = false
+
+    viewModel.deleteAccount(context, credentialManager)
+    advanceUntilIdle()
+
+    coVerify(exactly = 0) { credentialManager.getCredential(context, any<GetCredentialRequest>()) }
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
+    assertFalse(viewModel.uiState.value.isDeleting)
+  }
+
+  @Test
+  fun localCleanupRetriesWhileOfflineWithoutOfflineMessage() = runTest {
+    viewModel.loadWarnings()
+    advanceUntilIdle()
+    val credential = stubCredential()
+    coEvery { authRepository.reauthenticateWithGoogle(credential) } returns Result.success(Unit)
+    coEvery { deletionRepository.deleteAccount() } returns
+        Result.failure(AccountDeletionError.LocalDataNotCleared(Exception("disk")))
+    coEvery { deletionRepository.clearLocalData() } returns Result.success(Unit)
+
+    viewModel.deleteAccount(context, credentialManager)
+    advanceUntilIdle()
+    assertTrue(viewModel.uiState.value.localCleanupNeeded)
+
+    connectivity.isOnline.value = false
+    viewModel.deleteAccount(context, credentialManager)
+    advanceUntilIdle()
+
+    coVerify(exactly = 1) { deletionRepository.clearLocalData() }
+    coVerify(exactly = 1) { credentialManager.getCredential(context, any<GetCredentialRequest>()) }
+    assertNull(viewModel.uiState.value.errorMessageRes)
   }
 
   @Test
@@ -363,13 +406,41 @@ class DeleteAccountViewModelTest {
 
     viewModel.deleteAccount(context, credentialManager)
     advanceUntilIdle()
-    assertEquals(R.string.deleteAccountNetworkError, viewModel.uiState.value.errorMessageRes)
+    assertEquals(R.string.errorServerUnreachable, viewModel.uiState.value.errorMessageRes)
     assertFalse(viewModel.uiState.value.isDeleting)
 
     coEvery { deletionRepository.deleteAccount() } returns Result.success(Unit)
     viewModel.deleteAccount(context, credentialManager)
     advanceUntilIdle()
     coVerify(exactly = 2) { deletionRepository.deleteAccount() }
+  }
+
+  @Test
+  fun networkFailuresSayOfflineWhenThePhoneLostItsConnectionDuringTheCall() = runTest {
+    viewModel.loadWarnings()
+    advanceUntilIdle()
+    val credential = stubCredential()
+    coEvery { authRepository.reauthenticateWithGoogle(credential) } coAnswers
+        {
+          connectivity.isOnline.value = false
+          Result.failure(ReauthenticationError.Network)
+        }
+
+    viewModel.deleteAccount(context, credentialManager)
+    advanceUntilIdle()
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
+
+    connectivity.isOnline.value = true
+    coEvery { authRepository.reauthenticateWithGoogle(credential) } returns Result.success(Unit)
+    coEvery { deletionRepository.deleteAccount() } coAnswers
+        {
+          connectivity.isOnline.value = false
+          Result.failure(AccountDeletionError.Network)
+        }
+    viewModel.deleteAccount(context, credentialManager)
+    advanceUntilIdle()
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
+    assertFalse(viewModel.uiState.value.isDeleting)
   }
 
   @Test
@@ -445,6 +516,64 @@ class DeleteAccountViewModelTest {
     advanceUntilIdle()
     coVerify(exactly = 2) { deletionRepository.clearLocalData() }
     coVerify(exactly = 1) { authRepository.reauthenticateWithGoogle(credential) }
+  }
+
+  @Test
+  fun missingProfileShowsTheCheckFamiliesError() = runTest {
+    coEvery { profileRepository.getCurrentProfile() } returns Result.success(null)
+
+    viewModel.loadWarnings()
+    advanceUntilIdle()
+
+    assertEquals(R.string.deleteAccountCheckFamiliesError, viewModel.uiState.value.errorMessageRes)
+    assertFalse(viewModel.uiState.value.warningsLoaded)
+  }
+
+  @Test
+  fun unexpectedReauthenticationAndDeletionFailuresShowGenericMessages() = runTest {
+    viewModel.loadWarnings()
+    advanceUntilIdle()
+    val credential = stubCredential()
+    coEvery { authRepository.reauthenticateWithGoogle(credential) } returns
+        Result.failure(ReauthenticationError.Unknown(Exception("google")))
+
+    viewModel.deleteAccount(context, credentialManager)
+    advanceUntilIdle()
+    assertEquals(
+        R.string.deleteAccountReauthenticationError,
+        viewModel.uiState.value.errorMessageRes,
+    )
+
+    coEvery { authRepository.reauthenticateWithGoogle(credential) } returns Result.success(Unit)
+    coEvery { deletionRepository.deleteAccount() } returns
+        Result.failure(AccountDeletionError.Unknown(Exception("server")))
+    viewModel.deleteAccount(context, credentialManager)
+    advanceUntilIdle()
+
+    assertEquals(R.string.deleteAccountUnknownError, viewModel.uiState.value.errorMessageRes)
+    assertFalse(viewModel.uiState.value.isDeleting)
+    assertFalse(viewModel.uiState.value.localCleanupNeeded)
+  }
+
+  @Test
+  fun cleanupRetryThatThrowsKeepsTheCleanupMessage() = runTest {
+    viewModel.loadWarnings()
+    advanceUntilIdle()
+    val credential = stubCredential()
+    coEvery { authRepository.reauthenticateWithGoogle(credential) } returns
+        Result.failure(ReauthenticationError.AccountNotFound)
+    coEvery { deletionRepository.clearLocalData() } returns
+        Result.failure(AccountDeletionError.LocalDataNotCleared(Exception("disk")))
+    viewModel.deleteAccount(context, credentialManager)
+    advanceUntilIdle()
+
+    coEvery { deletionRepository.clearLocalData() } throws IllegalStateException("disk")
+    viewModel.deleteAccount(context, credentialManager)
+    advanceUntilIdle()
+
+    assertEquals(R.string.deleteAccountCleanupError, viewModel.uiState.value.errorMessageRes)
+    assertTrue(viewModel.uiState.value.localCleanupNeeded)
+    assertFalse(viewModel.uiState.value.isDeleting)
   }
 
   @Test

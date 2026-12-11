@@ -2,11 +2,16 @@
 
 package com.github.se.amber.data.appointment
 
+import com.github.se.amber.data.appointment.reminder.ReminderCheckingAppointmentRepository
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -18,6 +23,7 @@ class AppointmentRepositoryProviderTest {
 
   @After
   fun tearDown() {
+    unmockkObject(ConnectivityMonitorProvider)
     unmockkStatic(FirebaseAuth::class, FirebaseFirestore::class)
   }
 
@@ -48,13 +54,16 @@ class AppointmentRepositoryProviderTest {
   }
 
   @Test
-  fun defaultFactoryBuildsTheFirebaseRepository() {
+  fun defaultFactoryBuildsTheFirebaseRepositoryThatChecksTheReminders() {
+    // The real monitor needs Android's network service: the repository only keeps it
+    mockkObject(ConnectivityMonitorProvider)
+    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
     mockkStatic(FirebaseAuth::class, FirebaseFirestore::class)
     every { FirebaseAuth.getInstance() } returns mockk()
     every { FirebaseFirestore.getInstance() } returns mockk()
 
     val provider = AppointmentRepositoryProvider()
 
-    assertEquals(FirebaseAppointmentRepository::class.java, provider.repository.javaClass)
+    assertEquals(ReminderCheckingAppointmentRepository::class.java, provider.repository.javaClass)
   }
 }

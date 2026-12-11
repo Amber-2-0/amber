@@ -4,12 +4,20 @@ package com.github.se.amber.data.appointment
 
 import android.util.Log
 import com.github.se.amber.data.Synced
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.isValidDocumentId
 import com.github.se.amber.data.observeDocuments
 import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.AppointmentValidationError
+import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
+import com.github.se.amber.model.appointment.Recurrence
+import com.github.se.amber.model.appointment.computeLastEndAt
+import com.github.se.amber.model.appointment.occurrencesIn
 import com.github.se.amber.model.appointment.validationError
+import com.github.se.amber.model.calendar.DayWindow
 import com.github.se.amber.model.calendar.dayWindow
-import com.github.se.amber.model.calendar.endAt
+import com.github.se.amber.model.circle.CareCircle
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -17,14 +25,16 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestore
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.Executor
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -41,26 +51,32 @@ import kotlinx.coroutines.withTimeoutOrNull
  * the live lists, and sends it once online. A listener on the write's task reports a refusal in
  * [writeFailures].
  *
- * [observeAppointments] filters a range on [Appointment.lastEndAt] and one on
- * [Appointment.startAt]. It needs the composite index on both fields, in
- * firebase/firestore/firestore.indexes.json. Without it, the server refuses the query.
+ * The reads of a window filter a range on [Appointment.lastEndAt] and one on [Appointment.startAt].
+ * They need the composite index on both fields, in firebase/firestore/firestore.indexes.json.
+ * Without it, the server refuses the query. A series is one document, so the query finds it while
+ * any of its occurrences may overlap the window. The occurrences are then computed on the phone.
  *
  * This repository must stay the only code that writes appointments. It always sets
- * [Appointment.lastEndAt]. A document without it reads back as 0, so [observeAppointments] would
- * never return it.
+ * [Appointment.lastEndAt], to `Long.MAX_VALUE` for a series without an end. A document without it
+ * reads back as 0, so the reads would never return it.
  *
+ * @param connectivityMonitor when it says offline, the one-time reads use the phone's copy only, so
+ *   they answer at once (see [read]).
  * @param firestore the database the appointments are written to.
  * @param auth gives the signed-in user, who is saved as the creator or the last editor.
  * @param now gives the current time in epoch milliseconds, for the created and updated times. Only
  *   tests change it.
- * @param zone gives the time zone the days of [observeAppointments] are counted in. It is read on
- *   each call, so a change of the phone's zone is followed. Only tests change it.
+ * @param phoneZone gives the phone's time zone, which [zone] returns. The days of a window are
+ *   counted in it, and a new series gets it as its [Recurrence.zoneId]. Each series counts its
+ *   occurrences in its own zone. It is read on each call, so a change of zone is followed. Only
+ *   tests change it.
  */
 class FirebaseAppointmentRepository(
+    private val connectivityMonitor: ConnectivityMonitor,
     private val firestore: FirebaseFirestore = Firebase.firestore,
     private val auth: FirebaseAuth = Firebase.auth,
     private val now: () -> Long = System::currentTimeMillis,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val phoneZone: () -> ZoneId = ZoneId::systemDefault,
 ) : AppointmentRepository {
 
   // No replay: a failure nobody collects is dropped. The buffer keeps a slow collector from
@@ -71,55 +87,147 @@ class FirebaseAppointmentRepository(
           onBufferOverflow = BufferOverflow.DROP_OLDEST,
       )
 
-  /** The refusals reported by the write listeners. See [AppointmentRepository.writeFailures]. */
-  override val writeFailures: Flow<AppointmentWriteFailure> = failures.asSharedFlow()
+  // Reads
+
+  override fun zone(): ZoneId = phoneZone()
 
   /**
-   * Generates the id with Firestore's `document()`, which works offline.
+   * Keeps a snapshot listener on the query of the window, and expands each appointment into its
+   * occurrences. Each occurrence keeps the [Synced.isSynced] of its document.
+   */
+  override fun observeOccurrences(
+      circleId: String,
+      firstDay: LocalDate,
+      days: Int,
+  ): Flow<List<Synced<Appointment>>> {
+    val window = dayWindow(firstDay, days, zone())
+    if (!isValidDocumentId(circleId)) return flow { throw AppointmentError.InvalidCircleId() }
+
+    return windowQuery(circleId, window)
+        .observeDocuments(map = { it.toListedAppointment() }, onError = { it.toAppointmentError() })
+        .map { documents ->
+          documents
+              .flatMap { document ->
+                document.value.occurrencesIn(window).map { Synced(it, document.isSynced) }
+              }
+              .sortedWith(compareBy({ it.value.startAt }, { it.value.id }))
+        }
+  }
+
+  /**
+   * Runs the query of the window with [read]: online it asks the server, offline it reads the cache
+   * at once. A server that doesn't answer within [AppointmentRepository.SERVER_WAIT] gives the
+   * cache instead. The snapshot's metadata tells whether the answer came from the cache.
    *
-   * The id comes from the `careCircles` collection, but it is not a circle id. Firestore makes the
-   * same kind of random id for any collection, and the appointments collection depends on the
-   * circle, which isn't known here.
+   * A refused read is returned and not hidden by the cache: the cache could list appointments the
+   * user may no longer read.
+   */
+  override suspend fun getOccurrences(
+      circleId: String,
+      firstDay: LocalDate,
+      days: Int,
+  ): Result<OccurrencesRead> {
+    val window = dayWindow(firstDay, days, zone())
+    if (!isValidDocumentId(circleId)) return Result.failure(AppointmentError.InvalidCircleId())
+
+    val query = windowQuery(circleId, window)
+    return readCatching {
+      val snapshot =
+          withTimeoutOrNull(AppointmentRepository.SERVER_WAIT) { query.read(connectivityMonitor) }
+              ?: query.get(Source.CACHE).await()
+      val occurrences =
+          snapshot.documents
+              .mapNotNull { it.toListedAppointment() }
+              .flatMap { it.occurrencesIn(window) }
+              .sortedWith(compareBy({ it.startAt }, { it.id }))
+      OccurrencesRead(occurrences, isFromCache = snapshot.metadata.isFromCache)
+    }
+  }
+
+  /**
+   * Reads the document with [read], which uses the cache only when offline. A document this version
+   * of the app can't read fails with [AppointmentError.Unreadable], so it doesn't look deleted.
+   */
+  override suspend fun getAppointment(
+      circleId: String,
+      appointmentId: String,
+  ): Result<Appointment?> {
+    val error =
+        when {
+          !isValidDocumentId(circleId) -> AppointmentError.InvalidCircleId()
+          !isValidDocumentId(appointmentId) -> AppointmentError.InvalidAppointmentId()
+          else -> null
+        }
+    if (error != null) return Result.failure(error)
+
+    return readCatching {
+      document(circleId, appointmentId).read(connectivityMonitor).toAppointment()
+    }
+  }
+
+  /**
+   * @return the appointments that may overlap [window]: `lastEndAt` after its start and `startAt`
+   *   before its end.
+   */
+  private fun windowQuery(circleId: String, window: DayWindow): Query =
+      appointments(circleId)
+          .whereGreaterThan(LAST_END_AT_FIELD, window.startMillis)
+          .whereLessThan(START_AT_FIELD, window.endMillis)
+
+  /**
+   * Runs a read. A failure becomes an [AppointmentError], and cancellation is rethrown.
    *
-   * @return a new random id.
+   * @return what [read] gave, or a failure with an [AppointmentError].
+   */
+  private suspend fun <T> readCatching(read: suspend () -> T): Result<T> =
+      try {
+        Result.success(read())
+      } catch (exception: CancellationException) {
+        throw exception
+      } catch (exception: Exception) {
+        Result.failure(exception.toAppointmentError())
+      }
+
+  // Writes
+
+  /**
+   * Generates the id with Firestore's `document()`, which works offline. The id comes from the
+   * `careCircles` collection, but it is not a circle id: Firestore makes the same kind of random id
+   * for any collection.
    */
   override fun newId(): String = firestore.collection(CARE_CIRCLES_COLLECTION).document().id
 
   /**
-   * Writes the whole appointment with `set()` and doesn't wait for the server.
-   *
-   * @param circleId the id of the care circle the appointment belongs to.
-   * @param appointment the new appointment, with an id from [newId].
-   * @return the appointment as written, or a failure with an [AppointmentError].
+   * Writes the whole appointment with `set()`. The patient comes from [circle], never from the
+   * caller's appointment.
    */
   override suspend fun addAppointment(
-      circleId: String,
+      circle: CareCircle,
       appointment: Appointment,
   ): Result<Appointment> {
     val trimmed = appointment.withTrimmedText()
     val uid =
-        checkWrite(circleId, trimmed.id, trimmed).getOrElse {
+        checkWrite(circle.id, trimmed.id, trimmed, circle.patientId).getOrElse {
           return Result.failure(it)
         }
     val time = now()
     val saved =
         trimmed
-            .copy(createdBy = uid, createdAt = time, updatedBy = uid, updatedAt = time)
+            .copy(
+                patientId = circle.patientId,
+                createdBy = uid,
+                createdAt = time,
+                updatedBy = uid,
+                updatedAt = time,
+            )
+            .withSeriesZone()
             .withLastEndAt()
 
-    return startWrite(saved.id, AppointmentWrite.ADD) { document(circleId, saved.id).set(saved) }
+    return startWrite(saved.id, AppointmentWrite.ADD) { document(circle.id, saved.id).set(saved) }
         .map { saved }
   }
 
-  /**
-   * Writes the editable fields and the update fields with `update()`, and doesn't wait for the
-   * server.
-   *
-   * @param circleId the id of the care circle the appointment belongs to.
-   * @param appointment the appointment with its new values.
-   * @return the appointment as written, with the caller's creator fields, or a failure with an
-   *   [AppointmentError].
-   */
+  /** Writes the editable fields and the update fields with `update()`. */
   override suspend fun updateAppointment(
       circleId: String,
       appointment: Appointment,
@@ -129,10 +237,10 @@ class FirebaseAppointmentRepository(
         checkWrite(circleId, trimmed.id, trimmed).getOrElse {
           return Result.failure(it)
         }
-    val saved = trimmed.copy(updatedBy = uid, updatedAt = now()).withLastEndAt()
+    val saved = trimmed.copy(updatedBy = uid, updatedAt = now()).withSeriesZone().withLastEndAt()
 
     // update() and not set(): it fails on the server when the document is gone, so an edit never
-    // brings back a deleted appointment. It also leaves the creator fields alone.
+    // brings back a deleted appointment. It also leaves the creator fields and the patient alone.
     return startWrite(saved.id, AppointmentWrite.UPDATE) {
           document(circleId, saved.id).update(saved.updatedFields())
         }
@@ -140,13 +248,38 @@ class FirebaseAppointmentRepository(
   }
 
   /**
-   * Deletes the document with `delete()` and doesn't wait for the server.
-   *
-   * @param circleId the id of the care circle the appointment belongs to.
-   * @param appointmentId the id of the appointment to delete.
-   * @return success once the deletion is handed to Firestore, or a failure with an
-   *   [AppointmentError].
+   * Adds the start with `arrayUnion`, so two phones cancelling at the same time both count, and a
+   * start already there isn't added twice.
    */
+  override suspend fun cancelOccurrence(circleId: String, occurrence: Appointment): Result<Unit> {
+    val recurrence =
+        requireNotNull(occurrence.recurrence) { "Only an occurrence of a series can be cancelled" }
+    val uid =
+        checkWrite(circleId, occurrence.id).getOrElse {
+          return Result.failure(it)
+        }
+    val start = occurrence.startAt
+    if (
+        start !in recurrence.cancelledStarts &&
+            recurrence.cancelledStarts.size >= MAX_CANCELLED_STARTS
+    ) {
+      return Result.failure(
+          AppointmentError.InvalidAppointment(AppointmentValidationError.INVALID_RECURRENCE)
+      )
+    }
+    val fields =
+        mapOf(
+            CANCELLED_STARTS_PATH to FieldValue.arrayUnion(start),
+            UPDATED_BY_FIELD to uid,
+            UPDATED_AT_FIELD to now(),
+        )
+
+    return startWrite(occurrence.id, AppointmentWrite.UPDATE) {
+      document(circleId, occurrence.id).update(fields)
+    }
+  }
+
+  /** Deletes the document with `delete()`. */
   override suspend fun deleteAppointment(circleId: String, appointmentId: String): Result<Unit> {
     checkWrite(circleId, appointmentId).getOrElse {
       return Result.failure(it)
@@ -158,76 +291,24 @@ class FirebaseAppointmentRepository(
   }
 
   /**
-   * Queries `lastEndAt > start of the window` and `startAt < end of the window`, so the server
-   * sends only the appointments of the window. Filtering a range on two fields needs the composite
-   * index on `lastEndAt` and `startAt`.
-   *
-   * Firestore doesn't order such a query by start. The list is sorted by start, then by id, so the
-   * order never changes between two emissions.
-   *
-   * @param circleId the id of the care circle.
-   * @param firstDay the first day of the window.
-   * @param days how many days the window holds. It must be at least 1.
-   * @return the live list, which ends with an [AppointmentError].
-   */
-  override fun observeAppointments(
-      circleId: String,
-      firstDay: LocalDate,
-      days: Int,
-  ): Flow<List<Synced<Appointment>>> {
-    val window = dayWindow(firstDay, days, zone())
-    if (!isValidDocumentId(circleId)) return flow { throw AppointmentError.InvalidCircleId() }
-
-    return appointments(circleId)
-        .whereGreaterThan(LAST_END_AT_FIELD, window.startMillis)
-        .whereLessThan(START_AT_FIELD, window.endMillis)
-        .observeDocuments(map = { it.toAppointment() }, onError = { it.toAppointmentError() })
-        .map { list -> list.sortedWith(compareBy({ it.value.startAt }, { it.value.id })) }
-  }
-
-  /**
-   * Waits up to [UNSYNCED_WAIT] for Firestore's `waitForPendingWrites()`. Firestore can't say how
-   * many writes are waiting, so a write still waiting after that time counts as not sent.
-   *
-   * The wait fails if the signed-in user changes meanwhile. It then counts as not sent too, since
-   * nothing confirms the writes were received.
-   *
-   * @return true if the writes didn't all reach the server within [UNSYNCED_WAIT].
-   */
-  override suspend fun hasUnsyncedWrites(): Boolean =
-      try {
-        // await() gives null for a Task<Void>, so true marks that the wait finished in time
-        val sent =
-            withTimeoutOrNull(UNSYNCED_WAIT) {
-              firestore.waitForPendingWrites().await()
-              true
-            }
-        sent == null
-      } catch (exception: CancellationException) {
-        throw exception
-      } catch (exception: Exception) {
-        Log.w(TAG, "Couldn't wait for the pending writes", exception)
-        true
-      }
-
-  /**
    * Checks a write before anything is written, and returns the uid of the signed-in user. The
-   * checks run in this order: the circle id, the appointment id, then [appointment] if given, then
-   * the user.
+   * checks run in this order: the circle id, the patient if given, the appointment id, then
+   * [appointment] if given, then the user.
    *
-   * @param circleId the circle id to check.
-   * @param appointmentId the appointment id to check.
-   * @param appointment the appointment to validate, or null for a delete.
+   * @param appointment the appointment to validate, or null for a delete or a cancellation.
+   * @param patientId the circle's patient, only for a create. It must not be empty.
    * @return the uid of the signed-in user, or a failure with the first [AppointmentError] found.
    */
   private fun checkWrite(
       circleId: String,
       appointmentId: String,
       appointment: Appointment? = null,
+      patientId: String? = null,
   ): Result<String> {
     val error =
         when {
           !isValidDocumentId(circleId) -> AppointmentError.InvalidCircleId()
+          patientId?.isEmpty() == true -> AppointmentError.NoPatient()
           !isValidDocumentId(appointmentId) -> AppointmentError.InvalidAppointmentId()
           else -> appointment?.validationError()?.let { AppointmentError.InvalidAppointment(it) }
         }
@@ -264,34 +345,70 @@ class FirebaseAppointmentRepository(
         Result.failure(exception.toAppointmentError())
       }
 
+  // Sync
+
+  /** The refusals reported by the write listeners. */
+  override val writeFailures: Flow<AppointmentWriteFailure> = failures.asSharedFlow()
+
   /**
-   * @param circleId the id of the care circle.
-   * @return the appointments of the circle, at careCircles/{circleId}/appointments.
+   * Waits up to [AppointmentRepository.UNSYNCED_WAIT] for Firestore's `waitForPendingWrites()`.
+   * Firestore can't say how many writes are waiting, so a write still waiting after that time
+   * counts as not sent. A wait that fails, for example because the user changed, counts as not sent
+   * too.
    */
+  override suspend fun hasUnsyncedWrites(): Boolean =
+      try {
+        // await() gives null for a Task<Void>, so true marks that the wait finished in time
+        val sent =
+            withTimeoutOrNull(AppointmentRepository.UNSYNCED_WAIT) {
+              firestore.waitForPendingWrites().await()
+              true
+            }
+        sent == null
+      } catch (exception: CancellationException) {
+        throw exception
+      } catch (exception: Exception) {
+        Log.w(TAG, "Couldn't wait for the pending writes", exception)
+        true
+      }
+
+  // Documents
+
+  /** @return the appointments of the circle, at careCircles/{circleId}/appointments. */
   private fun appointments(circleId: String): CollectionReference =
       firestore
           .collection(CARE_CIRCLES_COLLECTION)
           .document(circleId)
           .collection(APPOINTMENTS_COLLECTION)
 
-  /**
-   * @param circleId the id of the care circle.
-   * @param appointmentId the id of the appointment.
-   * @return the document of the appointment, at careCircles/{circleId}/appointments/{id}.
-   */
+  /** @return the document at careCircles/{circleId}/appointments/{appointmentId}. */
   private fun document(circleId: String, appointmentId: String): DocumentReference =
       appointments(circleId).document(appointmentId)
 
   /**
-   * Reads one appointment document. A document this version of the app can't read is logged and
-   * skipped, so one bad document doesn't break the whole list.
+   * Reads one appointment document.
    *
-   * @return the appointment, or null if the document can't be read.
+   * @return the appointment, or null if the document doesn't exist.
+   * @throws AppointmentError.Unreadable if this version of the app can't read it, for example a
+   *   unit a newer version added.
    */
   private fun DocumentSnapshot.toAppointment(): Appointment? =
       try {
         toObject(Appointment::class.java)
       } catch (exception: RuntimeException) {
+        throw AppointmentError.Unreadable(exception)
+      }
+
+  /**
+   * Reads one document of a list. A document this version of the app can't read is logged and
+   * skipped, so one bad document doesn't break the whole list.
+   *
+   * @return the appointment, or null if the document doesn't exist or can't be read.
+   */
+  private fun DocumentSnapshot.toListedAppointment(): Appointment? =
+      try {
+        toAppointment()
+      } catch (exception: AppointmentError.Unreadable) {
         Log.w(TAG, "Couldn't read appointment ${reference.path}", exception)
         null
       }
@@ -300,32 +417,47 @@ class FirebaseAppointmentRepository(
   private fun Appointment.withTrimmedText(): Appointment =
       copy(title = title.trim(), notes = notes.trim())
 
-  /** @return a copy with [Appointment.lastEndAt] computed from the start and the duration. */
-  private fun Appointment.withLastEndAt(): Appointment = copy(lastEndAt = endAt())
+  /**
+   * A series counts its occurrences in its own zone, so every phone finds the same ones. An edit
+   * keeps the zone of the series it is given. Only a series without one gets the phone's zone, as
+   * when an appointment becomes a series.
+   *
+   * @return a copy whose recurrence has a zone, or this appointment when it doesn't repeat.
+   */
+  private fun Appointment.withSeriesZone(): Appointment {
+    val recurrence = recurrence ?: return this
+    return if (recurrence.zoneId != null) this
+    else copy(recurrence = recurrence.copy(zoneId = zone().id))
+  }
+
+  /** @return a copy with [Appointment.lastEndAt] set to the end of its last occurrence. */
+  private fun Appointment.withLastEndAt(): Appointment = copy(lastEndAt = computeLastEndAt())
 
   /**
    * The fields an edit writes: the editable ones, then the ones the repository sets. A null value
-   * is written too, so an edit can clear the duration or the location.
+   * is written too, so an edit can clear the duration, the location or the recurrence.
    *
-   * @return the field names, mapped to this appointment's values.
+   * @return the field paths, mapped to this appointment's values.
    */
   private fun Appointment.updatedFields(): Map<String, Any?> =
       mapOf(
-          Appointment::title.name to title,
-          Appointment::notes.name to notes,
-          Appointment::startAt.name to startAt,
-          Appointment::durationMinutes.name to durationMinutes,
-          Appointment::location.name to location,
-          Appointment::attendeeIds.name to attendeeIds,
-          Appointment::lastEndAt.name to lastEndAt,
-          Appointment::updatedBy.name to updatedBy,
-          Appointment::updatedAt.name to updatedAt,
-      )
+          TITLE_FIELD to title,
+          NOTES_FIELD to notes,
+          START_AT_FIELD to startAt,
+          DURATION_MINUTES_FIELD to durationMinutes,
+          LOCATION_FIELD to location,
+          ATTENDEE_IDS_FIELD to attendeeIds,
+          REMINDER_MINUTES_BEFORE_FIELD to reminderMinutesBefore,
+          LAST_END_AT_FIELD to lastEndAt,
+          UPDATED_BY_FIELD to updatedBy,
+          UPDATED_AT_FIELD to updatedAt,
+      ) + recurrenceFields(recurrence)
 
   /**
-   * Maps a Firestore failure to the error the callers expect. An [AppointmentError] is kept as is.
+   * Maps a Firestore failure to the error the callers expect.
    *
-   * @return the matching [AppointmentError], or [AppointmentError.Unknown] with this exception.
+   * @return this exception if it is already an [AppointmentError], the matching one, or
+   *   [AppointmentError.Unknown] with this exception.
    */
   private fun Exception.toAppointmentError(): AppointmentError =
       when (this) {
@@ -341,20 +473,79 @@ class FirebaseAppointmentRepository(
         else -> AppointmentError.Unknown(this)
       }
 
-  private companion object {
-    const val TAG = "FirebaseAppointmentRepository"
-    const val CARE_CIRCLES_COLLECTION = "careCircles"
-    const val APPOINTMENTS_COLLECTION = "appointments"
-    const val FAILURE_BUFFER = 16
-    val LAST_END_AT_FIELD = Appointment::lastEndAt.name
-    val START_AT_FIELD = Appointment::startAt.name
+  /**
+   * The field names and paths are internal, so the rules tests send the writes the repository
+   * really makes.
+   */
+  internal companion object {
+    /** The tag of this repository's log lines. */
+    private const val TAG = "FirebaseAppointmentRepository"
 
-    // How long hasUnsyncedWrites waits for the server. Long enough for a write to be sent online,
-    // short enough not to keep the user waiting at sign-out.
-    val UNSYNCED_WAIT = 2.seconds
+    /** The collection of the care circles, which hold the appointments. */
+    private const val CARE_CIRCLES_COLLECTION = "careCircles"
 
-    // Runs the failure listener on the thread that completes the task, not on the main thread.
-    // tryEmit is safe from any thread, and tests then need no Android looper.
-    val DIRECT_EXECUTOR = Executor(Runnable::run)
+    /** The collection of the appointments, inside each care circle. */
+    private const val APPOINTMENTS_COLLECTION = "appointments"
+
+    /** How many refusals wait for a slow collector of [writeFailures]. */
+    private const val FAILURE_BUFFER = 16
+
+    /** The first start, which the calendar's query and an edit use. */
+    @JvmField val START_AT_FIELD = Appointment::startAt.name
+
+    /** The end of the last occurrence, which the calendar's query and an edit use. */
+    @JvmField val LAST_END_AT_FIELD = Appointment::lastEndAt.name
+
+    /** The last editor, which an edit and [cancelOccurrence] set. */
+    @JvmField val UPDATED_BY_FIELD = Appointment::updatedBy.name
+
+    /** The time of the last change, which an edit and [cancelOccurrence] set. */
+    @JvmField val UPDATED_AT_FIELD = Appointment::updatedAt.name
+
+    /** The field of the recurrence, whose fields an edit writes one by one. */
+    @JvmField val RECURRENCE_FIELD = Appointment::recurrence.name
+
+    /** The path of the cancelled starts, which [cancelOccurrence] adds to. */
+    @JvmField val CANCELLED_STARTS_PATH = "$RECURRENCE_FIELD.${Recurrence::cancelledStarts.name}"
+
+    // The other fields an edit writes, and the field of each recurrence value. The rules tests
+    // don't need them, so they stay private.
+    private val TITLE_FIELD = Appointment::title.name
+    private val NOTES_FIELD = Appointment::notes.name
+    private val DURATION_MINUTES_FIELD = Appointment::durationMinutes.name
+    private val LOCATION_FIELD = Appointment::location.name
+    private val ATTENDEE_IDS_FIELD = Appointment::attendeeIds.name
+    private val REMINDER_MINUTES_BEFORE_FIELD = Appointment::reminderMinutesBefore.name
+    private val UNIT_PATH = "$RECURRENCE_FIELD.${Recurrence::unit.name}"
+    private val EVERY_PATH = "$RECURRENCE_FIELD.${Recurrence::every.name}"
+    private val UNTIL_AT_PATH = "$RECURRENCE_FIELD.${Recurrence::untilAt.name}"
+    private val ZONE_ID_PATH = "$RECURRENCE_FIELD.${Recurrence::zoneId.name}"
+
+    /**
+     * Runs the failure listener on the thread that completes the task, not on the main thread.
+     * `tryEmit` is safe from any thread, and tests then need no Android looper.
+     */
+    private val DIRECT_EXECUTOR = Executor(Runnable::run)
+
+    /**
+     * The paths an edit writes for [recurrence]. Each field of a series is its own path, and the
+     * cancelled starts are left out, so an edit keeps a cancellation made meanwhile on another
+     * phone. When an appointment becomes a series, Firestore creates the map and the cancelled
+     * starts read back empty.
+     *
+     * @return null for the whole recurrence of a one-off appointment, or a path for each field of a
+     *   series except the cancelled starts.
+     */
+    fun recurrenceFields(recurrence: Recurrence?): Map<String, Any?> =
+        if (recurrence == null) {
+          mapOf(RECURRENCE_FIELD to null)
+        } else {
+          mapOf(
+              UNIT_PATH to recurrence.unit.name,
+              EVERY_PATH to recurrence.every,
+              UNTIL_AT_PATH to recurrence.untilAt,
+              ZONE_ID_PATH to recurrence.zoneId,
+          )
+        }
   }
 }

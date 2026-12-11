@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.data.circle.FirebaseCareCircleRepository
+import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
 import com.github.se.amber.data.onboarding.FirebaseOnboardingRepository
 import com.github.se.amber.data.profile.FirebaseProfileRepository
 import com.github.se.amber.model.circle.CareCircle
@@ -51,7 +52,7 @@ class EmulatorAdminTest {
     FirebaseEmulator.useForDefaultApp()
     uid =
         checkNotNull(Firebase.auth.createUserWithEmailAndPassword(email, PASSWORD).await().user).uid
-    FirebaseProfileRepository()
+    FirebaseProfileRepository(AlwaysOnlineMonitor)
         .createProfile(Person(firstName = "Ada"), Role.CAREGIVER)
         .getOrThrow()
     circle = FirebaseOnboardingRepository().createInitialCareCircle("Family").getOrThrow()
@@ -69,20 +70,22 @@ class EmulatorAdminTest {
   fun setStorageBucket_givesTheCircleItsBucketAndKeepsItsOtherFields() = runBlocking {
     EmulatorAdmin.setStorageBucket(circle.id, "demo-amber-bucket")
 
-    val stored = FirebaseCareCircleRepository().getCircle(circle.id).getOrThrow()
+    val stored = FirebaseCareCircleRepository(AlwaysOnlineMonitor).getCircle(circle.id).getOrThrow()
     assertEquals(circle.copy(storageBucket = "demo-amber-bucket"), stored)
   }
 
+  /**
+   * Every subcollection of the circle is deleted the same way, so one story is enough to check it.
+   * An appointment would need a circle with a patient, which this caregiver alone can't have.
+   */
   @Test
-  fun deleteCircle_alsoDeletesItsStoriesAndAppointments() = runBlocking {
+  fun deleteCircle_alsoDeletesItsSubcollections() = runBlocking {
     val circleDocument = Firebase.firestore.collection("careCircles").document(circle.id)
     circleDocument.collection("stories").document("s1").set(mapOf("id" to "s1")).await()
-    circleDocument.collection("appointments").document("a1").set(mapOf("id" to "a1")).await()
 
     EmulatorAdmin.deleteCircle(circle.id)
 
     assertTrue(EmulatorAdmin.documentNames("careCircles/${circle.id}/stories").isEmpty())
-    assertTrue(EmulatorAdmin.documentNames("careCircles/${circle.id}/appointments").isEmpty())
     assertTrue(EmulatorAdmin.documentNames("careCircles").none { it.endsWith("/${circle.id}") })
   }
 

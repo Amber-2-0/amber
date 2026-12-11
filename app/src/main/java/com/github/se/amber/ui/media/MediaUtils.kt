@@ -1,5 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 
@@ -9,20 +10,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.github.se.amber.data.media.picture.PersonPhotoRef
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.theme.RELATED_PERSON_BUTTON_MAX_WIDTH
 import java.util.Locale
 
 object MediaUtilsTestTags {
@@ -93,6 +96,9 @@ fun DisplayBox(
 /**
  * Displays a clickable button for a person related to a media.
  *
+ * When [Person.id] is set, the photo stored for that person in the signed-in user's active circle
+ * is loaded.
+ *
  * @param person the person to display
  * @param onClick called with the id of the person when the button is clicked
  * @param modifier modifier to apply to the button
@@ -105,15 +111,24 @@ fun DisplayRelatedPersonButton(
     testTag: String? = null,
 ) {
   val nameToUse = person.nickname?.takeIf { it.isNotBlank() } ?: person.firstName
-  // the column is already placed here in advance for when the profile picture will be implemented
-  Column(horizontalAlignment = Alignment.CenterHorizontally) {
+  val stored = person.id.takeIf { it.isNotBlank() }?.let(::PersonPhotoRef)
+  Column(
+      modifier = modifier.widthIn(max = RELATED_PERSON_BUTTON_MAX_WIDTH),
+      horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    PersonPhoto(model = stored, name = nameToUse)
+    val colorScheme = MaterialTheme.colorScheme
     DisplayPatientButton(
-        modifier = modifier.padding(PADDING_MINI),
         buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
         outlined = true,
         fillWidth = false,
+        growWithText = true,
         text = nameToUse,
         textStyle = MaterialTheme.typography.titleMedium,
+        textCloseToButton = true,
+        containerColor = colorScheme.surfaceContainerHigh,
+        contentColor = colorScheme.onSurface,
+        borderColor = colorScheme.onSurface,
         onClick = { onClick(person.id) },
         testTag = testTag,
     )

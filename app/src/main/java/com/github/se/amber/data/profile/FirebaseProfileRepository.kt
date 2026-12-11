@@ -1,9 +1,13 @@
 // Written by Neha Chakraborty and Copilot
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.profile
 
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -16,18 +20,20 @@ import com.google.firebase.firestore.firestore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.tasks.await
 
-/** Firebase-backed implementation of [ProfileRepository]. */
+/**
+ * Firebase-backed implementation of [ProfileRepository].
+ *
+ * @param connectivityMonitor when it says offline, profiles are read from the phone's copy only, so
+ *   the call answers at once (see [read]).
+ */
 class FirebaseProfileRepository(
+    private val connectivityMonitor: ConnectivityMonitor,
     private val auth: FirebaseAuth = Firebase.auth,
     private val firestore: FirebaseFirestore = Firebase.firestore,
 ) : ProfileRepository {
 
   override suspend fun createProfile(person: Person, role: Role): Result<Unit> {
-    val cleanedPerson =
-        person.copy(
-            firstName = person.firstName.trim(),
-            lastName = person.lastName.trim(),
-        )
+    val cleanedPerson = person.cleanedForOnboarding()
     if (cleanedPerson.firstName.isBlank()) {
       return Result.failure(ProfileCreationError.InvalidPersonDetails)
     }
@@ -60,11 +66,7 @@ class FirebaseProfileRepository(
   }
 
   override suspend fun updateOnboardingProfile(person: Person, role: Role): Result<Unit> {
-    val cleanedPerson =
-        person.copy(
-            firstName = person.firstName.trim(),
-            lastName = person.lastName.trim(),
-        )
+    val cleanedPerson = person.cleanedForOnboarding()
     if (cleanedPerson.firstName.isBlank() || cleanedPerson.lastName.isBlank()) {
       return Result.failure(ProfileUpdateError.InvalidPersonDetails)
     }
@@ -86,7 +88,7 @@ class FirebaseProfileRepository(
                 profileReference,
                 existing.copy(
                     role = role,
-                    person = cleanedPerson.copy(id = uid, nickname = existing.person.nickname),
+                    person = cleanedPerson.copy(id = uid),
                     circleIds = emptyList(),
                 ),
             )
@@ -110,7 +112,7 @@ class FirebaseProfileRepository(
     if (uid.isBlank()) return Result.success(null)
 
     return try {
-      val snapshot = firestore.collection(USERS_COLLECTION).document(uid).get().await()
+      val snapshot = firestore.collection(USERS_COLLECTION).document(uid).read(connectivityMonitor)
       when {
         !snapshot.exists() -> Result.success(null)
         // toObject() would silently fall back to the default role
@@ -185,3 +187,11 @@ class FirebaseProfileRepository(
     val ROLE_FIELD = UserProfile::role.name
   }
 }
+
+/** Trims names and stores a blank nickname as null, matching CareCircle person writes. */
+private fun Person.cleanedForOnboarding(): Person =
+    copy(
+        firstName = firstName.trim(),
+        lastName = lastName.trim(),
+        nickname = nickname?.trim()?.takeIf { it.isNotEmpty() },
+    )

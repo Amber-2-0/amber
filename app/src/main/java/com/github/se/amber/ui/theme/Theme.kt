@@ -1,4 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.theme
@@ -45,6 +47,8 @@ internal val DarkColorScheme =
         onBackground = Color.White,
         surface = deepCyan,
         onSurface = Color.White,
+
+        /** Muted panel behind a text story card */
         surfaceVariant = cyanSurfaceHighest,
         onSurfaceVariant = mistCyan,
         surfaceTint = cyan,
@@ -99,6 +103,8 @@ internal val LightColorScheme =
         onBackground = warmBlack,
         surface = warmWhite,
         onSurface = warmBlack,
+
+        /** Muted panel behind a text story card */
         surfaceVariant = warmSurfaceHighest,
 
         /** Muted text, unselected icon */

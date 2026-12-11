@@ -1,13 +1,16 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media
 
+import android.util.Log
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaStatus
 import com.github.se.amber.model.media.MemoryDate
+import com.google.firebase.firestore.DocumentSnapshot
 import java.time.DateTimeException
 import java.time.Month
 
@@ -20,11 +23,6 @@ import java.time.Month
  * Reading accepts any kind of number for a number field: Firestore gives integers as Long, and
  * JSON gives back a whole Double (e.g. a latitude of 46.0) as an integer.
  */
-
-private const val TYPE = "type"
-private const val TYPE_PICTURE = "picture"
-private const val TYPE_AUDIO = "audio"
-private const val TYPE_TEXT = "text"
 
 /**
  * This media's stored fields, as a map of plain values; its [MediaItem.id] isn't included. A null
@@ -58,7 +56,7 @@ fun MediaItem.toMap(): Map<String, Any?> {
                 "transcript" to transcript,
                 "waveform" to waveform,
             )
-        is MediaItem.Text -> mapOf(TYPE to TYPE_TEXT, "text" to text)
+        is MediaItem.Text -> mapOf(TYPE to TYPE_TEXT, "title" to title, "text" to text)
       }
   return common + own
 }
@@ -77,6 +75,23 @@ fun mediaItemFromMap(id: String, map: Map<String, Any?>): MediaItem? =
     } catch (_: BadFieldException) {
       null
     }
+
+/**
+ * The fields written to this media's Firestore document: those of [toMap], plus the `id` the
+ * security rules check. They refuse to create a document without it.
+ */
+internal fun MediaItem.toDocument(): Map<String, Any?> = toMap() + (MEDIA_ID_FIELD to id)
+
+/**
+ * The media stored in this Firestore document; null if there is no document, or if this app version
+ * can't read it (e.g. a kind of media added by a newer version), which is logged.
+ */
+internal fun DocumentSnapshot.toMediaItem(): MediaItem? {
+  val data: Map<String, Any> = data ?: return null
+  return mediaItemFromMap(id, data).also {
+    if (it == null) Log.w(TAG, "Couldn't read media ${reference.path}: unknown type or bad field")
+  }
+}
 
 /** A field of a stored media holds the wrong kind of value. */
 private class BadFieldException(key: String) : Exception("Bad media field: $key")
@@ -132,12 +147,14 @@ private class Fields(private val map: Map<String, Any?>) {
               authorId = authorId,
               storagePath = storagePath,
               createdAt = createdAt,
-              description = description,
+              // A text can have no description: a stored null stays null instead of becoming ""
+              description = stringOrNull("description"),
               date = date,
               location = location,
               shownIds = shownIds,
               authorizedIds = authorizedIds,
               status = status,
+              title = string("title"),
               text = string("text"),
           )
       else -> null // missing or unknown type
@@ -239,3 +256,33 @@ private class Fields(private val map: Map<String, Any?>) {
         else -> throw BadFieldException(key)
       }
 }
+
+/** The `id` field of a media document, the same as the document's name. */
+internal const val MEDIA_ID_FIELD = "id"
+internal const val MEDIA_STATUS_FIELD = "status"
+internal const val MEDIA_CREATED_AT_FIELD = "createdAt"
+internal const val MEDIA_SHOWN_IDS_FIELD = "shownIds"
+
+/**
+ * The fields of a media document its author may change, the same as in the security rules
+ * (`onlyEditableMediaFieldsChanged`). A type only has some of them: `title` and `text` for a text,
+ * `transcript` for an audio.
+ */
+internal val EDITABLE_MEDIA_FIELDS =
+    setOf(
+        "description",
+        "date",
+        "location",
+        "shownIds",
+        "authorizedIds",
+        "text",
+        "title",
+        "transcript",
+    )
+
+private const val TYPE = "type"
+private const val TYPE_PICTURE = "picture"
+private const val TYPE_AUDIO = "audio"
+private const val TYPE_TEXT = "text"
+
+private const val TAG = "MediaItemMapping"

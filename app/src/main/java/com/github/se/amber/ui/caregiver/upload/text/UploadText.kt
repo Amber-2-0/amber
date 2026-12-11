@@ -1,11 +1,11 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
 import android.content.res.Configuration
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,11 +20,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -35,24 +35,23 @@ import com.github.se.amber.R
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialog
 import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
-import com.github.se.amber.ui.caregiver.upload.media.DisplayScrollableDatePicker
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
-import com.github.se.amber.ui.navigation.AmberTopBar
-import com.github.se.amber.ui.navigation.TopNavigationAction
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
-import com.github.se.amber.ui.theme.MAX_CHAR_DESCRIPTION
 import com.github.se.amber.ui.theme.MAX_CHAR_NAME
+import com.github.se.amber.ui.theme.MAX_CHAR_TEXT
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.TEXT_FIELD_DEFAULT
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
 import java.time.LocalDate
 
 /** Test tags used by the caregiver Upload Text screen. */
@@ -68,10 +67,11 @@ object UploadTextTestTags {
  * Displays the text upload screen.
  *
  * The form matches the picture upload screen, with a title field in place of the camera and gallery
- * buttons. The title box is not stored on [MediaItem.Text] yet. The description box keeps that
- * label, but its text is the story body, [MediaItem.Text.text]. A text story has no shared caption,
- * so [MediaItem.description] stays empty. What is typed is sent to [viewModel]. [onUpload] and
- * [goBack] only move between screens.
+ * buttons. The title box is [MediaItem.Text.title]. The description box keeps that label, but its
+ * text is the story body, [MediaItem.Text.text]. A text story has no shared caption, so
+ * [MediaItem.description] stays null. The people and the place use the same selectors as the
+ * picture screen. What is typed is sent to [viewModel]. [onUpload] and [goBack] only move between
+ * screens.
  *
  * @param viewModel the view model that owns the story being typed.
  * @param onUpload called after the view model reports that the story was uploaded.
@@ -84,15 +84,16 @@ fun UploadTextScreen(
     goBack: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val errorMsgRes = uiState.common.errorMsgRes
-  val context = LocalContext.current
+  val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
+  val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
   val resources = LocalResources.current
 
-  LaunchedEffect(errorMsgRes) {
-    if (errorMsgRes != null) {
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  uiState.common.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
   }
 
   val currentOnUpload by rememberUpdatedState(onUpload)
@@ -106,12 +107,11 @@ fun UploadTextScreen(
 
   Scaffold(
       topBar = {
-        AmberTopBar(action = TopNavigationAction.CANCEL, onBackClick = goBack) {
-          DisplayCaregiverTitle(
-              Modifier.testTag(UploadTextTestTags.TITLE),
-              stringResource(R.string.uploadTextTitle),
-          )
-        }
+        CancelTopBar(
+            title = stringResource(R.string.uploadTextTitle),
+            titleTestTag = UploadTextTestTags.TITLE,
+            onBackClick = goBack,
+        )
       },
       content = { paddingValues ->
         Column(
@@ -138,7 +138,7 @@ fun UploadTextScreen(
           }
 
           // Labeled "Description" like the audio screen. The value is the story body (`text`),
-          // not MediaItem.description, which stays empty for a text story.
+          // not MediaItem.description, which stays null for a text story.
           Column(Modifier.testTag(UploadTextTestTags.DESCRIPTION)) {
             DisplayTextField(
                 modifier = Modifier.height(TEXT_FIELD_BIG),
@@ -148,15 +148,24 @@ fun UploadTextScreen(
                 placeholder = stringResource(R.string.uploadTextDescriptionPlaceholder),
                 emptyErrorMessage = stringResource(R.string.uploadTextDescriptionEmpty),
                 maxLines = MAX_LINE_DESCRIPTION,
-                maxChar = MAX_CHAR_DESCRIPTION,
+                maxChar = MAX_CHAR_TEXT,
             )
           }
 
-          DisplayWhoIsInvolved(onAddPerson = viewModel::onAddPerson)
+          DisplayWhoIsInvolved(
+              options = options.mapValues { (_, label) -> label.asString(resources) },
+              shownIds = uiState.common.shownIds,
+              toggleShownId = viewModel::toggleShownId,
+              onAddPerson = viewModel::onAddPerson,
+          )
 
           DisplayLocation(
+              savedPlaceNamesById = placeOptions,
               state = uiState.common.location,
+              onSavedPlaceClick = viewModel::selectPlace,
               onQueryChange = viewModel::setPlaceQuery,
+              onSuggestionClick = viewModel::selectPlace,
+              onRetrySearch = viewModel::retryPlaceSearch,
           )
 
           DisplayScrollableDatePicker(
@@ -181,26 +190,16 @@ fun UploadTextScreen(
   )
 
   AddPersonDialog(
-      isOpen = uiState.common.isAddPersonOpen,
-      isAddingPerson = uiState.common.isAddingPerson,
-      canAddPerson = uiState.common.canAddPerson,
-      firstName = uiState.common.personFirstName,
-      lastName = uiState.common.personLastName,
-      nickname = uiState.common.personNickname,
-      firstNameError = uiState.common.personFirstNameError?.asString(resources),
-      lastNameError = uiState.common.personLastNameError?.asString(resources),
-      nicknameError = uiState.common.personNicknameError?.asString(resources),
-      onFirstNameChange = viewModel::setPersonFirstName,
-      onLastNameChange = viewModel::setPersonLastName,
-      onNicknameChange = viewModel::setPersonNickname,
-      onDismiss = viewModel::dismissAddPerson,
-      onSave = viewModel::addPerson,
+      common = uiState.common,
+      viewModel = viewModel,
+      resources = resources,
   )
 }
 
 /** Preview of [UploadTextScreen] in light mode. */
 @Preview(showBackground = true, showSystemUi = true, name = "Upload text light")
 @Composable
+@NonRestartableComposable
 internal fun UploadTextScreenPreview(
     viewModel: UploadTextViewModel = remember { UploadTextViewModel() },
 ) {
@@ -215,6 +214,7 @@ internal fun UploadTextScreenPreview(
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
+@NonRestartableComposable
 internal fun UploadTextScreenDarkPreview(
     viewModel: UploadTextViewModel = remember { UploadTextViewModel() },
 ) {

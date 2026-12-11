@@ -58,9 +58,9 @@ object CaregiverChoiceTestTags {
 /**
  * Caregiver onboarding step: choose to create a new care circle or join an existing one.
  *
- * The top Cancel calls [onBack], which returns to the previous screen so a wrong role can be chosen
- * again. [onCreateCircle] and [onJoinCircle] are invoked directly from the buttons so a navigation
- * owner can route to CreateCareCircle or EnterInvitation respectively.
+ * The top Go back calls [onBack], which returns to the previous screen so a wrong role can be
+ * chosen again. [onCreateCircle] and [onJoinCircle] are invoked directly from the buttons so a
+ * navigation owner can route to CreateCareCircle or EnterInvitation respectively.
  */
 @Composable
 fun CaregiverChoiceScreen(
@@ -74,7 +74,7 @@ fun CaregiverChoiceScreen(
   Scaffold(
       containerColor = MaterialTheme.colorScheme.background,
       contentColor = MaterialTheme.colorScheme.onBackground,
-      topBar = { AmberTopBar(action = TopNavigationAction.CANCEL, onBackClick = onBack) },
+      topBar = { AmberTopBar(action = TopNavigationAction.GO_BACK, onBackClick = onBack) },
   ) { innerPadding ->
     Column(
         modifier =

@@ -1,5 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding
 
@@ -11,14 +13,18 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleScreen
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleTestTags
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleViewModel
 import com.github.se.amber.ui.theme.AmberAppTheme
+import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
@@ -40,7 +46,7 @@ class CreateCareCircleInstrumentedTest {
   @Before
   fun setUp() {
     repository = FakeOnboardingRepository()
-    viewModel = CreateCareCircleViewModel(repository)
+    viewModel = CreateCareCircleViewModel(repository, UnusedPhotos, ReadyCircles)
     createdCount.set(0)
     composeTestRule.setContent {
       AmberAppTheme(darkTheme = false, dynamicColor = false) {
@@ -113,6 +119,33 @@ class CreateCareCircleInstrumentedTest {
       */
       repository.completedRequests.get() == 1 && !viewModel.uiState.value.isLoading
     }
+  }
+
+  private object UnusedPhotos : PersonPhotoRepository {
+    override suspend fun setPhoto(circle: CareCircle, personId: String, file: File) =
+        Result.success(Unit)
+
+    override suspend fun getPhotoFile(circle: CareCircle, storagePath: String) = error("unused")
+
+    override suspend fun savePendingPhoto(file: File) = Result.success(file)
+
+    override suspend fun uploadPendingPhoto(circle: CareCircle) = Result.success(Unit)
+
+    override suspend fun pendingPhoto(): File? = null
+
+    override suspend fun removePendingPhoto() = Result.success(Unit)
+
+    override suspend fun clearLocalPhotos() = Unit
+  }
+
+  /** A circle that already has a bucket, so the pending-photo upload path can finish. */
+  private object ReadyCircles : CareCircleRepository {
+    override fun newId() = "circle-1"
+
+    override suspend fun getCircle(circleId: String) =
+        Result.success(CareCircle(id = circleId, storageBucket = "bucket"))
+
+    override suspend fun addPerson(circleId: String, person: Person) = error("unused")
   }
 
   private class FakeOnboardingRepository : OnboardingRepository {

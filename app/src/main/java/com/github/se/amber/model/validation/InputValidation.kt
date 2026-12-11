@@ -1,5 +1,7 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.model.validation
 
@@ -127,9 +129,8 @@ object InputValidation {
   const val NAME_MAX_LENGTH = 50
   const val SHORT_TEXT_MAX_LENGTH = 50
   const val DESCRIPTION_MAX_LENGTH = 750
+  const val TEXT_MAX_LENGTH = 5000
   const val PLACE_QUERY_MAX_LENGTH = 100
-  // The longest address SMTP allows (RFC 5321)
-  const val EMAIL_MAX_LENGTH = 254
 
   // The codes FirebaseInvitationCreationRepository generates: no I, O, 0 or 1, which are easy to
   // mix up when read aloud or copied by hand
@@ -154,30 +155,21 @@ object InputValidation {
   /** A short title on one line, like a care circle's name: any characters but invisible ones. */
   val SHORT_TEXT = InputRule(maxLength = SHORT_TEXT_MAX_LENGTH)
 
+  /**
+   * A saved place's name on one line: any visible characters (digits and symbols are fine), at most
+   * [SHORT_TEXT_MAX_LENGTH], and required. Same limits as [SHORT_TEXT]; not [NAME], which only
+   * allows letters.
+   */
+  val PLACE_NAME = SHORT_TEXT
+
   /** A media description: any characters but invisible ones, on several lines. */
   val DESCRIPTION = InputRule(maxLength = DESCRIPTION_MAX_LENGTH, multiLine = true)
 
+  /** A story body: any characters but invisible ones, on several lines. */
+  val TEXT = InputRule(maxLength = TEXT_MAX_LENGTH, multiLine = true)
+
   /** A place typed to be searched for. */
   val PLACE_QUERY = InputRule(maxLength = PLACE_QUERY_MAX_LENGTH, required = false)
-
-  /**
-   * An email address. Stricter than android.util.Patterns.EMAIL_ADDRESS (which doesn't exist in
-   * local unit tests anyway): the part before the @ holds at most 64 characters (RFC 5321) and has
-   * no dot at its start, at its end or next to another, and the domain's dots and hyphens each sit
-   * between two letters or digits. Spaces are kept as typed, so that "i love@otters.com" is refused
-   * rather than silently turned into another address; [InputRule.check] still trims the ends.
-   */
-  val EMAIL =
-      InputRule(
-          maxLength = EMAIL_MAX_LENGTH,
-          format =
-              Regex(
-                  "(?=[^@]{1,64}@)[a-zA-Z0-9+_%\\-]+(\\.[a-zA-Z0-9+_%\\-]+)*" +
-                      "@" +
-                      // Words joined by single dots or hyphens, ending in a dot and a last word
-                      "([a-zA-Z0-9]+[.\\-])*[a-zA-Z0-9]+\\.[a-zA-Z0-9]+"
-              ),
-      )
 
   /** An invitation code, in capitals and without spaces, as they are generated. */
   val INVITATION_CODE =

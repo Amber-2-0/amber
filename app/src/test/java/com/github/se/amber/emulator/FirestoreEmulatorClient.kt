@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.emulator
 
@@ -72,6 +73,56 @@ internal class FirestoreEmulatorClient(
             "updateMask" to mapOf("fieldPaths" to fields.keys.toList()),
         ),
     )
+  }
+
+  /**
+   * Writes like the SDK's update(): only the given field paths change, and the document must exist.
+   * A path such as "recurrence.unit" changes one key of a map and keeps the others.
+   *
+   * @param fields the values to write, by field path.
+   * @param arrayUnion a field path and the values to add to its list, as `FieldValue.arrayUnion`
+   *   does. Null adds nothing.
+   */
+  fun update(
+      path: String,
+      fields: Map<String, Any?>,
+      arrayUnion: Pair<String, List<Any?>>? = null,
+  ): (String?) -> Int = { uid ->
+    val write =
+        mapOf(
+            "update" to mapOf("name" to docName(path), "fields" to encodeFields(nested(fields))),
+            "updateMask" to mapOf("fieldPaths" to fields.keys.toList()),
+            "currentDocument" to mapOf("exists" to true),
+        )
+    val transforms =
+        arrayUnion?.let { (fieldPath, values) ->
+          mapOf(
+              "updateTransforms" to
+                  listOf(
+                      mapOf(
+                          "fieldPath" to fieldPath,
+                          "appendMissingElements" to
+                              mapOf("values" to values.map { encodeValue(it) }),
+                      )
+                  )
+          )
+        } ?: emptyMap()
+    commitAs(bearer(uid), write + transforms)
+  }
+
+  /** @return [fields] by field path, turned into nested maps: "a.b" to 1 gives a = {b: 1}. */
+  private fun nested(fields: Map<String, Any?>): Map<String, Any?> {
+    val root = mutableMapOf<String, Any?>()
+    fields.forEach { (path, value) ->
+      val keys = path.split(".")
+      @Suppress("UNCHECKED_CAST")
+      val parent =
+          keys.dropLast(1).fold(root) { map, key ->
+            map.getOrPut(key) { mutableMapOf<String, Any?>() } as MutableMap<String, Any?>
+          }
+      parent[keys.last()] = value
+    }
+    return root
   }
 
   fun get(path: String): (String?) -> Int = { uid ->

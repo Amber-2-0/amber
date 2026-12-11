@@ -1,11 +1,11 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.media
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,8 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -74,6 +72,9 @@ object MediaCardTestTags {
  *
  * This function must only be used on scrollable screens.
  *
+ * @param onError called with the string resource id of an error of the card. The card does not
+ *   display errors itself and clears the error right after this call, so the caller must keep the
+ *   id and show it (e.g. in a popup).
  * @param modifier modifier to apply to the card
  * @param media the media item we want to apply the description of. By default a picture.
  * @param testTag test tag of the card
@@ -84,6 +85,7 @@ object MediaCardTestTags {
  */
 @Composable
 fun MediaCard(
+    onError: (Int) -> Unit,
     modifier: Modifier = Modifier,
     media: MediaItem = MediaItem.Picture(),
     testTag: String = PatientUtilsTestTags.TITLE,
@@ -92,15 +94,12 @@ fun MediaCard(
 ) {
   var expanded by rememberSaveable { mutableStateOf(false) }
   val uiState by mediaCardViewModel.uiState.collectAsStateWithLifecycle()
-  val context = LocalContext.current
-  // Configuration-aware resources, so the toast follows the app language
-  val resources = LocalResources.current
 
   LaunchedEffect(media, expanded) { if (expanded) mediaCardViewModel.load(media) }
 
   LaunchedEffect(uiState.errorMsgRes) {
     uiState.errorMsgRes?.let { errorMsgRes ->
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_LONG).show()
+      onError(errorMsgRes)
       mediaCardViewModel.clearErrorMsg()
     }
   }
@@ -131,10 +130,15 @@ fun MediaCard(
     }
     // see+/- button, always under the date and at the same place in every card. It is outlined:
     // the media is what the card is about, the details are a secondary action.
+    // Gray fill, black text and border: the details stay readable on the light card
+    val colorScheme = MaterialTheme.colorScheme
     DisplayPatientButton(
         buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
         buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
         outlined = true,
+        containerColor = colorScheme.surfaceContainer,
+        contentColor = colorScheme.onSurface,
+        borderColor = colorScheme.onSurface,
         text =
             stringResource(
                 if (expanded) R.string.mediaCardHideInfos else R.string.mediaCardShowInfos
@@ -160,10 +164,13 @@ fun MediaCard(
                   verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
                   modifier = Modifier.fillMaxWidth(),
               ) {
-                Text(
-                    text = media.description,
-                    modifier = Modifier.testTag(MediaCardTestTags.description(media.id)),
-                )
+                val description = media.description
+                if (!description.isNullOrBlank()) {
+                  Text(
+                      text = description,
+                      modifier = Modifier.testTag(MediaCardTestTags.description(media.id)),
+                  )
+                }
                 Text(
                     text = stringResource(R.string.mediaCardAddedBy, uiState.addedByName),
                     modifier =
@@ -204,5 +211,5 @@ fun MediaCard(
 @Preview(showBackground = true)
 @Composable
 private fun DisplayMediaCardPreview() {
-  AmberAppTheme { MediaCard() }
+  AmberAppTheme { MediaCard(onError = {}) }
 }

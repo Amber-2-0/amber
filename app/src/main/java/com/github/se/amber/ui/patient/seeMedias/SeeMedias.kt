@@ -1,5 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.seeMedias
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,30 +25,31 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.PatientTab.Companion.patientTabs
 import com.github.se.amber.ui.navigation.Tab
-import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 
 object SeeMediasTestTags {
   const val TITLE = "see_medias_title"
   const val PICTURES_BUTTON = "see_medias_pictures_button"
   const val AUDIOS_BUTTON = "see_medias_audios_button"
+  const val TEXTS_BUTTON = "see_medias_texts_button"
 }
 
 /**
- * Displays the See Medias menu for picture and audio stories.
+ * Displays the See Medias menu for picture, audio and text stories.
  *
  * @param viewModel view model that stores the see medias screen state.
  * @param onSeePictureClick callback invoked when see pictures is selected.
  * @param onSeeAudioClick callback invoked when see audio is selected.
+ * @param onSeeTextClick callback invoked when see texts is selected.
  * @param onTabSelected callback invoked when one of the tab in the bottomBarMenu is selected
  */
 @Composable
@@ -53,6 +57,7 @@ fun SeeMediasScreen(
     viewModel: SeeMediasViewModel = viewModel(),
     onSeePictureClick: () -> Unit = {},
     onSeeAudioClick: () -> Unit = {},
+    onSeeTextClick: () -> Unit = {},
     onTabSelected: (Tab) -> Unit = {},
 ) {
 
@@ -83,22 +88,27 @@ fun SeeMediasScreen(
             verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MEDIUM),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          // Two choices of the same weight: both take the full width, one under the other.
-          DisplayPatientButton(
-              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-              text = stringResource(R.string.seeMediasPictures),
+          // The same rows as the caregiver upload menu: an icon in a circle, then the name.
+          DisplayBoxWithIconText(
+              modifier = Modifier.testTag(SeeMediasTestTags.PICTURES_BUTTON),
               icon = Icons.Outlined.PhotoCamera,
-              description = stringResource(R.string.seeMediasPicturesIcon),
+              text = stringResource(R.string.seeMediasPictures),
+              style = MaterialTheme.typography.titleLarge,
               onClick = onSeePictureClick,
-              testTag = SeeMediasTestTags.PICTURES_BUTTON,
           )
-          DisplayPatientButton(
-              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-              text = stringResource(R.string.seeMediasAudios),
+          DisplayBoxWithIconText(
+              modifier = Modifier.testTag(SeeMediasTestTags.AUDIOS_BUTTON),
               icon = Icons.Outlined.Mic,
-              description = stringResource(R.string.seeMediasAudiosIcon),
+              text = stringResource(R.string.seeMediasAudios),
+              style = MaterialTheme.typography.titleLarge,
               onClick = onSeeAudioClick,
-              testTag = SeeMediasTestTags.AUDIOS_BUTTON,
+          )
+          DisplayBoxWithIconText(
+              modifier = Modifier.testTag(SeeMediasTestTags.TEXTS_BUTTON),
+              icon = Icons.Outlined.Description,
+              text = stringResource(R.string.seeMediasTexts),
+              style = MaterialTheme.typography.titleLarge,
+              onClick = onSeeTextClick,
           )
         }
       },

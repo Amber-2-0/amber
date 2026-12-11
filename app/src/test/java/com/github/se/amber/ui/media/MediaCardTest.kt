@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.media
 
@@ -14,10 +15,18 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
@@ -29,6 +38,7 @@ import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import io.mockk.coEvery
 import io.mockk.every
@@ -43,6 +53,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -101,7 +112,8 @@ class MediaCardTest {
       modifier: Modifier = Modifier,
       fontScale: Float = 1f,
       onPersonClick: (String) -> Unit = {},
-  ) {
+      onError: (Int) -> Unit = {},
+  ): MediaCardViewModel {
     val viewModel = MediaCardViewModel(profileRepository, circleRepository, activeCircleRepository)
     composeTestRule.setContent {
       val density = LocalDensity.current
@@ -112,12 +124,14 @@ class MediaCardTest {
               media = media,
               testTag = testTag,
               onPersonClick = onPersonClick,
+              onError = onError,
               mediaCardViewModel = viewModel,
           )
         }
       }
     }
     composeTestRule.waitForIdle()
+    return viewModel
   }
 
   private fun picture(
@@ -136,6 +150,9 @@ class MediaCardTest {
           shownIds = shownIds,
       )
 
+  private fun text(description: String? = null) =
+      MediaItem.Text(id = "m1", authorId = "author", description = description)
+
   /** Clicks the toggle button. Set [expanded] to true if the card is currently expanded. */
   private fun toggle(id: String = "m1", expanded: Boolean = false) {
     val tag =
@@ -144,6 +161,24 @@ class MediaCardTest {
     composeTestRule.onNodeWithTag(tag).performClick()
     composeTestRule.waitForIdle()
   }
+
+  /**
+   * Lets MediaCard use its default `viewModel(key = media.id)` without touching Firebase: the
+   * default factory of this owner returns [viewModel].
+   *
+   * @param viewModel the (fake or mocked) ViewModel handed to MediaCard. It is deliberately
+   *   required, with no default: a default would have to build a real [MediaCardViewModel] and hit
+   *   Firebase, which is exactly what this helper avoids.
+   */
+  private fun viewModelOwner(viewModel: MediaCardViewModel) =
+      object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+        override val viewModelStore = ViewModelStore()
+        override val defaultViewModelProviderFactory =
+            object : ViewModelProvider.Factory {
+              @Suppress("UNCHECKED_CAST")
+              override fun <T : ViewModel> create(modelClass: Class<T>): T = viewModel as T
+            }
+      }
 
   // ---------- toggle ----------
 
@@ -192,6 +227,8 @@ class MediaCardTest {
   /**
    * The toggle, the date and the location are displayed, and the toggle is under both: they are
    * stacked, so a long location cannot push the toggle out of the card.
+   *
+   * @param toggleTag the test tag of the toggle button (show or hide).
    */
   private fun assertHeaderLayoutIsSound(toggleTag: String) {
     composeTestRule.onNodeWithTag(toggleTag).assertIsDisplayed()
@@ -325,6 +362,40 @@ class MediaCardTest {
         .assertTextEquals(string(R.string.mediaCardAddedBy, "Alice"))
   }
 
+  @Test
+  fun expanded_emptyDescription_hidesDescriptionButKeepsAuthor() {
+    setCard(picture(description = ""))
+
+    toggle()
+
+    composeTestRule.onNodeWithTag(MediaCardTestTags.description("m1")).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(MediaCardTestTags.addedBy("m1"))
+        .assertTextEquals(string(R.string.mediaCardAddedBy, "Alice"))
+  }
+
+  @Test
+  fun expanded_blankDescription_hidesDescription() {
+    setCard(picture(description = "   "))
+
+    toggle()
+
+    composeTestRule.onNodeWithTag(MediaCardTestTags.description("m1")).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(MediaCardTestTags.addedBy("m1")).assertIsDisplayed()
+  }
+
+  @Test
+  fun expanded_nullDescription_hidesDescriptionButKeepsAuthor() {
+    setCard(text(description = null))
+
+    toggle()
+
+    composeTestRule.onNodeWithTag(MediaCardTestTags.description("m1")).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(MediaCardTestTags.addedBy("m1"))
+        .assertTextEquals(string(R.string.mediaCardAddedBy, "Alice"))
+  }
+
   // ---------- related persons ----------
 
   @Test
@@ -351,6 +422,12 @@ class MediaCardTest {
     // each related person is a button showing its name, without any comma
     composeTestRule.onNodeWithTag(MediaCardTestTags.relatedItem("m1", 0)).assertTextEquals("Bob")
     composeTestRule.onNodeWithTag(MediaCardTestTags.relatedItem("m1", 1)).assertTextEquals("Carol")
+    assertEquals(
+        2,
+        composeTestRule.onAllNodesWithTag(PersonPhotoTestTags.PHOTO).fetchSemanticsNodes().size,
+    )
+    composeTestRule.onNodeWithText("B", useUnmergedTree = true).assertIsDisplayed()
+    composeTestRule.onNodeWithText("C", useUnmergedTree = true).assertIsDisplayed()
   }
 
   @Test
@@ -438,40 +515,18 @@ class MediaCardTest {
   // ---------- errors ----------
 
   @Test
-  fun authorNotFound_showsToast() {
+  fun authorNotFound_isForwardedOnceAndClearedFromTheCardWithoutLoadingIndicator() {
     coEvery { profileRepository.getProfile("author") } returns Result.success(null)
-
-    setCard(picture())
-    toggle()
-
-    assertEquals(string(R.string.mediaCardErrorAuthorNotFound), ShadowToast.getTextOfLatestToast())
-  }
-
-  @Test
-  fun noError_showsNoToast() {
-    setCard(picture())
-    assertEquals(0, ShadowToast.shownToastCount())
-  }
-
-  @Test
-  fun error_whenExpanded_noLoadingIndicator() {
-    coEvery { profileRepository.getProfile("author") } returns Result.success(null)
-    setCard(picture())
+    val errors = mutableListOf<Int>()
+    val viewModel = setCard(picture(), onError = { errors.add(it) })
+    // Nothing is forwarded before the card is expanded
+    assertTrue(errors.isEmpty())
 
     toggle()
 
+    assertEquals(listOf(R.string.mediaCardErrorAuthorNotFound), errors)
+    assertNull(viewModel.uiState.value.errorMsgRes)
     composeTestRule.onNodeWithTag(MediaCardTestTags.loading("m1")).assertDoesNotExist()
-  }
-
-  @Test
-  fun errorToast_isShownOnlyOnce() {
-    coEvery { profileRepository.getProfile("author") } returns Result.success(null)
-
-    setCard(picture())
-    toggle()
-    composeTestRule.waitForIdle()
-
-    assertEquals(1, ShadowToast.shownToastCount())
   }
 
   @Test
@@ -491,5 +546,56 @@ class MediaCardTest {
     composeTestRule
         .onNodeWithTag(MediaCardTestTags.addedBy("m1"))
         .assertTextEquals("Ajouté par Alice")
+  }
+
+  // ---------- default parameters ----------
+
+  @Test
+  fun mediaCard_withAllDefaultParameters_isDisplayed() {
+    val owner =
+        viewModelOwner(
+            MediaCardViewModel(profileRepository, circleRepository, activeCircleRepository)
+        )
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+        AmberAppTheme(dynamicColor = false) { MediaCard(onError = {}) }
+      }
+    }
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.TITLE).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(MediaCardTestTags.toggleButtonTextShow(MediaItem.Picture().id))
+        .assertIsDisplayed()
+  }
+
+  @Test
+  fun mediaCard_withDefaultModifierTagViewModelAndOnPersonClick_staysUsable() {
+    coEvery { profileRepository.getCurrentProfile() } returns
+        Result.success(userProfile("me", "Patient", listOf("circle1")))
+    coEvery { circleRepository.getCircle("circle1") } returns
+        Result.success(
+            CareCircle(
+                id = "circle1",
+                people = mapOf("p1" to Person(id = "p1", firstName = "Bob")),
+            )
+        )
+    val owner =
+        viewModelOwner(
+            MediaCardViewModel(profileRepository, circleRepository, activeCircleRepository)
+        )
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+        AmberAppTheme(dynamicColor = false) {
+          MediaCard(onError = {}, media = picture(shownIds = listOf("p1")))
+        }
+      }
+    }
+    toggle()
+
+    // default onPersonClick = {}: clicking must simply not crash
+    composeTestRule.onNodeWithTag(MediaCardTestTags.relatedItem("m1", 0)).performClick()
+
+    composeTestRule.onNodeWithTag(MediaCardTestTags.relatedItem("m1", 0)).assertIsDisplayed()
   }
 }

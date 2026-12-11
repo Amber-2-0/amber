@@ -43,6 +43,7 @@ import com.github.se.amber.ui.onboarding.OnboardingOutlinedTextField
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.asString
 
 /** Stable tags for locating the invite form controls and validation message in UI tests. */
@@ -103,6 +104,13 @@ fun InvitationRedemptionScreen(
           style = MaterialTheme.typography.headlineSmall,
           textAlign = TextAlign.Center,
           color = MaterialTheme.colorScheme.primary,
+      )
+
+      // The same explanation as on the screen that creates the code
+      DisplayInformation(
+          modifier = Modifier.fillMaxWidth(),
+          sentences = stringResource(R.string.createInvitationUsage).split("\n"),
+          textAlign = TextAlign.Center,
       )
 
       OnboardingOutlinedTextField(

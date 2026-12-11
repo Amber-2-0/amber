@@ -1,6 +1,7 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.media.audio
@@ -31,7 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
 import com.github.se.amber.data.media.audio.WAVEFORM_BARS
 import com.github.se.amber.ui.caregiver.DisplayCaregiverIconButton
-import com.github.se.amber.ui.patient.DisplayPatientCircularIconButton
+import com.github.se.amber.ui.patient.DisplayPatientIconButton
 import com.github.se.amber.ui.theme.AUDIO_WAVEFORM_BAR_FRACTION
 import com.github.se.amber.ui.theme.AUDIO_WAVEFORM_HEIGHT
 import com.github.se.amber.ui.theme.AUDIO_WAVEFORM_MIN_LEVEL
@@ -186,7 +187,7 @@ private fun MediaAudioIconButton(
     spinnerTestTag: String = "",
 ) {
   if (isPatient) {
-    DisplayPatientCircularIconButton(
+    DisplayPatientIconButton(
         icon = icon,
         description = description,
         enabled = enabled,

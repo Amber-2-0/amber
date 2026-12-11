@@ -1,8 +1,12 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.data.media
 
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
@@ -20,6 +24,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.storage.StorageException
 import io.mockk.every
@@ -141,6 +146,7 @@ class MediaRepositoryFirestoreTest {
       cache: MediaFileCache = newCache(),
       outbox: MediaOutbox = newOutbox(),
       authRepository: AuthRepository = signedInAs("u1"),
+      monitor: ConnectivityMonitor = FakeConnectivityMonitor(),
   ) =
       MediaRepositoryFirebase(
           fileStorage,
@@ -149,6 +155,7 @@ class MediaRepositoryFirestoreTest {
           firestore,
           scheduler,
           authRepository,
+          monitor,
       )
 
   /** A signed-in user with [uid], or nobody when [uid] is null. These tests send media of "u1". */
@@ -210,7 +217,7 @@ class MediaRepositoryFirestoreTest {
   }
 
   private fun stubStoredDocument(document: DocumentSnapshot) {
-    every { mediaDocument.get() } returns Tasks.forResult(document)
+    every { mediaDocument.get(Source.DEFAULT) } returns Tasks.forResult(document)
     every { transaction.get(mediaDocument) } returns document
   }
 
@@ -313,6 +320,16 @@ class MediaRepositoryFirestoreTest {
   }
 
   @Test
+  fun getMediaOfflineReadsOnlyThePhonesCopy() = runTest {
+    every { mediaDocument.get(Source.CACHE) } returns Tasks.forResult(documentOf(picture))
+
+    val read = newRepository(monitor = FakeConnectivityMonitor(online = false)).getMedia("c1", "m1")
+
+    assertEquals(picture, read)
+    verify(exactly = 0) { mediaDocument.get(Source.DEFAULT) }
+  }
+
+  @Test
   fun getMediaIsNullForAMissingOrUnreadableDocument() = runTest {
     val repository = newRepository()
 
@@ -362,7 +379,7 @@ class MediaRepositoryFirestoreTest {
 
     assertEquals("Edited", written.captured["text"])
     assertEquals(
-        setOf("description", "date", "location", "shownIds", "authorizedIds", "text"),
+        setOf("description", "date", "location", "shownIds", "authorizedIds", "text", "title"),
         written.captured.keys,
     )
   }
@@ -496,19 +513,63 @@ class MediaRepositoryFirestoreTest {
   }
 
   @Test
-  fun sendPassesTheContentTypeOfTheFileExtension() = runTest {
+  fun aSentFileThatCantBeKeptOnThePhoneStillEndsTheSend() = runTest {
+    stubStoredDocument(noDocument())
+    val outbox = newOutbox()
+    val repository = newRepository(outbox = outbox)
+    repository.addMedia(circle, picture, source("photo bytes"))
+    // something in the way of the copy on the phone
+    File(File(cacheDir, "careCircles_c1_media_m1.jpg"), "inside")
+        .apply { parentFile!!.mkdirs() }
+        .writeText("x")
+
+    assertEquals(SendResult.DONE, repository.send("c1", "m1"))
+
+    assertEquals(
+        listOf("upload bucket-c1:careCircles/c1/media/m1.jpg", "create document"),
+        events,
+    )
+    assertNull(outbox.get("c1", "m1"))
+    // only the blocking folder: the sent file never made it into the cache
+    assertEquals(listOf("careCircles_c1_media_m1.jpg"), copiesOnPhone())
+  }
+
+  @Test
+  fun sendUploadsAnAudioMemoAsAudioMp4ThenCreatesItsDocumentThenKeepsItOnThePhone() = runTest {
     stubStoredDocument(noDocument())
     val audio =
         MediaItem.Audio(
             id = "m1",
             authorId = picture.authorId,
             storagePath = "careCircles/c1/media/m1.m4a",
+            createdAt = 1L,
+            description = "Grandma's song",
+            durationMs = 3_000L,
+            waveform = listOf(0.2f, 0.8f, 0.5f),
         )
-    val repository = newRepository(outbox = newOutbox())
-    repository.addMedia(circle, audio, source())
+    val outbox = newOutbox()
+    val repository = newRepository(outbox = outbox)
+    repository.addMedia(circle, audio, source("audio bytes"))
 
     assertEquals(SendResult.DONE, repository.send("c1", "m1"))
+
+    // the .m4a first, so the document never points at a missing file
+    assertEquals(
+        listOf("upload bucket-c1:careCircles/c1/media/m1.m4a", "create document"),
+        events,
+    )
+    assertEquals("audio bytes", fileStorage.lastUploadedContent)
+    // the content type comes from the extension, as the Storage rules require
     assertEquals("audio/mp4", fileStorage.lastUploadedContentType)
+    assertEquals(audio.authorId, fileStorage.lastUploadedAuthorId)
+    assertEquals(audio.toMap() + ("id" to "m1"), created.captured)
+    assertNull(outbox.get("c1", "m1"))
+    // the .m4a moved into the cache: it opens without a download
+    assertEquals("audio bytes", repository.getFile(circle, audio).readText())
+    assertEquals(
+        listOf("upload bucket-c1:careCircles/c1/media/m1.m4a", "create document"),
+        events,
+    )
   }
 
   @Test
@@ -641,7 +702,7 @@ class MediaRepositoryFirestoreTest {
 
   @Test
   fun anErrorDuringASendIsRethrownWithItsEntryWaitingAgain() = runTest {
-    // e.g. a TODO() left in the code
+    // e.g. an unexpected NotImplementedError during upload
     fileStorage.onUpload = { throw NotImplementedError("a bug") }
     val outbox = newOutbox()
     val repository = newRepository(outbox = outbox)
@@ -651,6 +712,22 @@ class MediaRepositoryFirestoreTest {
 
     assertTrue("failed with $error", error is NotImplementedError)
     // left SENDING, it would wait for the next start of the app
+    assertEquals(SendState.WAITING, outbox.stateOf("m1"))
+  }
+
+  @Test
+  fun aSendWhoseOutboxCantBeWrittenRetriesLaterWithoutUploading() = runTest {
+    val outbox = newOutbox()
+    val repository = newRepository(outbox = outbox)
+    repository.addMedia(circle, picture, source())
+    // something in the way of the new .json file: the entry can't be marked as sending
+    val json = File(File(outboxDir, "c1"), "m1.json")
+    json.delete()
+    File(json, "inside").apply { parentFile!!.mkdirs() }.writeText("x")
+
+    assertEquals(SendResult.RETRY, repository.send("c1", "m1"))
+
+    assertEquals(emptyList<String>(), events)
     assertEquals(SendState.WAITING, outbox.stateOf("m1"))
   }
 

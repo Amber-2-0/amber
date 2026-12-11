@@ -1,59 +1,56 @@
 // Written by MeiliV, with assistance from OpenAI Codex
-// Modified by nehachak1, with assistance from Claude Code
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.ui.authentication
+package com.github.se.amber.ui.authentication.signIn
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.credentials.CredentialManager
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
+import com.github.se.amber.data.consent.FakeTermsConsentRepository
+import com.github.se.amber.data.consent.TermsConsentRepositoryProvider
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.authentication.AuthUser
-import com.github.se.amber.model.validation.InputValidation
-import com.github.se.amber.ui.authentication.signIn.AuthenticationComponentTestTags
-import com.github.se.amber.ui.authentication.signIn.EmailSignInContent
-import com.github.se.amber.ui.authentication.signIn.EmailSignInContentPreview
-import com.github.se.amber.ui.authentication.signIn.EmailSignInScreen
-import com.github.se.amber.ui.authentication.signIn.EmailSignInTestTags
-import com.github.se.amber.ui.authentication.signIn.EmailSignInUIState
-import com.github.se.amber.ui.authentication.signIn.EmailSignInViewModel
 import com.github.se.amber.ui.onboarding.AmberHeaderTestTags
-import com.github.se.amber.ui.utils.UiText
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
-
-private const val EMAIL_HIDDEN = "Email sign-in is commented out until it is implemented"
 
 /**
- * Tests the email sign-in screen's rendering, input, loading state, and callbacks with Compose.
+ * Tests the sign-in screen's rendering, loading state, and callbacks with Compose.
  *
- * A real [com.github.se.amber.ui.authentication.signIn.EmailSignInViewModel] covers email entry,
- * the Continue button state, and existing-user navigation. Mocked ViewModels isolate Google button
- * clicks and error-clearing behavior.
+ * A real [EmailSignInViewModel] covers existing-user navigation. Mocked ViewModels isolate Google
+ * button clicks and error-clearing behavior.
  */
 @RunWith(RobolectricTestRunner::class)
 class EmailSignInScreenTest {
@@ -65,8 +62,9 @@ class EmailSignInScreenTest {
 
   private val repository = mockk<AuthRepository>()
   private val credentialManager = mockk<CredentialManager>()
+  private val terms = FakeTermsConsentRepository()
+  private val connectivity = FakeConnectivityMonitor()
   private lateinit var viewModel: EmailSignInViewModel
-  private var continueCount = 0
   private var googleSignInCount = 0
 
   /** Creates a ViewModel with a fixed [state] for UI states and interaction checks. */
@@ -78,8 +76,7 @@ class EmailSignInScreenTest {
   @Before
   fun setUp() {
     every { repository.currentUser } returns null
-    viewModel = EmailSignInViewModel(repository)
-    continueCount = 0
+    viewModel = EmailSignInViewModel(repository, terms, connectivity)
     googleSignInCount = 0
   }
 
@@ -89,7 +86,6 @@ class EmailSignInScreenTest {
       EmailSignInScreen(
           credentialManager = credentialManager,
           emailSignInViewModel = model,
-          onContinue = { continueCount++ },
           onGoogleSignIn = { googleSignInCount++ },
       )
     }
@@ -108,63 +104,28 @@ class EmailSignInScreenTest {
     composeTestRule.onNodeWithTag(AuthenticationComponentTestTags.TERMS_FOOTER).assertIsDisplayed()
   }
 
-  @Ignore(EMAIL_HIDDEN)
   @Test
-  fun screenShowsHeading() {
-    setScreen()
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.HEADING).assertIsDisplayed()
-  }
-
-  @Ignore(EMAIL_HIDDEN)
-  @Test
-  fun screenShowsEmailField() {
-    setScreen()
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.EMAIL_FIELD).assertIsDisplayed()
-  }
-
-  @Ignore(EMAIL_HIDDEN)
-  @Test
-  fun continueButtonIsDisabledWhileEmailIsBlank() {
-    setScreen()
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.CONTINUE_BUTTON).assertIsNotEnabled()
-  }
-
-  @Ignore(EMAIL_HIDDEN)
-  @Test
-  fun continueButtonIsEnabledOnceEmailIsTyped() {
-    setScreen()
-    composeTestRule
-        .onNodeWithTag(EmailSignInTestTags.EMAIL_FIELD)
-        .performTextInput("person@example.com")
-
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.CONTINUE_BUTTON).assertIsEnabled()
-  }
-
-  @Ignore(EMAIL_HIDDEN)
-  @Test
-  fun continueButtonIsDisabledForWhitespaceEmail() {
-    setScreen(mockViewModel(EmailSignInUIState(email = "  ")))
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.CONTINUE_BUTTON).assertIsNotEnabled()
-  }
-
-  @Test
-  fun theScreenWelcomesTheUserAndGoogleIsTheOnlySignInOption() {
+  fun theScreenSaysWhatAmberIsFor_andShowsTheGoogleButton() {
     setScreen()
 
     composeTestRule
-        .onNodeWithTag(EmailSignInTestTags.WELCOME)
-        .assertTextEquals(string(R.string.signInWelcome))
+        .onNodeWithTag(EmailSignInTestTags.TAGLINE)
+        .assertTextEquals(string(R.string.signInTagline))
     composeTestRule
-        .onNodeWithTag(EmailSignInTestTags.INSTRUCTION)
-        .assertTextEquals(string(R.string.signInInstruction))
+        .onNodeWithTag(EmailSignInTestTags.DESCRIPTION)
+        .assertTextEquals(string(R.string.signInDescription))
+    composeTestRule.onNodeWithTag(AuthenticationComponentTestTags.HIGHLIGHTS).assertIsDisplayed()
     composeTestRule.onNodeWithTag(EmailSignInTestTags.GOOGLE_BUTTON).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.HEADING).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.EMAIL_FIELD).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.CONTINUE_BUTTON).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.OR_DIVIDER).assertDoesNotExist()
     composeTestRule
         .onNodeWithTag(AuthenticationComponentTestTags.TERMS_FOOTER)
-        .assertTextEquals(string(R.string.signInTermsFooter))
+        .assertTextEquals(
+            ApplicationProvider.getApplicationContext<Context>()
+                .getString(
+                    R.string.signInTermsFooter,
+                    string(R.string.termsOfServiceTitle),
+                    string(R.string.privacyPolicyTitle),
+                )
+        )
   }
 
   @Test
@@ -173,8 +134,8 @@ class EmailSignInScreenTest {
     setScreen()
 
     composeTestRule
-        .onNodeWithTag(EmailSignInTestTags.WELCOME)
-        .assertTextEquals("Bienvenue sur Amber")
+        .onNodeWithTag(EmailSignInTestTags.TAGLINE)
+        .assertTextEquals("Vos souvenirs, à portée de main")
     composeTestRule
         .onNodeWithTag(EmailSignInTestTags.GOOGLE_BUTTON)
         .assertTextEquals("Se connecter avec Google")
@@ -184,13 +145,13 @@ class EmailSignInScreenTest {
   fun googleButtonIsEnabledByDefault() {
     setScreen()
     composeTestRule.onNodeWithTag(EmailSignInTestTags.GOOGLE_BUTTON).assertIsEnabled()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
-  @Ignore(EMAIL_HIDDEN)
   @Test
-  fun orDividerIsDisplayed() {
-    setScreen()
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.OR_DIVIDER).assertIsDisplayed()
+  fun previewShowsTheGoogleButton() {
+    composeTestRule.setContent { EmailSignInContentPreview() }
+    composeTestRule.onNodeWithTag(EmailSignInTestTags.GOOGLE_BUTTON).assertIsDisplayed()
   }
 
   @Test
@@ -201,61 +162,16 @@ class EmailSignInScreenTest {
         .assertTextEquals(string(R.string.signInGoogleLoading))
   }
 
-  @Ignore(EMAIL_HIDDEN)
-  @Test
-  fun typingEmailPropagatesInputToViewModel() {
-    setScreen()
-
-    composeTestRule
-        .onNodeWithTag(EmailSignInTestTags.EMAIL_FIELD)
-        .performTextInput("person@example.com")
-
-    composeTestRule
-        .onNodeWithTag(EmailSignInTestTags.EMAIL_FIELD)
-        .assertTextContains("person@example.com")
-    assertEquals("person@example.com", viewModel.uiState.value.email)
-  }
-
-  @Ignore(EMAIL_HIDDEN)
-  @Test
-  fun continueWithBlankEmailDoesNotInvokeNavigationCallback() {
-    setScreen()
-
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.CONTINUE_BUTTON).performClick()
-
-    assertEquals(0, continueCount)
-  }
-
-  @Ignore(EMAIL_HIDDEN)
-  @Test
-  fun continueWithEmailInvokesNavigationCallbackOnce() {
-    setScreen()
-    composeTestRule
-        .onNodeWithTag(EmailSignInTestTags.EMAIL_FIELD)
-        .performTextInput("person@example.com")
-
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.CONTINUE_BUTTON).performClick()
-
-    assertEquals(1, continueCount)
-  }
-
   @Test
   fun googleButtonIsDisabledDuringLoading() {
     setScreen(mockViewModel(EmailSignInUIState(isLoading = true)))
     composeTestRule.onNodeWithTag(EmailSignInTestTags.GOOGLE_BUTTON).assertIsNotEnabled()
   }
 
-  @Ignore(EMAIL_HIDDEN)
-  @Test
-  fun continueButtonStaysEnabledDuringLoading() {
-    setScreen(mockViewModel(EmailSignInUIState(email = "person@example.com", isLoading = true)))
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.CONTINUE_BUTTON).assertIsEnabled()
-  }
-
   @Test
   fun existingUserInvokesGoogleNavigationCallback() {
     every { repository.currentUser } returns AuthUser("existing-user")
-    setScreen(EmailSignInViewModel(repository))
+    setScreen(EmailSignInViewModel(repository, terms, connectivity))
     composeTestRule.waitForIdle()
 
     assertEquals(1, googleSignInCount)
@@ -268,27 +184,44 @@ class EmailSignInScreenTest {
 
     composeTestRule.onNodeWithTag(EmailSignInTestTags.GOOGLE_BUTTON).performClick()
 
-    verify(exactly = 1) { model.signInWithGoogle(any(), credentialManager) }
+    verify(exactly = 1) { model.onGoogleSignInClick(any(), credentialManager) }
   }
 
   @Test
-  fun displayedErrorIsClearedInViewModel() {
-    val model =
-        mockViewModel(EmailSignInUIState(error = UiText.Resource(R.string.signInErrorFailed)))
+  fun displayedErrorIsShownInAPopup() {
+    setScreen(mockViewModel(EmailSignInUIState(errorMessageRes = R.string.signInErrorFailed)))
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.signInErrorFailed))
+  }
+
+  @Test
+  fun closingTheErrorPopupClearsTheErrorInViewModel() {
+    val model = mockViewModel(EmailSignInUIState(errorMessageRes = R.string.signInErrorFailed))
     setScreen(model)
-    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
 
     verify(exactly = 1) { model.clearError() }
   }
 
   @Test
   @Config(qualifiers = "fr")
-  fun errorToastIsShownInFrenchWithItsArguments() {
-    val error = UiText.Plural(R.plurals.inputErrorTooLong, InputValidation.EMAIL_MAX_LENGTH)
-    setScreen(mockViewModel(EmailSignInUIState(error = error)))
-    composeTestRule.waitForIdle()
+  fun noGoogleAccountErrorPopupIsShownInFrench() {
+    setScreen(
+        mockViewModel(EmailSignInUIState(errorMessageRes = R.string.signInErrorNoGoogleAccount))
+    )
 
-    assertEquals("Utilisez au plus 254 caractères", ShadowToast.getTextOfLatestToast())
+    // Don't assert on the exact text, so rewording it doesn't break the test. The test checks that
+    // the popup is shown and that its message isn't in English, which is the default fallback.
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+    val englishText =
+        context.createConfigurationContext(english).getString(R.string.signInErrorNoGoogleAccount)
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE).assertIsDisplayed()
+    composeTestRule.onNodeWithText(englishText).assertDoesNotExist()
   }
 
   @Test
@@ -304,6 +237,11 @@ class EmailSignInScreenTest {
     every { repository.currentUser } returns AuthUser("existing-user")
     mockkObject(AuthRepositoryProvider)
     every { AuthRepositoryProvider.repository } returns repository
+    mockkObject(TermsConsentRepositoryProvider.Companion)
+    every { TermsConsentRepositoryProvider.default } returns
+        TermsConsentRepositoryProvider { terms }
+    mockkObject(ConnectivityMonitorProvider)
+    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
     try {
       composeTestRule.setContent { EmailSignInScreen(onGoogleSignIn = { googleSignInCount++ }) }
       composeTestRule.waitForIdle()
@@ -311,29 +249,45 @@ class EmailSignInScreenTest {
       verify { repository.currentUser }
       assertEquals(1, googleSignInCount)
     } finally {
-      unmockkObject(AuthRepositoryProvider)
+      unmockkObject(
+          AuthRepositoryProvider,
+          TermsConsentRepositoryProvider.Companion,
+          ConnectivityMonitorProvider,
+      )
     }
   }
 
-  @Ignore(EMAIL_HIDDEN)
   @Test
-  fun contentWithDefaultArgumentsShowsEmptyIdleForm() {
-    composeTestRule.setContent { EmailSignInContent() }
-
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.CONTINUE_BUTTON).assertIsNotEnabled()
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.GOOGLE_BUTTON).assertIsEnabled()
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.CONTINUE_BUTTON).performClick()
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.GOOGLE_BUTTON).performClick()
-  }
-
-  @Ignore(EMAIL_HIDDEN)
-  @Test
-  fun previewShowsEnteredEmail() {
-    composeTestRule.setContent { EmailSignInContentPreview() }
+  fun theConsentPopup_acceptsOrDeclines_andADeclineSaysWhySignInDidntStart() {
+    val model = mockViewModel(EmailSignInUIState(isConsentDialogOpen = true))
+    setScreen(model)
 
     composeTestRule
-        .onNodeWithTag(EmailSignInTestTags.EMAIL_FIELD)
-        .assertTextContains("person@example.com")
-    composeTestRule.onNodeWithTag(EmailSignInTestTags.CONTINUE_BUTTON).assertIsEnabled()
+        .onNodeWithTag(AuthenticationComponentTestTags.CONSENT_DIALOG)
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.consentPointShare)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(AuthenticationComponentTestTags.CONSENT_ACCEPT).performClick()
+    verify(exactly = 1) { model.acceptTerms(any(), credentialManager) }
+    composeTestRule.onNodeWithTag(AuthenticationComponentTestTags.CONSENT_DECLINE).performClick()
+    verify(exactly = 1) { model.declineTerms() }
+  }
+
+  @Test
+  fun eachLinkOfTheFooter_opensItsDocument_untilItIsClosed() {
+    setScreen()
+
+    TermsDocument.entries.forEach { document ->
+      composeTestRule
+          .onNodeWithTag(AuthenticationComponentTestTags.TERMS_FOOTER)
+          .performFirstLinkClick { (it.item as LinkAnnotation.Clickable).tag == document.name }
+      composeTestRule.onNodeWithText(string(document.titleRes)).assertIsDisplayed()
+      composeTestRule.onNodeWithText(string(document.bodyRes)).assertExists()
+      composeTestRule
+          .onNodeWithTag(AuthenticationComponentTestTags.TERMS_DOCUMENT_ACTION)
+          .performClick()
+      composeTestRule
+          .onNodeWithTag(AuthenticationComponentTestTags.TERMS_DOCUMENT)
+          .assertDoesNotExist()
+    }
   }
 }

@@ -1,5 +1,8 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication.accountDeletion
@@ -18,6 +21,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.every
 import io.mockk.mockk
@@ -30,7 +34,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 class DeleteAccountScreenTest {
@@ -76,6 +79,7 @@ class DeleteAccountScreenTest {
     composeTestRule.onNodeWithText(string(R.string.deleteAccountCheckingLabel)).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DeleteAccountTestTags.BUTTON).assertDoesNotExist()
     verify(exactly = 1) { viewModel.loadWarnings() }
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
   }
 
   @Test
@@ -191,12 +195,23 @@ class DeleteAccountScreenTest {
   }
 
   @Test
-  fun errorIsClearedAfterBeingDisplayed() {
-    stateFlow.value = DeleteAccountUIState(errorMessageRes = R.string.deleteAccountNetworkError)
+  fun errorPopupIsDisplayedWhenErrorIsSet() {
+    stateFlow.value = DeleteAccountUIState(errorMessageRes = R.string.errorOffline)
     setScreen()
-    composeTestRule.waitForIdle()
 
-    assertEquals(string(R.string.deleteAccountNetworkError), ShadowToast.getTextOfLatestToast())
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.errorOffline))
+  }
+
+  @Test
+  fun closingTheErrorPopupClearsTheError() {
+    stateFlow.value = DeleteAccountUIState(errorMessageRes = R.string.errorOffline)
+    setScreen()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
     verify(exactly = 1) { viewModel.clearError() }
   }
 
@@ -240,11 +255,24 @@ class DeleteAccountScreenTest {
   }
 
   @Test
+  fun patientErrorPopupIsDisplayedAndClosingItClearsTheError() {
+    stateFlow.value = DeleteAccountUIState(errorMessageRes = R.string.errorOffline)
+    setScreen(isPatient = true)
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    verify(exactly = 1) { viewModel.clearError() }
+  }
+
+  @Test
   fun patientDeletionInProgressHidesButtonAndCancel() {
     stateFlow.value =
         DeleteAccountUIState(warningsLoaded = true, isLoading = false, isDeleting = true)
     setScreen(isPatient = true)
 
+    // Title stays visible while Cancel is hidden (statusBarsPadding keeps it below the system bar).
+    composeTestRule.onNodeWithTag(DeleteAccountTestTags.TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithText(string(R.string.deleteAccountProgress)).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DeleteAccountTestTags.BUTTON).assertDoesNotExist()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertDoesNotExist()

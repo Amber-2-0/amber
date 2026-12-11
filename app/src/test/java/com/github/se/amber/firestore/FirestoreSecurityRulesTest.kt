@@ -7,10 +7,21 @@
 
 package com.github.se.amber.firestore
 
+import com.github.se.amber.data.circle.isValidToSave
 import com.github.se.amber.data.media.toMap
 import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.INVALID_REMINDER_LISTS
+import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
+import com.github.se.amber.model.appointment.MAX_UNTIL_AT
+import com.github.se.amber.model.appointment.Recurrence
+import com.github.se.amber.model.appointment.VALID_REMINDER_LISTS
+import com.github.se.amber.model.appointment.fittingLastEndAt
+import com.github.se.amber.model.appointment.invalidRecurrences
+import com.github.se.amber.model.appointment.validRecurrences
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.Invitation
+import com.github.se.amber.model.location.MAX_LATITUDE
+import com.github.se.amber.model.location.MAX_LONGITUDE
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaStatus
@@ -19,6 +30,7 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.google.firebase.firestore.util.CustomClassMapper
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -131,25 +143,48 @@ class FirestoreSecurityRulesTest {
   }
 
   @Test
-  fun placesChangedOnlyByCaregiver_defersToMockedRole() {
-    val caregiverLookup =
-        MockDocumentLookup(userOf = { UserProfile(uid = it, role = Role.CAREGIVER) })
-    val patientLookup = MockDocumentLookup(userOf = { UserProfile(uid = it, role = Role.PATIENT) })
-    val before = emptyMap<String, Any>()
-    val after = mapOf("home" to "Home")
+  fun placesChangeIsValid_caregiverChangesOneValidPlacePerWrite() {
+    val caregiver =
+        FirestoreSecurityRules(
+            authUid = "c",
+            lookup = MockDocumentLookup(userOf = { UserProfile(uid = it, role = Role.CAREGIVER) }),
+        )
+    val patient =
+        FirestoreSecurityRules(
+            authUid = "p",
+            lookup = MockDocumentLookup(userOf = { UserProfile(uid = it, role = Role.PATIENT) }),
+        )
+    val home = SavedPlaceCases.HOME
+    val pharmacy = home.copy(id = "pharmacy", name = "Pharmacy")
+    val none = emptyMap<String, Place>()
+    val withHome = mapOf("home" to home)
 
+    assertTrue(patient.placesChangeIsValid(withHome, withHome))
+    assertFalse(patient.placesChangeIsValid(none, withHome))
+    assertTrue(caregiver.placesChangeIsValid(none, withHome))
     assertTrue(
-        FirestoreSecurityRules(authUid = "c", lookup = caregiverLookup)
-            .placesChangedOnlyByCaregiver(before, after),
+        caregiver.placesChangeIsValid(withHome, mapOf("home" to home.copy(name = "My home")))
     )
-    assertFalse(
-        FirestoreSecurityRules(authUid = "p", lookup = patientLookup)
-            .placesChangedOnlyByCaregiver(before, after),
-    )
-    assertTrue(
-        FirestoreSecurityRules(authUid = "p", lookup = patientLookup)
-            .placesChangedOnlyByCaregiver(before, before),
-    )
+    assertTrue(caregiver.placesChangeIsValid(withHome, none))
+    assertFalse(caregiver.placesChangeIsValid(none, withHome + ("pharmacy" to pharmacy)))
+    assertFalse(caregiver.placesChangeIsValid(none, mapOf("pharmacy" to home)))
+  }
+
+  @Test
+  fun placesChangeIsValid_agreesWithTheAppOnEveryPlace() {
+    val caregiver =
+        FirestoreSecurityRules(
+            authUid = "c",
+            lookup = MockDocumentLookup(userOf = { UserProfile(uid = it, role = Role.CAREGIVER) }),
+        )
+
+    for ((case, place) in SavedPlaceCases.ALL) {
+      assertEquals(
+          case,
+          place.isValidToSave(),
+          caregiver.placesChangeIsValid(emptyMap(), mapOf(place.id to place)),
+      )
+    }
   }
 
   @Test
@@ -206,6 +241,8 @@ class FirestoreSecurityRulesTest {
         )
     )
     assertFalse(rules.onlyEditableMediaFieldsChanged(picture, picture.copy(authorId = "u2")))
+    val story = MediaItem.Text(id = "m1", authorId = "u1", createdAt = 1L, text = "Hi")
+    assertTrue(rules.onlyEditableMediaFieldsChanged(story, story.copy(title = "A visit")))
     // a picture turned into a text would leave its file without a document
     assertFalse(
         rules.onlyEditableMediaFieldsChanged(
@@ -438,7 +475,7 @@ class FirestoreSecurityRulesTest {
     val nicknameEdit = joined.copy(nicknames = mapOf("pat" to mapOf("care" to "Dad")))
     assertTrue(db.rulesFor("pat").canUpdateCircle(joined, nicknameEdit))
 
-    val placesEdit = joined.copy(places = mapOf("home" to Place(id = "home", name = "Home")))
+    val placesEdit = joined.copy(places = mapOf(SavedPlaceCases.HOME.id to SavedPlaceCases.HOME))
     assertFalse(db.rulesFor("pat").canUpdateCircle(joined, placesEdit))
     assertTrue(db.rulesFor("care").canUpdateCircle(joined, placesEdit))
     assertFalse(db.rulesFor("care").canDeleteCircle())
@@ -671,7 +708,14 @@ class FirestoreSecurityRulesTest {
             circleIds = listOf("c9"),
         ),
     )
-    db.putCircle(CareCircle(id = "c1", memberIds = listOf("care", "pat"), createdBy = "care"))
+    db.putCircle(
+        CareCircle(
+            id = "c1",
+            patientId = "pat",
+            memberIds = listOf("care", "pat"),
+            createdBy = "care",
+        )
+    )
 
     val picture =
         MediaItem.Picture(
@@ -820,7 +864,9 @@ class FirestoreSecurityRulesTest {
     db.putUser(UserProfile(uid = "care", role = Role.CAREGIVER, circleIds = listOf("c1")))
     db.putUser(UserProfile(uid = "care2", role = Role.CAREGIVER, circleIds = listOf("c1")))
     db.putUser(UserProfile(uid = "pat", role = Role.PATIENT, circleIds = listOf("c1")))
-    db.putCircle(CareCircle(id = "c1", memberIds = listOf("care", "care2", "pat")))
+    db.putCircle(
+        CareCircle(id = "c1", patientId = "pat", memberIds = listOf("care", "care2", "pat"))
+    )
     val created = storedAppointment("care")
     val care = db.rulesFor("care")
     val care2 = db.rulesFor("care2")
@@ -881,6 +927,183 @@ class FirestoreSecurityRulesTest {
   }
 
   /**
+   * The reminder list of an appointment. The lists are the ones the app's validation test uses, so
+   * the rules and the app are checked on the same inputs.
+   */
+  @Test
+  fun appointments_reminderList_checkedLikeTheApp_enforcedByFakeStore() {
+    val db = FakeFirestore()
+    db.putUser(UserProfile(uid = "care", role = Role.CAREGIVER, circleIds = listOf("c1")))
+    db.putUser(UserProfile(uid = "pat", role = Role.PATIENT, circleIds = listOf("c1")))
+    db.putCircle(CareCircle(id = "c1", patientId = "pat", memberIds = listOf("care", "pat")))
+    val care = db.rulesFor("care")
+    val pat = db.rulesFor("pat")
+    val created = storedAppointment("care")
+    val edit = mapOf("updatedBy" to "pat")
+
+    // Created by a caregiver, then edited by the patient.
+    VALID_REMINDER_LISTS.forEach { reminders ->
+      val withReminders = created + ("reminderMinutesBefore" to reminders)
+      assertTrue("$reminders", care.canCreateAppointment("c1", "a1", withReminders))
+      assertTrue("$reminders", pat.canUpdateAppointment("c1", "a1", created, withReminders + edit))
+    }
+    // Not a list, and not whole numbers, refused too.
+    (INVALID_REMINDER_LISTS + listOf(listOf("60"), listOf(60.5), 60, null)).forEach { reminders ->
+      val withReminders = created + ("reminderMinutesBefore" to reminders)
+      assertFalse("$reminders", care.canCreateAppointment("c1", "a1", withReminders))
+      assertFalse("$reminders", pat.canUpdateAppointment("c1", "a1", created, withReminders + edit))
+    }
+    // The field can't be left out.
+    assertFalse(care.canCreateAppointment("c1", "a1", created - "reminderMinutesBefore"))
+  }
+
+  /**
+   * The recurrence of an appointment: null, or a series the app can read, with a lastEndAt that
+   * fits it. Accepted from a caregiver and from the patient, with a cancelled occurrence too.
+   */
+  @Test
+  fun appointments_recurrenceIsNullOrAValidSeries_enforcedByFakeStore() {
+    val db = FakeFirestore()
+    db.putUser(UserProfile(uid = "care", role = Role.CAREGIVER, circleIds = listOf("c1")))
+    db.putUser(UserProfile(uid = "pat", role = Role.PATIENT, circleIds = listOf("c1")))
+    db.putCircle(CareCircle(id = "c1", patientId = "pat", memberIds = listOf("care", "pat")))
+    val care = db.rulesFor("care")
+    val pat = db.rulesFor("pat")
+    val created = storedAppointment("care")
+    val weeks = 7 * 24 * HOUR
+    val endless = series(created, Recurrence(), lastEndAt = Long.MAX_VALUE)
+    // the last occurrence starts on untilAt, two weeks later
+    val ending =
+        series(
+            created,
+            Recurrence(untilAt = START + 2 * weeks),
+            lastEndAt = START + 2 * weeks + HOUR,
+        )
+
+    // The mapper writes the key, as null.
+    assertTrue(created.containsKey("recurrence"))
+    assertTrue(care.canCreateAppointment("c1", "a1", created - "recurrence"))
+    assertTrue(care.canCreateAppointment("c1", "a1", endless))
+    assertTrue(
+        pat.canCreateAppointment(
+            "c1",
+            "a1",
+            endless + ("updatedBy" to "pat") + ("createdBy" to "pat"),
+        )
+    )
+    assertTrue(care.canCreateAppointment("c1", "a1", ending))
+    val cancelled =
+        series(created, Recurrence(cancelledStarts = listOf(START + weeks)), Long.MAX_VALUE) +
+            ("updatedBy" to "pat")
+    assertTrue(pat.canUpdateAppointment("c1", "a1", endless, cancelled))
+    assertTrue(pat.canUpdateAppointment("c1", "a1", endless, created + ("updatedBy" to "pat")))
+    // The cases shared with the app's validation, the bounds included.
+    validRecurrences(START).forEach { recurrence ->
+      val saved = series(created, recurrence, recurrence.fittingLastEndAt(START, HOUR))
+      assertTrue("$recurrence", care.canCreateAppointment("c1", "a1", saved))
+    }
+
+    // cancelOccurrence on a one-off appointment would leave a recurrence without a unit.
+    assertFalse(
+        pat.canUpdateAppointment(
+            "c1",
+            "a1",
+            created,
+            created +
+                ("recurrence" to mapOf("cancelledStarts" to listOf(START))) +
+                ("updatedBy" to "pat"),
+        )
+    )
+
+    // The cases shared with the app's validation. Each has a lastEndAt that fits, so only the
+    // recurrence check can refuse it.
+    invalidRecurrences(START).forEach { recurrence ->
+      val saved = series(created, recurrence, recurrence.fittingLastEndAt(START, HOUR))
+      assertFalse("$recurrence", care.canCreateAppointment("c1", "a1", saved))
+      assertFalse(
+          "$recurrence",
+          pat.canUpdateAppointment("c1", "a1", endless, saved + ("updatedBy" to "pat")),
+      )
+    }
+
+    // What a Recurrence can't hold, so only the rules see it: not a map, a wrong unit, a wrong
+    // type, a missing zone, an unknown key, or cancelled starts that aren't a list.
+    @Suppress("UNCHECKED_CAST") val recurrence = endless["recurrence"] as Map<String, Any?>
+    for (bad in
+        listOf<Any>(
+            "WEEK",
+            recurrence + ("unit" to "YEAR"),
+            recurrence - "unit",
+            recurrence + ("every" to 1.5),
+            recurrence + ("every" to "1"),
+            recurrence - "zoneId",
+            recurrence + ("zoneId" to null),
+            recurrence + ("zoneId" to 1),
+            recurrence + ("untilAt" to "x"),
+            recurrence + ("color" to "red"),
+            recurrence + ("cancelledStarts" to "none"),
+            recurrence + ("cancelledStarts" to null),
+        )) {
+      assertFalse("$bad", care.canCreateAppointment("c1", "a1", endless + ("recurrence" to bad)))
+      assertFalse(
+          "$bad",
+          pat.canUpdateAppointment(
+              "c1",
+              "a1",
+              endless,
+              endless + ("recurrence" to bad) + ("updatedBy" to "pat"),
+          ),
+      )
+    }
+    // a lastEndAt that doesn't fit the series
+    assertFalse(care.canCreateAppointment("c1", "a1", endless + ("lastEndAt" to START + HOUR)))
+    assertFalse(care.canCreateAppointment("c1", "a1", ending + ("lastEndAt" to Long.MAX_VALUE)))
+    assertFalse(
+        care.canCreateAppointment(
+            "c1",
+            "a1",
+            ending + ("lastEndAt" to START + 2 * weeks + 2 * HOUR),
+        )
+    )
+    assertFalse(care.canCreateAppointment("c1", "a1", ending + ("lastEndAt" to START)))
+  }
+
+  /**
+   * The patient of an appointment: copied from the circle on create, then never changed. A circle
+   * without a patient can't have appointments.
+   */
+  @Test
+  fun appointments_patientIsTheCirclesAndNeverChanges_enforcedByFakeStore() {
+    val db = FakeFirestore()
+    db.putUser(UserProfile(uid = "care", role = Role.CAREGIVER, circleIds = listOf("c1")))
+    db.putUser(UserProfile(uid = "pat", role = Role.PATIENT, circleIds = listOf("c1")))
+    db.putCircle(CareCircle(id = "c1", patientId = "pat", memberIds = listOf("care", "pat")))
+    val care = db.rulesFor("care")
+    val created = storedAppointment("care")
+
+    assertTrue(care.canCreateAppointment("c1", "a1", created))
+    // another member, nobody, or no field at all
+    assertFalse(care.canCreateAppointment("c1", "a1", created + ("patientId" to "care")))
+    assertFalse(care.canCreateAppointment("c1", "a1", created + ("patientId" to "")))
+    assertFalse(care.canCreateAppointment("c1", "a1", created - "patientId"))
+    assertFalse(care.canCreateAppointment("c1", "a1", created + ("patientId" to null)))
+    // a circle whose patient hasn't joined yet, even with a matching ""
+    db.putCircle(CareCircle(id = "c1", memberIds = listOf("care", "pat")))
+    assertFalse(care.canCreateAppointment("c1", "a1", created + ("patientId" to "")))
+    db.putCircle(CareCircle(id = "c1", patientId = "pat", memberIds = listOf("care", "pat")))
+
+    // An edit keeps it, from a caregiver and from the patient
+    val edited = created + ("title" to "Dentist")
+    assertTrue(care.canUpdateAppointment("c1", "a1", created, edited))
+    assertTrue(
+        db.rulesFor("pat")
+            .canUpdateAppointment("c1", "a1", created, edited + ("updatedBy" to "pat"))
+    )
+    assertFalse(care.canUpdateAppointment("c1", "a1", created, edited + ("patientId" to "care")))
+    assertFalse(care.canUpdateAppointment("c1", "a1", created, edited + ("patientId" to "")))
+  }
+
+  /**
    * @return a valid appointment "a1" created and last saved by [savedBy], as Firestore stores it.
    *   The SDK's own mapper builds it, so it holds exactly the fields the repository writes.
    */
@@ -893,6 +1116,7 @@ class FirestoreSecurityRulesTest {
               startAt = START,
               durationMinutes = 60,
               attendeeIds = listOf(savedBy),
+              patientId = "pat",
               lastEndAt = START + 60 * 60_000L,
               createdBy = savedBy,
               createdAt = START - 1,
@@ -900,6 +1124,23 @@ class FirestoreSecurityRulesTest {
               updatedAt = START - 1,
           )
       ) as Map<String, Any?>
+
+  /**
+   * @return [appointment] repeating with [recurrence], as the mapper writes it, and [lastEndAt]. A
+   *   recurrence without a zone gets Zurich's, as the repository fills it in.
+   */
+  @Suppress("UNCHECKED_CAST")
+  private fun series(
+      appointment: Map<String, Any?>,
+      recurrence: Recurrence,
+      lastEndAt: Long,
+  ): Map<String, Any?> =
+      appointment +
+          ("recurrence" to
+              CustomClassMapper.convertToPlainJavaTypes(
+                  recurrence.copy(zoneId = recurrence.zoneId ?: "Europe/Zurich")
+              ) as Map<String, Any?>) +
+          ("lastEndAt" to lastEndAt)
 
   /** @return [appointment] with [durationMinutes], and the lastEndAt the repository computes. */
   private fun timed(appointment: Map<String, Any?>, durationMinutes: Int?): Map<String, Any?> =
@@ -1055,8 +1296,22 @@ private class FirestoreSecurityRules(
     return affected == setOf(uid)
   }
 
-  fun placesChangedOnlyByCaregiver(before: Map<*, *>, after: Map<*, *>): Boolean =
-      before == after || isCaregiver()
+  // Only caregivers change places, one place per write. An added or edited place is stored under
+  // its own id, with a name and a real point, not (0, 0).
+  fun placesChangeIsValid(before: Map<String, Place>, after: Map<String, Place>): Boolean {
+    if (before == after) return true
+    if (!isCaregiver()) return false
+    val affected = (before.keys + after.keys).filter { key -> before[key] != after[key] }
+    val key = affected.singleOrNull() ?: return false
+    val place = after[key] ?: return true
+    val lat = place.location.lat ?: return false
+    val lng = place.location.lng ?: return false
+    return place.id == key &&
+        place.name.isNotBlank() &&
+        lat in -MAX_LATITUDE..MAX_LATITUDE &&
+        lng in -MAX_LONGITUDE..MAX_LONGITUDE &&
+        !(lat == 0.0 && lng == 0.0)
+  }
 
   // One personPhotos entry per write. The key is read directly: the writer's uid, or a key of
   // people on the document before this write. A kept value is that key's photo path. A new path
@@ -1109,7 +1364,7 @@ private class FirestoreSecurityRules(
     val affected = affectedCircleKeys(before, after)
     return affected.all { it in setOf("name", "people", "nicknames", "places", "personPhotos") } &&
         onlyOwnNicknameChanged(before.nicknames, after.nicknames) &&
-        placesChangedOnlyByCaregiver(before.places, after.places) &&
+        placesChangeIsValid(before.places, after.places) &&
         personPhotosChangeIsValid(circleId, before, after)
   }
 
@@ -1188,7 +1443,16 @@ private class FirestoreSecurityRules(
     val old = before.toMap() + ("id" to before.id)
     val new = after.toMap() + ("id" to after.id)
     val editable =
-        setOf("description", "date", "location", "shownIds", "authorizedIds", "text", "transcript")
+        setOf(
+            "description",
+            "date",
+            "location",
+            "shownIds",
+            "authorizedIds",
+            "text",
+            "title",
+            "transcript",
+        )
     return (old.keys + new.keys).filter { old[it] != new[it] }.all { it in editable }
   }
 
@@ -1219,28 +1483,75 @@ private class FirestoreSecurityRules(
     val memberIds = lookup.circle(circleId)?.memberIds ?: return false
     return data["id"] == appointmentId &&
         APPOINTMENT_FIELDS.containsAll(data.keys) &&
+        isValidRecurrence(data) &&
         title.isNotBlank() &&
         data["notes"] is String &&
         hasValidAppointmentTime(data) &&
         isValidLocation(data["location"]) &&
+        isValidReminderList(data["reminderMinutesBefore"]) &&
+        data["patientId"] is String &&
         data["updatedBy"] == authUid &&
         data["updatedAt"] is Long &&
         memberIds.containsAll(attendeeIds)
   }
 
-  // The start is set, the duration is unknown or between 1 minute and 1 day, and lastEndAt is the
-  // start plus the duration, or plus 60 minutes when it is unknown.
+  // Null, or a series with a known unit, every at least 1, a non-empty zoneId, untilAt null or from
+  // the start to MAX_UNTIL_AT, and cancelledStarts missing or a list of at most
+  // MAX_CANCELLED_STARTS values.
+  // Ints and Longs both stand for the rules' ints.
+  private fun isValidRecurrence(data: Map<String, Any?>): Boolean {
+    val recurrence = data["recurrence"] ?: return true
+    val map = recurrence as? Map<*, *> ?: return false
+    val every = map["every"]
+    val untilAt = map["untilAt"]
+    val cancelledStarts = map["cancelledStarts"]
+    val zoneId = map["zoneId"]
+    val startAt = data["startAt"] as? Long ?: return false
+    return map.keys.containsAll(listOf("unit", "every", "zoneId")) &&
+        setOf("unit", "every", "untilAt", "cancelledStarts", "zoneId").containsAll(map.keys) &&
+        zoneId is String &&
+        zoneId.isNotEmpty() &&
+        map["unit"] in listOf("DAY", "WEEK", "MONTH") &&
+        (every is Int || every is Long) &&
+        (every as Number).toLong() >= 1 &&
+        (untilAt == null ||
+            ((untilAt is Int || untilAt is Long) &&
+                (untilAt as Number).toLong() in startAt..MAX_UNTIL_AT)) &&
+        (!map.containsKey("cancelledStarts") ||
+            (cancelledStarts is List<*> && cancelledStarts.size <= MAX_CANCELLED_STARTS))
+  }
+
+  // The start is set, the duration is unknown or between 1 minute and 1 day, and lastEndAt fits:
+  // the end of a one-off appointment, Long.MAX_VALUE for a series without an end, or between the
+  // first end and untilAt plus the duration for a series with one.
   private fun hasValidAppointmentTime(data: Map<String, Any?>): Boolean {
     val startAt = data["startAt"] as? Long ?: return false
     val lastEndAt = data["lastEndAt"] as? Long ?: return false
-    val duration =
+    val minutes =
         when (val value = data["durationMinutes"]) {
           null -> 60L
           is Int,
           is Long -> (value as Number).toLong().takeIf { it in 1L..24 * 60L } ?: return false
           else -> return false
         }
-    return startAt > 0 && lastEndAt == startAt + duration * 60_000L
+    val duration = minutes * 60_000L
+    val recurrence = data["recurrence"] as? Map<*, *>
+    val untilAt = (recurrence?.get("untilAt") as? Number)?.toLong()
+    val lastEndAtFits =
+        when {
+          recurrence == null -> lastEndAt == startAt + duration
+          untilAt == null -> lastEndAt == Long.MAX_VALUE
+          else -> lastEndAt in (startAt + duration)..(untilAt + duration)
+        }
+    return startAt > 0 && lastEndAtFits
+  }
+
+  // At most 5 whole numbers of minutes from 0 to 7 days. Ints and Longs both stand for the rules'
+  // ints.
+  private fun isValidReminderList(reminders: Any?): Boolean {
+    val list = reminders as? List<*> ?: return false
+    return list.size <= 5 &&
+        list.all { (it is Int || it is Long) && (it as Number).toLong() in 0L..7 * 24 * 60L }
   }
 
   // Null, or a GeoLocation: only lat, lng and placeName, each unset or of its type.
@@ -1261,9 +1572,11 @@ private class FirestoreSecurityRules(
       canWriteTo(circleId) &&
           isValidAppointment(circleId, appointmentId, resource) &&
           resource["createdBy"] == authUid &&
-          resource["createdAt"] is Long
+          resource["createdAt"] is Long &&
+          lookup.circle(circleId)?.patientId.orEmpty().isNotEmpty() &&
+          resource["patientId"] == lookup.circle(circleId)?.patientId
 
-  // Every member may edit any appointment, but not who created it or when.
+  // Every member may edit any appointment, but not who created it, when, or who it is for.
   fun canUpdateAppointment(
       circleId: String,
       appointmentId: String,
@@ -1273,7 +1586,8 @@ private class FirestoreSecurityRules(
       canWriteTo(circleId) &&
           isValidAppointment(circleId, appointmentId, after) &&
           after["createdBy"] == before["createdBy"] &&
-          after["createdAt"] == before["createdAt"]
+          after["createdAt"] == before["createdAt"] &&
+          after["patientId"] == before["patientId"]
 
   fun canDeleteAppointment(circleId: String): Boolean = canWriteTo(circleId)
 
@@ -1313,11 +1627,14 @@ private class FirestoreSecurityRules(
             "durationMinutes",
             "location",
             "attendeeIds",
+            "reminderMinutesBefore",
+            "patientId",
             "lastEndAt",
             "createdBy",
             "createdAt",
             "updatedBy",
             "updatedAt",
+            "recurrence",
         )
   }
 

@@ -1,8 +1,12 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.navigation
 
+import android.os.Bundle
 import androidx.navigation.NavHostController
+import java.time.LocalDate
 
 /**
  * Wrapper around [NavHostController] that centralizes the navigation logic of the app.
@@ -57,6 +61,16 @@ open class NavigationActions(private val navController: NavHostController) {
   }
 
   /**
+   * Get the route of the screen under the current one in the back stack, the one [goBack] returns
+   * to.
+   *
+   * @return The previous route, or an empty string when there is none
+   */
+  open fun previousRoute(): String {
+    return navController.previousBackStackEntry?.destination?.route ?: ""
+  }
+
+  /**
    * Navigate to a navigation graph and clear the entire back stack, so the user cannot go back to
    * any previous screen
    *
@@ -75,4 +89,42 @@ open class NavigationActions(private val navController: NavHostController) {
    * @param tab The bottom navigation tab selected by the user
    */
   open fun navigateToTab(tab: Tab) = navigateTo(tab.destination)
+
+  /**
+   * Navigate to the screen showing the medias related to a given person.
+   *
+   * @param personId The id of the person whose medias are displayed
+   * @param shownPersonId The id of the person whose medias are already on screen, if any: clicking
+   *   that same person would only stack a duplicate screen, so nothing happens
+   */
+  open fun navigateToSeeMediasSpecificPerson(personId: String, shownPersonId: String? = null) {
+    navController.navigate(CommonScreen.SeeMediasSpecificPerson.routeFor(personId))
+  }
+
+  /**
+   * Reads the id of the person whose medias are displayed from the navigation [arguments].
+   *
+   * @param arguments The arguments of the back stack entry
+   * @return The person id, or an empty string when it is missing
+   */
+  fun personIdFrom(arguments: Bundle?): String = arguments?.getString(NavArgs.PERSON_ID).orEmpty()
+
+  /**
+   * Navigate to the screen adding an appointment on a given day.
+   *
+   * @param date The day of the appointment. Today by default.
+   */
+  open fun navigateToAddAppointment(date: LocalDate = LocalDate.now()) {
+    navController.navigate(CaregiverScreen.AddAppointment.routeFor(date))
+  }
+
+  /**
+   * Reads the day of the appointment to add from the navigation [arguments].
+   *
+   * @param arguments The arguments of the back stack entry
+   * @return The day, or today when it is missing or isn't a valid date
+   */
+  fun dateFrom(arguments: Bundle?): LocalDate =
+      arguments?.getString(NavArgs.DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+          ?: LocalDate.now()
 }

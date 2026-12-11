@@ -9,8 +9,18 @@
 
 package com.github.se.amber.firestore
 
+import com.github.se.amber.data.appointment.FirebaseAppointmentRepository
+import com.github.se.amber.data.circle.isValidToSave
 import com.github.se.amber.data.invitation.universalInvitationPayload
 import com.github.se.amber.emulator.FirestoreEmulatorClient
+import com.github.se.amber.model.appointment.DEFAULT_REMINDER_MINUTES
+import com.github.se.amber.model.appointment.INVALID_REMINDER_LISTS
+import com.github.se.amber.model.appointment.Recurrence
+import com.github.se.amber.model.appointment.VALID_REMINDER_LISTS
+import com.github.se.amber.model.appointment.fittingLastEndAt
+import com.github.se.amber.model.appointment.invalidRecurrences
+import com.github.se.amber.model.appointment.validRecurrences
+import com.google.firebase.firestore.util.CustomClassMapper
 import java.net.HttpURLConnection
 import java.net.URL
 import org.junit.Assert.assertEquals
@@ -686,6 +696,206 @@ class FirestoreSecurityRulesEmulatorTest {
     fs.assertSucceeds(pat, fs.patch("$path/a1", edit + ("updatedBy" to pat)))
   }
 
+  /** A series: a recurrence the app can read, and a lastEndAt that fits it. */
+  @Test
+  fun appointments_recurrenceIsNullOrAValidSeries_enforcedByEmulator() {
+    val circleId = "c-series"
+    val care = "care"
+    val pat = "pat"
+    fs.adminSet("careCircles/$circleId", circle(circleId, care, listOf(care, pat), patientId = pat))
+    fs.adminSet("users/$care", user(care, "CAREGIVER", listOf(circleId), "Ada"))
+    fs.adminSet("users/$pat", user(pat, "PATIENT", listOf(circleId), "Pat"))
+    val path = "careCircles/$circleId/appointments"
+    val week = 7 * 24 * HOUR
+    val weekly =
+        mapOf(
+            "unit" to "WEEK",
+            "every" to 1,
+            "untilAt" to null,
+            "cancelledStarts" to listOf<Long>(),
+            "zoneId" to "Europe/Zurich",
+        )
+    fun endless(id: String, savedBy: String, recurrence: Any? = weekly) =
+        appointment(id, savedBy) + ("recurrence" to recurrence) + ("lastEndAt" to Long.MAX_VALUE)
+
+    // Without an end, from a caregiver and from the patient, or ending two weeks later.
+    fs.assertSucceeds(care, fs.set("$path/a1", endless("a1", care)))
+    fs.assertSucceeds(pat, fs.set("$path/a2", endless("a2", pat)))
+    fs.assertSucceeds(
+        care,
+        fs.set(
+            "$path/a3",
+            appointment("a3", care) +
+                ("recurrence" to weekly + ("untilAt" to START + 2 * week)) +
+                ("lastEndAt" to START + 2 * week + HOUR),
+        ),
+    )
+    // The cases shared with the app's validation, the bounds included. Each has a lastEndAt that
+    // fits, so only the recurrence check can refuse a bad one.
+    validRecurrences(START).forEachIndexed { i, recurrence ->
+      fs.assertSucceeds(care, fs.set("$path/v$i", series("v$i", care, recurrence)))
+    }
+    invalidRecurrences(START).forEach { recurrence ->
+      fs.assertFails(care, fs.set("$path/b1", series("b1", care, recurrence)))
+    }
+
+    // What a Recurrence can't hold, so only the rules see it: not a map, a wrong unit, a wrong
+    // type, a missing zone, an unknown key, or cancelled starts that aren't a list.
+    for (bad in
+        listOf<Any>(
+            "WEEK",
+            weekly + ("unit" to "YEAR"),
+            weekly - "unit",
+            weekly + ("every" to 1.5),
+            weekly + ("every" to "1"),
+            weekly - "zoneId",
+            weekly + ("zoneId" to null),
+            weekly + ("zoneId" to 1),
+            weekly + ("untilAt" to "x"),
+            weekly + ("color" to "red"),
+            weekly + ("cancelledStarts" to "none"),
+            weekly + ("cancelledStarts" to null),
+        )) {
+      fs.assertFails(care, fs.set("$path/b1", endless("b1", care, bad)))
+    }
+    // A lastEndAt that doesn't fit: the end of the first occurrence only, or after the last one.
+    fs.assertFails(care, fs.set("$path/b1", endless("b1", care) + ("lastEndAt" to START + HOUR)))
+    fs.assertFails(
+        care,
+        fs.set(
+            "$path/b1",
+            appointment("b1", care) +
+                ("recurrence" to weekly + ("untilAt" to START + week)) +
+                ("lastEndAt" to START + week + 2 * HOUR),
+        ),
+    )
+  }
+
+  /**
+   * The writes the repository sends for a series, by field path as update() does. Only the given
+   * paths change, so an edit keeps the cancelled starts, and a cancellation keeps the rest.
+   */
+  @Test
+  fun appointments_seriesWritesByFieldPath_enforcedByEmulator() {
+    val circleId = "c-paths"
+    val care = "care"
+    val pat = "pat"
+    fs.adminSet("careCircles/$circleId", circle(circleId, care, listOf(care, pat), patientId = pat))
+    fs.adminSet("users/$care", user(care, "CAREGIVER", listOf(circleId), "Ada"))
+    fs.adminSet("users/$pat", user(pat, "PATIENT", listOf(circleId), "Pat"))
+    val path = "careCircles/$circleId/appointments/a1"
+    val week = 7 * 24 * HOUR
+    // The repository's own paths, so the test follows any change to them.
+    val repository = FirebaseAppointmentRepository
+    fun updated(savedBy: String) =
+        mapOf(repository.UPDATED_BY_FIELD to savedBy, repository.UPDATED_AT_FIELD to START)
+    // What updateAppointment writes for a weekly series.
+    fun edit(savedBy: String, untilAt: Long?) =
+        repository.recurrenceFields(Recurrence(untilAt = untilAt, zoneId = "Europe/Zurich")) +
+            (repository.LAST_END_AT_FIELD to (untilAt?.plus(HOUR) ?: Long.MAX_VALUE)) +
+            updated(savedBy)
+    // What cancelOccurrence writes for the second occurrence.
+    fun cancel(savedBy: String) =
+        fs.update(
+            path,
+            updated(savedBy),
+            arrayUnion = repository.CANCELLED_STARTS_PATH to listOf(START + week),
+        )
+
+    // A one-off appointment takes no cancellation: its recurrence would have no unit.
+    fs.assertSucceeds(care, fs.set(path, appointment("a1", care)))
+    fs.assertFails(pat, cancel(pat))
+
+    // An edit makes it a series: Firestore turns the null recurrence into a map.
+    fs.assertSucceeds(care, fs.update(path, edit(care, untilAt = null)))
+    fs.assertSucceeds(pat, cancel(pat))
+
+    // A later edit gives the series an end, and keeps the cancelled start.
+    fs.assertSucceeds(care, fs.update(path, edit(care, untilAt = START + 2 * week)))
+    val (code, stored) = fs.adminGet(path)
+    assertEquals(200, code)
+    val cancelledStarts = Regex(""""cancelledStarts"[^\]]*""").find(stored)?.value.orEmpty()
+    assertTrue(stored, cancelledStarts.contains("\"${START + week}\""))
+    assertTrue(stored, stored.contains("\"${START + 2 * week}\""))
+  }
+
+  /**
+   * The reminder list of an appointment, against the real rules. The lists are the ones the app's
+   * validation test uses, so the rules and the app are checked on the same inputs.
+   */
+  @Test
+  fun appointments_reminderList_checkedLikeTheApp_enforcedByEmulator() {
+    val circleId = "c-reminders"
+    val care = "care"
+    val pat = "pat"
+    fs.adminSet("careCircles/$circleId", circle(circleId, care, listOf(care, pat), patientId = pat))
+    fs.adminSet("users/$care", user(care, "CAREGIVER", listOf(circleId), "Ada"))
+    fs.adminSet("users/$pat", user(pat, "PATIENT", listOf(circleId), "Pat"))
+    val path = "careCircles/$circleId/appointments"
+    fs.assertSucceeds(care, fs.set("$path/a1", appointment("a1", care)))
+    val edit = mapOf("updatedBy" to pat, "updatedAt" to START)
+
+    // Created by a caregiver, then edited by the patient.
+    VALID_REMINDER_LISTS.forEachIndexed { i, reminders ->
+      fs.assertSucceeds(
+          care,
+          fs.set("$path/v$i", appointment("v$i", care) + ("reminderMinutesBefore" to reminders)),
+      )
+      fs.assertSucceeds(pat, fs.patch("$path/a1", edit + ("reminderMinutesBefore" to reminders)))
+    }
+    // Not a list, and not whole numbers, refused too.
+    (INVALID_REMINDER_LISTS + listOf(listOf("60"), 60)).forEach { reminders ->
+      fs.assertFails(
+          care,
+          fs.set("$path/x", appointment("x", care) + ("reminderMinutesBefore" to reminders)),
+      )
+      fs.assertFails(pat, fs.patch("$path/a1", edit + ("reminderMinutesBefore" to reminders)))
+    }
+    // The field can't be left out.
+    fs.assertFails(care, fs.set("$path/x", appointment("x", care) - "reminderMinutesBefore"))
+  }
+
+  /**
+   * The patient of an appointment, against the real rules: the circle's, then never changed. A
+   * circle without a patient can't have appointments.
+   */
+  @Test
+  fun appointments_patientIsTheCirclesAndNeverChanges_enforcedByEmulator() {
+    val circleId = "c-patient"
+    val care = "care"
+    fs.adminSet(
+        "careCircles/$circleId",
+        circle(circleId, care, listOf(care, PATIENT), patientId = PATIENT),
+    )
+    fs.adminSet("users/$care", user(care, "CAREGIVER", listOf(circleId), "Ada"))
+    fs.adminSet("users/$PATIENT", user(PATIENT, "PATIENT", listOf(circleId), "Pat"))
+    val path = "careCircles/$circleId/appointments"
+
+    fs.assertSucceeds(care, fs.set("$path/a1", appointment("a1", care)))
+    // another member, nobody, or no field at all
+    val other = appointment("a2", care)
+    fs.assertFails(care, fs.set("$path/a2", other + ("patientId" to care)))
+    fs.assertFails(care, fs.set("$path/a2", other + ("patientId" to "")))
+    fs.assertFails(care, fs.set("$path/a2", other - "patientId"))
+    // a circle whose patient hasn't joined yet, even with a matching ""
+    fs.adminSet("careCircles/c-empty", circle("c-empty", care, listOf(care), patientId = ""))
+    fs.adminSet("users/$care", user(care, "CAREGIVER", listOf(circleId, "c-empty"), "Ada"))
+    fs.assertFails(
+        care,
+        fs.set(
+            "careCircles/c-empty/appointments/a5",
+            appointment("a5", care) + ("patientId" to ""),
+        ),
+    )
+
+    // An edit keeps it, from a caregiver and from the patient
+    val edit = mapOf("title" to "Dentist", "updatedAt" to START)
+    fs.assertSucceeds(care, fs.patch("$path/a1", edit + ("updatedBy" to care)))
+    fs.assertSucceeds(PATIENT, fs.patch("$path/a1", edit + ("updatedBy" to PATIENT)))
+    fs.assertFails(care, fs.patch("$path/a1", edit + ("updatedBy" to care) + ("patientId" to care)))
+    fs.assertFails(care, fs.patch("$path/a1", edit + ("updatedBy" to care) + ("patientId" to "")))
+  }
+
   /** The reads behind CareCircleRepository.getCircle(circleId). */
   @Test
   fun careCircleRead_allowsOnlySignedInMembersOfExistingCircle_enforcedByEmulator() {
@@ -847,7 +1057,54 @@ class FirestoreSecurityRulesEmulatorTest {
     fs.assertFails(pat, writePhotos(emptyMap()))
   }
 
+  @Test
+  fun places_caregiverChangesOneValidPlacePerWrite_enforcedByEmulator() {
+    val circleId = "c-places"
+    val care = "care"
+    val pat = "pat"
+    val circlePath = "careCircles/$circleId"
+    val home = SavedPlaceCases.toFields(SavedPlaceCases.HOME)
+    val pharmacy = home + mapOf("id" to "pharmacy", "name" to "Pharmacy")
+    fun writePlaces(places: Map<String, Any?>) = fs.patch(circlePath, mapOf("places" to places))
+
+    fs.adminSet(circlePath, circle(circleId, care, listOf(care, pat), patientId = pat))
+    fs.adminSet("users/$care", user(care, "CAREGIVER", listOf(circleId), "Ada"))
+    fs.adminSet("users/$pat", user(pat, "PATIENT", listOf(circleId), "Pat"))
+
+    // The patient can read places but never change them.
+    fs.assertFails(pat, writePlaces(mapOf("home" to home)))
+    fs.assertSucceeds(pat, fs.get(circlePath))
+    // A caregiver adds, renames, and removes one place at a time.
+    fs.assertSucceeds(care, writePlaces(mapOf("home" to home)))
+    fs.assertSucceeds(care, writePlaces(mapOf("home" to home + ("name" to "My home"))))
+    fs.assertSucceeds(care, writePlaces(emptyMap()))
+    // Two places in one write.
+    fs.assertFails(care, writePlaces(mapOf("home" to home, "pharmacy" to pharmacy)))
+    // Stored under another place's id.
+    fs.assertFails(care, writePlaces(mapOf("pharmacy" to home)))
+    // An unknown field, a missing field, or a coordinate that is not a number: the app never
+    // writes these, so they are not in SavedPlaceCases.
+    fs.assertFails(care, writePlaces(mapOf("home" to home + ("photo" to "x"))))
+    fs.assertFails(care, writePlaces(mapOf("home" to home - "location")))
+    val textLatitude =
+        mapOf(
+            "lat" to "${SavedPlaceCases.HOME.location.lat}",
+            "lng" to SavedPlaceCases.HOME.location.lng,
+        )
+    fs.assertFails(care, writePlaces(mapOf("home" to home + ("location" to textLatitude))))
+
+    // The rules save exactly the places the app would save.
+    for ((case, place) in SavedPlaceCases.ALL) {
+      val code = writePlaces(mapOf(place.id to SavedPlaceCases.toFields(place)))(care)
+      assertEquals(case, place.isValidToSave(), code in HTTP_SUCCESS)
+      fs.assertSucceeds(care, writePlaces(emptyMap()))
+    }
+  }
+
   companion object {
+    /** The HTTP codes of a write the rules allowed. */
+    private val HTTP_SUCCESS = 200..299
+
     /** Year 2096: the invitation is still valid, so a refused write is due to something else. */
     private const val FAR_FUTURE_EXPIRY = 4_000_000_000_000L
 
@@ -856,6 +1113,12 @@ class FirestoreSecurityRulesEmulatorTest {
 
     /** One hour, in milliseconds. */
     private const val HOUR = 60 * 60_000L
+
+    /**
+     * The patient of every circle the appointment tests write to. The rules refuse an appointment
+     * whose patient isn't the circle's, so each of those circles must use this uid as patientId.
+     */
+    private const val PATIENT = "pat"
 
     /** Wall-clock millis so invite expiry compares correctly to emulator `request.time`. */
     private val now: Long
@@ -952,7 +1215,8 @@ class FirestoreSecurityRulesEmulatorTest {
 
     /**
      * @return a valid appointment [id], created and last saved by [savedBy], with the fields
-     *   AppointmentRepository writes.
+     *   AppointmentRepository writes. Its patient is [PATIENT], the patient of every circle these
+     *   tests write appointments to.
      */
     private fun appointment(id: String, savedBy: String) =
         mapOf(
@@ -963,12 +1227,27 @@ class FirestoreSecurityRulesEmulatorTest {
             "durationMinutes" to 60,
             "location" to null,
             "attendeeIds" to listOf(savedBy),
+            "reminderMinutesBefore" to DEFAULT_REMINDER_MINUTES,
+            "patientId" to PATIENT,
             "lastEndAt" to START + 60 * 60_000L,
             "createdBy" to savedBy,
             "createdAt" to START - 1,
             "updatedBy" to savedBy,
             "updatedAt" to START - 1,
+            // Firestore writes the null field too, as set() does.
+            "recurrence" to null,
         )
+
+    /**
+     * @return appointment [id], as [appointment] gives it, repeating with [recurrence] as the SDK
+     *   stores it, and with a lastEndAt that fits it.
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun series(id: String, savedBy: String, recurrence: Recurrence) =
+        appointment(id, savedBy) +
+            ("recurrence" to
+                CustomClassMapper.convertToPlainJavaTypes(recurrence) as Map<String, Any?>) +
+            ("lastEndAt" to recurrence.fittingLastEndAt(START, HOUR))
 
     private fun media(id: String, authorId: String, storagePath: String) =
         mapOf(

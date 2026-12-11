@@ -1,4 +1,6 @@
-// Written by Alaabrine, with assistance from Cursor.
+// Written by Alaabrine, with assistance from Cursor (Agent).
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.session
 
@@ -6,6 +8,7 @@ import coil3.ImageLoader
 import coil3.memory.MemoryCache
 import com.github.se.amber.data.account.DeviceLocalPhone
 import com.github.se.amber.data.media.image.MediaImageMemory
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.media.MediaRepository
 import io.mockk.coEvery
@@ -29,6 +32,7 @@ class DeviceSessionRepositoryTest {
   @get:Rule val tempFolder = TemporaryFolder()
 
   private val mediaRepository: MediaRepository = mockk(relaxUnitFun = true)
+  private val photoRepository = FakePersonPhotoRepository()
   private val authRepository: AuthRepository = mockk()
   private val memoryCache: MemoryCache = mockk(relaxUnitFun = true)
   private val calls = mutableListOf<String>()
@@ -58,9 +62,12 @@ class DeviceSessionRepositoryTest {
                 mediaRepository,
                 MediaImageMemory(imageLoader),
                 cacheDir,
-                Dispatchers.Unconfined,
+                photoRepository,
+                reminders = mockk(relaxed = true),
+                ioDispatcher = Dispatchers.Unconfined,
             ),
             authRepository,
+            stopCircleReads = { calls += "stopCircleReads" },
         )
   }
 
@@ -71,7 +78,8 @@ class DeviceSessionRepositoryTest {
     assertTrue(result.isSuccess)
     assertFalse(picked.exists())
     assertTrue(otherFile.exists())
-    assertEquals(listOf("clearMedia", "clearMemory", "signOut"), calls)
+    assertEquals(listOf("stopCircleReads", "clearMedia", "clearMemory", "signOut"), calls)
+    assertEquals(listOf("clearLocalPhotos"), photoRepository.calls)
   }
 
   @Test
@@ -85,7 +93,7 @@ class DeviceSessionRepositoryTest {
     // later clearing steps still ran; the session stays open so they can be tried again
     assertFalse(picked.exists())
     assertTrue(otherFile.exists())
-    assertEquals(listOf("clearMemory"), calls)
+    assertEquals(listOf("stopCircleReads", "clearMemory"), calls)
     coVerify(exactly = 0) { authRepository.signOut() }
   }
 
@@ -102,6 +110,6 @@ class DeviceSessionRepositoryTest {
 
     assertSame(failure, result.exceptionOrNull())
     assertFalse(picked.exists())
-    assertEquals(listOf("clearMedia", "clearMemory", "signOut"), calls)
+    assertEquals(listOf("stopCircleReads", "clearMedia", "clearMemory", "signOut"), calls)
   }
 }

@@ -1,56 +1,60 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.changeCareCircle
 
-import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
-import com.github.se.amber.ui.navigation.AmberTopBar
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
-import com.github.se.amber.ui.utils.selectableChipColors
+import com.github.se.amber.ui.theme.WEIGHT_ONE
+import com.github.se.amber.ui.utils.DisplayInformation
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /** Tags for the change care circle screen. */
 object ChangeCareCircleTestTags {
   const val TITLE = "change_care_circle_title"
   const val CURRENT_CIRCLE = "change_care_circle_current"
   const val CIRCLE_LIST = "change_care_circle_list"
+  const val INFORMATION = "change_care_circle_information"
   const val EMPTY_MESSAGE = "change_care_circle_empty_message"
   const val LOADING_INDICATOR = "change_care_circle_loading_indicator"
   const val ERROR_MESSAGE = "change_care_circle_error_message"
@@ -77,7 +81,6 @@ object ChangeCareCircleTestTags {
  * @param viewModel Provides the screen state and receives chip selections.
  * @param onBackClick Called when the top-bar back button is pressed.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChangeCareCircleScreen(
     viewModel: ChangeCareCircleViewModel = viewModel(),
@@ -85,26 +88,28 @@ fun ChangeCareCircleScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val activeCircleName = uiState.circles.firstOrNull { it.id == uiState.activeCircleId }?.name
-  val context = LocalContext.current
-  val resources = LocalResources.current
 
-  LaunchedEffect(uiState.errorMsgRes, uiState.status) {
-    if (uiState.status == ChangeCareCircleStatus.READY) {
-      uiState.errorMsgRes?.let { errorMsgRes ->
-        Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-        viewModel.clearErrorMsg()
-      }
+  // In the ERROR status, the error is already displayed in the screen with a Retry button, so the
+  // popup is only for errors that happen once the circles are loaded (for example when changing
+  // the active circle fails).
+  if (uiState.status == ChangeCareCircleStatus.READY) {
+    uiState.errorMsgRes?.let { errorMsgRes ->
+      PopupDialogForErrors(
+          errorMsgRes = errorMsgRes,
+          onDismiss = viewModel::clearErrorMsg,
+          isPatient = false,
+      )
     }
   }
 
   Scaffold(
       topBar = {
-        AmberTopBar(action = TopNavigationAction.CANCEL, onBackClick = onBackClick) {
-          DisplayCaregiverTitle(
-              modifier = Modifier.testTag(ChangeCareCircleTestTags.TITLE),
-              title = stringResource(R.string.changeCareCircleTitle),
-          )
-        }
+        CancelTopBar(
+            title = stringResource(R.string.changeCareCircleTitle),
+            titleTestTag = ChangeCareCircleTestTags.TITLE,
+            action = TopNavigationAction.GO_BACK,
+            onBackClick = onBackClick,
+        )
       }
   ) { paddingValues ->
     when (uiState.status) {
@@ -198,32 +203,63 @@ fun ChangeCareCircleScreen(
                 color = MaterialTheme.colorScheme.onBackground,
                 style = MaterialTheme.typography.titleMedium,
             )
-            FlowRow(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .padding(CAREGIVER_PADDING_MEDIUM)
-                        .testTag(ChangeCareCircleTestTags.CIRCLE_LIST),
-                horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+            // One community per line, each with the same border across the whole width
+            Column(
+                modifier = Modifier.fillMaxWidth().testTag(ChangeCareCircleTestTags.CIRCLE_LIST),
                 verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
             ) {
               uiState.circles.forEach { circle ->
-                FilterChip(
-                    selected = circle.id == uiState.activeCircleId,
-                    onClick = { viewModel.changeActiveCareCircle(circle.id) },
-                    label = { Text(circle.name, style = MaterialTheme.typography.labelLarge) },
-                    modifier = Modifier.testTag(ChangeCareCircleTestTags.circleChoice(circle.id)),
-                    colors = selectableChipColors(),
-                )
+                val isSelected = circle.id == uiState.activeCircleId
+                val colorScheme = MaterialTheme.colorScheme
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clip(MaterialTheme.shapes.medium)
+                            .border(
+                                width = BORDER_THICKNESS,
+                                color = colorScheme.outline,
+                                shape = MaterialTheme.shapes.medium,
+                            )
+                            .background(
+                                if (isSelected) colorScheme.secondaryContainer
+                                else colorScheme.surface
+                            )
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.RadioButton,
+                                onClick = { viewModel.changeActiveCareCircle(circle.id) },
+                            )
+                            .padding(CAREGIVER_PADDING_MEDIUM)
+                            .testTag(ChangeCareCircleTestTags.circleChoice(circle.id)),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+                ) {
+                  Text(
+                      text = circle.name,
+                      modifier = Modifier.weight(WEIGHT_ONE),
+                      color =
+                          if (isSelected) colorScheme.onSecondaryContainer
+                          else colorScheme.onSurface,
+                      style = MaterialTheme.typography.titleMedium,
+                  )
+                  if (isSelected) {
+                    Icon(
+                        imageVector = Icons.Outlined.Check,
+                        contentDescription = null, // "selected" is already announced
+                        tint = colorScheme.onSecondaryContainer,
+                    )
+                  }
+                }
               }
             }
+            DisplayInformation(
+                modifier = Modifier.testTag(ChangeCareCircleTestTags.INFORMATION),
+                sentences = listOf(stringResource(R.string.changeCareCircleInfo)),
+            )
           }
         }
       }
     }
-    // TODO display message info: the helper function needed is currently under review so it cannot
-    // be used now.
   }
 }
 

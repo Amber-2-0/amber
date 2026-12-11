@@ -43,6 +43,7 @@ class AppointmentErrorTest {
     // Different subtypes: different, both ways.
     assertNotEquals(AppointmentError.NotFound(), AppointmentError.PermissionDenied())
     assertNotEquals(AppointmentError.PermissionDenied(), AppointmentError.NotFound())
+    assertNotEquals(AppointmentError.NotFound(), null)
 
     // Data class subtypes also compare their fields.
     assertEquals(blank, AppointmentError.InvalidAppointment(AppointmentValidationError.BLANK_TITLE))
@@ -61,6 +62,13 @@ class AppointmentErrorTest {
         AppointmentError.Unknown(source),
         AppointmentError.Unknown(IllegalStateException("boom")),
     )
+  }
+
+  @Test
+  fun noPatientIsItsOwnError() {
+    assertEquals(AppointmentError.NoPatient(), AppointmentError.NoPatient())
+    assertNotEquals(AppointmentError.NoPatient(), AppointmentError.InvalidCircleId())
+    assertEquals("The care circle has no patient yet", AppointmentError.NoPatient().message)
   }
 
   @Test

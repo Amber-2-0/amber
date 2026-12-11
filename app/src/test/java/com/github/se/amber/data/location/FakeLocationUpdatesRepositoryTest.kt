@@ -39,6 +39,7 @@ class FakeLocationUpdatesRepositoryTest {
 
         assertEquals(listOf(LocationUpdate.Searching, here, LocationUpdate.LocationOff), received)
         assertFalse(repository.isRunning)
+        assertEquals(1, repository.starts)
       }
 
   @Test
@@ -56,6 +57,8 @@ class FakeLocationUpdatesRepositoryTest {
         val job = launch { repository.observeLocation().collect { received.add(it) } }
         job.cancel()
         assertEquals(listOf(LocationUpdate.LocationOff), received)
+        // Each collection starts the GPS again
+        assertEquals(2, repository.starts)
       }
 
   @Test

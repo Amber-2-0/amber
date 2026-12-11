@@ -1,11 +1,14 @@
 // Written by MeiliV, with assistance from OpenAI Codex
-// Modified by nehachak1, with assistance from Claude Code
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Grok (xAI) and Composer via Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.signIn
 
 import android.content.Context
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
@@ -13,16 +16,21 @@ import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.consent.TermsConsentRepository
+import com.github.se.amber.data.consent.TermsConsentRepositoryProvider
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.authentication.AuthUser
-import com.github.se.amber.model.validation.InputValidation
-import com.github.se.amber.ui.utils.UiText
-import com.github.se.amber.ui.utils.errorText
+import com.github.se.amber.model.authentication.ReauthenticationError
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,29 +39,37 @@ private const val TAG = "EmailSignInViewModel"
 /**
  * State displayed by [EmailSignInScreen].
  *
- * @param email Email address currently entered by the user.
  * @param isLoading Whether a Google sign-in operation is currently running.
  * @param user Authenticated user after a successful Google sign-in, or null otherwise.
- * @param error Message describing the latest sign-in error, or null when there is no error.
+ * @param errorMessageRes Fixed string resource for the latest sign-in error, or null when there is
+ *   no error.
+ * @param hasAcceptedTerms Whether the Terms of Service and Privacy Policy were accepted on this
+ *   phone, so sign-in doesn't ask again.
+ * @param isConsentDialogOpen Whether the popup asking to accept the terms is shown.
  */
 data class EmailSignInUIState(
-    val email: String = "",
     val isLoading: Boolean = false,
     val user: AuthUser? = null,
-    val error: UiText? = null,
+    @param:StringRes val errorMessageRes: Int? = null,
+    val hasAcceptedTerms: Boolean = false,
+    val isConsentDialogOpen: Boolean = false,
 )
 
 /**
  * Owns the UI state and authentication actions of [EmailSignInScreen].
  *
- * The ViewModel stores the entered email and handles Google authentication through
- * [AuthRepository]. It does not perform navigation; navigation remains the responsibility of the
- * caller displaying the screen.
+ * The ViewModel handles Google authentication through [AuthRepository]. It does not perform
+ * navigation; navigation remains the responsibility of the caller displaying the screen.
  *
  * @param repository Repository used to access authentication operations.
+ * @param termsRepository Remembers whether the terms were accepted on this phone.
+ * @param connectivityMonitor Tells whether the phone is online, so sign-in can say when it isn't.
  */
 class EmailSignInViewModel(
     private val repository: AuthRepository = AuthRepositoryProvider.repository,
+    private val termsRepository: TermsConsentRepository =
+        TermsConsentRepositoryProvider.default.repository,
+    private val connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
 ) : ViewModel() {
 
   private val _uiState =
@@ -64,35 +80,59 @@ class EmailSignInViewModel(
       )
   val uiState = _uiState.asStateFlow() // Read-only
 
+  init {
+    termsRepository.hasAccepted
+        .onEach { accepted -> _uiState.update { it.copy(hasAcceptedTerms = accepted) } }
+        .launchIn(viewModelScope)
+  }
+
   /**
-   * Updates the email address displayed by the screen, cut at [InputValidation.EMAIL_MAX_LENGTH].
-   * Spaces are kept as typed, so that [validateEmail] refuses an address with a space inside.
+   * Starts Google sign-in, first asking to accept the terms if they weren't accepted on this phone.
+   * A tap before the phone has said whether they were waits for its answer, so a user who accepted
+   * isn't asked again.
    *
-   * @param email New email value entered by the user.
+   * @param context Android context used by Credential Manager.
+   * @param credentialManager Credential Manager used to request the Google credential.
    */
-  fun onEmailChange(email: String) {
-    _uiState.update { state ->
-      // Change the email, keep the rest of the state unchanged
-      state.copy(email = InputValidation.EMAIL.clean(email))
+  fun onGoogleSignInClick(context: Context, credentialManager: CredentialManager) {
+    viewModelScope.launch {
+      if (_uiState.value.hasAcceptedTerms || termsRepository.hasAccepted.first()) {
+        signInWithGoogle(context, credentialManager)
+      } else {
+        _uiState.update { it.copy(isConsentDialogOpen = true) }
+      }
     }
   }
 
   /**
-   * Checks that a well-formed email address was entered before continuing with email sign-in.
+   * Remembers that the terms were accepted, then starts Google sign-in once it's saved, so leaving
+   * the screen after signing in can't cancel the save. If they can't be remembered, sign-in still
+   * starts, and the next sign-in on this phone asks again.
    *
-   * A blank or malformed email sets [EmailSignInUIState.error] so the screen can report it.
-   *
-   * @return true if the email is a valid address, false otherwise.
+   * @param context Android context used by Credential Manager.
+   * @param credentialManager Credential Manager used to request the Google credential.
    */
-  fun validateEmail(): Boolean {
-    val error =
-        InputValidation.EMAIL.errorText(
-            _uiState.value.email,
-            blankRes = R.string.signInErrorEmailRequired,
-            formatRes = R.string.inputErrorEmailFormat,
-        ) ?: return true
-    _uiState.update { it.copy(error = error) }
-    return false
+  fun acceptTerms(context: Context, credentialManager: CredentialManager) {
+    // Loading while it saves, so the sign-in button can't start a second sign-in meanwhile
+    _uiState.update {
+      it.copy(isConsentDialogOpen = false, hasAcceptedTerms = true, isLoading = true)
+    }
+    viewModelScope.launch {
+      try {
+        termsRepository.accept()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.e(TAG, "Could not remember that the terms were accepted", e)
+      }
+      _uiState.update { it.copy(isLoading = false) }
+      signInWithGoogle(context, credentialManager)
+    }
+  }
+
+  /** Closes the popup without accepting: sign-in doesn't start until they're accepted. */
+  fun declineTerms() {
+    _uiState.update { it.copy(isConsentDialogOpen = false) }
   }
 
   /**
@@ -101,15 +141,16 @@ class EmailSignInViewModel(
    * This allows a later sign-in attempt to show the same error again.
    */
   fun clearError() {
-    _uiState.update { it.copy(error = null) }
+    _uiState.update { it.copy(errorMessageRes = null) }
   }
 
   /**
    * Starts Google authentication using Android Credential Manager.
    *
    * A successful authentication stores the authenticated user in [uiState]. Cancelling the Google
-   * account picker returns the screen to its idle state without displaying an error. Signing out
-   * will be handled in the ViewModel of the screen that allows sign-out.
+   * account picker returns the screen to its idle state without displaying an error. Without a
+   * connection, the screen says the phone is offline and does not open Google. This ViewModel only
+   * signs in: [com.github.se.amber.ui.authentication.signOut.SignOutViewModel] signs out.
    *
    * @param context Android context used by Credential Manager and to access the OAuth client ID.
    * @param credentialManager Credential Manager used to request the Google credential.
@@ -120,7 +161,14 @@ class EmailSignInViewModel(
   ) {
     if (_uiState.value.isLoading) return
 
-    _uiState.update { state -> state.copy(isLoading = true, error = null) }
+    // Read once. Without a connection, show Amber's message instead of opening Google.
+    val isOnline = connectivityMonitor.isOnline.value
+    if (!isOnline) {
+      _uiState.update { state -> state.copy(errorMessageRes = R.string.errorOffline) }
+      return
+    }
+
+    _uiState.update { state -> state.copy(isLoading = true, errorMessageRes = null) }
 
     /*
        Extract the context.getString outside of viewModelScope.launch
@@ -151,7 +199,7 @@ class EmailSignInViewModel(
           state.copy(
               isLoading = false,
               user = user,
-              error = null,
+              errorMessageRes = null,
           )
         }
       } catch (_: GetCredentialCancellationException) {
@@ -160,18 +208,20 @@ class EmailSignInViewModel(
         _uiState.update { state ->
           state.copy(
               isLoading = false,
-              error = UiText.Resource(R.string.signInErrorNoGoogleAccount),
+              errorMessageRes = R.string.signInErrorNoGoogleAccount,
           )
         }
       } catch (e: CancellationException) { // Propagate to caller
         throw e
       } catch (e: Exception) {
-        // The exception message is for logs only; the user sees a translated message
+        // The exception message is for logs only; the user sees a translated message.
         Log.e(TAG, "Google sign-in failed", e)
+        // Typed network failure from the repository, or the phone went offline after Google opened.
+        val offline = e is ReauthenticationError.Network || !connectivityMonitor.isOnline.value
         _uiState.update { state ->
           state.copy(
               isLoading = false,
-              error = UiText.Resource(R.string.signInErrorFailed),
+              errorMessageRes = if (offline) R.string.errorOffline else R.string.signInErrorFailed,
           )
         }
       }

@@ -1,29 +1,29 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified with assistance from GitHub Copilot.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.patient
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
+import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -35,14 +35,22 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.calendar.Calendar
+import com.github.se.amber.ui.calendar.calendarBodyTextStyle
+import com.github.se.amber.ui.calendar.calendarIconSize
 import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
+import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.utils.DisplayInformation
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /** No-op [ProfileRepository] used by Compose previews (and preview-driven tests). */
 private object PreviewPatientHomeProfileRepository : ProfileRepository {
@@ -60,6 +68,10 @@ private object PreviewPatientHomeProfileRepository : ProfileRepository {
 object PatientHomeTestTags {
   const val GREETINGS = "patient_home_greetings"
   const val TITLE = "patient_home_title"
+  const val BOARD_OF_PEOPLE_BUTTON = "patient_home_board_of_people_button"
+  const val GO_SOMEWHERE = "patient_home_go_somewhere"
+  const val CALENDAR_TITLE = "patient_home_calendar_title"
+  const val CALENDAR_HINT = "patient_home_calendar_hint"
 }
 
 /**
@@ -69,23 +81,23 @@ object PatientHomeTestTags {
  *
  * @param homeViewModel ViewModel providing the patient profile displayed on the screen.
  * @param onTabSelected Callback invoked when the user selects a bottom navigation tab.
+ * @param onGoSomewhere Callback invoked when the user wants to be guided somewhere.
  */
 @Composable
 fun PatientHomeScreen(
     homeViewModel: PatientHomeViewModel = viewModel(),
+    onBoardOfPeopleClick: () -> Unit = {},
     onTabSelected: (Tab) -> Unit = {},
+    onGoSomewhere: () -> Unit = {},
 ) {
-  val context = LocalContext.current
   val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
-  // Configuration-aware resources, so the toast follows the app language
-  val resources = LocalResources.current
 
-  // Show error message
-  LaunchedEffect(uiState.errorMsgRes) {
-    uiState.errorMsgRes?.let { errorMsgRes ->
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      homeViewModel.clearErrorMsg()
-    }
+  uiState.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = homeViewModel::clearErrorMsg,
+        isPatient = true,
+    )
   }
 
   Scaffold(
@@ -106,27 +118,60 @@ fun PatientHomeScreen(
                 Modifier.fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(PATIENT_PADDING_MEDIUM),
+                    .padding(PATIENT_PADDING_SMALL),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
           val firstName = uiState.patientProfile.person.firstName
-          // The greeting is the first thing the patient reads: one large, calm, tinted card.
-          Surface(
-              modifier = Modifier.fillMaxWidth(),
-              shape = MaterialTheme.shapes.extraLarge,
-              color = MaterialTheme.colorScheme.primaryContainer,
-              contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-          ) {
-            Text(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(PATIENT_PADDING_BIG)
-                        .testTag(PatientHomeTestTags.GREETINGS),
-                text = stringResource(R.string.patientHomeGreeting, firstName),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.headlineMedium,
-            )
-          }
+          Text(
+              modifier = Modifier.fillMaxWidth().testTag(PatientHomeTestTags.GREETINGS),
+              text =
+                  // Until the profile loads, or if it can't, rather than "Hello !"
+                  if (firstName.isBlank()) stringResource(R.string.patientHomeGreetingNoName)
+                  else stringResource(R.string.patientHomeGreeting, firstName),
+              textAlign = TextAlign.Center,
+              color = MaterialTheme.colorScheme.onBackground,
+              style = MaterialTheme.typography.headlineMedium,
+          )
+          DisplayPatientButton(
+              modifier = Modifier.padding(top = PATIENT_PADDING_BIG),
+              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
+              text = stringResource(R.string.patientHomeBoardOfPeopleButton),
+              icon = Icons.Outlined.PersonSearch,
+              description = stringResource(R.string.patientHomeBoardOfPeopleButtonIcon),
+              onClick = onBoardOfPeopleClick,
+              testTag = PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON,
+          )
+          DisplayPatientButton(
+              modifier = Modifier.padding(top = PATIENT_PADDING_MEDIUM),
+              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
+              text = stringResource(R.string.guidanceGoSomewhere),
+              icon = Icons.AutoMirrored.Outlined.DirectionsWalk,
+              description = stringResource(R.string.guidanceGoSomewhere),
+              onClick = onGoSomewhere,
+              testTag = PatientHomeTestTags.GO_SOMEWHERE,
+          )
+          DisplayPatientTitle(
+              modifier = Modifier.padding(top = PATIENT_PADDING_MEDIUM),
+              title = stringResource(R.string.calendarTitle),
+              titleStyle = MaterialTheme.typography.headlineMedium,
+              testTag = PatientHomeTestTags.CALENDAR_TITLE,
+          )
+          Calendar(
+              isPatient = true,
+          )
+          DisplayInformation(
+              modifier =
+                  Modifier.fillMaxWidth()
+                      .padding(top = PATIENT_PADDING_MINI)
+                      .testTag(PatientHomeTestTags.CALENDAR_HINT),
+              sentences =
+                  listOf(
+                      stringResource(R.string.calendarHintCircle),
+                      stringResource(R.string.calendarHintClickPatient),
+                  ),
+              style = calendarBodyTextStyle(isPatient = true),
+              size = calendarIconSize(isPatient = true),
+          )
         }
       },
   )

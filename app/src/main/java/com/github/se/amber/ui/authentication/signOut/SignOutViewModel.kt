@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.signOut
 
@@ -11,6 +12,7 @@ import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.session.SessionRepositoryProvider
+import com.github.se.amber.data.session.UnsentChanges
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import kotlinx.coroutines.CancellationException
@@ -27,11 +29,14 @@ private const val TAG = "SignOutViewModel"
  *
  * @param isSigningOut Whether a sign-out request is currently in progress.
  * @param signedOut Whether the user has successfully signed out.
+ * @param hasUnsentChanges Whether something added on this phone hasn't reached the server yet, so
+ *   signing out would lose it. True until checked, so the warning shows while unsure.
  * @param errorMsgRes String resource of the error to display, or null when there is no error.
  */
 data class SignOutUIState(
     val isSigningOut: Boolean = false,
     val signedOut: Boolean = false,
+    val hasUnsentChanges: Boolean = true,
     @param:StringRes val errorMsgRes: Int? = null,
 )
 
@@ -44,6 +49,8 @@ data class SignOutUIState(
  *   session. The repository is created when the user signs out, so opening the screen doesn't build
  *   the media layer.
  * @param activeCircleRepository Repository whose stored circle is cleared once the session ends.
+ * @param unsentChanges Tells whether signing out would lose changes not sent yet. It builds its
+ *   repositories when [checkUnsentChanges] runs, not when the screen opens.
  */
 class SignOutViewModel(
     private val authRepository: AuthRepository = AuthRepositoryProvider.repository,
@@ -51,6 +58,7 @@ class SignOutViewModel(
         SessionRepositoryProvider.default,
     private val activeCircleRepository: ActiveCircleRepository =
         ActiveCircleRepositoryProvider.default.repository,
+    private val unsentChanges: UnsentChanges = UnsentChanges.device(),
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(SignOutUIState())
   val uiState: StateFlow<SignOutUIState> = _uiState.asStateFlow()
@@ -76,6 +84,16 @@ class SignOutViewModel(
    */
   internal fun setSignedOut(signedOut: Boolean) {
     _uiState.update { it.copy(signedOut = signedOut) }
+  }
+
+  /**
+   * Checks whether signing out would lose changes, and updates [SignOutUIState.hasUnsentChanges].
+   */
+  fun checkUnsentChanges() {
+    viewModelScope.launch {
+      val hasUnsentChanges = unsentChanges.any()
+      _uiState.update { it.copy(hasUnsentChanges = hasUnsentChanges) }
+    }
   }
 
   /**

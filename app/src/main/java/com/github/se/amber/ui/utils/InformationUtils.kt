@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.utils
@@ -13,11 +14,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.github.se.amber.R
@@ -40,6 +43,8 @@ import com.github.se.amber.ui.theme.PADDING_MINI
  * @param contentDescription non-null description of the information icon, for accessibility. It
  *   defaults to the description of the default information icon.
  * @param sentences the sentences of text shown one under the other, next to the icon.
+ * @param textAlign how each sentence is aligned. [TextAlign.Center] also centers the shorter
+ *   sentences under the longer ones.
  * @param color the color of the icon and of the text, e.g. `colorScheme.error` for an error.
  */
 @Composable
@@ -48,6 +53,7 @@ fun DisplayInformation(
     icon: ImageVector = Icons.Default.Info,
     contentDescription: String = stringResource(R.string.displayInformationIconDefaultDescription),
     sentences: List<String> = emptyList(),
+    textAlign: TextAlign = TextAlign.Start,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     size: Dp = CAREGIVER_ICON_SIZE,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -62,10 +68,14 @@ fun DisplayInformation(
         contentDescription = contentDescription,
         tint = color,
     )
-    Column {
+    Column(
+        horizontalAlignment =
+            if (textAlign == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
       sentences.forEach { sentence ->
         Text(
             text = sentence,
+            textAlign = textAlign,
             style = style,
             color = color,
         )

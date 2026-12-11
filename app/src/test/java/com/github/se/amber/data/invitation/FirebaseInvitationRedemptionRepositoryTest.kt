@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty and Copilot, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
@@ -8,6 +9,7 @@ import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.HttpsCallableReference
 import com.google.firebase.functions.HttpsCallableResult
+import java.net.UnknownHostException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -57,7 +59,39 @@ class FirebaseInvitationRedemptionRepositoryTest {
     val error = repository.redeemInvitation("valid-code").exceptionOrNull()
 
     val unknown = error as InvitationError.Unknown
-    assertEquals("redeemInvitation returned an invalid response", unknown.source.message)
+    assertEquals(INVALID_RESPONSE, unknown.source.message)
+  }
+
+  @Test
+  fun redeemInvitationRejectsEveryResponseWithoutACircleAndRole() = runBlocking {
+    val malformed =
+        listOf(
+            null,
+            "circle-1",
+            mapOf("circleId" to 1, "role" to "CAREGIVER"),
+            mapOf("circleId" to " ", "role" to "CAREGIVER"),
+            mapOf("circleId" to "circle-1", "role" to 1),
+            mapOf("circleId" to "circle-1"),
+        )
+
+    malformed.forEach { data ->
+      respondWith(data)
+
+      val error = repository.redeemInvitation("valid-code").exceptionOrNull()
+
+      val unknown = error as InvitationError.Unknown
+      assertEquals(data.toString(), INVALID_RESPONSE, unknown.source.message)
+    }
+  }
+
+  @Test
+  fun redeemInvitationMapsAFailureOutsideFunctionsToUnknown() = runBlocking {
+    val failure = IllegalStateException("no connection pool")
+    `when`(callable.call(any())).thenReturn(Tasks.forException(failure))
+
+    val error = repository.redeemInvitation("valid-code").exceptionOrNull()
+
+    assertSame(failure, (error as InvitationError.Unknown).source)
   }
 
   @Test
@@ -98,6 +132,20 @@ class FirebaseInvitationRedemptionRepositoryTest {
   @Test
   fun redeemInvitationMapsDeadlineExceededToNetwork() = runBlocking {
     respondWithFailure(FirebaseFunctionsException.Code.DEADLINE_EXCEEDED, "Request timed out")
+
+    assertSame(InvitationError.Network, repository.redeemInvitation("valid-code").exceptionOrNull())
+  }
+
+  @Test
+  fun redeemInvitationMapsACallThatNeverReachedTheServerToNetwork() = runBlocking {
+    // What Firebase gives offline: INTERNAL, caused by the failed host lookup.
+    val offline =
+        functionsException(
+            FirebaseFunctionsException.Code.INTERNAL,
+            "INTERNAL",
+            cause = UnknownHostException("Unable to resolve host"),
+        )
+    `when`(callable.call(any())).thenReturn(Tasks.forException(offline))
 
     assertSame(InvitationError.Network, repository.redeemInvitation("valid-code").exceptionOrNull())
   }
@@ -211,6 +259,22 @@ class FirebaseInvitationRedemptionRepositoryTest {
           )
           .newInstance(message, code, details)
 
+  /** The constructor taking a cause doesn't accept a null one, so it gets its own helper. */
+  private fun functionsException(
+      code: FirebaseFunctionsException.Code,
+      message: String,
+      cause: Throwable,
+  ): FirebaseFunctionsException =
+      FirebaseFunctionsException::class
+          .java
+          .getConstructor(
+              String::class.java,
+              FirebaseFunctionsException.Code::class.java,
+              Any::class.java,
+              Throwable::class.java,
+          )
+          .newInstance(message, code, null, cause)
+
   private suspend fun assertPreconditionMaps(reason: String, expected: InvitationError) {
     respondWithFailure(
         FirebaseFunctionsException.Code.FAILED_PRECONDITION,
@@ -233,5 +297,9 @@ class FirebaseInvitationRedemptionRepositoryTest {
     val error = repository.redeemInvitation("valid-code").exceptionOrNull()
 
     assertSame(failure, (error as InvitationError.Unknown).source)
+  }
+
+  private companion object {
+    const val INVALID_RESPONSE = "redeemInvitation returned an invalid response"
   }
 }

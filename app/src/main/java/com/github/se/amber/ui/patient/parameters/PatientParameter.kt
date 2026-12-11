@@ -1,11 +1,12 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.parameters
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,30 +16,30 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
-import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.theme.SURFACE_BIG
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /** Test tags of [PatientParameterScreen]. */
 object PatientParameterTestTags {
@@ -64,16 +65,14 @@ fun PatientParameterScreen(
     onSignOutClick: () -> Unit = {},
     onDeleteAccountClick: () -> Unit = {},
 ) {
-  val context = LocalContext.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  // Configuration-aware resources, so the toast follows the app language
-  val resources = LocalResources.current
 
-  LaunchedEffect(uiState.errorMsgRes) {
-    uiState.errorMsgRes?.let { errorMsgRes ->
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  uiState.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = true,
+    )
   }
 
   Scaffold(
@@ -103,23 +102,27 @@ fun PatientParameterScreen(
             verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MEDIUM),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          // Neither action is the reason to come to this screen, and both leave the app: they are
-          // outlined, so that none of them invites a press. Each icon is next to its label.
-          DisplayPatientButton(
-              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-              outlined = true,
-              text = stringResource(R.string.patientParameterSignOut),
+          // The caregiver rows, larger: a circle with the icon, then the name, across the width.
+          val colorScheme = MaterialTheme.colorScheme
+          DisplayBoxWithIconText(
+              modifier = Modifier.testTag(PatientParameterTestTags.SIGN_OUT_BUTTON),
               icon = Icons.AutoMirrored.Outlined.Logout,
+              text = stringResource(R.string.patientParameterSignOut),
+              style = MaterialTheme.typography.headlineSmall,
+              iconBoxSize = SURFACE_BIG,
+              contentPadding = PATIENT_PADDING_SMALL,
               onClick = onSignOutClick,
-              testTag = PatientParameterTestTags.SIGN_OUT_BUTTON,
           )
-          DisplayPatientButton(
-              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-              outlined = true,
-              text = stringResource(R.string.patientParameterDeleteAccount),
+          DisplayBoxWithIconText(
+              modifier = Modifier.testTag(PatientParameterTestTags.DELETE_BUTTON),
               icon = Icons.Outlined.Delete,
+              text = stringResource(R.string.patientParameterDeleteAccount),
+              style = MaterialTheme.typography.headlineSmall,
+              iconContainerColor = colorScheme.errorContainer,
+              iconColor = colorScheme.onErrorContainer,
+              iconBoxSize = SURFACE_BIG,
+              contentPadding = PATIENT_PADDING_SMALL,
               onClick = onDeleteAccountClick,
-              testTag = PatientParameterTestTags.DELETE_BUTTON,
           )
         }
       },

@@ -1,11 +1,18 @@
 // Written by Alaabrine with the aid of an AI coding agent
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.ui.createProfile
+package com.github.se.amber.ui.onboarding.createProfile
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
+import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileCreationError
 import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
@@ -14,17 +21,26 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
-import com.github.se.amber.ui.onboarding.createProfile.CreateProfileUIState
-import com.github.se.amber.ui.onboarding.createProfile.CreateProfileViewModel
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -36,7 +52,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /**
  * Unit tests for [CreateProfileViewModel] with a mocked [ProfileRepository].
@@ -47,6 +65,9 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateProfileViewModelTests {
 
+  @get:Rule val folder = TemporaryFolder()
+
+  private val testDispatcher = StandardTestDispatcher()
   private lateinit var profileRepository: ProfileRepository
   private var successCount = 0
   private var lastSuccessRole: Role? = null
@@ -58,11 +79,14 @@ class CreateProfileViewModelTests {
 
   @Before
   fun setUp() {
-    Dispatchers.setMain(StandardTestDispatcher())
+    Dispatchers.setMain(testDispatcher)
     profileRepository = mockk()
+    coEvery { profileRepository.getCurrentProfile() } returns Result.success(null)
     successCount = 0
     lastSuccessRole = null
-    viewModel = CreateProfileViewModel(profileRepository = profileRepository)
+    viewModel = createProfileViewModel(profileRepository)
+    // the start-up read finds no saved profile, so each test starts from the empty form
+    testDispatcher.scheduler.advanceUntilIdle()
   }
 
   @After
@@ -74,10 +98,263 @@ class CreateProfileViewModelTests {
   // ---------- Initial state ----------
 
   @Test
-  fun initialState_hasEmptyFieldsAndNoErrors() {
+  fun withNoSavedProfile_theFormStartsEmptyWithNoErrors() {
     assertEquals(CreateProfileUIState(), viewModel.uiState.value)
     assertNull(viewModel.uiState.value.nameError)
     assertNull(viewModel.uiState.value.surnameError)
+    assertNull(viewModel.uiState.value.nicknameError)
+  }
+
+  // ---------- Saved profile read on start ----------
+
+  @Test
+  fun aSavedProfileFillsTheFormAndOnlyAChangedRoleIsWritten() = runTest {
+    // e.g. after a relaunch: the profile was saved before the app was closed
+    val saved = savedProfile(role = Role.PATIENT, nickname = NICKNAME)
+    coEvery { profileRepository.updateOnboardingProfile(any(), any()) } returns Result.success(Unit)
+    val relaunched = viewModelLoading { Result.success(saved) }
+    advanceUntilIdle()
+
+    val state = relaunched.uiState.value
+    assertEquals(saved.person.firstName, state.name)
+    assertEquals(saved.person.lastName, state.surname)
+    assertEquals(NICKNAME, state.nickname)
+    assertFalse(state.isLoading)
+    assertTrue(state.canSubmit)
+
+    // the same role with unchanged details only navigates
+    relaunched.onRoleSelected(Role.PATIENT, onSuccess)
+    advanceUntilIdle()
+    assertEquals(Role.PATIENT, lastSuccessRole)
+    coVerify(exactly = 0) { profileRepository.updateOnboardingProfile(any(), any()) }
+
+    // another role updates the saved profile
+    relaunched.onRoleSelected(Role.CAREGIVER, onSuccess)
+    advanceUntilIdle()
+    assertEquals(Role.CAREGIVER, lastSuccessRole)
+    coVerify(exactly = 1) {
+      profileRepository.updateOnboardingProfile(
+          person =
+              Person(
+                  firstName = saved.person.firstName,
+                  lastName = saved.person.lastName,
+                  nickname = NICKNAME,
+              ),
+          role = Role.CAREGIVER,
+      )
+    }
+    coVerify(exactly = 0) { profileRepository.createProfile(any(), any()) }
+  }
+
+  @Test
+  fun whileTheSavedProfileLoads_rolesAreIgnoredAndOnlyTheUntouchedFieldsAreFilled() = runTest {
+    val saved = savedProfile(role = Role.PATIENT, nickname = NICKNAME)
+    val load = CompletableDeferred<Result<UserProfile?>>()
+    val loading = viewModelLoading { load.await() }
+    runCurrent()
+    val typed = "Grace"
+    loading.onNameChange(typed)
+
+    assertTrue(loading.uiState.value.isLoading)
+    assertFalse(loading.uiState.value.canSubmit)
+    loading.onRoleSelected(Role.PATIENT, onSuccess)
+    runCurrent()
+    assertNull(lastSuccessRole)
+    coVerify(exactly = 0) { profileRepository.createProfile(any(), any()) }
+
+    load.complete(Result.success(saved))
+    advanceUntilIdle()
+
+    // the typed name is kept; the surname and nickname the user didn't touch are still filled
+    val state = loading.uiState.value
+    assertEquals(typed, state.name)
+    assertEquals(SURNAME, state.surname)
+    assertEquals(NICKNAME, state.nickname)
+    assertFalse(state.isLoading)
+    assertTrue(state.canSubmit)
+
+    // Only a nickname typed: kept, and the names are filled
+    val nicknameLoad = CompletableDeferred<Result<UserProfile?>>()
+    val nicknameFirst = viewModelLoading { nicknameLoad.await() }
+    runCurrent()
+    nicknameFirst.onNicknameChange(typed)
+    nicknameLoad.complete(Result.success(saved))
+    advanceUntilIdle()
+    assertEquals(NAME, nicknameFirst.uiState.value.name)
+    assertEquals(SURNAME, nicknameFirst.uiState.value.surname)
+    assertEquals(typed, nicknameFirst.uiState.value.nickname)
+
+    // Typed, then deleted: the user cleared those fields, so the saved values don't come back
+    val clearedLoad = CompletableDeferred<Result<UserProfile?>>()
+    val cleared = viewModelLoading { clearedLoad.await() }
+    runCurrent()
+    cleared.onSurnameChange(typed)
+    cleared.onSurnameChange("")
+    cleared.onNicknameChange(typed)
+    cleared.onNicknameChange("")
+    clearedLoad.complete(Result.success(saved))
+    advanceUntilIdle()
+    assertEquals(NAME, cleared.uiState.value.name)
+    assertEquals("", cleared.uiState.value.surname)
+    assertEquals("", cleared.uiState.value.nickname)
+  }
+
+  @Test
+  fun aFailedLoadClearsTheLoadingFlagAndTheEmptyFormStillCreatesTheProfile() = runTest {
+    coEvery { profileRepository.createProfile(any(), any()) } returns Result.success(Unit)
+    val offline = viewModelLoading { Result.failure(ProfileReadError.Network) }
+    advanceUntilIdle()
+
+    // no error for the read: the form works as if there were no profile
+    assertEquals(CreateProfileUIState(), offline.uiState.value)
+
+    offline.fillValidNameAndSurname()
+    offline.onRoleSelected(Role.PATIENT, onSuccess)
+    advanceUntilIdle()
+
+    assertEquals(Role.PATIENT, lastSuccessRole)
+    coVerify(exactly = 1) {
+      profileRepository.createProfile(
+          person = Person(firstName = NAME, lastName = SURNAME),
+          role = Role.PATIENT,
+      )
+    }
+  }
+
+  @Test
+  fun aLoadThatNeverAnswersStopsWaitingAfterTheTimeout() = runTest {
+    val stuck = viewModelLoading { awaitCancellation() }
+    runCurrent()
+    assertTrue(stuck.uiState.value.isLoading)
+
+    // still waiting just before the timeout, so it really waits for PROFILE_LOAD_TIMEOUT
+    advanceTimeBy(PROFILE_LOAD_TIMEOUT - 1.milliseconds)
+    runCurrent()
+    assertTrue(stuck.uiState.value.isLoading)
+
+    advanceTimeBy(1.milliseconds)
+    runCurrent()
+
+    // not loading anymore, and the form is empty as if there were no profile
+    assertEquals(CreateProfileUIState(), stuck.uiState.value)
+  }
+
+  @Test
+  fun closingTheScreenWhileTheProfileLoadsClearsTheLoadingFlag() = runTest {
+    val closed = viewModelLoading { awaitCancellation() }
+    runCurrent()
+    assertTrue(closed.uiState.value.isLoading)
+
+    clear(closed)
+    runCurrent()
+
+    assertFalse(closed.uiState.value.isLoading)
+  }
+
+  @Test
+  fun clearingTheScreenKeepsTheChosenPhotoForTheUpload() = runTest {
+    val file = folder.newFile("create-profile-preview.jpg")
+    val pendingCopy = File(folder.root, "pending-person-photo.jpg")
+    val photos = FakePersonPhotoRepository().apply { this.pendingCopy = pendingCopy }
+    val cleanup = Job()
+    val vm =
+        createProfileViewModel(
+            profileRepository = profileRepository,
+            photoRepository = photos,
+            pictureReader = SelectedPictureReader { pickedImage(file) },
+            cleanupScope = CoroutineScope(Dispatchers.Unconfined + cleanup),
+            ioDispatcher = testDispatcher,
+        )
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onGalleryResult("content://gallery/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertEquals(pendingCopy.path, vm.uiState.value.photoPreviewPath)
+
+    clear(vm)
+    awaitCleanup(cleanup)
+
+    assertEquals(pendingCopy, photos.pendingPhoto)
+    assertEquals(listOf("savePendingPhoto"), photos.calls)
+  }
+
+  @Test
+  fun clearingTheScreenDiscardsTheCameraCaptures() = runTest {
+    val capture = folder.newFile("create-profile-capture.jpg")
+    val camera = FakeCapturedPictureSource().apply { files["content://capture/1"] = capture }
+    val cleanup = Job()
+    val vm =
+        createProfileViewModel(
+            profileRepository = profileRepository,
+            capturedPictureSource = camera,
+            cleanupScope = CoroutineScope(Dispatchers.Unconfined + cleanup),
+        )
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onTakePhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onPictureCaptured("content://capture/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onTakePhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertEquals(listOf("content://capture/1"), camera.discarded)
+
+    clear(vm)
+    awaitCleanup(cleanup)
+
+    assertEquals(listOf("content://capture/1", "content://capture/2"), camera.discarded)
+  }
+
+  @Test
+  fun clearingAScreenWithoutAPhotoDoesNothing() = runTest {
+    val camera = FakeCapturedPictureSource()
+    val cleanup = Job()
+    val vm =
+        createProfileViewModel(
+            profileRepository = profileRepository,
+            capturedPictureSource = camera,
+            cleanupScope = CoroutineScope(Dispatchers.Unconfined + cleanup),
+        )
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    clear(vm)
+    awaitCleanup(cleanup)
+
+    assertTrue(camera.discarded.isEmpty())
+  }
+
+  @Test
+  fun thePhotoActionsReachThePhotoState() = runTest {
+    val capture = folder.newFile("create-profile-actions.jpg")
+    val camera = FakeCapturedPictureSource().apply { files["content://capture/1"] = capture }
+    val vm =
+        createProfileViewModel(
+            profileRepository = profileRepository,
+            capturedPictureSource = camera,
+        )
+    testDispatcher.scheduler.advanceUntilIdle()
+    val requests = mutableListOf<String>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testDispatcher.scheduler)) {
+      vm.captureRequests.collect { requests += it }
+    }
+
+    vm.onTakePhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertEquals(listOf("content://capture/1"), requests)
+    assertTrue(vm.uiState.value.isPhotoBusy)
+
+    vm.onPictureCaptured("content://capture/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertEquals(capture.path, vm.uiState.value.photoPreviewPath)
+    assertFalse(vm.uiState.value.isPhotoBusy)
+
+    vm.onTakePhoto()
+    testDispatcher.scheduler.advanceUntilIdle()
+    vm.onCameraUnavailable("content://capture/2")
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertEquals(R.string.createProfileErrorCamera, vm.uiState.value.photoErrorMsgRes)
+    assertFalse(vm.uiState.value.isPhotoBusy)
+
+    vm.clearPhotoErrorMsg()
+    assertNull(vm.uiState.value.photoErrorMsgRes)
   }
 
   // ---------- Name format ----------
@@ -91,6 +368,10 @@ class CreateProfileViewModelTests {
     assertEquals(UiText.Resource(R.string.inputErrorNameFormat), state.nameError)
     assertEquals(UiText.Resource(R.string.inputErrorNameFormat), state.surnameError)
     assertFalse(state.canSubmit)
+
+    // A valid name isn't enough while the surname is refused
+    viewModel.onNameChange(NAME)
+    assertFalse(viewModel.uiState.value.canSubmit)
   }
 
   @Test
@@ -118,16 +399,27 @@ class CreateProfileViewModelTests {
 
   @Test
   fun onNameChange_updatesNameInState() {
-    viewModel.onNameChange("Ada")
+    viewModel.onNameChange(NAME)
 
-    assertEquals("Ada", viewModel.uiState.value.name)
+    assertEquals(NAME, viewModel.uiState.value.name)
   }
 
   @Test
   fun onSurnameChange_updatesSurnameInState() {
-    viewModel.onSurnameChange("Lovelace")
+    viewModel.onSurnameChange(SURNAME)
 
-    assertEquals("Lovelace", viewModel.uiState.value.surname)
+    assertEquals(SURNAME, viewModel.uiState.value.surname)
+  }
+
+  @Test
+  fun onNicknameChange_updatesNicknameAndStopsAtNameMaxLength() {
+    viewModel.onNicknameChange(NICKNAME)
+
+    assertEquals(NICKNAME, viewModel.uiState.value.nickname)
+
+    viewModel.onNicknameChange("A".repeat(InputValidation.NAME_MAX_LENGTH + 20))
+
+    assertEquals(InputValidation.NAME_MAX_LENGTH, viewModel.uiState.value.nickname.length)
   }
 
   @Test
@@ -135,10 +427,10 @@ class CreateProfileViewModelTests {
     viewModel.onRoleSelected(Role.PATIENT, onSuccess)
     assertEquals(UiText.Resource(R.string.createProfileFillOut), viewModel.uiState.value.nameError)
 
-    viewModel.onNameChange("Ada")
+    viewModel.onNameChange(NAME)
 
     assertNull(viewModel.uiState.value.nameError)
-    assertEquals("Ada", viewModel.uiState.value.name)
+    assertEquals(NAME, viewModel.uiState.value.name)
   }
 
   @Test
@@ -149,10 +441,10 @@ class CreateProfileViewModelTests {
         viewModel.uiState.value.surnameError,
     )
 
-    viewModel.onSurnameChange("Lovelace")
+    viewModel.onSurnameChange(SURNAME)
 
     assertNull(viewModel.uiState.value.surnameError)
-    assertEquals("Lovelace", viewModel.uiState.value.surname)
+    assertEquals(SURNAME, viewModel.uiState.value.surname)
   }
 
   @Test
@@ -202,7 +494,7 @@ class CreateProfileViewModelTests {
 
   @Test
   fun onRoleSelected_blankNameOnly_setsNameErrorAndDoesNotCallRepository() = runTest {
-    viewModel.onSurnameChange("Lovelace")
+    viewModel.onSurnameChange(SURNAME)
 
     viewModel.onRoleSelected(Role.PATIENT, onSuccess)
     advanceUntilIdle()
@@ -210,13 +502,13 @@ class CreateProfileViewModelTests {
     val state = viewModel.uiState.value
     assertEquals(UiText.Resource(R.string.createProfileFillOut), state.nameError)
     assertNull(state.surnameError)
-    assertEquals("Lovelace", state.surname)
+    assertEquals(SURNAME, state.surname)
     coVerify(exactly = 0) { profileRepository.createProfile(any(), any()) }
   }
 
   @Test
   fun onRoleSelected_blankSurnameOnly_setsSurnameErrorAndDoesNotCallRepository() = runTest {
-    viewModel.onNameChange("Ada")
+    viewModel.onNameChange(NAME)
 
     viewModel.onRoleSelected(Role.PATIENT, onSuccess)
     advanceUntilIdle()
@@ -224,7 +516,7 @@ class CreateProfileViewModelTests {
     val state = viewModel.uiState.value
     assertNull(state.nameError)
     assertEquals(UiText.Resource(R.string.createProfileFillOut), state.surnameError)
-    assertEquals("Ada", state.name)
+    assertEquals(NAME, state.name)
     coVerify(exactly = 0) { profileRepository.createProfile(any(), any()) }
   }
 
@@ -244,14 +536,73 @@ class CreateProfileViewModelTests {
     assertNull(state.errorMsgRes)
     assertEquals(1, successCount)
     assertEquals(Role.PATIENT, lastSuccessRole)
-    assertEquals("Ada", state.name)
-    assertEquals("Lovelace", state.surname)
+    assertEquals(NAME, state.name)
+    assertEquals(SURNAME, state.surname)
     coVerify(exactly = 1) {
       profileRepository.createProfile(
-          person = Person(firstName = "Ada", lastName = "Lovelace"),
+          person = Person(firstName = NAME, lastName = SURNAME),
           role = Role.PATIENT,
       )
     }
+  }
+
+  @Test
+  fun onRoleSelected_withNickname_sendsTrimmedNickname() = runTest {
+    coEvery { profileRepository.createProfile(any(), any()) } returns Result.success(Unit)
+    viewModel.onNameChange(NAME)
+    viewModel.onSurnameChange(SURNAME)
+    viewModel.onNicknameChange("  $NICKNAME  ")
+
+    viewModel.onRoleSelected(Role.PATIENT, onSuccess)
+    advanceUntilIdle()
+
+    assertEquals(NICKNAME, viewModel.uiState.value.nickname)
+    assertEquals(1, successCount)
+    coVerify(exactly = 1) {
+      profileRepository.createProfile(
+          person = Person(firstName = NAME, lastName = SURNAME, nickname = NICKNAME),
+          role = Role.PATIENT,
+      )
+    }
+  }
+
+  @Test
+  fun onRoleSelected_blankNickname_staysValidAndSendsNull() = runTest {
+    coEvery { profileRepository.createProfile(any(), any()) } returns Result.success(Unit)
+    viewModel.onNameChange(NAME)
+    viewModel.onSurnameChange(SURNAME)
+    viewModel.onNicknameChange("   ")
+
+    assertNull(viewModel.uiState.value.nicknameError)
+    assertTrue(viewModel.uiState.value.canSubmit)
+
+    viewModel.onRoleSelected(Role.PATIENT, onSuccess)
+    advanceUntilIdle()
+
+    assertEquals("", viewModel.uiState.value.nickname)
+    coVerify(exactly = 1) {
+      profileRepository.createProfile(
+          person = Person(firstName = NAME, lastName = SURNAME, nickname = null),
+          role = Role.PATIENT,
+      )
+    }
+  }
+
+  @Test
+  fun onRoleSelected_invalidNickname_showsFormatErrorAndDoesNotCallRepository() = runTest {
+    viewModel.onNameChange(NAME)
+    viewModel.onSurnameChange(SURNAME)
+    viewModel.onNicknameChange("Ada2")
+
+    val state = viewModel.uiState.value
+    assertEquals(UiText.Resource(R.string.inputErrorNameFormat), state.nicknameError)
+    assertFalse(state.canSubmit)
+
+    viewModel.onRoleSelected(Role.PATIENT, onSuccess)
+    advanceUntilIdle()
+
+    assertEquals(0, successCount)
+    coVerify(exactly = 0) { profileRepository.createProfile(any(), any()) }
   }
 
   @Test
@@ -314,8 +665,9 @@ class CreateProfileViewModelTests {
   fun onRoleSelected_existingProfileWithNoCircle_writesTheNewlySelectedRole() = runTest {
     coEvery { profileRepository.createProfile(any(), any()) } returns
         Result.failure(ProfileCreationError.ProfileAlreadyExists)
+    // A blank circle id is no circle
     coEvery { profileRepository.getCurrentProfile() } returns
-        Result.success(savedProfile(role = Role.CAREGIVER))
+        Result.success(savedProfile(role = Role.CAREGIVER, circleIds = listOf("")))
     coEvery { profileRepository.updateOnboardingProfile(any(), any()) } returns Result.success(Unit)
     fillValidNameAndSurname()
 
@@ -326,7 +678,7 @@ class CreateProfileViewModelTests {
     assertEquals(Role.PATIENT, lastSuccessRole)
     coVerify(exactly = 1) {
       profileRepository.updateOnboardingProfile(
-          person = Person(firstName = "Ada", lastName = "Lovelace"),
+          person = Person(firstName = NAME, lastName = SURNAME),
           role = Role.PATIENT,
       )
     }
@@ -414,7 +766,7 @@ class CreateProfileViewModelTests {
     advanceUntilIdle()
 
     assertEquals(
-        R.string.createProfileErrorOffline,
+        R.string.errorOffline,
         viewModel.uiState.value.errorMsgRes,
     )
     assertEquals(0, successCount)
@@ -448,7 +800,7 @@ class CreateProfileViewModelTests {
     viewModel.onRoleSelected(Role.PATIENT, onSuccess)
     advanceUntilIdle()
     assertEquals(
-        R.string.createProfileErrorOffline,
+        R.string.errorOffline,
         viewModel.uiState.value.errorMsgRes,
     )
 
@@ -518,7 +870,7 @@ class CreateProfileViewModelTests {
     coVerify(exactly = 1) { profileRepository.createProfile(any(), Role.PATIENT) }
     coVerify(exactly = 1) {
       profileRepository.updateOnboardingProfile(
-          person = Person(firstName = "Ada", lastName = "Lovelace"),
+          person = Person(firstName = NAME, lastName = SURNAME),
           role = Role.CAREGIVER,
       )
     }
@@ -547,16 +899,217 @@ class CreateProfileViewModelTests {
     )
   }
 
-  private fun fillValidNameAndSurname() {
-    viewModel.onNameChange("Ada")
-    viewModel.onSurnameChange("Lovelace")
+  @Test
+  fun onRoleSelected_everyUpdateOrReadFailure_showsItsOwnMessage() = runTest {
+    val updateFailures =
+        mapOf(
+            ProfileUpdateError.InvalidPersonDetails to R.string.createProfileErrorInvalidName,
+            ProfileUpdateError.NotAuthenticated to R.string.createProfileErrorSessionExpired,
+            ProfileUpdateError.PermissionDenied to R.string.createProfileErrorPermissionDenied,
+            ProfileUpdateError.Network to R.string.errorOffline,
+        )
+    val readFailures =
+        mapOf(
+            ProfileReadError.PermissionDenied to R.string.createProfileErrorPermissionDenied,
+            ProfileReadError.Network to R.string.errorOffline,
+        )
+    coEvery { profileRepository.createProfile(any(), any()) } returns
+        Result.failure(ProfileCreationError.ProfileAlreadyExists)
+
+    coEvery { profileRepository.getCurrentProfile() } returns
+        Result.success(savedProfile(role = Role.CAREGIVER))
+    updateFailures.forEach { (error, message) ->
+      coEvery { profileRepository.updateOnboardingProfile(any(), any()) } returns
+          Result.failure(error)
+      assertEquals(error.toString(), message, failedMessageOfAFreshScreen())
+    }
+    readFailures.forEach { (error, message) ->
+      coEvery { profileRepository.getCurrentProfile() } returns Result.failure(error)
+      assertEquals(error.toString(), message, failedMessageOfAFreshScreen())
+    }
+    assertEquals(0, successCount)
   }
 
-  private fun savedProfile(role: Role, circleIds: List<String> = emptyList()) =
+  @Test
+  fun onRoleSelected_existingProfileWithSameRoleButOtherName_writesTheTypedName() = runTest {
+    val otherNames =
+        listOf(
+            Person(id = "uid", firstName = "Grace", lastName = SURNAME),
+            Person(id = "uid", firstName = NAME, lastName = "Byron"),
+        )
+    coEvery { profileRepository.createProfile(any(), any()) } returns
+        Result.failure(ProfileCreationError.ProfileAlreadyExists)
+    coEvery { profileRepository.updateOnboardingProfile(any(), any()) } returns Result.success(Unit)
+
+    otherNames.forEach { stored ->
+      coEvery { profileRepository.getCurrentProfile() } returns
+          Result.success(savedProfile(role = Role.PATIENT).copy(person = stored))
+      viewModel = createProfileViewModel(profileRepository)
+      // the role buttons wait for the start-up read of the saved profile
+      advanceUntilIdle()
+      fillValidNameAndSurname()
+      viewModel.onRoleSelected(Role.PATIENT, onSuccess)
+      advanceUntilIdle()
+    }
+
+    assertEquals(otherNames.size, successCount)
+    coVerify(exactly = otherNames.size) {
+      profileRepository.updateOnboardingProfile(
+          person = Person(firstName = NAME, lastName = SURNAME),
+          role = Role.PATIENT,
+      )
+    }
+  }
+
+  @Test
+  fun onRoleSelected_sameRoleAfterEditingAName_savesTheEditedName() = runTest {
+    coEvery { profileRepository.createProfile(any(), any()) } returns Result.success(Unit)
+    coEvery { profileRepository.updateOnboardingProfile(any(), any()) } returns Result.success(Unit)
+    fillValidNameAndSurname()
+    viewModel.onRoleSelected(Role.PATIENT, onSuccess)
+    advanceUntilIdle()
+
+    viewModel.onNameChange("Grace")
+    viewModel.onRoleSelected(Role.PATIENT)
+    advanceUntilIdle()
+    viewModel.onSurnameChange("Hopper")
+    viewModel.onRoleSelected(Role.PATIENT, onSuccess)
+    advanceUntilIdle()
+
+    assertEquals(2, successCount)
+    coVerify(exactly = 1) {
+      profileRepository.updateOnboardingProfile(
+          person = Person(firstName = "Grace", lastName = SURNAME),
+          role = Role.PATIENT,
+      )
+    }
+    coVerify(exactly = 1) {
+      profileRepository.updateOnboardingProfile(
+          person = Person(firstName = "Grace", lastName = "Hopper"),
+          role = Role.PATIENT,
+      )
+    }
+  }
+
+  @Test
+  fun onRoleSelected_sameRoleAfterEditingNickname_savesTheEditedNickname() = runTest {
+    coEvery { profileRepository.createProfile(any(), any()) } returns Result.success(Unit)
+    coEvery { profileRepository.updateOnboardingProfile(any(), any()) } returns Result.success(Unit)
+    fillValidNameAndSurname()
+    viewModel.onNicknameChange(NICKNAME)
+    viewModel.onRoleSelected(Role.PATIENT, onSuccess)
+    advanceUntilIdle()
+
+    viewModel.onNicknameChange(NAME)
+    viewModel.onRoleSelected(Role.PATIENT, onSuccess)
+    advanceUntilIdle()
+
+    assertEquals(2, successCount)
+    coVerify(exactly = 1) {
+      profileRepository.updateOnboardingProfile(
+          person = Person(firstName = NAME, lastName = SURNAME, nickname = NAME),
+          role = Role.PATIENT,
+      )
+    }
+  }
+
+  @Test
+  fun onRoleSelected_existingProfileWithSameRoleButOtherNickname_writesTheTypedNickname() =
+      runTest {
+        coEvery { profileRepository.createProfile(any(), any()) } returns
+            Result.failure(ProfileCreationError.ProfileAlreadyExists)
+        coEvery { profileRepository.getCurrentProfile() } returns
+            Result.success(savedProfile(role = Role.PATIENT, nickname = "Old"))
+        coEvery { profileRepository.updateOnboardingProfile(any(), any()) } returns
+            Result.success(Unit)
+        fillValidNameAndSurname()
+        viewModel.onNicknameChange(NICKNAME)
+
+        viewModel.onRoleSelected(Role.PATIENT, onSuccess)
+        advanceUntilIdle()
+
+        assertEquals(1, successCount)
+        coVerify(exactly = 1) {
+          profileRepository.updateOnboardingProfile(
+              person = Person(firstName = NAME, lastName = SURNAME, nickname = NICKNAME),
+              role = Role.PATIENT,
+          )
+        }
+      }
+
+  @Test
+  fun onRoleSelected_existingProfileAlreadyMatchingIncludingNickname_navigatesWithoutWrite() =
+      runTest {
+        coEvery { profileRepository.createProfile(any(), any()) } returns
+            Result.failure(ProfileCreationError.ProfileAlreadyExists)
+        coEvery { profileRepository.getCurrentProfile() } returns
+            Result.success(savedProfile(role = Role.PATIENT, nickname = NICKNAME))
+        fillValidNameAndSurname()
+        viewModel.onNicknameChange(NICKNAME)
+
+        viewModel.onRoleSelected(Role.PATIENT, onSuccess)
+        advanceUntilIdle()
+
+        assertEquals(1, successCount)
+        coVerify(exactly = 0) { profileRepository.updateOnboardingProfile(any(), any()) }
+      }
+
+  /** Picks Patient on a new screen with a valid name and returns the message it shows. */
+  private fun TestScope.failedMessageOfAFreshScreen(): Int? {
+    viewModel = createProfileViewModel(profileRepository)
+    // the role buttons wait for the start-up read of the saved profile
+    advanceUntilIdle()
+    fillValidNameAndSurname()
+    viewModel.onRoleSelected(Role.PATIENT, onSuccess)
+    advanceUntilIdle()
+    return viewModel.uiState.value.errorMsgRes
+  }
+
+  /** A new ViewModel whose start-up read of the saved profile answers with [load]. */
+  private fun viewModelLoading(load: suspend () -> Result<UserProfile?>): CreateProfileViewModel {
+    coEvery { profileRepository.getCurrentProfile() } coAnswers { load() }
+    return createProfileViewModel(profileRepository)
+  }
+
+  /** Waits until the cleanup work started on [cleanup] has finished. */
+  private fun awaitCleanup(cleanup: Job) = runBlocking { cleanup.children.toList().joinAll() }
+
+  /** Clears [vm] the way Android does when its screen is gone: its store is cleared. */
+  private fun clear(vm: CreateProfileViewModel) {
+    val store = ViewModelStore()
+    ViewModelProvider(
+        store,
+        object : ViewModelProvider.Factory {
+          @Suppress("UNCHECKED_CAST")
+          override fun <T : ViewModel> create(modelClass: Class<T>): T = vm as T
+        },
+    )[CreateProfileViewModel::class.java]
+    store.clear()
+  }
+
+  private fun fillValidNameAndSurname() = viewModel.fillValidNameAndSurname()
+
+  private fun CreateProfileViewModel.fillValidNameAndSurname() {
+    onNameChange(NAME)
+    onSurnameChange(SURNAME)
+  }
+
+  private fun savedProfile(
+      role: Role,
+      circleIds: List<String> = emptyList(),
+      nickname: String? = null,
+  ) =
       UserProfile(
           uid = "uid",
           role = role,
-          person = Person(id = "uid", firstName = "Ada", lastName = "Lovelace"),
+          person = Person(id = "uid", firstName = NAME, lastName = SURNAME, nickname = nickname),
           circleIds = circleIds,
       )
+
+  private companion object {
+    /** The valid name [fillValidNameAndSurname] types, which [savedProfile] also holds. */
+    const val NAME = "Ada"
+    const val SURNAME = "Lovelace"
+    const val NICKNAME = "Nana"
+  }
 }

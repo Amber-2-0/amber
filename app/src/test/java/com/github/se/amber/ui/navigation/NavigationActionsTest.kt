@@ -1,17 +1,25 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.navigation
 
+import android.os.Bundle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptions
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.navOptions
+import com.github.se.amber.R
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -37,6 +45,7 @@ class NavigationActionsTest {
           CaregiverScreen.Parameters,
           PatientScreen.Home,
           PatientScreen.SeeMedias,
+          PatientScreen.Map,
       )
 
   @Before
@@ -181,5 +190,165 @@ class NavigationActionsTest {
 
     assertEquals(42, options.popUpToId)
     assertTrue(options.isPopUpToInclusive())
+  }
+
+  // ---- navigateToSeeMediasSpecificPerson ----
+
+  @Test
+  fun navigateToSeeMediasSpecificPerson_navigatesToTheRouteOfThePerson() {
+    actions.navigateToSeeMediasSpecificPerson("person123")
+
+    verify(exactly = 1) { navController.navigate("common_see_medias_specific_person/person123") }
+  }
+
+  @Test
+  fun navigateToSeeMediasSpecificPerson_isSimplyPushed() {
+    actions.navigateToSeeMediasSpecificPerson("person123")
+
+    // No NavOptions: no launchSingleTop and no popUpTo, so each click stacks a new screen
+    verify(exactly = 0) {
+      navController.navigate(any<String>(), any<NavOptionsBuilder.() -> Unit>())
+    }
+  }
+
+  // ---- SeeMediasSpecificPerson route ----
+
+  @Test
+  fun seeMediasSpecificPerson_routeFor_replacesThePlaceholderWithThePersonId() {
+    val screen = CommonScreen.SeeMediasSpecificPerson
+
+    assertTrue(screen.route.contains("{${NavArgs.PERSON_ID}}"))
+    assertEquals("common_see_medias_specific_person/abc", screen.routeFor("abc"))
+    assertFalse(screen.routeFor("abc").contains("{"))
+  }
+
+  @Test
+  fun seeMediasSpecificPerson_isNotATopLevelDestination() {
+    assertFalse(CommonScreen.SeeMediasSpecificPerson.isTopLevelDestination)
+  }
+
+  @Test
+  fun personIdFrom_readsTheArgument() {
+    val arguments = mockk<Bundle> { every { getString(NavArgs.PERSON_ID) } returns "abc" }
+
+    assertEquals("abc", actions.personIdFrom(arguments))
+  }
+
+  @Test
+  fun personIdFrom_isEmptyWhenTheArgumentIsMissing() {
+    val arguments = mockk<Bundle> { every { getString(NavArgs.PERSON_ID) } returns null }
+
+    assertEquals("", actions.personIdFrom(arguments))
+  }
+
+  @Test
+  fun personIdFrom_isEmptyWithoutArguments() {
+    assertEquals("", actions.personIdFrom(null))
+  }
+
+  @Test
+  fun guidanceNavigation_fromHomeOrMap_usesPushOptions() {
+    for (from in listOf(PatientScreen.Home, PatientScreen.Map)) {
+      val options = optionsUsedToNavigateTo(PatientScreen.Guidance, fromRoute = from.route)
+
+      assertFalse(options.shouldLaunchSingleTop())
+      assertNull(options.popUpToRoute)
+    }
+  }
+
+  @Test
+  fun previousRoute_isTheScreenUnderTheCurrentOne_orEmptyWithoutOne() {
+    every { navController.previousBackStackEntry } returns
+        mockk<NavBackStackEntry> {
+          every { destination } returns
+              mockk<NavDestination> { every { route } returns PatientScreen.Home.route }
+        }
+    assertEquals(PatientScreen.Home.route, actions.previousRoute())
+
+    every { navController.previousBackStackEntry } returns null
+    assertEquals("", actions.previousRoute())
+  }
+
+  // ---- AddAppointment ----
+
+  @Test
+  fun navigateToAddAppointment_navigatesToTheRouteOfTheDay() {
+    actions.navigateToAddAppointment(LocalDate.of(2026, 12, 4))
+
+    verify(exactly = 1) { navController.navigate("caregiver_add_appointment/2026-12-04") }
+  }
+
+  @Test
+  fun navigateToAddAppointment_withoutDate_usesToday() {
+    actions.navigateToAddAppointment()
+
+    verify(exactly = 1) { navController.navigate("caregiver_add_appointment/${LocalDate.now()}") }
+  }
+
+  @Test
+  fun addAppointment_routeHasTheDatePlaceholder() {
+    assertTrue(CaregiverScreen.AddAppointment.route.contains("{${NavArgs.DATE}}"))
+  }
+
+  @Test
+  fun addAppointment_routeFor_replacesThePlaceholderWithTheDate() {
+    assertEquals(
+        "caregiver_add_appointment/2026-12-04",
+        CaregiverScreen.AddAppointment.routeFor(LocalDate.of(2026, 12, 4)),
+    )
+  }
+
+  @Test
+  fun addAppointment_hasItsTitle() {
+    assertEquals(
+        R.string.screenTitleCaregiverAddAppointment,
+        CaregiverScreen.AddAppointment.title,
+    )
+  }
+
+  @Test
+  fun addAppointment_isNotATopLevelDestination() {
+    assertFalse(CaregiverScreen.AddAppointment.isTopLevelDestination)
+  }
+
+  @Test
+  fun dateFrom_readsTheArgument() {
+    val arguments = mockk<Bundle> { every { getString(NavArgs.DATE) } returns "2026-12-04" }
+
+    assertEquals(LocalDate.of(2026, 12, 4), actions.dateFrom(arguments))
+  }
+
+  @Test
+  fun dateFrom_isTodayWhenTheArgumentIsMissing() {
+    val arguments = mockk<Bundle> { every { getString(NavArgs.DATE) } returns null }
+
+    assertEquals(LocalDate.now(), actions.dateFrom(arguments))
+  }
+
+  @Test
+  fun dateFrom_isTodayWhenTheArgumentIsNotADate() {
+    val arguments = mockk<Bundle> { every { getString(NavArgs.DATE) } returns "not a date" }
+
+    assertEquals(LocalDate.now(), actions.dateFrom(arguments))
+  }
+
+  @Test
+  fun dateFrom_isTodayWithoutArguments() {
+    assertEquals(LocalDate.now(), actions.dateFrom(null))
+  }
+
+  // ---- BoardOfPeople ----
+
+  @Test
+  fun boardOfPeople_hasItsTitle_isNotTopLevel_andIsSimplyPushed() {
+    val screen = CommonScreen.BoardOfPeople
+
+    val options = optionsUsedToNavigateTo(screen)
+
+    assertEquals(R.string.screenTitleCommonBoardOfPeople, screen.title)
+    assertFalse(screen.isTopLevelDestination)
+    assertFalse(options.shouldLaunchSingleTop())
+    assertNull(options.popUpToRoute)
+    assertTrue(options.shouldRestoreState())
   }
 }

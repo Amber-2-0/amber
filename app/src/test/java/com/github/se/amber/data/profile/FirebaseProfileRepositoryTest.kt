@@ -1,9 +1,12 @@
 // Written by Neha Chakraborty and Copilot
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.profile
 
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -15,6 +18,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import io.mockk.every
 import io.mockk.mockk
@@ -41,6 +45,7 @@ class FirebaseProfileRepositoryTest {
   private lateinit var user: FirebaseUser
   private lateinit var transaction: Transaction
   private lateinit var repository: FirebaseProfileRepository
+  private val monitor = FakeConnectivityMonitor()
 
   @Before
   fun setUp() {
@@ -56,7 +61,7 @@ class FirebaseProfileRepositoryTest {
     every { firestore.collection("users") } returns collection
     every { collection.document(uid) } returns document
 
-    repository = FirebaseProfileRepository(auth, firestore)
+    repository = FirebaseProfileRepository(monitor, auth, firestore)
   }
 
   @Test
@@ -97,6 +102,31 @@ class FirebaseProfileRepositoryTest {
     assertEquals(uid, capturedProfile.captured.uid)
     assertEquals(uid, capturedProfile.captured.person.id)
     assertTrue(capturedProfile.captured.circleIds.isEmpty())
+  }
+
+  @Test
+  fun createProfile_trimsNicknameAndClearsBlankNickname() = runTest {
+    val capturedWithNickname = stubSuccessfulTransaction()
+    assertTrue(
+        repository
+            .createProfile(
+                Person(firstName = "Ada", lastName = "Lovelace", nickname = " Nana "),
+                Role.PATIENT,
+            )
+            .isSuccess
+    )
+    assertEquals("Nana", capturedWithNickname.captured.person.nickname)
+
+    val capturedBlankNickname = stubSuccessfulTransaction()
+    assertTrue(
+        repository
+            .createProfile(
+                Person(firstName = "Ada", lastName = "Lovelace", nickname = "  "),
+                Role.PATIENT,
+            )
+            .isSuccess
+    )
+    assertNull(capturedBlankNickname.captured.person.nickname)
   }
 
   @Test
@@ -302,7 +332,7 @@ class FirebaseProfileRepositoryTest {
   @Test
   fun getProfile_rethrowsCancellationException() = runTest {
     val cancellation = CancellationException("profile read cancelled")
-    every { document.get() } returns Tasks.forException(cancellation)
+    every { document.get(Source.DEFAULT) } returns Tasks.forException(cancellation)
 
     try {
       repository.getProfile(uid)
@@ -362,14 +392,33 @@ class FirebaseProfileRepositoryTest {
 
   @Test
   fun updateOnboardingProfile_rejectsABlankNameBeforeWriting() = runTest {
+    val blankNames =
+        listOf(
+            Person(firstName = " ", lastName = "Lovelace"),
+            Person(firstName = "Ada", lastName = " "),
+        )
+
+    blankNames.forEach { person ->
+      assertFailure<ProfileUpdateError.InvalidPersonDetails>(
+          repository.updateOnboardingProfile(person, Role.PATIENT)
+      )
+    }
+    verify(exactly = 0) { firestore.collection(any()) }
+  }
+
+  @Test
+  fun updateOnboardingProfile_blankCircleIdsDoNotCountAsJoined() = runTest {
+    val captured = stubUpdateTransaction(existingProfile(circleIds = listOf("", " ")))
+
     val result =
         repository.updateOnboardingProfile(
-            Person(firstName = " ", lastName = "Lovelace"),
+            Person(firstName = "Ada", lastName = "Lovelace"),
             Role.PATIENT,
         )
 
-    assertFailure<ProfileUpdateError.InvalidPersonDetails>(result)
-    verify(exactly = 0) { firestore.collection(any()) }
+    assertTrue(result.isSuccess)
+    assertEquals(Role.PATIENT, captured.captured.role)
+    assertEquals(emptyList<String>(), captured.captured.circleIds)
   }
 
   @Test
@@ -386,12 +435,12 @@ class FirebaseProfileRepositoryTest {
   }
 
   @Test
-  fun updateOnboardingProfile_writesTheNewRoleAndKeepsTheNickname() = runTest {
+  fun updateOnboardingProfile_writesTheNewRoleAndNickname() = runTest {
     val captured = stubUpdateTransaction(existingProfile(circleIds = emptyList()))
 
     val result =
         repository.updateOnboardingProfile(
-            Person(firstName = " Ada ", lastName = " Lovelace ", nickname = "ignored"),
+            Person(firstName = " Ada ", lastName = " Lovelace ", nickname = " Nana "),
             Role.PATIENT,
         )
 
@@ -399,9 +448,23 @@ class FirebaseProfileRepositoryTest {
     assertEquals(Role.PATIENT, captured.captured.role)
     assertEquals("Ada", captured.captured.person.firstName)
     assertEquals("Lovelace", captured.captured.person.lastName)
-    assertEquals("Ada", captured.captured.person.nickname)
+    assertEquals("Nana", captured.captured.person.nickname)
     assertEquals(emptyList<String>(), captured.captured.circleIds)
     assertEquals(uid, captured.captured.person.id)
+  }
+
+  @Test
+  fun updateOnboardingProfile_clearsBlankNickname() = runTest {
+    val captured = stubUpdateTransaction(existingProfile(circleIds = emptyList()))
+
+    val result =
+        repository.updateOnboardingProfile(
+            Person(firstName = "Ada", lastName = "Lovelace", nickname = "  "),
+            Role.PATIENT,
+        )
+
+    assertTrue(result.isSuccess)
+    assertNull(captured.captured.person.nickname)
   }
 
   @Test
@@ -525,16 +588,45 @@ class FirebaseProfileRepositoryTest {
     assertFailure<T>(updateFailingWith(error))
   }
 
+  @Test
+  fun getProfile_offline_readsOnlyThePhonesCopy() = runTest {
+    monitor.isOnline.value = false
+    val profile =
+        UserProfile(
+            uid = uid,
+            role = Role.PATIENT,
+            person = Person(id = uid, firstName = "Ada", lastName = "Lovelace"),
+            circleIds = listOf("circle-1"),
+        )
+    val snapshot = mockk<DocumentSnapshot>()
+    every { snapshot.exists() } returns true
+    every { snapshot.contains("role") } returns true
+    every { snapshot.toObject(UserProfile::class.java) } returns profile
+    every { document.get(Source.CACHE) } returns Tasks.forResult(snapshot)
+
+    assertEquals(profile, repository.getProfile(uid).getOrThrow())
+    verify(exactly = 0) { document.get(Source.DEFAULT) }
+  }
+
+  @Test
+  fun getProfile_offline_aProfileNeverReadOnThisPhoneFailsAsNetwork() = runTest {
+    monitor.isOnline.value = false
+    every { document.get(Source.CACHE) } returns
+        Tasks.forException(firestoreFailure(FirebaseFirestoreException.Code.UNAVAILABLE))
+
+    assertFailure<ProfileReadError.Network>(repository.getProfile(uid))
+  }
+
   private fun stubProfileDocument(reference: DocumentReference, profile: UserProfile?) =
       mockk<DocumentSnapshot>().also { snapshot ->
         every { snapshot.exists() } returns (profile != null)
         every { snapshot.contains("role") } returns (profile != null)
         every { snapshot.toObject(UserProfile::class.java) } returns profile
-        every { reference.get() } returns Tasks.forResult(snapshot)
+        every { reference.get(Source.DEFAULT) } returns Tasks.forResult(snapshot)
       }
 
   private suspend fun getProfileFailingWith(error: Exception): Result<UserProfile?> {
-    every { document.get() } returns Tasks.forException(error)
+    every { document.get(Source.DEFAULT) } returns Tasks.forException(error)
     return repository.getProfile(uid)
   }
 

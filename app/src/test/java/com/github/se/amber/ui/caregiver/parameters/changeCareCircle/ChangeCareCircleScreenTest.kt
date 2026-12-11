@@ -1,4 +1,5 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver.parameters.changeCareCircle
 
@@ -10,7 +11,9 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
@@ -22,6 +25,7 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -38,7 +42,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 class ChangeCareCircleScreenTest {
@@ -145,7 +148,7 @@ class ChangeCareCircleScreenTest {
   }
 
   @Test
-  fun selectionErrorShowsToastInReadyState() {
+  fun selectionErrorShowsPopupInReadyState() {
     showScreen(
         ChangeCareCircleUIState(
             status = ChangeCareCircleStatus.READY,
@@ -155,13 +158,42 @@ class ChangeCareCircleScreenTest {
         )
     )
 
-    composeTestRule.waitForIdle()
-    assertEquals(
-        ApplicationProvider.getApplicationContext<Context>()
-            .getString(R.string.changeCareCircleErrorChange),
-        ShadowToast.getTextOfLatestToast(),
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(
+            ApplicationProvider.getApplicationContext<Context>()
+                .getString(R.string.changeCareCircleErrorChange)
+        )
+  }
+
+  @Test
+  fun closingTheSelectionErrorPopupClearsTheError() {
+    showScreen(
+        ChangeCareCircleUIState(
+            status = ChangeCareCircleStatus.READY,
+            circles = listOf(ChangeCareCircleChoice("first", "Family")),
+            activeCircleId = "first",
+            errorMsgRes = R.string.changeCareCircleErrorChange,
+        )
     )
-    composeTestRule.onNodeWithTag(ChangeCareCircleTestTags.circleChoice("first")).assertIsSelected()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  fun blockingErrorDoesNotShowThePopup() {
+    showScreen(
+        ChangeCareCircleUIState(
+            status = ChangeCareCircleStatus.ERROR,
+            errorMsgRes = R.string.changeCareCircleErrorLoadProfile,
+        )
+    )
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(ChangeCareCircleTestTags.ERROR_MESSAGE).assertIsDisplayed()
   }
 
   @Test
@@ -219,6 +251,48 @@ class ChangeCareCircleScreenTest {
         .onNodeWithTag(ChangeCareCircleTestTags.circleChoice("second"))
         .assertIsSelected()
     composeTestRule.onNodeWithTag(ChangeCareCircleTestTags.EMPTY_MESSAGE).assertDoesNotExist()
+  }
+
+  @Test
+  fun readyStateShowsSwitchInstructionsAndInformationIcon() {
+    showScreen(
+        ChangeCareCircleUIState(
+            status = ChangeCareCircleStatus.READY,
+            circles = listOf(ChangeCareCircleChoice("first", "Family")),
+        )
+    )
+
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    composeTestRule.onNodeWithTag(ChangeCareCircleTestTags.INFORMATION).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.changeCareCircleInfo))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithContentDescription(
+            context.getString(R.string.displayInformationIconDefaultDescription)
+        )
+        .assertIsDisplayed()
+  }
+
+  @Test
+  fun loadingStateDoesNotShowSwitchInstructions() {
+    showScreen(ChangeCareCircleUIState(status = ChangeCareCircleStatus.LOADING))
+
+    composeTestRule.onNodeWithTag(ChangeCareCircleTestTags.INFORMATION).assertDoesNotExist()
+  }
+
+  @Test
+  fun emptyStateDoesNotShowSwitchInstructions() {
+    showScreen(ChangeCareCircleUIState(status = ChangeCareCircleStatus.EMPTY))
+
+    composeTestRule.onNodeWithTag(ChangeCareCircleTestTags.INFORMATION).assertDoesNotExist()
+  }
+
+  @Test
+  fun errorStateDoesNotShowSwitchInstructions() {
+    showScreen(ChangeCareCircleUIState(status = ChangeCareCircleStatus.ERROR))
+
+    composeTestRule.onNodeWithTag(ChangeCareCircleTestTags.INFORMATION).assertDoesNotExist()
   }
 
   @Test
@@ -337,6 +411,16 @@ class ChangeCareCircleScreenTest {
     composeTestRule
         .onNodeWithTag(ChangeCareCircleTestTags.EMPTY_MESSAGE)
         .assertTextEquals(emptyMessage(contextFor("fr")))
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun switchInstructionsAreDisplayedInFrench() {
+    showScreen(ChangeCareCircleUIState(status = ChangeCareCircleStatus.READY))
+
+    composeTestRule
+        .onNodeWithText(contextFor("fr").getString(R.string.changeCareCircleInfo))
+        .assertIsDisplayed()
   }
 
   @Test

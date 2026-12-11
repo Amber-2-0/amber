@@ -1,6 +1,7 @@
 // Written by Alaabrine with the aid of an AI coding agent
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.invitationRedemption
@@ -9,13 +10,20 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationError
 import com.github.se.amber.data.invitation.InvitationRedemptionRepository
 import com.github.se.amber.data.invitation.InvitationRedemptionRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationRedemptionResult
+import com.github.se.amber.data.media.picture.PendingPhotoUploadScope
+import com.github.se.amber.data.media.picture.PersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
+import com.github.se.amber.data.media.picture.uploadPendingProfilePhoto
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,10 +81,21 @@ data class InvitationRedemptionUIState(
  * [InvitationRedemptionRepository].
  *
  * @param invitationRedemptionRepository source of invitation redeem operations.
+ * @param circleRepository source of the circle the code joins, used to send a pending profile
+ *   photo.
+ * @param photoRepository pending-photo store. A photo picked before this code is sent here once the
+ *   circle is known.
+ * @param uploadScope where the pending photo is sent. It outlives this ViewModel, because leaving
+ *   the screen cancels [viewModelScope] while the upload may still be running.
  */
 class InvitationRedemptionViewModel(
     private val invitationRedemptionRepository: InvitationRedemptionRepository =
         InvitationRedemptionRepositoryProvider.default.repository,
+    private val circleRepository: CareCircleRepository =
+        CareCircleRepositoryProvider.default.repository,
+    private val photoRepository: PersonPhotoRepository =
+        PersonPhotoRepositoryProvider.default.repository,
+    private val uploadScope: CoroutineScope = PendingPhotoUploadScope.default,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(InvitationRedemptionUIState())
@@ -99,10 +118,11 @@ class InvitationRedemptionViewModel(
    * Validates the invite code, then redeems it via [InvitationRedemptionRepository].
    *
    * [onSuccess] is invoked after a successful redeem (and again if the user returns and presses
-   * Submit), so the navigation owner can route without observing UI state. Does nothing while a
-   * redeem is already in progress. Does not call the repository when the code is blank or isn't in
-   * the format codes are generated in; the derived [InvitationRedemptionUIState.errorMessage] is
-   * shown instead.
+   * Submit), so the navigation owner can route without observing UI state. The pending photo is
+   * sent on [uploadScope], so it does not hold [InvitationRedemptionUIState.isRedeeming] and
+   * leaving the screen does not cancel it. Does nothing while a redeem is already in progress. Does
+   * not call the repository when the code is blank or isn't in the format codes are generated in;
+   * the derived [InvitationRedemptionUIState.errorMessage] is shown instead.
    */
   fun onSubmit(onSuccess: (InvitationRedemptionResult) -> Unit = {}) {
     redeemedResult?.let {
@@ -126,6 +146,9 @@ class InvitationRedemptionViewModel(
           .redeemInvitation(trimmedCode)
           .onSuccess { result ->
             redeemedResult = result
+            uploadScope.launch {
+              uploadPendingProfilePhoto(circleRepository, photoRepository, result.careCircleId)
+            }
             _uiState.update { it.copy(isRedeeming = false, errorMsgRes = null) }
             onSuccess(result)
           }
@@ -157,6 +180,6 @@ internal fun Throwable.errorMessage(): Int =
           R.string.invitationRedemptionErrorCircleUnavailable
       is InvitationError.PatientSlotAlreadyOccupied ->
           R.string.invitationRedemptionErrorPatientSlotTaken
-      is InvitationError.Network -> R.string.invitationRedemptionErrorOffline
+      is InvitationError.Network -> R.string.errorOffline
       else -> R.string.invitationRedemptionErrorUnknown
     }

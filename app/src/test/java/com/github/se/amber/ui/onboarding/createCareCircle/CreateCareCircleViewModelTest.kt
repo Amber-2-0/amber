@@ -1,11 +1,17 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
 import com.github.se.amber.model.circle.CareCircle
@@ -13,7 +19,11 @@ import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleUIState
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleViewModel
 import com.github.se.amber.ui.utils.UiText
+import io.mockk.coEvery
+import io.mockk.mockk
+import java.io.File
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -35,6 +45,8 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateCareCircleViewModelTest {
   private val createdCircle = CareCircle(id = "circle-1", name = "Family")
+  private val photos = FakePersonPhotoRepository()
+  private val circles = mockk<CareCircleRepository>()
   private lateinit var repository: FakeOnboardingRepository
   private lateinit var viewModel: CreateCareCircleViewModel
 
@@ -42,7 +54,16 @@ class CreateCareCircleViewModelTest {
   fun setUp() {
     Dispatchers.setMain(StandardTestDispatcher())
     repository = FakeOnboardingRepository(Result.success(createdCircle))
-    viewModel = CreateCareCircleViewModel(repository)
+    photos.calls.clear()
+    photos.photos.clear()
+    photos.files.clear()
+    photos.pendingPhoto = null
+    photos.uploadGate = null
+    // createInitialCareCircle returns the circle before its bucket exists.
+    coEvery { circles.getCircle(any()) } returns
+        Result.success(createdCircle.copy(storageBucket = "bucket"))
+    viewModel =
+        CreateCareCircleViewModel(repository, photos, circles, CoroutineScope(Dispatchers.Main))
   }
 
   @After
@@ -112,18 +133,60 @@ class CreateCareCircleViewModelTest {
 
   @Test
   fun successfulCreationEmitsEventAndDisablesFurtherEdits() = runTest {
+    val file = File("pending.jpg")
+    photos.pendingPhoto = file
     viewModel.onNameChange("Family")
     viewModel.createCareCircle()
     advanceUntilIdle()
 
     assertEquals(Unit, viewModel.successEvents.first())
     assertFalse(viewModel.uiState.value.isLoading)
+    assertEquals(listOf("uploadPendingPhoto circle-1"), photos.calls)
+    assertEquals(file, photos.files.values.single())
+    assertNull(photos.pendingPhoto)
     assertTrue(viewModel.uiState.value.isCreated)
     viewModel.onNameChange("Other")
     viewModel.createCareCircle()
     advanceUntilIdle()
     assertEquals("Family", viewModel.uiState.value.name)
     assertEquals(listOf("Family"), repository.submittedNames)
+  }
+
+  @Test
+  fun theUploadContinuesAfterTheViewModelIsCleared() = runTest {
+    val file = File("pending.jpg")
+    photos.pendingPhoto = file
+    photos.uploadGate = CompletableDeferred()
+    val scoped = CreateCareCircleViewModel(repository, photos, circles, uploadScope = this)
+    scoped.onNameChange("Family")
+    scoped.createCareCircle()
+    advanceUntilIdle()
+
+    assertTrue(scoped.uiState.value.isCreated)
+    assertTrue(photos.calls.isEmpty())
+
+    clear(scoped)
+    photos.uploadGate?.complete(Unit)
+    advanceUntilIdle()
+
+    assertEquals(file, photos.files.values.single())
+    assertNull(photos.pendingPhoto)
+  }
+
+  @Test
+  fun thePhotoUploadDoesNotHoldTheSpinner() = runTest {
+    photos.uploadGate = CompletableDeferred()
+    viewModel.onNameChange("Family")
+    viewModel.createCareCircle()
+    advanceUntilIdle()
+
+    assertTrue(viewModel.uiState.value.isCreated)
+    assertFalse(viewModel.uiState.value.isLoading)
+    assertTrue(photos.calls.isEmpty())
+
+    photos.uploadGate?.complete(Unit)
+    advanceUntilIdle()
+    assertEquals(listOf("uploadPendingPhoto circle-1"), photos.calls)
   }
 
   @Test
@@ -156,7 +219,7 @@ class CreateCareCircleViewModelTest {
     assertFalse(viewModel.uiState.value.isCreated)
     assertEquals("Family", viewModel.uiState.value.name)
     assertEquals(
-        R.string.createCareCircleErrorOffline,
+        R.string.errorOffline,
         viewModel.errorEvents.first(),
     )
 
@@ -208,6 +271,41 @@ class CreateCareCircleViewModelTest {
         R.string.createCareCircleErrorPermissionDenied,
         viewModel.errorEvents.first(),
     )
+  }
+
+  @Test
+  fun everyOtherRepositoryFailureShowsItsOwnMessage() = runTest {
+    val messages =
+        mapOf(
+            OnboardingError.InvalidCircleName to R.string.createCareCircleErrorInvalidName,
+            OnboardingError.ProfileMissing to R.string.createCareCircleErrorProfileMissing,
+            OnboardingError.InvalidProfile to R.string.createCareCircleErrorProfileMissing,
+            OnboardingError.NotCaregiver to R.string.createCareCircleErrorNotCaregiver,
+            OnboardingError.CareCircleAlreadyExists to R.string.createCareCircleErrorAlreadyExists,
+        )
+    viewModel.onNameChange("Family")
+
+    messages.forEach { (error, message) ->
+      repository.result = Result.failure(error)
+      viewModel.createCareCircle()
+      advanceUntilIdle()
+
+      assertEquals(error.toString(), message, viewModel.errorEvents.first())
+      assertFalse(viewModel.uiState.value.isCreated)
+    }
+  }
+
+  /** Clears [vm] the way Android does when its screen is gone: its store is cleared. */
+  private fun clear(vm: CreateCareCircleViewModel) {
+    val store = ViewModelStore()
+    ViewModelProvider(
+        store,
+        object : ViewModelProvider.Factory {
+          @Suppress("UNCHECKED_CAST")
+          override fun <T : ViewModel> create(modelClass: Class<T>): T = vm as T
+        },
+    )[CreateCareCircleViewModel::class.java]
+    store.clear()
   }
 
   private class FakeOnboardingRepository(var result: Result<CareCircle>) : OnboardingRepository {

@@ -7,6 +7,7 @@ import com.google.firebase.firestore.util.CustomClassMapper
 import kotlin.time.Duration.Companion.minutes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /**
@@ -26,8 +27,18 @@ class AppointmentTest {
           notes = "Bring the blood test results",
           startAt = 1_000L,
           durationMinutes = 30,
+          recurrence =
+              Recurrence(
+                  unit = RecurrenceUnit.MONTH,
+                  every = 2,
+                  untilAt = 9_000L,
+                  cancelledStarts = listOf(3_000L),
+                  zoneId = "Europe/Zurich",
+              ),
           location = GeoLocation(lat = 46.5, lng = 6.6, placeName = "CHUV"),
           attendeeIds = listOf("u1", "u2"),
+          reminderMinutesBefore = listOf(60, 24 * 60),
+          patientId = "pat",
           lastEndAt = 1_000L + 30.minutes.inWholeMilliseconds,
           createdBy = "u1",
           createdAt = 500L,
@@ -42,6 +53,11 @@ class AppointmentTest {
     assertNull(valid.copy(durationMinutes = 1).validationError())
     // One day, written out so that a wrong MAX_DURATION_MINUTES fails.
     assertNull(valid.copy(durationMinutes = 24 * 60).validationError())
+    // No reminder, and the limits: 5 values, from 0 minutes to 7 days written out.
+    assertNull(valid.copy(reminderMinutesBefore = emptyList()).validationError())
+    assertNull(
+        valid.copy(reminderMinutesBefore = listOf(0, 1, 2, 3, 7 * 24 * 60)).validationError()
+    )
   }
 
   @Test
@@ -77,7 +93,46 @@ class AppointmentTest {
   }
 
   @Test
+  fun remindersAreCheckedOnTheListsSharedWithTheRules() {
+    VALID_REMINDER_LISTS.forEach { reminders ->
+      assertNull("$reminders", valid.copy(reminderMinutesBefore = reminders).validationError())
+    }
+    INVALID_REMINDER_LISTS.forEach { reminders ->
+      assertEquals(
+          "$reminders",
+          AppointmentValidationError.INVALID_REMINDERS,
+          valid.copy(reminderMinutesBefore = reminders).validationError(),
+      )
+    }
+  }
+
+  @Test
+  fun recurrencesAreCheckedOnTheCasesSharedWithTheRules() {
+    validRecurrences(valid.startAt).forEach { recurrence ->
+      assertNull("$recurrence", valid.copy(recurrence = recurrence).validationError())
+    }
+    // No zone yet is fine: the repository fills it in. The rules never see it.
+    assertNull(valid.copy(recurrence = Recurrence(zoneId = null)).validationError())
+
+    // A zone java.time doesn't know: only the app can see it.
+    (invalidRecurrences(valid.startAt) + Recurrence(zoneId = "Mars/Olympus")).forEach { recurrence
+      ->
+      assertEquals(
+          "$recurrence",
+          AppointmentValidationError.INVALID_RECURRENCE,
+          valid.copy(recurrence = recurrence).validationError(),
+      )
+    }
+  }
+
+  @Test
   fun checksRunInTheOrderOfTheEnum() {
+    assertEquals(
+        AppointmentValidationError.INVALID_REMINDERS,
+        valid
+            .copy(reminderMinutesBefore = listOf(-1), recurrence = Recurrence(every = 0))
+            .validationError(),
+    )
     assertEquals(
         AppointmentValidationError.BLANK_TITLE,
         Appointment(title = " ", startAt = 0L, durationMinutes = 0).validationError(),
@@ -85,6 +140,10 @@ class AppointmentTest {
     assertEquals(
         AppointmentValidationError.MISSING_START,
         valid.copy(startAt = 0L, durationMinutes = 0).validationError(),
+    )
+    assertEquals(
+        AppointmentValidationError.INVALID_DURATION,
+        valid.copy(durationMinutes = 0, reminderMinutesBefore = listOf(-1)).validationError(),
     )
   }
 
@@ -100,8 +159,11 @@ class AppointmentTest {
             "notes",
             "startAt",
             "durationMinutes",
+            "recurrence",
             "location",
             "attendeeIds",
+            "reminderMinutesBefore",
+            "patientId",
             "lastEndAt",
             "createdBy",
             "createdAt",
@@ -111,6 +173,54 @@ class AppointmentTest {
         map.keys,
     )
     assertEquals(setOf("lat", "lng", "placeName"), (map["location"] as Map<*, *>).keys)
+    // Only the name of the unit, not its ChronoUnit.
+    val recurrence = map["recurrence"] as Map<*, *>
+    assertEquals(setOf("unit", "every", "untilAt", "cancelledStarts", "zoneId"), recurrence.keys)
+    assertEquals("MONTH", recurrence["unit"])
+    assertEquals("Europe/Zurich", recurrence["zoneId"])
+  }
+
+  @Test
+  fun aOneOffAppointmentStoresANullRecurrence() {
+    @Suppress("UNCHECKED_CAST")
+    val map = CustomClassMapper.convertToPlainJavaTypes(valid) as Map<String, Any?>
+
+    // The key is written, as null: the rules must allow it.
+    assertEquals(true, map.containsKey("recurrence"))
+    assertNull(map["recurrence"])
+  }
+
+  @Test
+  fun aRecurrenceStoredAsLongsIsReadBack() {
+    // Firestore gives back every whole number as a Long.
+    @Suppress("UNCHECKED_CAST")
+    val map = CustomClassMapper.convertToPlainJavaTypes(stored) as Map<String, Any?>
+    val fromServer =
+        map +
+            ("recurrence" to
+                mapOf(
+                    "unit" to "MONTH",
+                    "every" to 2L,
+                    "untilAt" to 9_000L,
+                    "cancelledStarts" to listOf(3_000L),
+                    "zoneId" to "Europe/Zurich",
+                ))
+
+    val read = CustomClassMapper.convertToCustomClass(fromServer, Appointment::class.java, null)
+
+    assertEquals(stored.recurrence, read.recurrence)
+  }
+
+  @Test
+  fun anUnknownUnitCantBeRead() {
+    // The repository catches this and skips the document.
+    @Suppress("UNCHECKED_CAST")
+    val map = CustomClassMapper.convertToPlainJavaTypes(stored) as Map<String, Any?>
+    val fromNewerApp = map + ("recurrence" to mapOf("unit" to "YEAR", "every" to 1L))
+
+    assertThrows(RuntimeException::class.java) {
+      CustomClassMapper.convertToCustomClass(fromNewerApp, Appointment::class.java, null)
+    }
   }
 
   @Test
@@ -121,18 +231,25 @@ class AppointmentTest {
   }
 
   @Test
-  fun aDocumentWrittenBeforeTheNewFieldsGetsTheirDefaults() {
-    val oldDocument =
-        mapOf(
-            "id" to "a1",
-            "title" to "Dr. Martin",
-            "startAt" to 1_000L,
-            "createdBy" to "u1",
-            "createdAt" to 500L,
-        )
+  fun anEmptyReminderListIsReadBackEmptyNotAsTheDefault() {
+    val noReminder = stored.copy(reminderMinutesBefore = emptyList())
+    val map = CustomClassMapper.convertToPlainJavaTypes(noReminder)
 
-    val read = CustomClassMapper.convertToCustomClass(oldDocument, Appointment::class.java, null)
+    val read = CustomClassMapper.convertToCustomClass(map, Appointment::class.java, null)
 
-    assertEquals(valid.copy(createdBy = "u1", createdAt = 500L), read)
+    assertEquals(emptyList<Int>(), read.reminderMinutesBefore)
+  }
+
+  @Test
+  fun remindersStoredAsLongsAreReadBackAsInts() {
+    // Firestore gives back every whole number as a Long, so the mapper must turn them into Ints.
+    @Suppress("UNCHECKED_CAST")
+    val map = CustomClassMapper.convertToPlainJavaTypes(stored) as Map<String, Any?>
+    val fromServer = map + ("reminderMinutesBefore" to listOf(60L, 1440L))
+
+    val read = CustomClassMapper.convertToCustomClass(fromServer, Appointment::class.java, null)
+
+    // An Integer never equals a Long, so this fails if the mapper kept the Longs.
+    assertEquals(listOf(60, 1440), read.reminderMinutesBefore)
   }
 }

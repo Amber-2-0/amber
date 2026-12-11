@@ -2,13 +2,14 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -47,18 +49,15 @@ import com.github.se.amber.model.media.AudioRecordingState
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
-import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreenTestTags.SELECT_DATE
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreenTestTags.UPLOAD_BUTTON
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialog
 import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
-import com.github.se.amber.ui.caregiver.upload.media.DisplayScrollableDatePicker
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.media.audio.DisplayAudioRecorder
-import com.github.se.amber.ui.navigation.AmberTopBar
-import com.github.se.amber.ui.navigation.TopNavigationAction
+import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -66,7 +65,9 @@ import com.github.se.amber.ui.theme.MAX_CHAR_DESCRIPTION
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.utils.DisplayInformation
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
+import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
 import java.time.LocalDate
 
 /** Test tags used by the caregiver Upload Audio components. */
@@ -76,6 +77,7 @@ object UploadAudioScreenTestTags {
   const val RECORDING = "upload_audio_recording"
   const val AUDIO_RECORDED = "upload_audio_recorded"
   const val LISTENING = "upload_audio_listening"
+  const val DESCRIPTION = "upload_audio_description"
   const val SELECT_DATE = "upload_audio_selected_date"
   const val UPLOAD_BUTTON = "upload_audio_button"
   const val MICROPHONE_CONSENT_DIALOG = "upload_audio_microphone_consent_dialog"
@@ -117,9 +119,8 @@ fun UploadAudioScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
   val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
-  val errorMsgRes = uiState.common.errorMsgRes
   val context = LocalContext.current
-  // Configuration-aware resources, so the toast follows the app language
+  // Configuration-aware resources
   val resources = LocalResources.current
 
   val activity = LocalActivity.current
@@ -128,9 +129,8 @@ fun UploadAudioScreen(
   // twice: the ViewModel then only opens a popup pointing to the phone's settings.
   val micLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        // The microphone is allowed: if it is taken back, Android starts again from "never asked"
-        if (granted) context.clearMicrophoneAsked()
-        // Once asked, "no rationale" means Android will not show its popup anymore
+        // Grant clears history; a real Deny (with rationale) marks asked — not a Back dismiss
+        context.rememberMicrophoneAnswer(granted, activity)
         viewModel.onMicrophonePermissionResult(granted, context.androidWillAskMicrophone(activity))
       }
   val onRecordClick = {
@@ -148,11 +148,12 @@ fun UploadAudioScreen(
   // It does nothing if nothing is being recorded.
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.stopRecording() }
 
-  LaunchedEffect(errorMsgRes) {
-    if (errorMsgRes != null) {
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  uiState.common.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
   }
 
   // Cancel (button or system back): the ViewModel stops the save in progress, if any, and throws
@@ -176,12 +177,11 @@ fun UploadAudioScreen(
 
   Scaffold(
       topBar = {
-        AmberTopBar(action = TopNavigationAction.CANCEL, onBackClick = cancel) {
-          DisplayCaregiverTitle(
-              Modifier.testTag(UploadAudioScreenTestTags.TITLE),
-              stringResource(R.string.uploadAudioTitle),
-          )
-        }
+        CancelTopBar(
+            title = stringResource(R.string.uploadAudioTitle),
+            titleTestTag = UploadAudioScreenTestTags.TITLE,
+            onBackClick = cancel,
+        )
       },
       content = { paddingValues ->
         Column(
@@ -265,7 +265,8 @@ fun UploadAudioScreen(
 
           // Display the Description field
           DisplayTextField(
-              modifier = Modifier.height(TEXT_FIELD_BIG),
+              modifier =
+                  Modifier.height(TEXT_FIELD_BIG).testTag(UploadAudioScreenTestTags.DESCRIPTION),
               value = uiState.common.description,
               onValueChange = { viewModel.setDescription(it) },
               label = stringResource(R.string.uploadAudioDescriptionLabel),
@@ -323,7 +324,6 @@ fun UploadAudioScreen(
       onAction = {
         viewModel.dismissMicrophoneConsent()
         micLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        context.markMicrophoneAsked()
       },
   )
 
@@ -333,22 +333,16 @@ fun UploadAudioScreen(
   )
 
   AddPersonDialog(
-      isOpen = uiState.common.isAddPersonOpen,
-      isAddingPerson = uiState.common.isAddingPerson,
-      firstName = uiState.common.personFirstName,
-      lastName = uiState.common.personLastName,
-      nickname = uiState.common.personNickname,
-      onFirstNameChange = viewModel::setPersonFirstName,
-      onLastNameChange = viewModel::setPersonLastName,
-      onNicknameChange = viewModel::setPersonNickname,
-      onDismiss = viewModel::dismissAddPerson,
-      onSave = viewModel::addPerson,
+      common = uiState.common,
+      viewModel = viewModel,
+      resources = resources,
   )
 }
 
 /** Preview of [UploadAudioScreen] using the Amber application theme. */
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
+@NonRestartableComposable
 internal fun UploadAudioScreenPreview() {
 
   AmberAppTheme(dynamicColor = false) { UploadAudioScreen() }

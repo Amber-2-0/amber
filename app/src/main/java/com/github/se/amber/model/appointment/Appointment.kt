@@ -16,9 +16,9 @@ import com.github.se.amber.model.location.GeoLocation
  * one-off place. The repository fills in [lastEndAt] and the update fields itself. On create, it
  * also fills in the creator fields. It never trusts the values it is given for them.
  *
- * Read: the calendar queries the appointments of a window of days (lastEndAt > its start and
- * startAt < its end) and keeps a snapshot listener, so changes made by other members show up live.
- * An appointment that started before the window and isn't over is listed too.
+ * Read: the repository queries the appointments of a window of days (lastEndAt > its start and
+ * startAt < its end), then expands each one into its occurrences in the window. Screens keep a
+ * snapshot listener on it, so changes made by other members show up live.
  *
  * Status: planned, soon, ongoing and passed are computed on the phone with the helpers of
  * CalendarStatus.kt, such as `statusAt`. They are never stored.
@@ -26,24 +26,32 @@ import com.github.se.amber.model.location.GeoLocation
  * Rules: readable and writable by every member of the circle (CareCircle.memberIds). On every save,
  * the rules check that:
  * - the document holds only the fields of this class, and [id] is the document id;
- * - it passes the checks of `validationError`: [title] isn't blank, [startAt] is set, and
- *   [durationMinutes] is null or between 1 and 1440;
- * - [lastEndAt] is [startAt] plus [durationMinutes], or plus 60 minutes when it is null;
+ * - it passes the checks of `validationError`: [title] isn't blank, [startAt] is set,
+ *   [durationMinutes] is null or between 1 and 1440, and [reminderMinutesBefore] holds at most 5
+ *   values from 0 to 7 days;
+ * - [lastEndAt] fits the end, which is [startAt] plus [durationMinutes], or plus 60 minutes when it
+ *   is null. For a one-off appointment, it is that end. For a series without an end, it is
+ *   Long.MAX_VALUE. For a series with one, it lies between that end and [Recurrence.untilAt] plus
+ *   the duration;
+ * - [recurrence] is null or a valid series, as `validationError` checks, with a known unit;
  * - every field has the type this class expects, so the app can read it back;
  * - [updatedBy] is the user saving it;
  * - every attendee is a member of the circle.
  *
- * On create, [createdBy] must be the user saving it. An edit can't change [createdBy] or
- * [createdAt].
+ * On create, [createdBy] must be the user saving it, and [patientId] must be the circle's
+ * patientId, which can't be "". An edit can't change [createdBy], [createdAt] or [patientId].
  *
  * Account deletion: the backend deletes the appointments the user created. On the others, it
- * removes the user from [attendeeIds], and sets [updatedBy] to "" if they saved it last.
+ * removes the user from [attendeeIds], and sets [updatedBy] to "" if they saved it last. When the
+ * user is the patient, it deletes every appointment of the circle, since [patientId] can't change.
  *
- * Planned, not handled yet:
- * - reminders: a notification on the patient's phone before [startAt], scheduled locally so it
- *   works offline. Would add a field such as `reminderMinutesBefore: List<Int>`.
- * - recurrence (e.g. weekly physio): will add a recurrence rule field; for now each occurrence is
- *   its own appointment.
+ * Reminders: [reminderMinutesBefore] says when they come. Everyone linked to the appointment gets
+ * them: [patientId] and the attendees (see `isLinkedTo`).
+ *
+ * Recurrence: an appointment with a [recurrence] repeats, such as physio every Tuesday. It is
+ * stored once, as one document for the whole series. The repository's reads of a window give each
+ * occurrence as a copy with its own [startAt] (see `occurrencesIn`). Edit the appointment read with
+ * `getAppointment`, never a copy. A single occurrence is cancelled with `cancelOccurrence`.
  *
  * New fields must get a default value, so documents written before they existed can still be read.
  * Computed values must be extension functions, like [validationError]. Firestore stores every
@@ -61,16 +69,30 @@ data class Appointment(
     // When it happens
     override val startAt: Long = 0L,
     override val durationMinutes: Int? = null,
+    // How it repeats; null means it happens once. For a series, startAt is its first occurrence.
+    val recurrence: Recurrence? = null,
 
     // Where, and who comes along
     override val location: GeoLocation? = null, // copied from a Place, or entered
     override val attendeeIds: List<String> = emptyList(),
 
+    // When the reminders come
+
+    // In minutes before startAt. For example [60, 1440] means 1 hour and 1 day before. An empty
+    // list means no reminder. Every linked person gets the same reminders, since there is one list
+    // per appointment.
+    val reminderMinutesBefore: List<Int> = DEFAULT_REMINDER_MINUTES,
+
+    // The circle's patient (CareCircle.patientId). Set by the repository on create. It never
+    // changes after.
+    val patientId: String = "",
+
     // Stored for queries. Set by the repository.
 
-    // End time of the appointment, in epoch milliseconds. The "not over yet" query filters on it.
-    // Repeating appointments will be implemented later. For one of them, it will be the end of its
-    // last occurrence. That is why it is stored, and why it is named lastEndAt rather than endAt.
+    // End time of the last occurrence, in epoch milliseconds (see computeLastEndAt). The "not over
+    // yet" query filters on it. For a one-off appointment, it is its end. A series without an end
+    // stores Long.MAX_VALUE, so it stays in every later window. That is why it is stored, and why
+    // it is named lastEndAt rather than endAt.
     val lastEndAt: Long = 0L,
 
     // Record keeping. Set by the repository: the created fields on create, the updated fields on

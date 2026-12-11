@@ -6,9 +6,28 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- AudioRecorder; the screen asks for it at runtime before recording -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- TakePicture (Upload Pictures, Create Profile); asked at runtime before opening the camera -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- CAMERA implies this feature; keep the app installable without a camera (e.g. Chrome OS) -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
     <!-- FusedLocationUpdatesRepository, while the memories map is open; asked at runtime -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- AndroidAppointmentReminderNotifier. On Android 13 and later, the add appointment screen
+         asks for it -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- AlarmManagerReminderTimer: an exact timer for the next appointment reminder. Android 9 to 11
+         need no permission. Android 12 uses SCHEDULE_EXACT_ALARM, allowed by default. Android 13
+         and later use USE_EXACT_ALARM, granted at install: a calendar sending event reminders is
+         one of the uses Google Play allows -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <!-- AppointmentReminderReceiver: a restart clears the timer, so it is set again -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".AmberApplication"
@@ -22,16 +41,21 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.SampleApp"
         tools:targetApi="31">
+        <!-- Portrait only: every new activity must declare it too. -->
         <activity
             android:name=".SecondActivity"
             android:exported="false"
             android:label="@string/title_activity_second"
-            android:theme="@style/Theme.SampleApp" />
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.SampleApp"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/title_activity_main"
-            android:theme="@style/Theme.SampleApp">
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.SampleApp"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -53,6 +77,21 @@
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${mapsApiKey}" />
+
+        <!-- Runs the reminder check when the timer goes off, after a restart and after an update -->
+        <receiver
+            android:name=".data.appointment.reminder.AppointmentReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Make Apache HTTP available to older Google Maps renderers when the device provides it -->
+        <uses-library
+            android:name="org.apache.http.legacy"
+            android:required="false" />
 
         <!-- WorkManager is set up by AmberApplication instead, on first use -->
         <provider
