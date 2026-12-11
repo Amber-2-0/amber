@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -68,11 +69,11 @@ internal object DayAppointmentsTestTags {
 }
 
 /**
- * A popup for one day of the calendar: "Event on" as its title, the day, month and year on the next
- * line, then every appointment of that day, one under the other with a thin line between them,
- * sorted by start. Each appointment shows its title and its start and end times. A caregiver gets a
- * button to add an appointment on that day, as wide as the popup. A patient can't add an
- * appointment, so the patient's popup has no button.
+ * A popup for one day of the calendar: a small "Event on" at the top left, the day, month and year
+ * under it in larger text, then every appointment of that day, one under the other with a thin line
+ * between them, sorted by start. Each appointment shows its title and its start and end times. A
+ * caregiver gets a button to add an appointment on that day, as wide as the popup, at its bottom. A
+ * patient can't add an appointment, so the patient's popup has no button.
  *
  * The appointments are watched while the popup is shown, so a change made by another member shows
  * up live. A small spinner is shown while they load. A day without appointments says so, and a
@@ -108,23 +109,33 @@ fun DayAppointmentsPopup(
 
   PopupDialog(
       isPatient = isPatient,
-      title = stringResource(R.string.dayAppointmentsTitle),
       onDismiss = onDismiss,
-      // No bottom button: the popup is closed with the close icon of PopupDialog.
+      // A patient can't add an appointment: a blank text hides the bottom button.
+      actionText = if (isPatient) "" else stringResource(R.string.dayAppointmentsAdd),
+      onAction = onAddAppointmentClick,
+      actionWidthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
       dialogTestTag = DayAppointmentsTestTags.DIALOG,
-      titleTestTag = DayAppointmentsTestTags.TITLE,
       dismissTestTag = DayAppointmentsTestTags.CLOSE_BUTTON,
+      actionTestTag = DayAppointmentsTestTags.ADD_BUTTON,
+      header = {
+        Column {
+          Text(
+              text = stringResource(R.string.dayAppointmentsTitle),
+              modifier = Modifier.testTag(DayAppointmentsTestTags.TITLE),
+              color = MaterialTheme.colorScheme.primary,
+              style = calendarBodyTextStyle(isPatient),
+          )
+          Text(
+              text = dayMonthYearText(date, locale),
+              modifier = Modifier.testTag(DayAppointmentsTestTags.DATE),
+              color = MaterialTheme.colorScheme.primary,
+              // Larger for a patient, like the month title of the calendar.
+              style = calendarTitleTextStyle(isPatient),
+          )
+        }
+      },
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM)) {
-      Text(
-          text = dayMonthYearText(date, locale),
-          modifier = Modifier.fillMaxWidth().testTag(DayAppointmentsTestTags.DATE),
-          textAlign = TextAlign.Center,
-          color = MaterialTheme.colorScheme.primary,
-          // Larger for a patient, like the month title of the calendar.
-          style = calendarTitleTextStyle(isPatient),
-      )
-
       val errorMsgRes = uiState.errorMsgRes
       when {
         // A small spinner: a day still loading must not be read as a day without appointments.
@@ -201,15 +212,6 @@ fun DayAppointmentsPopup(
                 )
               }
             }
-      }
-
-      if (!isPatient) {
-        DisplayCaregiverButton(
-            text = stringResource(R.string.dayAppointmentsAdd),
-            onClick = onAddAppointmentClick,
-            widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
-            buttonTestTag = DayAppointmentsTestTags.ADD_BUTTON,
-        )
       }
     }
   }
