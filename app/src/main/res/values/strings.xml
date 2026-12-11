@@ -650,6 +650,31 @@
     <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
     <string name="addAppointmentErrorNoCircle">No community found.</string>
     <string name="addAppointmentErrorAdd">Could not add the event</string>
+    <string name="addAppointmentErrorUntilBeforeStart">The end date can\'t be before the day of the event</string>
+    <plurals name="addAppointmentRepeatUnitDays">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="addAppointmentRepeatUnitWeeks">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <plurals name="addAppointmentRepeatUnitMonths">
+        <item quantity="one">month</item>
+        <item quantity="other">months</item>
+    </plurals>
+    <plurals name="addAppointmentRepeatRhythmDays">
+        <item quantity="one">every day</item>
+        <item quantity="other">every %1$d days</item>
+    </plurals>
+    <plurals name="addAppointmentRepeatRhythmWeeks">
+        <item quantity="one">every week</item>
+        <item quantity="other">every %1$d weeks</item>
+    </plurals>
+    <plurals name="addAppointmentRepeatRhythmMonths">
+        <item quantity="one">every month</item>
+        <item quantity="other">every %1$d months</item>
+    </plurals>
     <string name="addAppointmentReminders">Reminders</string>
     <string name="addAppointmentReminderAdd">Add a reminder</string>
     <plurals name="addAppointmentReminderHint">

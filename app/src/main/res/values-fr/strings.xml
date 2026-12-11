@@ -649,6 +649,37 @@
     <string name="addAppointmentErrorPermissionDenied">Vous n\'avez pas la permission d\'ajouter un événement</string>
     <string name="addAppointmentErrorNoCircle">Aucune communauté trouvée.</string>
     <string name="addAppointmentErrorAdd">Impossible d\'ajouter l\'événement</string>
+    <string name="addAppointmentErrorUntilBeforeStart">La date de fin ne peut pas être avant le jour de l\'événement</string>
+    <plurals name="addAppointmentRepeatUnitDays" tools:ignore="ImpliedQuantity">
+        <item quantity="one">jour</item>
+        <item quantity="many">jours</item>
+        <item quantity="other">jours</item>
+    </plurals>
+    <plurals name="addAppointmentRepeatUnitWeeks" tools:ignore="ImpliedQuantity">
+        <item quantity="one">semaine</item>
+        <item quantity="many">semaines</item>
+        <item quantity="other">semaines</item>
+    </plurals>
+    <plurals name="addAppointmentRepeatUnitMonths" tools:ignore="ImpliedQuantity">
+        <item quantity="one">mois</item>
+        <item quantity="many">mois</item>
+        <item quantity="other">mois</item>
+    </plurals>
+    <plurals name="addAppointmentRepeatRhythmDays" tools:ignore="ImpliedQuantity">
+        <item quantity="one">chaque jour</item>
+        <item quantity="many">tous les %1$d jours</item>
+        <item quantity="other">tous les %1$d jours</item>
+    </plurals>
+    <plurals name="addAppointmentRepeatRhythmWeeks" tools:ignore="ImpliedQuantity">
+        <item quantity="one">chaque semaine</item>
+        <item quantity="many">toutes les %1$d semaines</item>
+        <item quantity="other">toutes les %1$d semaines</item>
+    </plurals>
+    <plurals name="addAppointmentRepeatRhythmMonths" tools:ignore="ImpliedQuantity">
+        <item quantity="one">chaque mois</item>
+        <item quantity="many">tous les %1$d mois</item>
+        <item quantity="other">tous les %1$d mois</item>
+    </plurals>
     <string name="addAppointmentReminders">Rappels</string>
     <string name="addAppointmentReminderAdd">Ajouter un rappel</string>
     <plurals name="addAppointmentReminderHint">
