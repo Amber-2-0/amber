@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -104,6 +105,16 @@ class DeleteAccountScreenTest {
     composeTestRule
         .onNodeWithText(string(R.string.deleteAccountLastCaregiverWarning, "Arthur's family"))
         .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DeleteAccountTestTags.WARNINGS).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DeleteAccountTestTags.BUTTON).assertIsDisplayed()
+  }
+
+  @Test
+  fun noWarningShowsNoWarningCard() {
+    stateFlow.value = DeleteAccountUIState(warningsLoaded = true, isLoading = false)
+    setScreen()
+
+    composeTestRule.onNodeWithTag(DeleteAccountTestTags.WARNINGS).assertDoesNotExist()
     composeTestRule.onNodeWithTag(DeleteAccountTestTags.BUTTON).assertIsDisplayed()
   }
 
