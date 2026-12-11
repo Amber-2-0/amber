@@ -5,6 +5,7 @@
 
 package com.github.se.amber.ui.calendar
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -45,13 +45,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CALENDAR_CELL_ASPECT_RATIO
 import com.github.se.amber.ui.theme.CALENDAR_CIRCLE_THICKNESS
 import com.github.se.amber.ui.theme.CALENDAR_WIDTH_FRACTION
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.PADDING_MINI
-import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -125,11 +123,9 @@ fun Calendar(
           modifier
               .fillMaxWidth(CALENDAR_WIDTH_FRACTION)
               .testTag(CalendarTestTags.CALENDAR)
-              .border(
-                  BORDER_THICKNESS,
-                  MaterialTheme.colorScheme.outline,
-                  RoundedCornerShape(ROUND_CORNER),
-              )
+              // A tone sets the calendar apart from the page, not a border
+              .clip(MaterialTheme.shapes.medium)
+              .background(MaterialTheme.colorScheme.surfaceContainer)
               .padding(CAREGIVER_PADDING_SMALL)
   ) {
     // Top: month and year, and the arrows (they call the ViewModel).
@@ -362,7 +358,7 @@ internal fun CalendarDay(
               Modifier.matchParentSize()
                   .border(
                       CALENDAR_CIRCLE_THICKNESS,
-                      MaterialTheme.colorScheme.tertiary,
+                      MaterialTheme.colorScheme.primary,
                       CircleShape,
                   )
                   .testTag(CalendarTestTags.appointmentCircle(day))

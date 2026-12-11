@@ -184,7 +184,7 @@ fun AppointmentDetailsPopup(
       HorizontalDivider(
           modifier = Modifier.testTag(AppointmentDetailsTestTags.DIVIDER),
           thickness = appointmentDetailsDividerThickness(isPatient),
-          color = MaterialTheme.colorScheme.tertiary,
+          color = MaterialTheme.colorScheme.outlineVariant,
       )
       AppointmentDetailsLine(
           isPatient = isPatient,
@@ -304,7 +304,8 @@ internal fun AppointmentDetailsLine(
       style = style,
       size = calendarIconSize(isPatient),
       color =
-          if (isMissing) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+          if (isMissing) MaterialTheme.colorScheme.onSurfaceVariant
+          else MaterialTheme.colorScheme.onSurface,
   )
 }
 

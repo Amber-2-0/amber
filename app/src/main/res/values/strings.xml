@@ -777,8 +777,8 @@
     <string name="boardOfPeopleEmpty">You don\'t belong to any community.</string>
     <string name="boardOfPeopleRetry">Retry</string>
     <string name="boardOfPeoplePatientSection">Main character:</string>
-    <string name="boardOfPeoplePatientSectionForPatient">Me:</string>
-    <string name="boardOfPeopleCaregiversSection">All loved ones:</string>
+    <string name="boardOfPeoplePatientSectionForPatient">Main character:</string>
+    <string name="boardOfPeopleCaregiversSection">Loved ones:</string>
     <string name="boardOfPeopleOthersSection">Other people:</string>
     <string name="boardOfPeopleErrorNoProfile">No profile found.</string>
     <string name="boardOfPeopleErrorLoadProfile">Failed to load the profile.</string>

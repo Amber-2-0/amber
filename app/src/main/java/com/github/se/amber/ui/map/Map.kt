@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -58,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.location.pointOrNull
+import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
@@ -110,7 +109,6 @@ private const val SEARCH_ZOOM = 16f
  * @param mediaPin Draws one place-group pin and forwards taps to its selection callback.
  * @param searchedPlacePin Draws the place selected from the location search field.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapScreen(
     modifier: Modifier = Modifier,
@@ -230,9 +228,7 @@ fun MapScreen(
   Scaffold(
       modifier = modifier,
       topBar = {
-        CenterAlignedTopAppBar(
-            title = { DisplayPatientTitle(title = stringResource(R.string.screenTitlePatientMap)) }
-        )
+        AmberTopBar { DisplayPatientTitle(title = stringResource(R.string.screenTitlePatientMap)) }
       },
       bottomBar = {
         BottomNavigationMenu(

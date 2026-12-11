@@ -2,21 +2,20 @@
 
 package com.github.se.amber.ui.calendar.repeat
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
@@ -33,10 +32,8 @@ import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.ui.calendar.dayMonthYearText
 import com.github.se.amber.ui.caregiver.DisplayCaregiverStepper
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
-import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DisplayScrollableBoundedDatePicker
@@ -122,11 +119,8 @@ fun DisplayAppointmentRepeat(
       Column(
           modifier =
               Modifier.fillMaxWidth()
-                  .border(
-                      width = BORDER_THICKNESS,
-                      color = MaterialTheme.colorScheme.tertiary,
-                      shape = RoundedCornerShape(ROUND_CORNER),
-                  )
+                  .clip(MaterialTheme.shapes.medium)
+                  .background(MaterialTheme.colorScheme.surfaceContainer)
                   .padding(CAREGIVER_PADDING_MEDIUM)
                   .testTag(AppointmentRepeatTestTags.OPTIONS),
           verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_REGULAR),
@@ -253,12 +247,7 @@ private fun RepeatSwitchRow(
         modifier = Modifier.testTag(switchTestTag).semantics { contentDescription = text },
         checked = checked,
         onCheckedChange = onCheckedChange,
-        colors =
-            SwitchDefaults.colors(
-                checkedTrackColor = MaterialTheme.colorScheme.tertiary,
-                checkedThumbColor = MaterialTheme.colorScheme.surface,
-                checkedBorderColor = MaterialTheme.colorScheme.tertiary,
-            ),
+        // Material's switch colors, from the theme: the track is `primary` when checked
     )
   }
 }

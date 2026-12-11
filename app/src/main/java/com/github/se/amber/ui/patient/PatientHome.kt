@@ -17,8 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.PersonSearch
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -40,6 +38,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.Calendar
 import com.github.se.amber.ui.calendar.calendarBodyTextStyle
 import com.github.se.amber.ui.calendar.calendarIconSize
+import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
@@ -84,7 +83,6 @@ object PatientHomeTestTags {
  * @param onTabSelected Callback invoked when the user selects a bottom navigation tab.
  * @param onGoSomewhere Callback invoked when the user wants to be guided somewhere.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatientHomeScreen(
     homeViewModel: PatientHomeViewModel = viewModel(),
@@ -104,9 +102,7 @@ fun PatientHomeScreen(
 
   Scaffold(
       topBar = {
-        CenterAlignedTopAppBar(
-            title = { DisplayPatientTitle(title = stringResource(R.string.patientHomeTitle)) }
-        )
+        AmberTopBar { DisplayPatientTitle(title = stringResource(R.string.patientHomeTitle)) }
       },
       bottomBar = {
         BottomNavigationMenu(
