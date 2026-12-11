@@ -5,12 +5,14 @@ package com.github.se.amber.ui.common.boardOfPeople
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -34,8 +36,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.data.media.picture.PersonPhotoRef
 import com.github.se.amber.model.user.Person
-import com.github.se.amber.ui.media.DisplayRelatedPersonButton
+import com.github.se.amber.ui.media.PersonPhoto
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CancelTopBar
@@ -49,6 +52,7 @@ import com.github.se.amber.ui.theme.BOARD_OF_PEOPLE_MIN_CELL_WIDTH
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
+import com.github.se.amber.ui.theme.SURFACE_BIG
 
 /** Test tags used by the Board of people screen. */
 object BoardOfPeopleTestTags {
@@ -274,11 +278,26 @@ private fun LazyGridScope.peopleSection(
     )
   }
   items(people) { person ->
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-      DisplayRelatedPersonButton(
-          person = person,
-          onClick = onPersonClick,
-          testTag = BoardOfPeopleTestTags.person(person.id),
+    val name = person.nickname?.takeIf { it.isNotBlank() } ?: person.firstName
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable { onPersonClick(person.id) }
+                .testTag(BoardOfPeopleTestTags.person(person.id)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+    ) {
+      PersonPhoto(
+          modifier = Modifier.size(SURFACE_BIG),
+          model = person.id.takeIf { it.isNotBlank() }?.let(::PersonPhotoRef),
+          name = name,
+      )
+      Text(
+          text = name,
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.Bold,
+          color = MaterialTheme.colorScheme.onBackground,
+          textAlign = TextAlign.Center,
       )
     }
   }
