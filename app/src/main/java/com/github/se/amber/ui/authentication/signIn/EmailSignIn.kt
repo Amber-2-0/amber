@@ -4,6 +4,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Composer via Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication.signIn
 
@@ -134,7 +135,8 @@ internal fun EmailSignInContent(
         text = stringResource(R.string.signInDescription),
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        // A patient signs in here too: the text keeps the enhanced contrast
+        color = MaterialTheme.colorScheme.onBackground,
     )
     AuthenticationButton(
         text =
