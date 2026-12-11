@@ -17,6 +17,7 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.circle.findActiveCircleId
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
@@ -54,7 +55,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -414,7 +414,8 @@ open class AddAppointmentViewModel(
   private fun loadSavedPlaces() {
     viewModelScope.launch {
       try {
-        val circleId = activeCircleId().getOrNull() ?: return@launch
+        val circleId =
+            findActiveCircleId(authRepo, profileRepo, activeCircleRepo).getOrNull() ?: return@launch
         val circle = careCircleRepo.getCircle(circleId).getOrNull() ?: return@launch
         savedPlaces = circle.pickablePlaces()
         _uiState.update { state ->
@@ -467,13 +468,13 @@ open class AddAppointmentViewModel(
     viewModelScope.launch {
       try {
         val circleId =
-            activeCircleId().getOrElse { error ->
+            findActiveCircleId(authRepo, profileRepo, activeCircleRepo).getOrElse { error ->
               Log.e(TAG, "Reading the profile failed", error)
               fail(R.string.addAppointmentErrorAdd)
               return@launch
             }
         if (circleId == null) {
-          fail(R.string.addAppointmentErrorNoCircle)
+          fail(R.string.appointmentErrorNoCircle)
           return@launch
         }
         val circle =
@@ -520,20 +521,6 @@ open class AddAppointmentViewModel(
       startDate.plusYears(DEFAULT_RECURRENCE_END_YEARS)
 
   /**
-   * The id of the care circle the signed-in user is working in, or null when there is none.
-   *
-   * Fails when the profile can't be read: that is a failure, not a missing circle.
-   */
-  private suspend fun activeCircleId(): Result<String?> {
-    val uid = authRepo.currentUser?.uid ?: return Result.success(null)
-    val profile =
-        profileRepo.getProfile(uid).getOrElse {
-          return Result.failure(it)
-        } ?: return Result.success(null)
-    return Result.success(activeCircleRepo.activeCircleId(uid, profile.circleIds).first())
-  }
-
-  /**
    * Replaces the reminder of the popup with [change] of it. Does nothing when the popup is closed,
    * or when [canChange] refuses it.
    */
@@ -569,8 +556,8 @@ open class AddAppointmentViewModel(
             }
         is AppointmentError.NoPatient -> R.string.addAppointmentErrorNoPatient
         is AppointmentError.NotFound -> R.string.addAppointmentErrorNotFound
-        is AppointmentError.NotAuthenticated -> R.string.addAppointmentErrorNotSignedIn
-        is AppointmentError.PermissionDenied -> R.string.addAppointmentErrorPermissionDenied
+        is AppointmentError.NotAuthenticated -> R.string.appointmentErrorNotSignedIn
+        is AppointmentError.PermissionDenied -> R.string.appointmentErrorPermissionDenied
         is AppointmentError.Unknown -> R.string.addAppointmentErrorAdd
         else -> R.string.addAppointmentErrorAdd
       }

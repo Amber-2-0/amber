@@ -478,12 +478,12 @@ class AddAppointmentScreenTest {
     var addEventCalled = false
     var wentBack = false
     val viewModel =
-        viewModel(AddAppointmentUIState(errorMsgRes = R.string.addAppointmentErrorPermissionDenied))
+        viewModel(AddAppointmentUIState(errorMsgRes = R.string.appointmentErrorPermissionDenied))
     showScreen(viewModel, goBack = { wentBack = true }, onAddEvent = { addEventCalled = true })
 
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.addAppointmentErrorPermissionDenied))
+        .assertTextEquals(string(R.string.appointmentErrorPermissionDenied))
     assertFalse(addEventCalled || wentBack)
   }
 

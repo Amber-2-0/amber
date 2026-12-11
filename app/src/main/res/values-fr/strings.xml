@@ -637,7 +637,7 @@
     <string name="addAppointmentAddButton">Ajouter l\'événement</string>
     <string name="addAppointmentSuccess">Événement enregistré</string>
     <string name="addAppointmentErrorTitleEmpty">Le titre ne peut pas être vide</string>
-    <string name="addAppointmentErrorNotSignedIn">Connectez-vous pour ajouter un événement</string>
+    <string name="appointmentErrorNotSignedIn">Connectez-vous pour modifier les événements</string>
     <string name="addAppointmentErrorInvalidCircle">La communauté est invalide</string>
     <string name="addAppointmentErrorInvalidId">L\'identifiant de l\'événement est invalide</string>
     <string name="addAppointmentErrorMissingStart">L\'événement doit avoir une date de début</string>
@@ -646,8 +646,8 @@
     <string name="addAppointmentErrorInvalidRecurrence">Impossible d\'ajouter l\'événement : sa répétition n\'est pas valide.</string>
     <string name="addAppointmentErrorNoPatient">Le personnage principal n\'a pas encore rejoint la communauté.</string>
     <string name="addAppointmentErrorNotFound">Cet événement n\'existe plus</string>
-    <string name="addAppointmentErrorPermissionDenied">Vous n\'avez pas la permission d\'ajouter un événement</string>
-    <string name="addAppointmentErrorNoCircle">Aucune communauté trouvée.</string>
+    <string name="appointmentErrorPermissionDenied">Vous n\'avez pas la permission de modifier les événements</string>
+    <string name="appointmentErrorNoCircle">Aucune communauté trouvée.</string>
     <string name="addAppointmentErrorAdd">Impossible d\'ajouter l\'événement</string>
     <string name="addAppointmentErrorUntilBeforeStart">La date de fin ne peut pas être avant le jour de l\'événement</string>
     <string name="addAppointmentRecurrent">Récurrent</string>
@@ -819,6 +819,9 @@
     <string name="appointmentDetailsRepeatIcon">Répétition</string>
     <string name="appointmentDetailsRepeats">Se répète %1$s</string>
     <string name="appointmentDetailsRepeatsUntil">Se répète %1$s, jusqu\'au %2$s</string>
+    <string name="appointmentDetailsErrorCancel">Impossible d\'annuler cet événement</string>
+    <string name="appointmentDetailsErrorDelete">Impossible de supprimer l\'événement</string>
+    <string name="appointmentDetailsErrorTooManyCancelled">Cette série a trop d\'événements annulés. Supprimez-la et ajoutez-la à nouveau pour en annuler d\'autres.</string>
 
     <!-- Lieux enregistrés (aidant) -->
     <string name="savedPlacesTitle">Lieux enregistrés</string>

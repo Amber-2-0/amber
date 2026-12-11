@@ -638,7 +638,7 @@
     <string name="addAppointmentAddButton">Add event</string>
     <string name="addAppointmentSuccess">Event saved</string>
     <string name="addAppointmentErrorTitleEmpty">The title cannot be empty</string>
-    <string name="addAppointmentErrorNotSignedIn">Sign in to add an event</string>
+    <string name="appointmentErrorNotSignedIn">Sign in to change events</string>
     <string name="addAppointmentErrorInvalidCircle">The community is invalid</string>
     <string name="addAppointmentErrorInvalidId">The event identifier is invalid</string>
     <string name="addAppointmentErrorMissingStart">The event needs a start date</string>
@@ -647,8 +647,8 @@
     <string name="addAppointmentErrorInvalidRecurrence">We couldn\'t add the event: how it repeats isn\'t valid.</string>
     <string name="addAppointmentErrorNoPatient">The main character hasn\'t joined the community yet.</string>
     <string name="addAppointmentErrorNotFound">This event no longer exists</string>
-    <string name="addAppointmentErrorPermissionDenied">You do not have permission to add an event</string>
-    <string name="addAppointmentErrorNoCircle">No community found.</string>
+    <string name="appointmentErrorPermissionDenied">You do not have permission to change events</string>
+    <string name="appointmentErrorNoCircle">No community found.</string>
     <string name="addAppointmentErrorAdd">Could not add the event</string>
     <string name="addAppointmentErrorUntilBeforeStart">The end date can\'t be before the day of the event</string>
     <string name="addAppointmentRecurrent">Recurrent</string>
@@ -799,6 +799,9 @@
     <string name="appointmentDetailsRepeatIcon">Repeats</string>
     <string name="appointmentDetailsRepeats">Repeats %1$s</string>
     <string name="appointmentDetailsRepeatsUntil">Repeats %1$s, until %2$s</string>
+    <string name="appointmentDetailsErrorCancel">Could not cancel this event</string>
+    <string name="appointmentDetailsErrorDelete">Could not delete the event</string>
+    <string name="appointmentDetailsErrorTooManyCancelled">This series has too many cancelled events. Delete it and add it again to cancel more.</string>
 
     <!-- Saved places (caregiver) -->
     <string name="savedPlacesTitle">Saved places</string>
