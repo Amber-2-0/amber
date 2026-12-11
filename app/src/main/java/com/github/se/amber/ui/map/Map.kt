@@ -87,6 +87,7 @@ object MapScreenTestTags {
   const val GOOGLE_MAP = "map_google_map"
   /** The map's area, whose accessibility actions open its pins, one per pin. */
   const val PINS = "map_pins"
+  const val TITLE = "map_title"
 }
 
 private const val INITIAL_LATITUDE = 46.5197
@@ -228,7 +229,12 @@ fun MapScreen(
   Scaffold(
       modifier = modifier,
       topBar = {
-        AmberTopBar { DisplayPatientTitle(title = stringResource(R.string.screenTitlePatientMap)) }
+        AmberTopBar {
+          DisplayPatientTitle(
+              title = stringResource(R.string.screenTitlePatientMap),
+              testTag = MapScreenTestTags.TITLE,
+          )
+        }
       },
       bottomBar = {
         BottomNavigationMenu(
