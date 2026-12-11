@@ -18,8 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -36,6 +34,7 @@ import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags.UPLOAD_AUDIO_BUTTON
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags.UPLOAD_PICTURE_BUTTON
+import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
@@ -69,7 +68,6 @@ object UploadTestTags {
  * @param onSeeTextClick callback invoked when viewing uploaded texts is selected.
  * @param onTabSelected callback invoked when a bottom navigation tab is selected.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UploadScreen(
     viewModel: UploadViewModel = viewModel(),
@@ -93,14 +91,12 @@ fun UploadScreen(
 
   Scaffold(
       topBar = {
-        CenterAlignedTopAppBar(
-            title = {
-              DisplayCaregiverTitle(
-                  modifier = Modifier.testTag(UploadTestTags.TITLE),
-                  title = stringResource(R.string.uploadTitle),
-              )
-            }
-        )
+        AmberTopBar {
+          DisplayCaregiverTitle(
+              modifier = Modifier.testTag(UploadTestTags.TITLE),
+              title = stringResource(R.string.uploadTitle),
+          )
+        }
       },
       bottomBar = {
         BottomNavigationMenu(

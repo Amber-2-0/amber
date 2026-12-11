@@ -122,7 +122,6 @@ class CreateInvitationScreenTest {
         .assertTextEquals(
             "AB12CD34",
             string(R.string.createInvitationCreatedAt, createdAtText(Locale.US)),
-            string(R.string.createInvitationStatusActive),
         )
     composeTestRule.onNodeWithTag(CreateInvitationTestTags.EMPTY_LIST).assertDoesNotExist()
     composeTestRule
@@ -254,13 +253,12 @@ class CreateInvitationScreenTest {
         .assertTextEquals(
             "ACTIV123",
             string(R.string.createInvitationCreatedAt, createdAtText(Locale.FRENCH)),
-            string(R.string.createInvitationStatusActive),
         )
   }
 
   @Test
   @Config(qualifiers = "+en-rUS")
-  fun expiredInvitationShowsTheExpiredStatus() {
+  fun expiredInvitationIsNotListed() {
     setScreen(
         viewModel(
             CreateInvitationUIState(
@@ -276,13 +274,10 @@ class CreateInvitationScreenTest {
         ),
     )
 
+    composeTestRule.onNodeWithTag(CreateInvitationTestTags.codeRow("EXP12345")).assertDoesNotExist()
     composeTestRule
-        .onNodeWithTag(CreateInvitationTestTags.codeRow("EXP12345"))
-        .assertTextEquals(
-            "EXP12345",
-            string(R.string.createInvitationCreatedAt, createdAtText(Locale.US)),
-            string(R.string.createInvitationStatusExpired),
-        )
+        .onNodeWithTag(CreateInvitationTestTags.EMPTY_LIST)
+        .assertTextEquals(string(R.string.createInvitationListEmpty))
   }
 
   @Test
@@ -293,7 +288,7 @@ class CreateInvitationScreenTest {
                 invitations =
                     listOf(
                         invitation("FIRST123"),
-                        invitation("SECOND12", InvitationStatus.EXPIRED),
+                        invitation("SECOND12"),
                     ),
             ),
         )
