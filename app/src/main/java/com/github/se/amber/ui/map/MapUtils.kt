@@ -9,7 +9,6 @@
 package com.github.se.amber.ui.map
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -82,7 +80,6 @@ import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
-import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.PopupDialog
@@ -154,12 +151,12 @@ fun MapMediaPopup(
       marker.media.forEach { media ->
         key(media.id) {
           // The media and its card share a column, preserving the pin's newest-first order
+          // One tone above the popup, like a box inside a card, rather than a border
           Surface(
               modifier = Modifier.fillMaxWidth(),
-              shape = RoundedCornerShape(ROUND_CORNER),
-              color = MaterialTheme.colorScheme.surface,
+              shape = MaterialTheme.shapes.medium,
+              color = MaterialTheme.colorScheme.surfaceContainerHighest,
               contentColor = MaterialTheme.colorScheme.onSurface,
-              border = BorderStroke(DIVIDER_THICKNESS, MaterialTheme.colorScheme.outline),
           ) {
             Column(
                 modifier = Modifier.padding(PATIENT_PADDING_SMALL),
@@ -289,7 +286,7 @@ internal fun MapSearchField(
         modifier =
             Modifier.background(
                 color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(ROUND_CORNER),
+                shape = MaterialTheme.shapes.medium,
             ),
         placeholder = stringResource(R.string.patientMapSearchHint),
         leadingIcon = Icons.Outlined.Search,
@@ -322,7 +319,7 @@ internal fun MapSearchField(
               Modifier.fillMaxWidth()
                   .padding(top = PATIENT_PADDING_MINI)
                   .testTag(MapTestTags.SEARCH_POPUP),
-          shape = RoundedCornerShape(ROUND_CORNER),
+          shape = MaterialTheme.shapes.medium,
           color = MaterialTheme.colorScheme.surface,
           shadowElevation = PATIENT_PADDING_MINI,
       ) {
@@ -451,7 +448,7 @@ internal fun MapLoadStatus(
               .fillMaxWidth()
               .padding(top = PATIENT_PADDING_MINI)
               .testTag(MapTestTags.LOAD_STATUS),
-      shape = RoundedCornerShape(ROUND_CORNER),
+      shape = MaterialTheme.shapes.medium,
       color = MaterialTheme.colorScheme.surface,
       shadowElevation = PATIENT_PADDING_MINI,
   ) {
@@ -497,7 +494,7 @@ internal fun MapRecenterButton(modifier: Modifier = Modifier, onRecenter: () -> 
       modifier = modifier,
       icon = Icons.Outlined.MyLocation,
       description = stringResource(R.string.patientMapRecenter),
-      shape = RoundedCornerShape(ROUND_CORNER),
+      shape = MaterialTheme.shapes.medium,
       onClick = onRecenter,
       testTag = MapTestTags.RECENTER,
   )
@@ -532,7 +529,7 @@ internal fun MapPositionCard(
       }
   Card(
       modifier = modifier.fillMaxWidth().testTag(MapTestTags.POSITION_CARD),
-      shape = RoundedCornerShape(ROUND_CORNER),
+      shape = MaterialTheme.shapes.medium,
       colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
       elevation = CardDefaults.cardElevation(defaultElevation = PATIENT_PADDING_MINI),
   ) {
