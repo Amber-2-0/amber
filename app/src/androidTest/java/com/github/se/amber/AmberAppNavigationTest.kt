@@ -44,6 +44,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.authentication.signOut.SignOutTestTags
 import com.github.se.amber.ui.calendar.CalendarTestTags
 import com.github.se.amber.ui.calendar.DayAppointmentsTestTags
+import com.github.se.amber.ui.caregiver.CaregiverHomeTestTags
 import com.github.se.amber.ui.caregiver.parameters.CaregiverParametersTestTags
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags
 import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleTestTags
@@ -66,6 +67,7 @@ import com.github.se.amber.ui.patient.PatientHomeTestTags
 import com.github.se.amber.ui.patient.guidance.GuidanceTestTags
 import com.github.se.amber.ui.patient.parameters.PatientParameterTestTags
 import com.github.se.amber.ui.patient.seeMedias.SeeMediasTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -284,6 +286,45 @@ class AmberAppNavigationTest {
     assertRoute(expected)
   }
 
+  /**
+   * Runs [block] with a caregiver who belongs to the care circle [circleId], or to no care circle
+   * when it is null (so the Home shows the calendar, or the two buttons).
+   */
+  private fun withCaregiver(circleId: String?, block: () -> Unit) {
+    val caregiver =
+        UserProfile(
+            uid = "caregiver1",
+            role = Role.CAREGIVER,
+            person = Person(id = "caregiver1", firstName = "Alice"),
+            circleIds = listOfNotNull(circleId),
+        )
+    val activeCircleRepository = mockk<ActiveCircleRepository>()
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(circleId)
+
+    mockkObject(
+        CareCircleRepositoryProvider.default,
+        ProfileRepositoryProvider.default,
+        ActiveCircleRepositoryProvider.default,
+    )
+    try {
+      if (circleId != null) {
+        val circle = CareCircle(id = circleId, name = "Family", memberIds = listOf(caregiver.uid))
+        every { CareCircleRepositoryProvider.default.repository } returns
+            FakeCareCircleRepository(circle)
+      }
+      every { ProfileRepositoryProvider.default.repository } returns
+          FakeProfileRepository(caregiver)
+      every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
+      block()
+    } finally {
+      unmockkObject(
+          CareCircleRepositoryProvider.default,
+          ProfileRepositoryProvider.default,
+          ActiveCircleRepositoryProvider.default,
+      )
+    }
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Start destination of each implemented graph
   // ---------------------------------------------------------------------------------------------
@@ -393,6 +434,24 @@ class AmberAppNavigationTest {
     assertRoute(CaregiverScreen.Parameters.route)
   }
 
+  @Test
+  fun caregiverHome_noCircle_buttonsNavigateToCreateCareCircleAndEnterInvitation() {
+    withCaregiver(circleId = null) {
+      launch(NavGraphs.CAREGIVER)
+      // Having no care circle is not an error: no popup covers the buttons.
+      composeRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+
+      click(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
+      assertRoute(OnboardingScreen.CreateCareCircle.route)
+
+      click(TopNavigationMenuTestTags.BACK_BUTTON)
+      waitForRoute(CaregiverScreen.Home.route)
+
+      click(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON)
+      assertRoute(OnboardingScreen.EnterInvitation.route)
+    }
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Caregiver graph: Upload
   // ---------------------------------------------------------------------------------------------
@@ -472,17 +531,19 @@ class AmberAppNavigationTest {
 
   @Test
   fun caregiverHome_dayThenAddButton_navigatesToAddAppointment() {
-    launch(NavGraphs.CAREGIVER)
+    withCaregiver(circleId = "circle1") {
+      launch(NavGraphs.CAREGIVER)
 
-    // Every month has a 1st, and the calendar starts on the current month.
-    click(CalendarTestTags.day(1))
-    click(DayAppointmentsTestTags.ADD_BUTTON)
+      // Every month has a 1st, and the calendar starts on the current month.
+      click(CalendarTestTags.day(1))
+      click(DayAppointmentsTestTags.ADD_BUTTON)
 
-    waitForRoute(CaregiverScreen.AddAppointment.route)
-    assertEquals(
-        LocalDate.now().withDayOfMonth(1).toString(),
-        navController.currentBackStackEntry?.arguments?.getString(NavArgs.DATE),
-    )
+      waitForRoute(CaregiverScreen.AddAppointment.route)
+      assertEquals(
+          LocalDate.now().withDayOfMonth(1).toString(),
+          navController.currentBackStackEntry?.arguments?.getString(NavArgs.DATE),
+      )
+    }
   }
 
   @Test

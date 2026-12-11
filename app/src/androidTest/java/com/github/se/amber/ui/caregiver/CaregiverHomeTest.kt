@@ -2,9 +2,9 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver
 
@@ -137,24 +137,67 @@ class CaregiverHomeScreenTest {
   }
 
   @Test
-  fun welcomeText_staysEmptyWhileLinkedPatientLoads() {
-    uiStateFlow.value = uiStateFlow.value.copy(patient = UserProfile())
-    setScreen()
-
-    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
-
-    // Before the care circle loads, its blank ID must not show the no-patient message either.
-    uiStateFlow.value = CaregiverHomeUIState()
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
-  }
-
-  @Test
   fun welcomeText_showsPatientFirstName() {
     setScreen()
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
         .assertTextEquals(context.getString(R.string.caregiverHomeWelcomePatient, "Arthur"))
+  }
+
+  @Test
+  fun noCareCircle_showsTheMessageAndTheButtons_whichCallTheirCallbacks() {
+    uiStateFlow.value = CaregiverHomeUIState(caregiver = caregiver, hasNoCircle = true)
+    var created = 0
+    var entered = 0
+    composeTestRule.setContent {
+      CaregiverHomeScreen(
+          viewModel = viewModel,
+          onCreateCareCircleClick = { created++ },
+          onEnterInvitationClick = { entered++ },
+      )
+    }
+
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
+        .assertTextEquals(context.getString(R.string.caregiverHomeWelcomeNoCareCircle))
+    composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertDoesNotExist()
+
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
+        .assertIsDisplayed()
+        .performClick()
+    assertEquals(1, created)
+    assertEquals(0, entered)
+
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON)
+        .assertIsDisplayed()
+        .performClick()
+    assertEquals(1, created)
+    assertEquals(1, entered)
+  }
+
+  @Test
+  fun circleNotLoaded_showsTheCalendar_andHidesTheButtons() {
+    uiStateFlow.value = CaregiverHomeUIState(caregiver = caregiver)
+    setScreen()
+
+    // Before the care circle loads, its blank ID must not show the no-patient message either.
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
+    composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
+        .assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON)
+        .assertDoesNotExist()
+
+    // The care circle has loaded with a patient, but the patient's profile has not: the welcome
+    // text must stay empty, without flashing the no-patient message.
+    uiStateFlow.value = uiStateFlow.value.copy(careCircle = circle, patient = UserProfile())
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
+    composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
   }
 
   @Test
@@ -213,6 +256,12 @@ class CaregiverHomeScreenTest {
   fun displaysTheCalendar() {
     setScreen()
     composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
+        .assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON)
+        .assertDoesNotExist()
     assertEquals(Typography().titleLarge.fontSize, monthTitleFontSize())
   }
 

@@ -258,10 +258,10 @@
     <string name="caregiverHomeTitle">Home</string>
     <string name="caregiverHomeWelcomePatient">Welcome! You are with %1$s!</string>
     <string name="caregiverHomeWelcomeNoPatient">Welcome! There is no main character linked to this community yet.</string>
+    <string name="caregiverHomeWelcomeNoCareCircle">Welcome! You don\'t belong to any community. Create a new community or join an existing one by entering an invitation code.</string>
     <string name="caregiverHomeCalendarTitle">All events in %1$s</string>
     <string name="caregiverHomeErrorNoProfile">No profile found.</string>
     <string name="caregiverHomeErrorLoadProfile">Failed to load the profile.</string>
-    <string name="caregiverHomeErrorNoCircle">No community found for this loved one.</string>
     <string name="caregiverHomeErrorLoadCircle">Failed to load the community.</string>
     <string name="caregiverHomeErrorNoPatient">No main character is linked to this community yet.</string>
     <string name="caregiverHomeErrorNoPatientProfile">No main character profile found.</string>

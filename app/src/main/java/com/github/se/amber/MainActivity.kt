@@ -4,8 +4,8 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber
 
@@ -244,6 +244,12 @@ fun AmberApp(
         CaregiverHomeScreen(
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
             onAddAppointmentClick = navigationActions::navigateToAddAppointment,
+            onCreateCareCircleClick = {
+              navigationActions.navigateTo(OnboardingScreen.CreateCareCircle)
+            },
+            onEnterInvitationClick = {
+              navigationActions.navigateTo(OnboardingScreen.EnterInvitation)
+            },
         )
       }
       composable(

@@ -34,6 +34,8 @@ import kotlinx.coroutines.launch
  * @param caregiver Caregiver's profile, owner of this Amber account
  * @param careCircle actual careCircle.
  * @param patient Patient of the actual careCircle - whose information is displayed on the screen.
+ * @param hasNoCircle True only when the caregiver is known to belong to no care circle. False while
+ *   loading or when loading failed.
  * @param errorMsgRes Error to display, as a string resource, or null when there is no error.
  */
 data class CaregiverHomeUIState(
@@ -52,6 +54,7 @@ data class CaregiverHomeUIState(
             person = Person(),
             circleIds = emptyList(),
         ),
+    val hasNoCircle: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
 )
 
@@ -122,7 +125,7 @@ class CaregiverHomeViewModel(
         // visible while the new one loads.
         _uiState.value = CaregiverHomeUIState(caregiver = caregiver)
         if (circleId == null) {
-          setErrorMsg(R.string.caregiverHomeErrorNoCircle)
+          _uiState.update { it.copy(hasNoCircle = true) }
           return@collectLatest
         }
 
