@@ -240,7 +240,10 @@ val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp
 // ------- RelatedPersonButton -------
 
 /** Maximum width of the button of a related person: the name wraps beyond it. */
-val RELATED_PERSON_BUTTON_MAX_WIDTH = 120.dp
+val RELATED_PERSON_BUTTON_MAX_WIDTH = 160.dp
+
+/** Minimum height of the button of a related person: Material's smallest touch target. */
+val RELATED_PERSON_BUTTON_MIN_HEIGHT = 48.dp
 
 // ------- GUIDANCE -------
 /** Zoom of the route map: a few streets around the patient, so the turns can be seen. */

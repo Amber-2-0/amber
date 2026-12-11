@@ -9,10 +9,15 @@ package com.github.se.amber.ui.media
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +39,7 @@ import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
@@ -67,8 +73,8 @@ object MediaCardTestTags {
 
 /**
  * Displays the card related to the Media, including the date, the description, the location and the
- * persons related to it. The date and the location are stacked above the full-width button that
- * shows or hides the details.
+ * persons related to it. The date and the location share a line, wrapping when it is too narrow,
+ * above the full-width button that shows or hides the details.
  *
  * This function must only be used on scrollable screens.
  *
@@ -83,6 +89,7 @@ object MediaCardTestTags {
  * @param mediaCardViewModel view model of the card, which loads the author and the persons related
  *   to the media. One instance per media id.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MediaCard(
     onError: (Int) -> Unit,
@@ -108,37 +115,42 @@ fun MediaCard(
       modifier = modifier.fillMaxWidth().testTag(testTag),
       verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
   ) {
-    // When and where, in large type and on their own lines, so a long place never squeezes them
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = PATIENT_PADDING_MINI)) {
-      Text(
+    // When and where, each with its icon, on one line; a long place wraps onto the next one
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = PATIENT_PADDING_MINI),
+        horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+        verticalArrangement = Arrangement.spacedBy(PADDING_MINI),
+    ) {
+      MediaInfoLabel(
+          icon = Icons.Outlined.CalendarMonth,
           text =
               media.date?.let(::memoryDateIntoString)
                   ?: stringResource(R.string.mediaCardUnknownDate),
-          style = MaterialTheme.typography.titleLarge,
-          modifier = Modifier.testTag(MediaCardTestTags.date(media.id)),
+          testTag = MediaCardTestTags.date(media.id),
       )
       // to display the location if it is not null
       media.location?.let { location ->
-        Text(
+        MediaInfoLabel(
+            icon = Icons.Filled.LocationOn,
             text =
                 geoLocationIntoString(location)
                     ?: stringResource(R.string.mediaCardUnknownLocation),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.testTag(MediaCardTestTags.location(media.id)),
+            testTag = MediaCardTestTags.location(media.id),
         )
       }
     }
     // see+/- button, always under the date and at the same place in every card. It is outlined:
     // the media is what the card is about, the details are a secondary action.
-    // Gray fill, black text and border: the details stay readable on the light card
+    // Gray fill, black text and a soft border: the details stay readable on the light card
     val colorScheme = MaterialTheme.colorScheme
     DisplayPatientButton(
         buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
         buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
         outlined = true,
+        icon = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
         containerColor = colorScheme.surfaceContainer,
         contentColor = colorScheme.onSurface,
-        borderColor = colorScheme.onSurface,
+        borderColor = colorScheme.outlineVariant,
         text =
             stringResource(
                 if (expanded) R.string.mediaCardHideInfos else R.string.mediaCardShowInfos
@@ -181,16 +193,18 @@ fun MediaCard(
             // to display the persons related to this media if there are any
             if (uiState.relatedPersons.isNotEmpty()) {
               DisplayBox() {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI)) {
                   Text(
                       text = stringResource(R.string.mediaCardSharedWith),
+                      style = MaterialTheme.typography.titleMedium,
                       modifier = Modifier.testTag(MediaCardTestTags.relatedTitle(media.id)),
                   )
-                  LazyRow(
-                      horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+                  FlowRow(
+                      horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
+                      verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
                       modifier = Modifier.testTag(MediaCardTestTags.relatedList(media.id)),
                   ) {
-                    itemsIndexed(uiState.relatedPersons) { index, person ->
+                    uiState.relatedPersons.forEachIndexed { index, person ->
                       DisplayRelatedPersonButton(
                           person = person,
                           onClick = onPersonClick,
