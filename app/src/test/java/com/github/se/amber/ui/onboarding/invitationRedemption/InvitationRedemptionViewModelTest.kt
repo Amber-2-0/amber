@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.RecordingActiveCircle
 import com.github.se.amber.data.invitation.InvitationError
@@ -18,6 +19,7 @@ import com.github.se.amber.data.invitation.InvitationRedemptionRepository
 import com.github.se.amber.data.invitation.InvitationRedemptionResult
 import com.github.se.amber.data.media.picture.FakeCurrentUser
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.validation.InputValidation
@@ -27,7 +29,9 @@ import com.github.se.amber.ui.onboarding.invitationRedemption.errorMessage
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
@@ -498,6 +502,27 @@ class InvitationRedemptionViewModelTest {
     redeem(Role.CAREGIVER)
 
     assertEquals(1, successCount)
+  }
+
+  @Test
+  fun onSubmit_withoutRepositoriesGiven_theDefaultProvidersMakeTheJoinedCircleActive() = runTest {
+    val defaultActiveCircles = RecordingActiveCircle()
+    mockkObject(ActiveCircleRepositoryProvider.Companion)
+    every { ActiveCircleRepositoryProvider.default } returns
+        ActiveCircleRepositoryProvider { defaultActiveCircles }
+    mockkObject(AuthRepositoryProvider)
+    every { AuthRepositoryProvider.repository } returns FakeCurrentUser(UID)
+    viewModel =
+        InvitationRedemptionViewModel(
+            invitationRedemptionRepository = invitationRedemptionRepository,
+            circleRepository = circles,
+            photoRepository = photos,
+            uploadScope = CoroutineScope(Dispatchers.Main),
+        )
+
+    redeem(Role.CAREGIVER)
+
+    assertEquals(listOf(UID to "circle-2"), defaultActiveCircles.stored)
   }
 
   /** Redeems a valid code that joins "circle-2" with [role]. */

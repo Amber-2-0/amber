@@ -11,17 +11,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.circle.RecordingActiveCircle
 import com.github.se.amber.data.media.picture.FakeCurrentUser
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkAll
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -71,6 +77,7 @@ class CreateCareCircleViewModelTest {
   @After
   fun tearDown() {
     Dispatchers.resetMain()
+    unmockkAll()
   }
 
   @Test
@@ -325,6 +332,48 @@ class CreateCareCircleViewModelTest {
 
     assertTrue(viewModel.uiState.value.isCreated)
   }
+
+  @Test
+  fun withoutRepositoriesGiven_theDefaultProvidersMakeTheNewCircleActive() = runTest {
+    val defaultActiveCircles = useDefaultProviders()
+    val defaults = viewModelWithDefaultRepositories()
+    defaults.onNameChange("Family")
+    defaults.createCareCircle()
+    advanceUntilIdle()
+
+    assertEquals(listOf(UID to "circle-1"), defaultActiveCircles.stored)
+  }
+
+  @Test
+  fun withoutRepositoriesGiven_theDefaultCircleProviderSendsThePendingPhoto() = runTest {
+    useDefaultProviders()
+    val defaults = viewModelWithDefaultRepositories()
+    defaults.onNameChange("Family")
+    defaults.createCareCircle()
+    advanceUntilIdle()
+
+    assertEquals(listOf("uploadPendingPhoto circle-1"), photos.calls)
+  }
+
+  /**
+   * Replaces the app-wide providers the ViewModel falls back on: circles come from [circles], [UID]
+   * is signed in, and the returned store records the active circle. No Firebase is opened.
+   */
+  private fun useDefaultProviders(): RecordingActiveCircle {
+    val defaultActiveCircles = RecordingActiveCircle()
+    mockkObject(CareCircleRepositoryProvider.Companion)
+    every { CareCircleRepositoryProvider.default } returns CareCircleRepositoryProvider { circles }
+    mockkObject(ActiveCircleRepositoryProvider.Companion)
+    every { ActiveCircleRepositoryProvider.default } returns
+        ActiveCircleRepositoryProvider { defaultActiveCircles }
+    mockkObject(AuthRepositoryProvider)
+    every { AuthRepositoryProvider.repository } returns FakeCurrentUser(UID)
+    return defaultActiveCircles
+  }
+
+  /** A ViewModel given no circle, active-circle or auth repository: it uses the providers. */
+  private fun viewModelWithDefaultRepositories() =
+      CreateCareCircleViewModel(repository, photos, uploadScope = CoroutineScope(Dispatchers.Main))
 
   /** The ViewModel under test, with [UID] signed in and every repository faked. */
   private fun createViewModel(uploadScope: CoroutineScope) =
