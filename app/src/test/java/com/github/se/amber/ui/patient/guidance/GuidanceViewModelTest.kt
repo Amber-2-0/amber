@@ -58,7 +58,9 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 import kotlin.math.roundToInt
@@ -236,7 +238,7 @@ class GuidanceViewModelTest {
   private fun GuidanceViewModel.destinationNames() = uiState.value.destinations.map { it.name }
 
   @Test
-  fun destinations_areSavedPlaces_thenTodaysNextAppointment_thenOtherNamedMemoryPlaces() {
+  fun destinations_areSavedPlaces_thenTodaysAppointments_thenOtherNamedMemoryPlaces() {
     addAppointment(
         "Passed",
         now - (DEFAULT_DURATION_MINUTES * 2).minutes.inWholeMilliseconds,
@@ -244,7 +246,7 @@ class GuidanceViewModelTest {
     )
     addAppointment("No place", now + hour)
     addAppointment("Doctor", now + 2 * hour, doctor)
-    addAppointment("Later", now + 3 * hour, lake)
+    addAppointment("Later", now + 3 * hour, doctor.nextDoor())
     every { savedPlaces.observePlaces("circle1") } returns
         flowOf(
             listOf(
@@ -267,17 +269,34 @@ class GuidanceViewModelTest {
 
     val destinations = createViewModel().uiState.value.destinations
 
-    // The sooner appointment wins, and a memory at a saved place shows once, as the saved place
+    // Every appointment still to come, and a memory at a saved place shows once, as the saved place
     assertEquals(
         listOf(
             "Aunt" to GuidanceDestinationKind.SAVED_PLACE,
             "Bakery" to GuidanceDestinationKind.SAVED_PLACE,
             "Doctor" to GuidanceDestinationKind.APPOINTMENT,
+            "Later" to GuidanceDestinationKind.APPOINTMENT,
             "Lake" to GuidanceDestinationKind.MEMORY,
         ),
         destinations.map { it.name to it.kind },
     )
     assertEquals(doctor.point(), destinations.single { it.name == "Doctor" }.point)
+  }
+
+  @Test
+  fun todaysAppointments_areAllListed_byStartTime_evenAtTheSamePlace() {
+    addAppointment("Physio", now + 2 * hour, doctor)
+    addAppointment("Check-up", now + hour, doctor)
+
+    val destinations = createViewModel().uiState.value.destinations
+
+    assertEquals(listOf("Check-up", "Physio"), destinations.map { it.name })
+    assertEquals(
+        listOf(now + hour, now + 2 * hour).map {
+          LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneOffset.UTC)
+        },
+        destinations.map { it.startTime },
+    )
   }
 
   @Test

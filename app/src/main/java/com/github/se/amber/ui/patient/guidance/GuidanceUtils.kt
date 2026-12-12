@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -70,6 +71,7 @@ import com.github.se.amber.R
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
+import com.github.se.amber.ui.calendar.appointmentClockText
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientTextField
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -96,6 +98,7 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.Polyline
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
+import java.time.LocalDate
 
 /** The default destination and route of the helpers, empty: the screen always passes its own. */
 private val emptyDestination =
@@ -323,8 +326,9 @@ private fun GuidanceMemoriesCard(
 
 /**
  * A card of places, one row each to tap to choose it: its icon in a yellow box, its name, and under
- * it the kind of place. Search results show their address under their name instead, which tells
- * apart places of the same name ("Migros"): they are all of the same kind.
+ * it the kind of place. An appointment also says when it starts ("Appointment at 10:00"), which
+ * tells today's appointments apart. Search results show their address under their name instead,
+ * which tells apart places of the same name ("Migros"): they are all of the same kind.
  *
  * @param modifier for the rows inside the card's frame, which stays put when they scroll.
  * @param places the places, in the order shown.
@@ -341,6 +345,7 @@ private fun GuidancePlacesCard(
     onRowHeight: (Int, Dp) -> Unit = { _, _ -> },
 ) {
   val density = LocalDensity.current
+  val locale = LocalConfiguration.current.locales[0]
   Card(
       modifier = Modifier.fillMaxWidth(),
       shape = RoundedCornerShape(ROUND_CORNER),
@@ -369,7 +374,16 @@ private fun GuidancePlacesCard(
           Column(modifier = Modifier.weight(WEIGHT_ONE)) {
             Text(text = place.name, style = MaterialTheme.typography.titleLarge)
             Text(
-                text = if (areSearchResults) place.address.orEmpty() else stringResource(kindRes),
+                text =
+                    when {
+                      areSearchResults -> place.address.orEmpty()
+                      place.startTime != null ->
+                          stringResource(
+                              R.string.guidanceAppointmentAt,
+                              appointmentClockText(place.startTime, locale),
+                          )
+                      else -> stringResource(kindRes)
+                    },
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -681,6 +695,9 @@ private val GROUP_HEADINGS =
 
 private fun RoutePoint.toLatLng() = LatLng(lat, lng)
 
+private const val PREVIEW_DOCTOR_HOUR = 10
+private const val PREVIEW_PHYSIO_HOUR = 15
+
 /** Sample places for the previews; the names are what a user would type. */
 private val previewDestination = emptyDestination.copy(id = "pharmacy", name = "Pharmacy")
 private val previewDestinations =
@@ -689,6 +706,13 @@ private val previewDestinations =
             id = "doctor",
             name = "Dr. Martin",
             kind = GuidanceDestinationKind.APPOINTMENT,
+            startTime = LocalDate.now().atTime(PREVIEW_DOCTOR_HOUR, 0),
+        ),
+        previewDestination.copy(
+            id = "physio",
+            name = "Physio",
+            kind = GuidanceDestinationKind.APPOINTMENT,
+            startTime = LocalDate.now().atTime(PREVIEW_PHYSIO_HOUR, 0),
         ),
         previewDestination,
         previewDestination.copy(
