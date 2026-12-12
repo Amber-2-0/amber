@@ -25,6 +25,8 @@ import com.github.se.amber.data.location.MediaLocationRepository
 import com.github.se.amber.data.location.MediaLocationRepositoryProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
+import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioPlayerProvider
 import com.github.se.amber.data.profile.ProfileRepository
@@ -42,8 +44,6 @@ import com.github.se.amber.model.location.nearby
 import com.github.se.amber.model.location.pointOrNull
 import com.github.se.amber.model.location.toGeoLocation
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.common.seeMedias.audios.AudioPlaybackController
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
@@ -230,15 +230,15 @@ class MediaMapViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
     private val activeCircleRepository: ActiveCircleRepository =
         ActiveCircleRepositoryProvider.default.repository,
-    connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
+    connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.default.monitor,
     private val locationUpdatesRepository: LocationUpdatesRepository =
         LocationUpdatesRepositoryProvider.default.repository,
     private val placeSearchRepository: PlaceSearchRepository =
         PlaceSearchRepositoryProvider.default.repository,
     private val circleRepository: CareCircleRepository =
         CareCircleRepositoryProvider.default.repository,
-    mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
-    audioPlayer: AudioPlayer = AudioPlayerProvider.player,
+    mediaRepository: MediaRepository = MediaRepositoryProvider.default.repository,
+    audioPlayer: AudioPlayer = AudioPlayerProvider.default.player,
     private val addressLookupRepository: AddressLookupRepository =
         AddressLookupRepositoryProvider.default.repository,
 ) : ViewModel() {

@@ -6,12 +6,12 @@ package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
 import androidx.lifecycle.SavedStateHandle
 import com.github.se.amber.R
+import com.github.se.amber.data.WriteFailure
+import com.github.se.amber.data.WriteKind
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleError
 import com.github.se.amber.data.circle.FakePlacesRepository
-import com.github.se.amber.data.circle.PlaceWrite
-import com.github.se.amber.data.circle.PlaceWriteFailure
 import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.location.FakeLocationUpdatesRepository
@@ -326,18 +326,16 @@ class SavedPlacesViewModelTest {
         // The same refusal twice in a row is said twice
         repeat(2) {
           circles.refusals.emit(
-              PlaceWriteFailure("id1", PlaceWrite.ADD, CareCircleError.PermissionDenied)
+              WriteFailure("id1", WriteKind.ADD, CareCircleError.PermissionDenied)
           )
           assertEquals(R.string.savedPlacesErrorSave, viewModel.content.errorMsgRes)
           viewModel.clearErrorMsg()
         }
         circles.refusals.emit(
-            PlaceWriteFailure(home.id, PlaceWrite.UPDATE, CareCircleError.PermissionDenied)
+            WriteFailure(home.id, WriteKind.UPDATE, CareCircleError.PermissionDenied)
         )
         assertEquals(R.string.savedPlacesErrorSave, viewModel.content.errorMsgRes)
-        circles.refusals.emit(
-            PlaceWriteFailure(home.id, PlaceWrite.DELETE, CareCircleError.NotFound)
-        )
+        circles.refusals.emit(WriteFailure(home.id, WriteKind.DELETE, CareCircleError.NotFound))
         assertEquals(R.string.savedPlacesErrorDelete, viewModel.content.errorMsgRes)
       }
 
@@ -477,10 +475,14 @@ class SavedPlacesViewModelTest {
           search.answers.getValue(query).complete(Result.failure(IllegalStateException()))
           assertFalse(viewModel.content.isSearching)
           assertEquals(emptyList<FoundPlace>(), viewModel.content.searchResults)
-          // online, so it's the search service, not the connection
-          assertEquals(R.string.savedPlacesErrorSearchFailed, viewModel.content.errorMsgRes)
-          viewModel.clearErrorMsg()
+          // online, so it's the search service, not the connection; shown under the field, not
+          // as a popup
+          assertEquals(R.string.savedPlacesErrorSearchFailed, viewModel.content.searchErrorRes)
+          assertNull(viewModel.content.errorMsgRes)
         }
+        // A new search drops the old failure while it runs
+        viewModel.searchAddress("Geneva Gare")
+        assertNull(viewModel.content.searchErrorRes)
       }
 
   @Test
@@ -491,7 +493,7 @@ class SavedPlacesViewModelTest {
 
         viewModel.searchAddress("Geneva")
         search.answers.getValue("Geneva").complete(Result.failure(IllegalStateException()))
-        assertEquals(R.string.savedPlacesErrorSearch, viewModel.content.errorMsgRes)
+        assertEquals(R.string.savedPlacesErrorSearch, viewModel.content.searchErrorRes)
       }
 
   @Test

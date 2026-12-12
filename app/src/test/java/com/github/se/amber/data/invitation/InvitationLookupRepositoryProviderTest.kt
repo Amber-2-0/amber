@@ -65,7 +65,7 @@ class InvitationLookupRepositoryProviderTest {
   fun defaultFactoryBuildsFirebaseRepository() {
     // The real monitor needs Android's network service: the repository only keeps it
     mockkObject(ConnectivityMonitorProvider)
-    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
+    every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
     mockkStatic(FirebaseAuth::class, FirebaseFirestore::class)
     every { FirebaseAuth.getInstance() } returns mockk()
     every { FirebaseFirestore.getInstance() } returns mockk()

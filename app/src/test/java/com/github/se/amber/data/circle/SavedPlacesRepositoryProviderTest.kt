@@ -51,7 +51,7 @@ class SavedPlacesRepositoryProviderTest {
     mockkObject(ConnectivityMonitorProvider)
     try {
       every { FirebaseFirestore.getInstance() } returns mockk()
-      every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
+      every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
 
       val provider = SavedPlacesRepositoryProvider()
 

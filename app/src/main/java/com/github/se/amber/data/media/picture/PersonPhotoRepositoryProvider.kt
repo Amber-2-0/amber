@@ -1,12 +1,13 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.media.FirebaseMediaFileStorage
 import com.github.se.amber.data.media.MediaFileCache
-import com.github.se.amber.data.media.MediaFileStorageFirebase
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.google.firebase.Firebase
 import com.google.firebase.app
 import com.google.firebase.firestore.firestore
@@ -23,11 +24,11 @@ import java.io.File
 class PersonPhotoRepositoryProvider(
     factory: () -> PersonPhotoRepository = {
       val context = Firebase.app.applicationContext
-      PersonPhotoRepositoryFirebase(
-          fileStorage = MediaFileStorageFirebase(ConnectivityMonitorProvider.monitor),
+      FirebasePersonPhotoRepository(
+          fileStorage = FirebaseMediaFileStorage(ConnectivityMonitorProvider.default.monitor),
           cache = MediaFileCache(File(context.cacheDir, CACHE_DIR)),
           firestore = Firebase.firestore,
-          authRepository = AuthRepositoryProvider.repository,
+          authRepository = AuthRepositoryProvider.default.repository,
           pendingPhoto = File(context.filesDir, PENDING_PHOTO_FILE),
       )
     },

@@ -70,7 +70,7 @@ class FirebaseInvitationCreationRepositoryTest {
 
         val result = repository().createInvitation(circleId)
 
-        assertEquals(InvitationCreationResult.Created("CODE1234"), result)
+        assertEquals(Result.success("CODE1234"), result)
         assertEquals(
             mapOf(
                 "code" to "CODE1234",
@@ -91,7 +91,7 @@ class FirebaseInvitationCreationRepositoryTest {
 
     val result = repository().createInvitation(circleId)
 
-    assertEquals(InvitationCreationResult.NotAuthenticated, result)
+    assertEquals(Result.failure<String>(InvitationCreationError.NotAuthenticated), result)
     verify(exactly = 0) { firestore.collection(any()) }
   }
 
@@ -117,7 +117,7 @@ class FirebaseInvitationCreationRepositoryTest {
 
     val result = repository(codeGenerator = { codes.removeFirst() }).createInvitation(circleId)
 
-    assertEquals(InvitationCreationResult.Created("SUCCESS2"), result)
+    assertEquals(Result.success("SUCCESS2"), result)
     verify(exactly = 0) { transaction.set(collidingDocument, any()) }
     verify(exactly = 1) { transaction.set(createdDocument, any()) }
   }
@@ -143,7 +143,7 @@ class FirebaseInvitationCreationRepositoryTest {
         repository(codeGenerator = { codes.removeFirst() }, maximumCreateAttempts = 2)
             .createInvitation(circleId)
 
-    assertEquals(InvitationCreationResult.CollisionRetryLimitExceeded, result)
+    assertEquals(Result.failure<String>(InvitationCreationError.CodesTaken), result)
     verify(exactly = 0) { transaction.set(any(), any()) }
   }
 
@@ -166,7 +166,7 @@ class FirebaseInvitationCreationRepositoryTest {
 
     val result = repository(codeGenerator = { codes.removeFirst() }).createInvitation(circleId)
 
-    assertEquals(InvitationCreationResult.Created("SUCCESS2"), result)
+    assertEquals(Result.success("SUCCESS2"), result)
   }
 
   @Test
@@ -175,7 +175,10 @@ class FirebaseInvitationCreationRepositoryTest {
         FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
     )
 
-    assertEquals(InvitationCreationResult.PermissionDenied, repository().createInvitation(circleId))
+    assertEquals(
+        Result.failure<String>(InvitationCreationError.PermissionDenied),
+        repository().createInvitation(circleId),
+    )
   }
 
   @Test
@@ -184,7 +187,10 @@ class FirebaseInvitationCreationRepositoryTest {
         FirebaseFirestoreException("signed out", FirebaseFirestoreException.Code.UNAUTHENTICATED)
     )
 
-    assertEquals(InvitationCreationResult.NotAuthenticated, repository().createInvitation(circleId))
+    assertEquals(
+        Result.failure<String>(InvitationCreationError.NotAuthenticated),
+        repository().createInvitation(circleId),
+    )
   }
 
   @Test
@@ -193,7 +199,10 @@ class FirebaseInvitationCreationRepositoryTest {
         FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE)
     )
 
-    assertEquals(InvitationCreationResult.NetworkFailure, repository().createInvitation(circleId))
+    assertEquals(
+        Result.failure<String>(InvitationCreationError.Network),
+        repository().createInvitation(circleId),
+    )
   }
 
   @Test
@@ -202,7 +211,10 @@ class FirebaseInvitationCreationRepositoryTest {
         FirebaseFirestoreException("timed out", FirebaseFirestoreException.Code.DEADLINE_EXCEEDED)
     )
 
-    assertEquals(InvitationCreationResult.NetworkFailure, repository().createInvitation(circleId))
+    assertEquals(
+        Result.failure<String>(InvitationCreationError.Network),
+        repository().createInvitation(circleId),
+    )
   }
 
   @Test
@@ -212,8 +224,9 @@ class FirebaseInvitationCreationRepositoryTest {
 
     val result = repository().createInvitation(circleId)
 
-    assertTrue(result is InvitationCreationResult.FirestoreFailure)
-    assertSame(source, (result as InvitationCreationResult.FirestoreFailure).source)
+    val error = result.exceptionOrNull()
+    assertTrue(error is InvitationCreationError.Unknown)
+    assertSame(source, (error as InvitationCreationError.Unknown).source)
   }
 
   @Test
@@ -223,8 +236,9 @@ class FirebaseInvitationCreationRepositoryTest {
 
     val result = repository().createInvitation(circleId)
 
-    assertTrue(result is InvitationCreationResult.FirestoreFailure)
-    assertSame(source, (result as InvitationCreationResult.FirestoreFailure).source)
+    val error = result.exceptionOrNull()
+    assertTrue(error is InvitationCreationError.Unknown)
+    assertSame(source, (error as InvitationCreationError.Unknown).source)
   }
 
   @Test
@@ -246,7 +260,7 @@ class FirebaseInvitationCreationRepositoryTest {
   fun createInvitation_doesNotWriteWhenExpiryOverflows() = runBlocking {
     val result = repository(timeProvider = { Long.MAX_VALUE }).createInvitation(circleId)
 
-    assertEquals(InvitationCreationResult.InvalidExpiry, result)
+    assertEquals(Result.failure<String>(InvitationCreationError.InvalidExpiry), result)
     verify(exactly = 0) { firestore.collection(any()) }
   }
 
@@ -261,17 +275,17 @@ class FirebaseInvitationCreationRepositoryTest {
       val expected =
           when (code) {
             FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-                InvitationCreationResult.PermissionDenied::class
+                InvitationCreationError.PermissionDenied::class
             FirebaseFirestoreException.Code.UNAUTHENTICATED ->
-                InvitationCreationResult.NotAuthenticated::class
+                InvitationCreationError.NotAuthenticated::class
             FirebaseFirestoreException.Code.UNAVAILABLE,
             FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
-                InvitationCreationResult.NetworkFailure::class
+                InvitationCreationError.Network::class
             FirebaseFirestoreException.Code.ALREADY_EXISTS ->
-                InvitationCreationResult.CollisionRetryLimitExceeded::class
-            else -> InvitationCreationResult.FirestoreFailure::class
+                InvitationCreationError.CodesTaken::class
+            else -> InvitationCreationError.Unknown::class
           }
-      assertEquals(code.name, expected, result::class)
+      assertEquals(code.name, expected, checkNotNull(result.exceptionOrNull())::class)
     }
   }
 

@@ -13,7 +13,7 @@ interface AccountDeletionRepository {
    * again: deletion is safe to repeat.
    *
    * The backend needs a sign-in from the last 5 minutes, which most users won't have: call
-   * [com.github.se.amber.model.authentication.AuthRepository.reauthenticateWithGoogle] right before
+   * [com.github.se.amber.data.authentication.AuthRepository.reauthenticateWithGoogle] right before
    * this, rather than waiting for [AccountDeletionError.ReauthenticationRequired].
    *
    * @return Only a failure, as an [AccountDeletionError]: on success the app restarts before this
@@ -25,7 +25,7 @@ interface AccountDeletionRepository {
    * Clears this device again, for an account that is already gone: after
    * [AccountDeletionError.LocalDataNotCleared], or if the deletion was interrupted before the
    * device was cleared, which shows as
-   * [com.github.se.amber.model.authentication.ReauthenticationError.AccountNotFound].
+   * [com.github.se.amber.data.authentication.ReauthenticationError.AccountNotFound].
    *
    * Like [deleteAccount], this restarts the app once the device is cleared.
    *

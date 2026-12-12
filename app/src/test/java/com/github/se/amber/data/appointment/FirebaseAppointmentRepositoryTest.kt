@@ -3,6 +3,8 @@
 
 package com.github.se.amber.data.appointment
 
+import com.github.se.amber.data.WriteFailure
+import com.github.se.amber.data.WriteKind
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.model.appointment.Appointment
@@ -184,14 +186,14 @@ class FirebaseAppointmentRepositoryTest {
     every { document.set(any()) } returns pending.task
 
     assertEquals(appointmentId, repository.addAppointment(circle, appointment).getOrThrow().id)
-    assertEquals(emptyList<AppointmentWriteFailure>(), failures)
+    assertEquals(emptyList<WriteFailure<AppointmentError>>(), failures)
 
     pending.setException(firestoreError(FirebaseFirestoreException.Code.PERMISSION_DENIED))
     assertEquals(
         listOf(
-            AppointmentWriteFailure(
+            WriteFailure(
                 appointmentId,
-                AppointmentWrite.ADD,
+                WriteKind.ADD,
                 AppointmentError.PermissionDenied(),
             )
         ),
@@ -503,12 +505,12 @@ class FirebaseAppointmentRepositoryTest {
     // A cancellation is an update of the series.
     assertEquals(
         listOf(
-                AppointmentWrite.ADD,
-                AppointmentWrite.UPDATE,
-                AppointmentWrite.UPDATE,
-                AppointmentWrite.DELETE,
+                WriteKind.ADD,
+                WriteKind.UPDATE,
+                WriteKind.UPDATE,
+                WriteKind.DELETE,
             )
-            .map { AppointmentWriteFailure(appointmentId, it, AppointmentError.NotFound()) },
+            .map { WriteFailure(appointmentId, it, AppointmentError.NotFound()) },
         failures,
     )
   }
@@ -521,8 +523,7 @@ class FirebaseAppointmentRepositoryTest {
     repository.deleteAppointment(circleId, appointmentId).getOrThrow()
     repository.deleteAppointment(circleId, appointmentId).getOrThrow()
 
-    val refusal =
-        AppointmentWriteFailure(appointmentId, AppointmentWrite.DELETE, AppointmentError.NotFound())
+    val refusal = WriteFailure(appointmentId, WriteKind.DELETE, AppointmentError.NotFound())
     assertEquals(listOf(refusal, refusal), failures)
   }
 
@@ -530,7 +531,7 @@ class FirebaseAppointmentRepositoryTest {
   fun aSlowCollectorStillGetsABurstOfRefusals() = runTest {
     // Unlike collectFailures(), this collector only runs when the test lets it, so the
     // refusals wait in the buffer meanwhile.
-    val failures = mutableListOf<AppointmentWriteFailure>()
+    val failures = mutableListOf<WriteFailure<AppointmentError>>()
     backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
       repository.writeFailures.toList(failures)
     }
@@ -543,7 +544,7 @@ class FirebaseAppointmentRepositoryTest {
     testScheduler.runCurrent()
 
     assertEquals(
-        listOf(AppointmentWrite.ADD, AppointmentWrite.UPDATE, AppointmentWrite.DELETE),
+        listOf(WriteKind.ADD, WriteKind.UPDATE, WriteKind.DELETE),
         failures.map { it.write },
     )
   }
@@ -582,7 +583,7 @@ class FirebaseAppointmentRepositoryTest {
     repository.updateAppointment(circleId, appointment).getOrThrow()
     repository.deleteAppointment(circleId, appointmentId).getOrThrow()
 
-    assertEquals(emptyList<AppointmentWriteFailure>(), failures)
+    assertEquals(emptyList<WriteFailure<AppointmentError>>(), failures)
   }
 
   @Test
@@ -593,7 +594,7 @@ class FirebaseAppointmentRepositoryTest {
 
     val failures = collectFailures()
 
-    assertEquals(emptyList<AppointmentWriteFailure>(), failures)
+    assertEquals(emptyList<WriteFailure<AppointmentError>>(), failures)
   }
 
   @Test
@@ -651,8 +652,8 @@ class FirebaseAppointmentRepositoryTest {
   }
 
   /** Collects [FirebaseAppointmentRepository.writeFailures] from now on, without delay. */
-  private fun TestScope.collectFailures(): List<AppointmentWriteFailure> {
-    val failures = mutableListOf<AppointmentWriteFailure>()
+  private fun TestScope.collectFailures(): List<WriteFailure<AppointmentError>> {
+    val failures = mutableListOf<WriteFailure<AppointmentError>>()
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
       repository.writeFailures.toList(failures)
     }

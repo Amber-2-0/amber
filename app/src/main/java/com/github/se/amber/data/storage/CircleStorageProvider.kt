@@ -1,5 +1,6 @@
 // Written by GitHub Copilot.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.storage
 
@@ -7,10 +8,21 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.hasStorageBucket
 import com.google.firebase.storage.FirebaseStorage
 
-/** Resolves the Firebase Storage instance assigned to a care circle. */
-object CircleStorageProvider {
+/**
+ * Resolves the Firebase Storage instance assigned to a care circle.
+ *
+ * @param storageAt gives the Firebase Storage of a bucket URL (`gs://...`).
+ */
+class CircleStorageProvider(
+    private val storageAt: (String) -> FirebaseStorage = { FirebaseStorage.getInstance(it) },
+) {
   fun forCircle(circle: CareCircle): FirebaseStorage {
     require(circle.hasStorageBucket) { "Storage is not ready for care circle ${circle.id}" }
-    return FirebaseStorage.getInstance("gs://${circle.storageBucket}")
+    return storageAt("gs://${circle.storageBucket}")
+  }
+
+  companion object {
+    /** The app-wide instance. Don't use it in tests. */
+    val default = CircleStorageProvider()
   }
 }

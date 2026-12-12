@@ -1,11 +1,12 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.appointment.reminder
 
 import android.content.Context
 import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.google.firebase.Firebase
 import com.google.firebase.app
 
@@ -32,7 +33,7 @@ class AppointmentReminderCheckProvider(
         AppointmentReminderCheck(
             appointmentRepository = AppointmentRepositoryProvider.default.repository,
             profileRepository = ProfileRepositoryProvider.default.repository,
-            authRepository = AuthRepositoryProvider.repository,
+            authRepository = AuthRepositoryProvider.default.repository,
             poster = AppointmentReminderProvider.default.poster,
             store = DataStoreReminderCheckStore(context.reminderCheckDataStore),
             timer = AlarmManagerReminderTimer(context),

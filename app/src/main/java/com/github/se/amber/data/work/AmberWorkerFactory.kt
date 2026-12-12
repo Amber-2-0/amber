@@ -1,10 +1,11 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.work
 
 import androidx.work.DelegatingWorkerFactory
 import androidx.work.WorkerFactory
-import com.github.se.amber.model.media.MediaRepositoryProvider
+import com.github.se.amber.data.media.MediaRepositoryProvider
 
 /**
  * Creates every background job of the app. The app gives it to WorkManager at startup.
@@ -17,10 +18,10 @@ import com.github.se.amber.model.media.MediaRepositoryProvider
  * with what it needs.
  *
  * @param factories the factories of each feature. By default, the media one,
- *   [MediaRepositoryProvider.workerFactory]. Tests can pass their own.
+ *   [MediaRepositoryProvider.default.workerFactory]. Tests can pass their own.
  */
 class AmberWorkerFactory(
-    factories: List<WorkerFactory> = listOf(MediaRepositoryProvider.workerFactory)
+    factories: List<WorkerFactory> = listOf(MediaRepositoryProvider.default.workerFactory)
 ) : DelegatingWorkerFactory() {
   init {
     factories.forEach(::addFactory)

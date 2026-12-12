@@ -6,9 +6,9 @@ import android.util.Log
 import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.OccurrencesRead
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import io.mockk.coEvery

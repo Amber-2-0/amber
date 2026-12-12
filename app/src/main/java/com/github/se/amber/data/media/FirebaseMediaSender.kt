@@ -6,9 +6,9 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circleMedia
 import com.github.se.amber.data.resultOf
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.SendState
@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The [MediaSender] of [MediaRepositoryFirebase], which hands each [send] to it: moves a media from
+ * The [MediaSender] of [FirebaseMediaRepository], which hands each [send] to it: moves a media from
  * the [outbox] to Firebase, its file through [fileStorage] then its document, and keeps the file in
  * the [cache]. A media sent is kept in [recentlySent] until the Firestore list shows it.
  *
@@ -57,7 +57,7 @@ internal class FirebaseMediaSender(
    * [MediaItem.authorId] ([isWaitingUnderAnotherAccount]). Otherwise nothing is uploaded or
    * counted, the entry stays [SendState.WAITING], and the result is [SendResult.DONE]: the job
    * stops instead of retrying for hours. It never becomes [SendState.FAILED] for this reason.
-   * [MediaRepositoryFirebase.scheduleWaitingSends] schedules it again at the next start of the app.
+   * [FirebaseMediaRepository.scheduleWaitingSends] schedules it again at the next start of the app.
    */
   override suspend fun send(circleId: String, mediaId: String): SendResult =
       try {
@@ -234,7 +234,7 @@ internal class FirebaseMediaSender(
    * failed, or an [Error]), puts its entry back to [SendState.WAITING] if still
    * [SendState.SENDING], nothing counted. If that fails too, it is logged, and the send still ends
    * with [cause]: the entry stays [SendState.SENDING], its job retrying without counting ([send]),
-   * until the next start of the app resets it and [MediaRepositoryFirebase.scheduleWaitingSends]
+   * until the next start of the app resets it and [FirebaseMediaRepository.scheduleWaitingSends]
    * schedules it.
    */
   private suspend fun resetSendingQuietly(circleId: String, mediaId: String, cause: Throwable) {

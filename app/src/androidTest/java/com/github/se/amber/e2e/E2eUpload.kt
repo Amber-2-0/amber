@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.e2e
 
@@ -10,14 +11,14 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
-import com.github.se.amber.data.media.MediaFileStorageFirebase
+import com.github.se.amber.data.media.FirebaseMediaFileStorage
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.ui.caregiver.CaregiverHomeTestTags
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
-import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.common.location.LocationFieldTestTags
 import java.io.File
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.milliseconds
@@ -65,7 +66,7 @@ class E2eUpload(
 
   /** Picks the caregiver's saved place as the media's place. */
   fun pickSavedPlace() {
-    steps.click(UploadMediaLocationTestTags.SAVED_PLACE)
+    steps.click(LocationFieldTestTags.SAVED_PLACE)
   }
 
   /** Checks the caregiver's and Tom's chips and the saved place's chip are selected. */
@@ -75,7 +76,7 @@ class E2eUpload(
         DisplayWhoIsInvolvedTestTags.personInvolved(caregiver.tom.id),
         E2eCaregiver.PERSON_NAME,
     )
-    assertSelected(UploadMediaLocationTestTags.SAVED_PLACE, E2eCaregiver.PLACE_NAME)
+    assertSelected(LocationFieldTestTags.SAVED_PLACE, E2eCaregiver.PLACE_NAME)
   }
 
   /**
@@ -93,7 +94,7 @@ class E2eUpload(
     val media = runBlocking {
       withTimeout(SEND_TIMEOUT_MILLIS.milliseconds) {
         // the approved media are those in Firestore: the send is over once one shows
-        MediaRepositoryProvider.repository.observeApprovedMedia(caregiver.circleId).first {
+        MediaRepositoryProvider.default.repository.observeApprovedMedia(caregiver.circleId).first {
           it.isNotEmpty()
         }
       }
@@ -135,7 +136,7 @@ class E2eUpload(
     val file = File.createTempFile("e2e-", ".${media.storagePath.substringAfterLast('.')}")
     try {
       runBlocking {
-        MediaFileStorageFirebase(AlwaysOnlineMonitor).download(circle(), media.storagePath, file)
+        FirebaseMediaFileStorage(AlwaysOnlineMonitor).download(circle(), media.storagePath, file)
       }
       return file.readBytes()
     } finally {

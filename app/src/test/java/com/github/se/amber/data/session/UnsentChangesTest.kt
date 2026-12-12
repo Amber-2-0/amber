@@ -4,10 +4,10 @@ package com.github.se.amber.data.session
 
 import android.util.Log
 import com.github.se.amber.data.appointment.AppointmentRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.OutboxEntry
 import com.github.se.amber.model.media.SendState
 import com.github.se.amber.model.user.Role

@@ -10,9 +10,10 @@ import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.data.circle.FirebaseCareCircleRepository
 import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
+import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.invitation.FirebaseInvitationCreationRepository
 import com.github.se.amber.data.invitation.FirebaseInvitationRedemptionRepository
-import com.github.se.amber.data.invitation.InvitationCreationResult
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.onboarding.FirebaseOnboardingRepository
 import com.github.se.amber.data.profile.FirebaseProfileRepository
 import com.github.se.amber.e2e.FirebaseEmulator.Service
@@ -21,7 +22,6 @@ import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MAX_LONGITUDE
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.google.firebase.Firebase
@@ -29,6 +29,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.firestore
+import com.google.firebase.functions.FirebaseFunctions
 import java.io.File
 import kotlin.math.PI
 import kotlin.time.Duration.Companion.milliseconds
@@ -56,7 +57,9 @@ class E2eCaregiver(private val runId: String) {
   val bucket = "demo-amber-e2e-$runId"
 
   /** The app's circle repository, built once [setUp] has pointed Firestore at the emulator. */
-  val circleRepository by lazy { FirebaseCareCircleRepository(AlwaysOnlineMonitor) }
+  val circleRepository by lazy {
+    FirebaseCareCircleRepository(AlwaysOnlineMonitor, Firebase.firestore)
+  }
 
   /** The caregiver's uid. */
   lateinit var uid: String
@@ -88,11 +91,18 @@ class E2eCaregiver(private val runId: String) {
 
     runBlocking {
       uid = signIn("ada-$runId@amber.test", NAME)
-      FirebaseProfileRepository(AlwaysOnlineMonitor)
+      FirebaseProfileRepository(
+              AlwaysOnlineMonitor,
+              firebaseSignedInUser(Firebase.auth),
+              Firebase.firestore,
+          )
           .createProfile(Person(firstName = NAME, lastName = "Lovelace"), Role.CAREGIVER)
           .getOrThrow()
       circleId =
-          FirebaseOnboardingRepository().createInitialCareCircle("E2E family").getOrThrow().id
+          FirebaseOnboardingRepository(firebaseSignedInUser(Firebase.auth), Firebase.firestore)
+              .createInitialCareCircle("E2E family")
+              .getOrThrow()
+              .id
       tom = circleRepository.addPerson(circleId, Person(firstName = PERSON_NAME)).getOrThrow()
       savedPlace = saveFrequentPlace()
     }
@@ -125,14 +135,24 @@ class E2eCaregiver(private val runId: String) {
    * @return the patient's uid
    */
   fun addPatient(email: String, firstName: String, lastName: String): String = runBlocking {
-    val invitation = FirebaseInvitationCreationRepository().createInvitation(circleId)
     val code =
-        checkNotNull((invitation as? InvitationCreationResult.Created)?.code) { "$invitation" }
+        FirebaseInvitationCreationRepository(
+                firebaseSignedInUser(Firebase.auth),
+                Firebase.firestore,
+            )
+            .createInvitation(circleId)
+            .getOrThrow()
     val patientUid = signIn(email, firstName)
-    FirebaseProfileRepository(AlwaysOnlineMonitor)
+    FirebaseProfileRepository(
+            AlwaysOnlineMonitor,
+            firebaseSignedInUser(Firebase.auth),
+            Firebase.firestore,
+        )
         .createProfile(Person(firstName = firstName, lastName = lastName), Role.PATIENT)
         .getOrThrow()
-    FirebaseInvitationRedemptionRepository().redeemInvitation(code).getOrThrow()
+    FirebaseInvitationRedemptionRepository(FirebaseFunctions.getInstance())
+        .redeemInvitation(code)
+        .getOrThrow()
     patientUid
   }
 
@@ -146,7 +166,7 @@ class E2eCaregiver(private val runId: String) {
    * @return the stored picture
    */
   fun addPicture(location: GeoLocation): MediaItem.Picture = runBlocking {
-    val repository = MediaRepositoryProvider.repository
+    val repository = MediaRepositoryProvider.default.repository
     val circle = circleRepository.getCircle(circleId).getOrThrow()
     val id = repository.newMediaId(circleId)
     val item =

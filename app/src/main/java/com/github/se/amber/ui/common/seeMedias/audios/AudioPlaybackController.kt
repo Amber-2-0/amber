@@ -7,12 +7,12 @@ package com.github.se.amber.ui.common.seeMedias.audios
 
 import android.util.Log
 import com.github.se.amber.R
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.media.causedByConnection
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -135,7 +135,7 @@ class AudioPlaybackController(
     setPlaybackState(audio.id, AudioPlaybackState.Loading(durationMs = audio.durationMs))
     playbackJob = scope.launch {
       try {
-        val file = mediaRepository.getFile(circle, audio)
+        val file = mediaRepository.getFile(circle, audio).getOrThrow()
         active
             ?.takeIf { it.id != audio.id }
             ?.let { previous ->

@@ -37,7 +37,7 @@ import kotlinx.coroutines.tasks.await
  */
 class FirebaseRouteRepository(
     private val store: RouteStore,
-    private val functions: FirebaseFunctions = FirebaseFunctions.getInstance(),
+    private val functions: FirebaseFunctions,
 ) : RouteRepository {
 
   override suspend fun walkingRoute(from: RoutePoint, to: RoutePoint): Result<Route> {

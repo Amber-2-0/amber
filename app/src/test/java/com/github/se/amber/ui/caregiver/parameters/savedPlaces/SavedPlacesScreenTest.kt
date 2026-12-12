@@ -440,6 +440,22 @@ class SavedPlacesScreenTest {
         .onNodeWithTextContaining(plural(R.plurals.savedPlacesSearchTooShort, 3))
         .assertIsDisplayed()
 
+    // A failed search says so instead of "no places found"
+    composeTestRule.runOnIdle {
+      state.value =
+          SavedPlacesUIState.Content(
+              places = samplePlaces,
+              addQuery = "abcde",
+              searchErrorRes = R.string.savedPlacesErrorSearchFailed,
+          )
+    }
+    composeTestRule
+        .onNodeWithTag(SavedPlacesTestTags.ADD_SEARCH_ERROR)
+        .assertTextEquals(string(R.string.savedPlacesErrorSearchFailed))
+    composeTestRule
+        .onNodeWithTextContaining(string(R.string.savedPlacesSearchNoResults))
+        .assertDoesNotExist()
+
     composeTestRule.runOnIdle {
       state.value =
           SavedPlacesUIState.Content(places = samplePlaces, addQuery = "abcde", isSearching = true)

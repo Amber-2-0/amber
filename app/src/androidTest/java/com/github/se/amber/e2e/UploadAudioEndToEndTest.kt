@@ -14,8 +14,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.AmberApp
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.ui.caregiver.CaregiverHomeTestTags
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreenTestTags
@@ -175,7 +175,10 @@ class UploadAudioEndToEndTest {
 
     EmulatorAdmin.deleteBucketFiles(caregiver.bucket)
     val onPhone = runBlocking {
-      MediaRepositoryProvider.repository.getFile(upload.circle(), audio).readBytes()
+      MediaRepositoryProvider.default.repository
+          .getFile(upload.circle(), audio)
+          .getOrThrow()
+          .readBytes()
     }
     assertArrayEquals("the phone kept the memo it sent", inBucket, onPhone)
   }

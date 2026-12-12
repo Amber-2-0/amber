@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.image
 
@@ -11,10 +12,11 @@ import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
+import com.github.se.amber.data.media.MediaError
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.causedByConnection
 import com.github.se.amber.model.circle.hasStorageBucket
 import com.github.se.amber.model.media.MediaPicture
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.isMediaOf
 import com.google.firebase.storage.StorageException
 import java.io.FileNotFoundException
@@ -68,12 +70,12 @@ class MediaPictureFetcher(
   }
 
   private suspend fun openFile(): Source {
-    val file = repository.getFile(data.circle, data.picture)
+    val file = repository.getFile(data.circle, data.picture).getOrThrow()
     return try {
       file.source()
     } catch (gone: FileNotFoundException) {
       try {
-        repository.getFile(data.circle, data.picture).source()
+        repository.getFile(data.circle, data.picture).getOrThrow().source()
       } catch (e: Exception) {
         // kept with the second failure, so the log shows both; a cancellation is left as it is
         if (e !is CancellationException) e.addSuppressed(gone)
@@ -85,15 +87,17 @@ class MediaPictureFetcher(
   private fun unavailable(e: Exception): MediaPictureUnavailableException {
     val mediaId = data.picture.id
     val failure = failureOf(e)
+    // what went wrong, rather than the MediaError the repository wrapped it in
+    val cause = (e as? MediaError)?.cause ?: e
     val message = "Couldn't load media $mediaId: ${failure.reason}"
     if (failure.logAsError) {
-      Log.e(MEDIA_PICTURE_FETCHER_TAG, message, e)
+      Log.e(MEDIA_PICTURE_FETCHER_TAG, message, cause)
     } else {
-      Log.w(MEDIA_PICTURE_FETCHER_TAG, message, e)
+      Log.w(MEDIA_PICTURE_FETCHER_TAG, message, cause)
     }
     return MediaPictureUnavailableException(
         mediaId,
-        cause = e,
+        cause = cause,
         isConnectionFailure = failure == MediaPictureFailure.CONNECTION,
     )
   }
@@ -102,11 +106,11 @@ class MediaPictureFetcher(
   private fun failureOf(e: Exception): MediaPictureFailure =
       when {
         // a bug, checked first: a missing bucket must not hide it
-        e is IllegalArgumentException && !data.picture.isMediaOf(data.circle.id) ->
+        e is MediaError.InvalidMedia && !data.picture.isMediaOf(data.circle.id) ->
             MediaPictureFailure.WRONG_CIRCLE
-        e is IllegalArgumentException && !data.circle.hasStorageBucket ->
+        e is MediaError.InvalidMedia && !data.circle.hasStorageBucket ->
             MediaPictureFailure.NO_BUCKET_YET
-        e is IllegalArgumentException -> MediaPictureFailure.INVALID_MEDIA
+        e is MediaError.InvalidMedia -> MediaPictureFailure.INVALID_MEDIA
         e.causedByConnection() -> MediaPictureFailure.CONNECTION
         else -> MediaPictureFailure.OTHER
       }

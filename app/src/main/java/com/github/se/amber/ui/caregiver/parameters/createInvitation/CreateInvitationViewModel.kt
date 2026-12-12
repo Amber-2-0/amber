@@ -17,9 +17,9 @@ import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.invitation.InvitationCreationError
 import com.github.se.amber.data.invitation.InvitationCreationRepository
 import com.github.se.amber.data.invitation.InvitationCreationRepositoryProvider
-import com.github.se.amber.data.invitation.InvitationCreationResult
 import com.github.se.amber.data.invitation.InvitationLookupRepository
 import com.github.se.amber.data.invitation.InvitationLookupRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationStatus
@@ -93,7 +93,8 @@ class CreateInvitationViewModel(
         ActiveCircleRepositoryProvider.default.repository,
     private val circleRepository: CareCircleRepository =
         CareCircleRepositoryProvider.default.repository,
-    private val connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
+    private val connectivityMonitor: ConnectivityMonitor =
+        ConnectivityMonitorProvider.default.monitor,
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(initialState ?: CreateInvitationUIState())
   val uiState: StateFlow<CreateInvitationUIState> = _uiState.asStateFlow()
@@ -144,10 +145,10 @@ class CreateInvitationViewModel(
       observeActiveCircle()
     }
     val circleId = _uiState.value.selectedCircleId ?: return
-    when (val result = creationRepository.createInvitation(circleId)) {
-      is InvitationCreationResult.Created -> onInvitationCreated(circleId, result.code)
-      else -> _uiState.update { it.copy(errorMsgRes = messageFor(result)) }
-    }
+    creationRepository
+        .createInvitation(circleId)
+        .onSuccess { code -> onInvitationCreated(circleId, code) }
+        .onFailure { error -> _uiState.update { it.copy(errorMsgRes = messageFor(error)) } }
   }
 
   /**
@@ -350,17 +351,19 @@ class CreateInvitationViewModel(
   }
 
   @StringRes
-  private fun messageFor(result: InvitationCreationResult): Int =
-      when (result) {
-        is InvitationCreationResult.Created -> R.string.createInvitationCreated
-        InvitationCreationResult.NotAuthenticated -> R.string.createInvitationErrorNotAuthenticated
-        InvitationCreationResult.PermissionDenied -> R.string.createInvitationErrorPermissionDenied
-        InvitationCreationResult.NetworkFailure -> connectivityMonitor.networkErrorMessage()
-        InvitationCreationResult.InvalidExpiry -> R.string.createInvitationErrorInvalidExpiry
-        InvitationCreationResult.CollisionRetryLimitExceeded ->
-            R.string.createInvitationErrorCodesTaken
-        is InvitationCreationResult.FirestoreFailure -> {
-          Log.e(TAG, "Saving the invitation failed", result.source)
+  private fun messageFor(error: Throwable): Int =
+      when (error) {
+        InvitationCreationError.NotAuthenticated -> R.string.createInvitationErrorNotAuthenticated
+        InvitationCreationError.PermissionDenied -> R.string.createInvitationErrorPermissionDenied
+        InvitationCreationError.Network -> connectivityMonitor.networkErrorMessage()
+        InvitationCreationError.InvalidExpiry -> R.string.createInvitationErrorInvalidExpiry
+        InvitationCreationError.CodesTaken -> R.string.createInvitationErrorCodesTaken
+        else -> {
+          Log.e(
+              TAG,
+              "Saving the invitation failed",
+              (error as? InvitationCreationError.Unknown)?.source ?: error,
+          )
           R.string.createInvitationErrorSave
         }
       }

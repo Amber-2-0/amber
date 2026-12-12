@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber
 
@@ -6,7 +7,7 @@ import android.app.AlarmManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.data.appointment.reminder.AppointmentReminderReceiver
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import io.mockk.every
@@ -38,7 +39,7 @@ class MainActivityTest {
   @Before
   fun setUp() {
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns mockk(relaxed = true)
+    every { AuthRepositoryProvider.default.repository } returns mockk(relaxed = true)
     if (FirebaseApp.getApps(context).isEmpty()) {
       FirebaseApp.initializeApp(
           context,

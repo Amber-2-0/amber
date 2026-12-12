@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
@@ -16,6 +17,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.media.audio.WAVEFORM_BARS
@@ -23,7 +25,6 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.CircleMedia
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.OutboxEntry
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
@@ -63,7 +64,7 @@ private class PreviewMediaRepository(private val media: Flow<List<MediaItem>>) :
 
   override fun observeCircleMedia(circleId: String): Flow<List<CircleMedia>> = unused()
 
-  override suspend fun getMedia(circleId: String, mediaId: String): MediaItem? = unused()
+  override suspend fun getMedia(circleId: String, mediaId: String): Result<MediaItem?> = unused()
 
   override suspend fun addMedia(circle: CareCircle, item: MediaItem, file: File?) = unused()
 
@@ -77,7 +78,7 @@ private class PreviewMediaRepository(private val media: Flow<List<MediaItem>>) :
 
   override suspend fun deleteMedia(circle: CareCircle, item: MediaItem) = unused()
 
-  override suspend fun getFile(circle: CareCircle, item: MediaItem): File = unused()
+  override suspend fun getFile(circle: CareCircle, item: MediaItem): Result<File> = unused()
 
   override suspend fun clearLocalMedia(circleId: String) = unused()
 

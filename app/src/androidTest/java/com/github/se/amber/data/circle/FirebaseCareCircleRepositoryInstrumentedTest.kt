@@ -6,6 +6,7 @@ package com.github.se.amber.data.circle
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
+import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.onboarding.FirebaseOnboardingRepository
 import com.github.se.amber.data.profile.FirebaseProfileRepository
 import com.github.se.amber.e2e.FirebaseEmulator
@@ -46,7 +47,9 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
     assertTrue(person.id.isBlank())
 
     val saved =
-        FirebaseCareCircleRepository(AlwaysOnlineMonitor).addPerson(circle.id, person).getOrThrow()
+        FirebaseCareCircleRepository(AlwaysOnlineMonitor, Firebase.firestore)
+            .addPerson(circle.id, person)
+            .getOrThrow()
     // addPerson returns before the server has the write
     Firebase.firestore.waitForPendingWrites().await()
     val after =
@@ -64,7 +67,7 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
   @Test
   fun addPerson_preservesPeopleAlreadyInCircle() = runBlocking {
     val circle = createCaregiverCircle("Ada")
-    val repository = FirebaseCareCircleRepository(AlwaysOnlineMonitor)
+    val repository = FirebaseCareCircleRepository(AlwaysOnlineMonitor, Firebase.firestore)
 
     val first = repository.addPerson(circle.id, Person(firstName = "Anne")).getOrThrow()
     val second = repository.addPerson(circle.id, Person(firstName = "Bob")).getOrThrow()
@@ -93,7 +96,7 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
     assertTrue(outsiderId !in circle.memberIds)
 
     val result =
-        FirebaseCareCircleRepository(AlwaysOnlineMonitor)
+        FirebaseCareCircleRepository(AlwaysOnlineMonitor, Firebase.firestore)
             .addPerson(circle.id, Person(firstName = "Anne"))
     // Resolves once the server has refused the write
     Firebase.firestore.waitForPendingWrites().await()
@@ -112,10 +115,16 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
   ): CareCircle {
     val uniqueId = UUID.randomUUID().toString()
     Firebase.auth.createUserWithEmailAndPassword(email, PASSWORD).await()
-    FirebaseProfileRepository(AlwaysOnlineMonitor)
+    FirebaseProfileRepository(
+            AlwaysOnlineMonitor,
+            firebaseSignedInUser(Firebase.auth),
+            Firebase.firestore,
+        )
         .createProfile(Person(firstName = firstName), Role.CAREGIVER)
         .getOrThrow()
-    return FirebaseOnboardingRepository().createInitialCareCircle("Family $uniqueId").getOrThrow()
+    return FirebaseOnboardingRepository(firebaseSignedInUser(Firebase.auth), Firebase.firestore)
+        .createInitialCareCircle("Family $uniqueId")
+        .getOrThrow()
   }
 
   private companion object {

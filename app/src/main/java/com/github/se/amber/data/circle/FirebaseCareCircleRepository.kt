@@ -8,6 +8,8 @@ package com.github.se.amber.data.circle
 import android.util.Log
 import com.github.se.amber.data.FirebaseFailure
 import com.github.se.amber.data.OfflineWrites
+import com.github.se.amber.data.WriteFailure
+import com.github.se.amber.data.WriteKind
 import com.github.se.amber.data.careCircle
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
@@ -22,7 +24,6 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.user.Person
 import com.google.android.gms.tasks.Task
-import com.google.firebase.Firebase
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
@@ -44,12 +45,12 @@ import kotlinx.coroutines.flow.map
  */
 class FirebaseCareCircleRepository(
     private val connectivityMonitor: ConnectivityMonitor,
-    private val firestore: FirebaseFirestore = Firebase.firestore,
+    private val firestore: FirebaseFirestore,
 ) : CareCircleRepository, SavedPlacesRepository {
 
-  private val placeWrites = OfflineWrites<PlaceWriteFailure>()
+  private val placeWrites = OfflineWrites<WriteFailure<CareCircleError>>()
 
-  override val writeFailures: Flow<PlaceWriteFailure> = placeWrites.refusals
+  override val writeFailures: Flow<WriteFailure<CareCircleError>> = placeWrites.refusals
 
   override fun newId(): String = firestore.newId()
 
@@ -142,7 +143,7 @@ class FirebaseCareCircleRepository(
       writePlace(
           circleId,
           place.copy(id = firestore.newId()),
-          PlaceWrite.ADD,
+          WriteKind.ADD,
       )
     }
   }
@@ -154,7 +155,7 @@ class FirebaseCareCircleRepository(
     if (!isValidDocumentId(place.id)) {
       return Result.failure(CareCircleError.InvalidPlaceId)
     }
-    return circleCall { writePlace(circleId, place, PlaceWrite.UPDATE) }
+    return circleCall { writePlace(circleId, place, WriteKind.UPDATE) }
   }
 
   override suspend fun deletePlace(circleId: String, placeId: String): Result<Unit> {
@@ -165,7 +166,7 @@ class FirebaseCareCircleRepository(
       return Result.failure(CareCircleError.InvalidPlaceId)
     }
     return circleCall {
-      startPlaceWrite(placeId, PlaceWrite.DELETE) {
+      startPlaceWrite(placeId, WriteKind.DELETE) {
         circleDocument(circleId).update(FieldPath.of(PLACES_FIELD, placeId), FieldValue.delete())
       }
       Result.success(Unit)
@@ -173,7 +174,7 @@ class FirebaseCareCircleRepository(
   }
 
   /** Writes one entry of CareCircle.places, without waiting for the server (see [addPlace]). */
-  private fun writePlace(circleId: String, place: Place, write: PlaceWrite): Result<Place> {
+  private fun writePlace(circleId: String, place: Place, write: WriteKind): Result<Place> {
     if (!place.isValidToSave()) {
       return Result.failure(CareCircleError.InvalidPlace)
     }
@@ -193,9 +194,9 @@ class FirebaseCareCircleRepository(
    */
   private fun startPlaceWrite(
       placeId: String,
-      write: PlaceWrite,
+      write: WriteKind,
       start: () -> Task<Void>,
-  ) = placeWrites.start(start) { PlaceWriteFailure(placeId, write, it.toCareCircleError()) }
+  ) = placeWrites.start(start) { WriteFailure(placeId, write, it.toCareCircleError()) }
 
   /** What [block] gave, or what it threw as a [CareCircleError]. A cancellation is rethrown. */
   private inline fun <T> circleCall(block: () -> Result<T>): Result<T> =

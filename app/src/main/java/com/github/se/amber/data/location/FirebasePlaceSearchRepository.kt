@@ -8,8 +8,6 @@ import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.pointOrNull
-import com.google.firebase.Firebase
-import com.google.firebase.app
 import com.google.firebase.functions.FirebaseFunctions
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -29,8 +27,8 @@ import kotlinx.coroutines.tasks.await
  *   passed by mistake would keep that Activity alive after it closes.
  */
 class FirebasePlaceSearchRepository(
-    private val functions: FirebaseFunctions = FirebaseFunctions.getInstance(),
-    context: Context = Firebase.app.applicationContext,
+    private val functions: FirebaseFunctions,
+    context: Context,
 ) : PlaceSearchRepository {
 
   private val context = context.applicationContext

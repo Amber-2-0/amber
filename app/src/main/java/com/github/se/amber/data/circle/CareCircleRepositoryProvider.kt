@@ -4,6 +4,8 @@
 package com.github.se.amber.data.circle
 
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
 
 /**
  * Holds a single [CareCircleRepository], built lazily by `factory` on first access.
@@ -15,7 +17,7 @@ import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
  */
 class CareCircleRepositoryProvider(
     factory: () -> CareCircleRepository = {
-      FirebaseCareCircleRepository(ConnectivityMonitorProvider.monitor)
+      FirebaseCareCircleRepository(ConnectivityMonitorProvider.default.monitor, Firebase.firestore)
     },
 ) {
   val repository: CareCircleRepository by lazy(factory)

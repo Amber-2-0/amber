@@ -4,6 +4,10 @@
 package com.github.se.amber.data.profile
 
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.firebaseSignedInUser
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.firestore
 
 /**
  * Holds a single [ProfileRepository], built lazily by `factory` on first access.
@@ -15,7 +19,11 @@ import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
  */
 class ProfileRepositoryProvider(
     factory: () -> ProfileRepository = {
-      FirebaseProfileRepository(ConnectivityMonitorProvider.monitor)
+      FirebaseProfileRepository(
+          connectivityMonitor = ConnectivityMonitorProvider.default.monitor,
+          signedInUser = firebaseSignedInUser(Firebase.auth),
+          firestore = Firebase.firestore,
+      )
     },
 ) {
   val repository: ProfileRepository by lazy(factory)

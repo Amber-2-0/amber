@@ -14,9 +14,9 @@ import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
+import com.github.se.amber.data.invitation.InvitationCreationError
 import com.github.se.amber.data.invitation.InvitationCreationRepository
 import com.github.se.amber.data.invitation.InvitationCreationRepositoryProvider
-import com.github.se.amber.data.invitation.InvitationCreationResult
 import com.github.se.amber.data.invitation.InvitationLookupRepository
 import com.github.se.amber.data.invitation.InvitationLookupRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationStatus
@@ -269,7 +269,7 @@ class CreateInvitationViewModelTest {
           every { InvitationLookupRepositoryProvider.default.repository } returns lookup
           every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
           every { CareCircleRepositoryProvider.default.repository } returns circles
-          every { ConnectivityMonitorProvider.monitor } returns connectivity
+          every { ConnectivityMonitorProvider.default.monitor } returns connectivity
 
           val prepared =
               CreateInvitationUIState(circleName = "Grandma's circle", generatedCode = "AB12CD34")
@@ -373,7 +373,7 @@ class CreateInvitationViewModelTest {
             )
         val viewModel = viewModel()
         advanceUntilIdle()
-        creation.result = InvitationCreationResult.Created("AB12CD34")
+        creation.result = Result.success("AB12CD34")
 
         viewModel.createInvitation()
         advanceUntilIdle()
@@ -448,7 +448,7 @@ class CreateInvitationViewModelTest {
         advanceUntilIdle()
         val created = invitation("AB12CD34")
         lookup.results = mapOf("circle-1" to Result.success(listOf(created)))
-        creation.result = InvitationCreationResult.Created("AB12CD34")
+        creation.result = Result.success("AB12CD34")
 
         viewModel.createInvitation()
         advanceUntilIdle()
@@ -469,24 +469,22 @@ class CreateInvitationViewModelTest {
         advanceUntilIdle()
         val cases =
             listOf(
-                InvitationCreationResult.NotAuthenticated to
+                InvitationCreationError.NotAuthenticated to
                     R.string.createInvitationErrorNotAuthenticated,
-                InvitationCreationResult.PermissionDenied to
+                InvitationCreationError.PermissionDenied to
                     R.string.createInvitationErrorPermissionDenied,
-                InvitationCreationResult.NetworkFailure to R.string.errorServerUnreachable,
-                InvitationCreationResult.InvalidExpiry to
+                InvitationCreationError.Network to R.string.errorServerUnreachable,
+                InvitationCreationError.InvalidExpiry to
                     R.string.createInvitationErrorInvalidExpiry,
-                InvitationCreationResult.CollisionRetryLimitExceeded to
-                    R.string.createInvitationErrorCodesTaken,
-                InvitationCreationResult.FirestoreFailure(IllegalStateException(" ")) to
+                InvitationCreationError.CodesTaken to R.string.createInvitationErrorCodesTaken,
+                InvitationCreationError.Unknown(IllegalStateException(" ")) to
                     R.string.createInvitationErrorSave,
-                InvitationCreationResult.FirestoreFailure(
-                    IllegalStateException("quota exceeded")
-                ) to R.string.createInvitationErrorSave,
+                InvitationCreationError.Unknown(IllegalStateException("quota exceeded")) to
+                    R.string.createInvitationErrorSave,
             )
 
-        cases.forEach { (result, messageRes) ->
-          creation.result = result
+        cases.forEach { (error, messageRes) ->
+          creation.result = Result.failure(error)
           viewModel.createInvitation()
           advanceUntilIdle()
 
@@ -502,7 +500,7 @@ class CreateInvitationViewModelTest {
       runTest(dispatcher) {
         val viewModel = viewModel()
         advanceUntilIdle()
-        creation.result = InvitationCreationResult.NetworkFailure
+        creation.result = Result.failure(InvitationCreationError.Network)
 
         connectivity.isOnline.value = false
         viewModel.createInvitation()
@@ -548,7 +546,7 @@ class CreateInvitationViewModelTest {
         val viewModel = viewModel()
         advanceUntilIdle()
         lookup.results = mapOf("circle-1" to Result.failure(IllegalStateException(" ")))
-        creation.result = InvitationCreationResult.Created("AB12CD34")
+        creation.result = Result.success("AB12CD34")
 
         viewModel.createInvitation()
         advanceUntilIdle()
@@ -638,7 +636,7 @@ class CreateInvitationViewModelTest {
         advanceUntilIdle()
         profiles.result = Result.success(profile("circle-1"))
         lookup.results = mapOf("circle-1" to Result.success(emptyList()))
-        creation.result = InvitationCreationResult.Created("AB12CD34")
+        creation.result = Result.success("AB12CD34")
 
         viewModel.createInvitation()
         advanceUntilIdle()
@@ -658,7 +656,7 @@ class CreateInvitationViewModelTest {
         advanceUntilIdle()
         profiles.result = Result.success(profile(" ", "circle-1", ""))
         lookup.results = mapOf("circle-1" to Result.success(emptyList()))
-        creation.result = InvitationCreationResult.Created("AB12CD34")
+        creation.result = Result.success("AB12CD34")
 
         viewModel.createInvitation()
         advanceUntilIdle()
@@ -677,7 +675,7 @@ class CreateInvitationViewModelTest {
         profiles.result = Result.success(profile("circle-1"))
         circles.failure = IllegalStateException("denied")
         lookup.results = mapOf("circle-1" to Result.success(emptyList()))
-        creation.result = InvitationCreationResult.Created("AB12CD34")
+        creation.result = Result.success("AB12CD34")
 
         viewModel.createInvitation()
         advanceUntilIdle()
@@ -731,7 +729,7 @@ class CreateInvitationViewModelTest {
         val viewModel = viewModel()
         advanceUntilIdle()
         lookup.results = mapOf("circle-1" to Result.success(listOf(invitation("AB12CD34"))))
-        creation.result = InvitationCreationResult.Created("AB12CD34")
+        creation.result = Result.success("AB12CD34")
         viewModel.createInvitation()
         advanceUntilIdle()
         viewModel.copyCode("AB12CD34")
@@ -769,7 +767,7 @@ class CreateInvitationViewModelTest {
         val viewModel = viewModel()
         advanceUntilIdle()
         creation.pause = true
-        creation.result = InvitationCreationResult.Created("AB12CD34")
+        creation.result = Result.success("AB12CD34")
 
         viewModel.createInvitation()
         runCurrent()
@@ -814,7 +812,7 @@ class CreateInvitationViewModelTest {
                 "circle-2" to Result.success(listOf(invitation("NEW12345"))),
             )
         creation.pause = true
-        creation.result = InvitationCreationResult.Created("AB12CD34")
+        creation.result = Result.success("AB12CD34")
 
         viewModel.createInvitation()
         runCurrent()
@@ -859,7 +857,7 @@ class CreateInvitationViewModelTest {
                 "circle-2" to Result.success(listOf(invitation("NEW12345"))),
             )
         creation.pause = true
-        creation.result = InvitationCreationResult.Created("AB12CD34")
+        creation.result = Result.success("AB12CD34")
 
         viewModel.createInvitation()
         runCurrent()
@@ -978,12 +976,12 @@ private class FakeLookupRepository : InvitationLookupRepository {
 
 private class FakeCreationRepository : InvitationCreationRepository {
   val requestedCircleIds = mutableListOf<String>()
-  var result: InvitationCreationResult = InvitationCreationResult.Created("AB12CD34")
+  var result: Result<String> = Result.success("AB12CD34")
   var pause = false
   var thrown: Exception? = null
   val release = CompletableDeferred<Unit>()
 
-  override suspend fun createInvitation(selectedCircleId: String): InvitationCreationResult {
+  override suspend fun createInvitation(selectedCircleId: String): Result<String> {
     requestedCircleIds += selectedCircleId
     if (pause) release.await()
     thrown?.let { throw it }
