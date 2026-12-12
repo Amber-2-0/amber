@@ -3,6 +3,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -36,7 +37,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,7 +45,6 @@ import com.github.se.amber.R
 import com.github.se.amber.ui.authentication.DisplayAuthenticationButton
 import com.github.se.amber.ui.authentication.authenticationTextStyle
 import com.github.se.amber.ui.navigation.CancelTopBar
-import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
@@ -224,7 +223,7 @@ private fun DeleteAccountWarnings(
     modifier: Modifier = Modifier,
     warnings: List<String> = emptyList(),
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
-    padding: Dp = CAREGIVER_PADDING_BIG,
+    padding: Dp,
 ) {
   Surface(
       modifier = modifier.fillMaxWidth(),
@@ -249,22 +248,5 @@ private fun DeleteAccountWarnings(
         warnings.forEach { warning -> Text(text = warning, style = textStyle) }
       }
     }
-  }
-}
-
-/** Preview of [DeleteAccountWarnings] using the Amber application theme. */
-@Preview(showBackground = true)
-@Composable
-private fun DeleteAccountWarningsPreview() {
-  AmberAppTheme(dynamicColor = false) {
-    DeleteAccountWarnings(
-        warnings =
-            listOf(
-                stringResource(
-                    R.string.deleteAccountLastCaregiverWarning,
-                    stringResource(R.string.title_activity_main),
-                )
-            )
-    )
   }
 }
