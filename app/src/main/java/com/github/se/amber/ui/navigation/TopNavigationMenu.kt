@@ -146,20 +146,15 @@ fun AmberTopBar(
       color = MaterialTheme.colorScheme.background,
       contentColor = MaterialTheme.colorScheme.onBackground,
   ) {
-    Box(
+    Row(
         modifier =
             Modifier.fillMaxWidth()
                 .windowInsetsPadding(TopAppBarDefaults.windowInsets)
                 .padding(horizontal = CAREGIVER_PADDING_MEDIUM),
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-      title()
       if (action != null) {
-        Box(
-            modifier =
-                Modifier.align(Alignment.CenterStart)
-                    .testTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU),
-        ) {
+        Box(modifier = Modifier.testTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU)) {
           IconButton(
               onClick = onBackClick,
               modifier = Modifier.testTag(TopNavigationMenuTestTags.BACK_BUTTON),
@@ -172,6 +167,11 @@ fun AmberTopBar(
           }
         }
       }
+      // The title gets only the space left by the arrow, so a long title wraps instead of
+      // running under it.
+      Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { title() }
+      // Same width as the arrow on the other side, so the title stays centered on the screen.
+      if (action != null) Box(modifier = Modifier.minimumInteractiveComponentSize())
     }
   }
 }
