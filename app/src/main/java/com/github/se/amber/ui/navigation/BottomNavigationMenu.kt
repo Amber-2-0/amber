@@ -232,11 +232,12 @@ fun BottomNavigationMenu(
                       imageVector = tab.icon,
                       contentDescription = null,
                       modifier =
-                          Modifier.size(tab.iconSize).then(
-                              if (tab == CaregiverTab.Upload)
-                                  Modifier.rotate(UPLOAD_TAB_SEND_ICON_ROTATION_DEGREES)
-                              else Modifier,
-                          ),
+                          Modifier.size(tab.iconSize)
+                              .then(
+                                  if (tab == CaregiverTab.Upload)
+                                      Modifier.rotate(UPLOAD_TAB_SEND_ICON_ROTATION_DEGREES)
+                                  else Modifier,
+                              ),
                   )
                 },
                 label = {
