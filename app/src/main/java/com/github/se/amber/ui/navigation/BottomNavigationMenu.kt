@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.github.se.amber.R
@@ -234,6 +235,8 @@ fun BottomNavigationMenu(
                   Text(
                       text = stringResource(tab.label),
                       style = MaterialTheme.typography.labelLarge,
+                      fontWeight =
+                          if (tab == selectedTab) FontWeight.SemiBold else FontWeight.Normal,
                   )
                 },
                 selected = tab == selectedTab,
@@ -241,8 +244,8 @@ fun BottomNavigationMenu(
                 modifier = Modifier.testTag(BottomNavigationMenuTestTags.tabTag(tab)),
                 colors =
                     NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
                         indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
