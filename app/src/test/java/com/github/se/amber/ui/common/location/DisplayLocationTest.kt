@@ -2,7 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.ui.caregiver.upload.media
+package com.github.se.amber.ui.common.location
 
 import android.content.Context
 import android.os.SystemClock
@@ -71,11 +71,11 @@ class UploadMediaLocationTest {
   @Test
   @Config(qualifiers = "fr")
   fun fieldLabelAndHintsAreShownInFrench() {
-    composeTestRule.setContent { DisplayLocation(state = MediaLocationUIState(query = "La")) }
+    composeTestRule.setContent { DisplayLocation(state = LocationUIState(query = "La")) }
 
     composeTestRule.onNodeWithText("Saisir une adresse").assertIsDisplayed()
     composeTestRule
-        .onNodeWithTag(UploadMediaLocationTestTags.TOO_SHORT)
+        .onNodeWithTag(LocationFieldTestTags.TOO_SHORT)
         .assert(
             hasOnlyText(
                 "Saisissez au moins $MIN_PLACE_QUERY_LENGTH lettres pour rechercher, ou videz le champ."
@@ -87,7 +87,7 @@ class UploadMediaLocationTest {
   private val unnamed = GeoLocation(lat = 45.0, lng = -73.0, placeName = null)
 
   private val searchField =
-      hasSetTextAction() and hasAnyAncestor(hasTestTag(UploadMediaLocationTestTags.SEARCH_FIELD))
+      hasSetTextAction() and hasAnyAncestor(hasTestTag(LocationFieldTestTags.SEARCH_FIELD))
 
   /** The hint shown when the typed place is too short to search, in the current test language. */
   private fun tooShortHint(): String =
@@ -106,7 +106,7 @@ class UploadMediaLocationTest {
   private fun tapOutsideList() {
     val listRoot =
         composeTestRule
-            .onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST)
+            .onNodeWithTag(LocationFieldTestTags.SUGGESTION_LIST)
             .fetchSemanticsNode()
             .root as ViewRootForTest
     composeTestRule.runOnIdle {
@@ -133,9 +133,9 @@ class UploadMediaLocationTest {
     composeTestRule.onNodeWithText(string(R.string.locationTitle)).assertIsDisplayed()
     composeTestRule.onNode(searchField).assertIsDisplayed()
     composeTestRule.onNodeWithText("Enter an address").assertIsDisplayed()
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST).assertDoesNotExist()
-    composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SAVED_PLACE).assertCountEquals(0)
-    composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION).assertCountEquals(0)
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.SUGGESTION_LIST).assertDoesNotExist()
+    composeTestRule.onAllNodesWithTag(LocationFieldTestTags.SAVED_PLACE).assertCountEquals(0)
+    composeTestRule.onAllNodesWithTag(LocationFieldTestTags.SUGGESTION).assertCountEquals(0)
   }
 
   @Test
@@ -154,18 +154,18 @@ class UploadMediaLocationTest {
     composeTestRule.setContent {
       DisplayLocation(
           savedPlaceNamesById = mapOf("home" to "Home"),
-          state = MediaLocationUIState(query = "Lau", suggestions = listOf(lausanne)),
+          state = LocationUIState(query = "Lau", suggestions = listOf(lausanne)),
       )
     }
 
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SAVED_PLACE).performClick()
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION).performClick()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.SAVED_PLACE).performClick()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.SUGGESTION).performClick()
     composeTestRule.onNode(searchField).performTextInput("x")
 
     // the state is hoisted: without callbacks, nothing gets picked or typed
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SAVED_PLACE).assertIsNotSelected()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.SAVED_PLACE).assertIsNotSelected()
     composeTestRule.onNode(searchField).assert(hasEditableText("Lau"))
-    composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION).assertCountEquals(1)
+    composeTestRule.onAllNodesWithTag(LocationFieldTestTags.SUGGESTION).assertCountEquals(1)
   }
 
   @Test
@@ -173,12 +173,12 @@ class UploadMediaLocationTest {
     val picked = mutableListOf<GeoLocation>()
     composeTestRule.setContent {
       DisplayLocation(
-          state = MediaLocationUIState(query = "Lau", suggestions = listOf(lausanne, unnamed)),
+          state = LocationUIState(query = "Lau", suggestions = listOf(lausanne, unnamed)),
           onSuggestionClick = { picked += it },
       )
     }
 
-    val suggestions = composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION)
+    val suggestions = composeTestRule.onAllNodesWithTag(LocationFieldTestTags.SUGGESTION)
     suggestions.assertCountEquals(2)
     suggestions[0].assert(hasOnlyText(lausanne.placeName.orEmpty()))
     suggestions[1].assert(hasOnlyText(unnamed.placeName.orEmpty()))
@@ -190,54 +190,52 @@ class UploadMediaLocationTest {
 
   @Test
   fun eachSearchStateShowsOnlyItsOwnHint() {
-    var state by mutableStateOf(MediaLocationUIState(query = "Grandma's house"))
+    var state by mutableStateOf(LocationUIState(query = "Grandma's house"))
     var retries = 0
     composeTestRule.setContent { DisplayLocation(state = state, onRetrySearch = { retries++ }) }
 
     // a place typed but not found says how to unblock the upload
     composeTestRule
-        .onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT)
+        .onNodeWithTag(LocationFieldTestTags.NO_RESULT)
         .assertIsDisplayed()
         .assert(hasOnlyText(string(R.string.locationNoPlaceFound)))
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SEARCH_FAILED).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.RETRY_SEARCH).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.SEARCH_FAILED).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.RETRY_SEARCH).assertDoesNotExist()
 
     // a failed search is not shown as no places found
-    composeTestRule.runOnIdle {
-      state = MediaLocationUIState(query = "Lausanne", searchFailed = true)
-    }
+    composeTestRule.runOnIdle { state = LocationUIState(query = "Lausanne", searchFailed = true) }
     composeTestRule
-        .onNodeWithTag(UploadMediaLocationTestTags.SEARCH_FAILED)
+        .onNodeWithTag(LocationFieldTestTags.SEARCH_FAILED)
         .assertIsDisplayed()
         .assert(hasOnlyText(string(R.string.locationSearchFailed)))
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.NO_RESULT).assertDoesNotExist()
     // ...and it can be searched again from there
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.RETRY_SEARCH).performClick()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.RETRY_SEARCH).performClick()
     assertEquals(1, retries)
 
     // a place too short to search says how many letters are needed
-    composeTestRule.runOnIdle { state = MediaLocationUIState(query = "La") }
+    composeTestRule.runOnIdle { state = LocationUIState(query = "La") }
     composeTestRule
-        .onNodeWithTag(UploadMediaLocationTestTags.TOO_SHORT)
+        .onNodeWithTag(LocationFieldTestTags.TOO_SHORT)
         .assertIsDisplayed()
         .assert(hasOnlyText(tooShortHint()))
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.NO_RESULT).assertDoesNotExist()
 
     // a search still running only shows searching
     composeTestRule.runOnIdle {
-      state = MediaLocationUIState(query = "Lau", isSearching = true, searchFailed = true)
+      state = LocationUIState(query = "Lau", isSearching = true, searchFailed = true)
     }
     composeTestRule.onNodeWithText(string(R.string.locationSearching)).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SEARCH_FAILED).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.RETRY_SEARCH).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.SEARCH_FAILED).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.RETRY_SEARCH).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.NO_RESULT).assertDoesNotExist()
   }
 
   @Test
   fun pressingEnterInTheSearchFieldDoesNotAddANewLine() {
     var query by mutableStateOf("Lausanne")
     composeTestRule.setContent {
-      DisplayLocation(state = MediaLocationUIState(query = query), onQueryChange = { query = it })
+      DisplayLocation(state = LocationUIState(query = query), onQueryChange = { query = it })
     }
 
     composeTestRule.onNode(searchField).performClick().performKeyInput { pressKey(Key.Enter) }
@@ -256,7 +254,7 @@ class UploadMediaLocationTest {
     }
 
     composeTestRule
-        .onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION)
+        .onNodeWithTag(LocationFieldTestTags.SUGGESTION)
         .assertIsDisplayed()
         .assert(hasOnlyText(""))
         .performClick() // the default callback does nothing
@@ -267,19 +265,19 @@ class UploadMediaLocationTest {
 
   @Test
   fun suggestionsGoAwayOnceAPlaceIsPicked() {
-    var state by mutableStateOf(MediaLocationUIState(query = "Lau", suggestions = listOf(lausanne)))
+    var state by mutableStateOf(LocationUIState(query = "Lau", suggestions = listOf(lausanne)))
     composeTestRule.setContent { DisplayLocation(state = state) }
-    composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION).assertCountEquals(1)
+    composeTestRule.onAllNodesWithTag(LocationFieldTestTags.SUGGESTION).assertCountEquals(1)
 
     composeTestRule.runOnIdle { state = state.copy(pickedPlace = lausanne) }
 
-    composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION).assertCountEquals(0)
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT).assertDoesNotExist()
+    composeTestRule.onAllNodesWithTag(LocationFieldTestTags.SUGGESTION).assertCountEquals(0)
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.NO_RESULT).assertDoesNotExist()
   }
 
   @Test
   fun placesFoundFloatOverTheFormWithoutPushingItDown() {
-    var state by mutableStateOf(MediaLocationUIState())
+    var state by mutableStateOf(LocationUIState())
     composeTestRule.setContent {
       Column {
         DisplayLocation(state = state)
@@ -289,12 +287,12 @@ class UploadMediaLocationTest {
     val belowTop = composeTestRule.onNodeWithTag(BELOW_TAG).getUnclippedBoundsInRoot().top
 
     composeTestRule.runOnIdle {
-      state = MediaLocationUIState(query = "Lau", suggestions = listOf(lausanne, unnamed))
+      state = LocationUIState(query = "Lau", suggestions = listOf(lausanne, unnamed))
     }
 
-    val list = composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST)
+    val list = composeTestRule.onNodeWithTag(LocationFieldTestTags.SUGGESTION_LIST)
     list.assert(hasAnyAncestor(isPopup()))
-    composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION).assertCountEquals(2)
+    composeTestRule.onAllNodesWithTag(LocationFieldTestTags.SUGGESTION).assertCountEquals(2)
     assertEquals(belowTop, composeTestRule.onNodeWithTag(BELOW_TAG).getUnclippedBoundsInRoot().top)
     // with room below, the list opens right under the field
     val field = composeTestRule.onNode(searchField).fetchSemanticsNode()
@@ -309,11 +307,11 @@ class UploadMediaLocationTest {
     var query by mutableStateOf("Lau")
     composeTestRule.setContent {
       DisplayLocation(
-          state = MediaLocationUIState(query = query, suggestions = listOf(lausanne)),
+          state = LocationUIState(query = query, suggestions = listOf(lausanne)),
           onQueryChange = { query = it },
       )
     }
-    val list = UploadMediaLocationTestTags.SUGGESTION_LIST
+    val list = LocationFieldTestTags.SUGGESTION_LIST
     val error = DisplayTextFieldTestTags.ERROR_MESSAGE
 
     Espresso.pressBack()
@@ -322,7 +320,7 @@ class UploadMediaLocationTest {
     composeTestRule
         .onNodeWithTag(error)
         .assertIsDisplayed()
-        .assert(hasOnlyText(string(R.string.uploadMediaErrorPickPlace)))
+        .assert(hasOnlyText(string(R.string.locationErrorPickPlace)))
     assertTrue(
         composeTestRule.onNodeWithTag(error).getUnclippedBoundsInRoot().top >=
             composeTestRule.onNode(searchField).getUnclippedBoundsInRoot().bottom
@@ -352,9 +350,9 @@ class UploadMediaLocationTest {
 
   @Test
   fun closedFieldSaysWhyExceptWhileSearchingAndAFinishedSearchReopensTheList() {
-    var state by mutableStateOf(MediaLocationUIState(query = "Grandma's house"))
+    var state by mutableStateOf(LocationUIState(query = "Grandma's house"))
     composeTestRule.setContent { DisplayLocation(state = state) }
-    val list = UploadMediaLocationTestTags.SUGGESTION_LIST
+    val list = LocationFieldTestTags.SUGGESTION_LIST
     // looked up each time: the message is a new node after it was gone
     fun error() = composeTestRule.onNodeWithTag(DisplayTextFieldTestTags.ERROR_MESSAGE)
 
@@ -366,7 +364,7 @@ class UploadMediaLocationTest {
 
     // a search still running isn't something to act on yet
     composeTestRule.runOnIdle { state = state.copy(isSearching = true, searchFailed = false) }
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SEARCHING).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.SEARCHING).assertIsDisplayed()
     Espresso.pressBack()
     composeTestRule.onNodeWithTag(list).assertDoesNotExist()
     error().assertDoesNotExist()
@@ -376,11 +374,11 @@ class UploadMediaLocationTest {
       state = state.copy(isSearching = false, suggestions = listOf(lausanne))
     }
     composeTestRule.onNodeWithTag(list).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.SUGGESTION).assertIsDisplayed()
     error().assertDoesNotExist()
 
     // a new text reopens the list, so it has to be closed again
-    composeTestRule.runOnIdle { state = MediaLocationUIState(query = "La") }
+    composeTestRule.runOnIdle { state = LocationUIState(query = "La") }
     composeTestRule.onNodeWithTag(list).assertIsDisplayed()
     Espresso.pressBack()
     error().assert(hasOnlyText(tooShortHint()))

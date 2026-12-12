@@ -1,6 +1,7 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -30,7 +31,7 @@ import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
-import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.common.location.LocationFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
@@ -212,7 +213,7 @@ class UploadTextScreenTest {
 
     composeTestRule.onNodeWithText(placeAddress).performScrollTo().performClick()
     verify { viewModel.selectPlace(suggestedPlace) }
-    field(UploadMediaLocationTestTags.SEARCH_FIELD).assertTextEquals(placeAddress)
+    field(LocationFieldTestTags.SEARCH_FIELD).assertTextEquals(placeAddress)
   }
 
   @Test
@@ -229,7 +230,7 @@ class UploadTextScreenTest {
     showScreen(viewModel)
 
     composeTestRule
-        .onNodeWithTag(UploadMediaLocationTestTags.RETRY_SEARCH)
+        .onNodeWithTag(LocationFieldTestTags.RETRY_SEARCH)
         .performScrollTo()
         .performClick()
     verify { viewModel.retryPlaceSearch() }

@@ -298,7 +298,7 @@
     <string name="uploadMediaErrorUploadFailed">L\'envoi a échoué, réessayez</string>
     <string name="uploadMediaErrorDescriptionEmpty">La description est vide</string>
     <string name="uploadMediaErrorSelectDate">La date ne peut pas être vide</string>
-    <string name="uploadMediaErrorPickPlace">Choisissez le lieu parmi les suggestions</string>
+    <string name="locationErrorPickPlace">Choisissez le lieu parmi les suggestions</string>
     <string name="uploadMediaErrorFirstNameRequired">Un prénom est requis</string>
     <string name="uploadMediaErrorInvalidPersonName">Vérifiez les noms&#160;: utilisez uniquement des lettres, des espaces, des traits d\'union (-) et des apostrophes (\')</string>
     <string name="uploadMediaErrorAddPerson">Impossible d\'ajouter la personne</string>

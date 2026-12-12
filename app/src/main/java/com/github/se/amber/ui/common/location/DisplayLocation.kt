@@ -1,10 +1,10 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Moved by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.ui.caregiver.upload.media
+package com.github.se.amber.ui.common.location
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,18 +44,18 @@ import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import com.github.se.amber.ui.utils.selectableChipColors
 
-/** Test tags used by the "Location - optional" section of the upload screens. */
-object UploadMediaLocationTestTags {
-  const val SECTION = "upload_media_location_section"
-  const val SAVED_PLACE = "upload_media_location_saved_place"
-  const val SEARCH_FIELD = "upload_media_location_search_field"
-  const val SUGGESTION_LIST = "upload_media_location_suggestion_list"
-  const val SUGGESTION = "upload_media_location_suggestion"
-  const val SEARCHING = "upload_media_location_searching"
-  const val NO_RESULT = "upload_media_location_no_result"
-  const val TOO_SHORT = "upload_media_location_too_short"
-  const val SEARCH_FAILED = "upload_media_location_search_failed"
-  const val RETRY_SEARCH = "upload_media_location_retry_search"
+/** Test tags of the "Location - optional" section, shared by the upload and appointment screens. */
+object LocationFieldTestTags {
+  const val SECTION = "location_field_section"
+  const val SAVED_PLACE = "location_field_saved_place"
+  const val SEARCH_FIELD = "location_field_search_field"
+  const val SUGGESTION_LIST = "location_field_suggestion_list"
+  const val SUGGESTION = "location_field_suggestion"
+  const val SEARCHING = "location_field_searching"
+  const val NO_RESULT = "location_field_no_result"
+  const val TOO_SHORT = "location_field_too_short"
+  const val SEARCH_FAILED = "location_field_search_failed"
+  const val RETRY_SEARCH = "location_field_retry_search"
 }
 
 /**
@@ -78,7 +78,7 @@ object UploadMediaLocationTestTags {
 @Composable
 internal fun DisplayLocation(
     savedPlaceNamesById: Map<String, String> = emptyMap(),
-    state: MediaLocationUIState = MediaLocationUIState(),
+    state: LocationUIState = LocationUIState(),
     onSavedPlaceClick: (String) -> Unit = {},
     onQueryChange: (String) -> Unit = {},
     onSuggestionClick: (GeoLocation) -> Unit = {},
@@ -94,7 +94,7 @@ internal fun DisplayLocation(
   val isListOpen = state.pickedPlace == null && state.query.isNotBlank() && !isClosed
 
   Column(
-      modifier = Modifier.fillMaxWidth().testTag(UploadMediaLocationTestTags.SECTION),
+      modifier = Modifier.fillMaxWidth().testTag(LocationFieldTestTags.SECTION),
       verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
   ) {
     Text(
@@ -110,7 +110,7 @@ internal fun DisplayLocation(
               onClick = { onSavedPlaceClick(id) },
               label = { Text(name) },
               colors = selectableChipColors(),
-              modifier = Modifier.testTag(UploadMediaLocationTestTags.SAVED_PLACE),
+              modifier = Modifier.testTag(LocationFieldTestTags.SAVED_PLACE),
           )
         }
       }
@@ -119,7 +119,7 @@ internal fun DisplayLocation(
         expanded = isListOpen,
         // Called when the field is tapped, and with false when Back is pressed.
         onExpandedChange = { open -> isClosed = !open },
-        modifier = Modifier.testTag(UploadMediaLocationTestTags.SEARCH_FIELD),
+        modifier = Modifier.testTag(LocationFieldTestTags.SEARCH_FIELD),
     ) {
       // The box stacks its children, so the field's messages need a column to stay under it.
       Column {
@@ -149,7 +149,7 @@ internal fun DisplayLocation(
       ExposedDropdownMenu(
           expanded = isListOpen,
           onDismissRequest = { isClosed = true },
-          modifier = Modifier.testTag(UploadMediaLocationTestTags.SUGGESTION_LIST),
+          modifier = Modifier.testTag(LocationFieldTestTags.SUGGESTION_LIST),
       ) {
         DisplaySearchResults(
             state = state,
@@ -171,14 +171,14 @@ internal fun DisplayLocation(
  *   the places found instead.
  */
 private enum class SearchStatus(val hintTag: String?) {
-  SEARCHING(UploadMediaLocationTestTags.SEARCHING),
-  TOO_SHORT(UploadMediaLocationTestTags.TOO_SHORT),
-  FAILED(UploadMediaLocationTestTags.SEARCH_FAILED),
-  NO_RESULT(UploadMediaLocationTestTags.NO_RESULT),
+  SEARCHING(LocationFieldTestTags.SEARCHING),
+  TOO_SHORT(LocationFieldTestTags.TOO_SHORT),
+  FAILED(LocationFieldTestTags.SEARCH_FAILED),
+  NO_RESULT(LocationFieldTestTags.NO_RESULT),
   RESULTS(null),
 }
 
-private val MediaLocationUIState.searchStatus: SearchStatus
+private val LocationUIState.searchStatus: SearchStatus
   get() =
       when {
         isSearching -> SearchStatus.SEARCHING
@@ -213,7 +213,7 @@ private fun searchStatusText(
           )
       SearchStatus.FAILED -> searchFailedText
       SearchStatus.NO_RESULT -> noPlaceFoundText
-      SearchStatus.RESULTS -> stringResource(R.string.uploadMediaErrorPickPlace)
+      SearchStatus.RESULTS -> stringResource(R.string.locationErrorPickPlace)
     }
 
 /**
@@ -227,7 +227,7 @@ private fun searchStatusText(
  */
 @Composable
 private fun DisplaySearchResults(
-    state: MediaLocationUIState,
+    state: LocationUIState,
     onSuggestionClick: (GeoLocation) -> Unit,
     onRetrySearch: () -> Unit,
     searchFailedText: String,
@@ -248,7 +248,7 @@ private fun DisplaySearchResults(
       if (status == SearchStatus.FAILED) {
         TextButton(
             onClick = onRetrySearch,
-            modifier = Modifier.testTag(UploadMediaLocationTestTags.RETRY_SEARCH),
+            modifier = Modifier.testTag(LocationFieldTestTags.RETRY_SEARCH),
         ) {
           Text(stringResource(R.string.locationTryAgain))
         }
@@ -270,7 +270,7 @@ internal fun DisplayPlaceSuggestion(place: GeoLocation = GeoLocation(), onClick:
           Modifier.fillMaxWidth()
               .clickable(onClick = onClick)
               .padding(CAREGIVER_PADDING_SMALL)
-              .testTag(UploadMediaLocationTestTags.SUGGESTION),
+              .testTag(LocationFieldTestTags.SUGGESTION),
       horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
       verticalAlignment = Alignment.CenterVertically,
   ) {

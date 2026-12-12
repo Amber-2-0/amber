@@ -36,7 +36,7 @@ enum class MediaViewModelErrorMessage(@param:StringRes val messageRes: Int) {
   UNKNOW_ERROR(R.string.uploadMediaErrorUploadFailed),
   DESCRIPTION_EMPTY(R.string.uploadMediaErrorDescriptionEmpty),
   SELECT_DATE(R.string.uploadMediaErrorSelectDate),
-  PICK_A_PLACE(R.string.uploadMediaErrorPickPlace),
+  PICK_A_PLACE(R.string.locationErrorPickPlace),
   FIRST_NAME_REQUIRED(R.string.uploadMediaErrorFirstNameRequired),
   INVALID_PERSON_NAME(R.string.uploadMediaErrorInvalidPersonName),
   COULD_NOT_ADD_PERSON(R.string.uploadMediaErrorAddPerson),
