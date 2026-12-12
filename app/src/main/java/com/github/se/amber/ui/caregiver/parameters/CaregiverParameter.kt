@@ -7,6 +7,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters
 
@@ -243,7 +244,7 @@ private fun ParameterRow(
     icon: ImageVector = Icons.Outlined.Add,
     text: String = "",
     isDestructive: Boolean = false,
-    onClick: () -> Unit = {},
+    onClick: () -> Unit,
 ) {
   val colorScheme = MaterialTheme.colorScheme
   DisplayBoxWithIconText(
@@ -257,21 +258,6 @@ private fun ParameterRow(
           if (isDestructive) colorScheme.onErrorContainer else colorScheme.onSecondaryContainer,
       onClick = onClick,
   )
-}
-
-/** Preview of a regular and a destructive [ParameterRow]. */
-@Preview(showBackground = true)
-@Composable
-private fun ParameterRowPreview() {
-  AmberAppTheme(dynamicColor = false) {
-    Column(
-        modifier = Modifier.padding(CAREGIVER_PADDING_MEDIUM),
-        verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
-    ) {
-      ParameterRow(text = "Create a care circle")
-      ParameterRow(icon = Icons.Outlined.Delete, text = "Delete account", isDestructive = true)
-    }
-  }
 }
 
 /** Preview of [CaregiverParameterScreen], including the create-care-circle button. */
