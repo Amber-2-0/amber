@@ -1,8 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -12,6 +12,9 @@ import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.media.picture.CapturedPictureSource
 import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
@@ -39,6 +42,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkAll
 import java.io.File
@@ -139,6 +143,7 @@ class MediaViewModelTest {
       capturedPictureSource: CapturedPictureSource = FakeCapturedPictureSource(),
       cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + testDispatcher),
       ioDispatcher: CoroutineDispatcher = testDispatcher,
+      connectivityMonitor: ConnectivityMonitor? = FakeConnectivityMonitor(),
   ) =
       FakeMediaViewModel(
           mediaRepo = mediaRepo,
@@ -153,6 +158,7 @@ class MediaViewModelTest {
           capturedPictureSource = capturedPictureSource,
           cleanupScope = cleanupScope,
           ioDispatcher = ioDispatcher,
+          connectivityMonitor = connectivityMonitor,
       )
 
   private fun pickedImage(file: File) = PickedImage(file, width = 4, height = 6)
@@ -1803,6 +1809,85 @@ class MediaViewModelTest {
   }
 
   @Test
+  fun offlineAPersonWithAPhotoWaitsUntilBackOnline() {
+    loadCircle(CareCircle(id = "circle1"))
+    val file = folder.newFile("offline-draft.jpg")
+    val photos = FakePersonPhotoRepository()
+    val connectivity = FakeConnectivityMonitor(online = false)
+    val saved = Person(id = "person1", firstName = "Anne")
+    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
+    val vm =
+        createViewModel(
+            photoRepository = photos,
+            pictureReader = SelectedPictureReader { pickedImage(file) },
+            connectivityMonitor = connectivity,
+        )
+    vm.choosePersonPhoto("content://gallery/1")
+    vm.setPersonFirstName("Anne")
+
+    vm.addPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
+    assertTrue(photos.calls.isEmpty())
+    val offline = vm.uiState.value.common
+    assertEquals(MediaViewModelErrorMessage.PERSON_PHOTO_OFFLINE.messageRes, offline.errorMsgRes)
+    assertTrue(offline.isAddPersonOpen)
+    assertFalse(offline.isAddingPerson)
+    assertEquals(file.path, offline.personPhotoPreviewPath)
+    assertTrue(file.exists())
+
+    connectivity.isOnline.value = true
+    vm.addPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(listOf("setPhoto circle1:person1"), photos.calls)
+    assertTrue("person1" in vm.uiState.value.common.shownIds)
+    assertFalse(vm.uiState.value.common.isAddPersonOpen)
+  }
+
+  @Test
+  fun withoutAMonitorTheAppsOneTellsAPhotoCantBeSent() {
+    mockkObject(ConnectivityMonitorProvider)
+    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor(online = false)
+    loadCircle(CareCircle(id = "circle1"))
+    val file = folder.newFile("default-monitor-draft.jpg")
+    val vm =
+        createViewModel(
+            pictureReader = SelectedPictureReader { pickedImage(file) },
+            connectivityMonitor = null,
+        )
+    vm.choosePersonPhoto("content://gallery/1")
+    vm.setPersonFirstName("Anne")
+
+    vm.addPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
+    assertEquals(
+        MediaViewModelErrorMessage.PERSON_PHOTO_OFFLINE.messageRes,
+        vm.uiState.value.common.errorMsgRes,
+    )
+  }
+
+  @Test
+  fun offlineAPersonWithoutAPhotoIsStillAdded() {
+    loadCircle(CareCircle(id = "circle1"))
+    val saved = Person(id = "person1", firstName = "Anne")
+    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
+    val vm = createViewModel(connectivityMonitor = FakeConnectivityMonitor(online = false))
+    vm.onAddPerson()
+    vm.setPersonFirstName("Anne")
+
+    vm.addPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertTrue("person1" in vm.uiState.value.common.shownIds)
+    assertFalse(vm.uiState.value.common.isAddPersonOpen)
+    assertNull(vm.uiState.value.common.errorMsgRes)
+  }
+
+  @Test
   fun addPersonWithoutDraftNeverCallsSetPhoto() {
     loadCircle(CareCircle(id = "circle1"))
     val photos = FakePersonPhotoRepository()
@@ -2432,6 +2517,7 @@ private class FakeMediaViewModel(
     capturedPictureSource: CapturedPictureSource,
     cleanupScope: CoroutineScope,
     ioDispatcher: CoroutineDispatcher,
+    connectivityMonitor: ConnectivityMonitor?,
     private val requiresContent: Boolean = true,
 ) :
     MediaViewModel<FakeMediaUIState>(
@@ -2447,6 +2533,7 @@ private class FakeMediaViewModel(
         capturedPictureSource = capturedPictureSource,
         cleanupScope = cleanupScope,
         ioDispatcher = ioDispatcher,
+        connectivityMonitor = connectivityMonitor,
     ) {
 
   fun setContent(file: File) {

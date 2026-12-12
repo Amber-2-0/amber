@@ -2,8 +2,8 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -16,6 +16,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.media.picture.CapturedPictureSource
@@ -99,6 +101,7 @@ enum class MediaViewModelErrorMessage(@param:StringRes val messageRes: Int) {
   COULD_NOT_ADD_PERSON(R.string.uploadMediaErrorAddPerson),
   PERSON_WITHOUT_ID(R.string.uploadMediaErrorPersonWithoutId),
   CANNOT_TAG_PERSON(R.string.uploadMediaErrorCannotTagPerson),
+  PERSON_PHOTO_OFFLINE(R.string.uploadMediaErrorPersonPhotoOffline),
 }
 
 /**
@@ -278,6 +281,8 @@ private sealed interface UploadCheck {
  * @param cleanupScope Where [cancel] finishes its cleanup. It is not the ViewModel's own scope,
  *   which ends as soon as the screen is left, and cancel is usually followed by leaving the screen.
  * @param ioDispatcher Dispatcher used to delete a gallery draft file that is no longer needed.
+ * @param connectivityMonitor Tells whether an add-person photo can be sent. Null uses the app's,
+ *   built only when a person with a photo is added.
  */
 abstract class MediaViewModel<S : MediaUIState<S>>(
     initialState: S,
@@ -295,12 +300,14 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     capturedPictureSource: CapturedPictureSource? = null,
     private val cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    connectivityMonitor: ConnectivityMonitor? = null,
 ) : ViewModel() {
   /**
    * Resolved only when an add-person photo is chosen or uploaded, so subclass unit tests that never
    * touch that path do not need Firebase.
    */
   private val photos by lazy { photoRepository ?: PersonPhotoRepositoryProvider.default.repository }
+  private val connectivity by lazy { connectivityMonitor ?: ConnectivityMonitorProvider.monitor }
   private val personPictureReader by lazy { pictureReader ?: reader }
   private val personCaptures by lazy { capturedPictureSource ?: capturedPersonPictures }
 
@@ -957,7 +964,11 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     updateCommon { it.copy(personPhotoErrorMsgRes = null) }
   }
 
-  /** Saves a person in the care circle and makes them available for media tagging. */
+  /**
+   * Saves a person in the care circle and makes them available for media tagging. Offline, a person
+   * without a photo is saved and sent once back online; one with a photo isn't saved, and the
+   * dialog keeps the photo.
+   */
   fun addPerson() {
     val circle =
         _careCircle.value
@@ -974,6 +985,12 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     if (!state.arePersonNamesValid) {
       updateCommon { it.copy(isAddPersonSubmitted = true) }
       setErrorMsg(MediaViewModelErrorMessage.INVALID_PERSON_NAME.messageRes)
+      return
+    }
+    // The photo upload waits for the server and can't be queued. Offline it would fail after a
+    // minute, once the person is saved, and its draft would be lost. Keep the dialog as it is.
+    if (personPhotoDraftFile != null && !connectivity.isOnline.value) {
+      setErrorMsg(MediaViewModelErrorMessage.PERSON_PHOTO_OFFLINE.messageRes)
       return
     }
     updateCommon { it.copy(isAddingPerson = true) }
