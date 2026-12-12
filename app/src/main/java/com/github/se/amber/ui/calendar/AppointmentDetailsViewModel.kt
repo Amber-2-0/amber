@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -14,6 +15,9 @@ import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.findActiveCircleId
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
@@ -27,6 +31,7 @@ import com.github.se.amber.model.calendar.startDateTime
 import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.utils.UiText
+import com.github.se.amber.ui.utils.networkErrorMessage
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -112,6 +117,8 @@ sealed interface AppointmentDetailsEvent {
  * @param authRepo gives the repository used to access the currently authenticated user.
  * @param profileRepo gives the repository used to load the authenticated user's profile.
  * @param activeCircleRepo gives the repository used to find the care circle the user works in.
+ * @param connectivityMonitor gives the monitor that tells an offline phone from a server that
+ *   doesn't answer, when the care circle can't be read.
  */
 class AppointmentDetailsViewModel(
     initialState: AppointmentDetailsUIState = AppointmentDetailsUIState(),
@@ -124,6 +131,9 @@ class AppointmentDetailsViewModel(
     },
     private val activeCircleRepo: () -> ActiveCircleRepository = {
       ActiveCircleRepositoryProvider.default.repository
+    },
+    private val connectivityMonitor: () -> ConnectivityMonitor = {
+      ConnectivityMonitorProvider.monitor
     },
 ) : ViewModel() {
 
@@ -217,7 +227,10 @@ class AppointmentDetailsViewModel(
             circleLookup.await().getOrElse { error ->
               Log.e(TAG, "Reading the profile failed", error)
               forgetCircle(circleLookup)
-              fail(failureMsgRes)
+              fail(
+                  if (error is ProfileReadError.Network) connectivityMonitor().networkErrorMessage()
+                  else failureMsgRes
+              )
               return@launch
             }
         if (circleId == null) {

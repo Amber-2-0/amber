@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -9,6 +10,7 @@ import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
 import com.github.se.amber.data.appointment.FakeAppointmentRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
@@ -60,6 +62,7 @@ class AppointmentDetailsDeleteViewModelTest {
   private val viewModels = mutableListOf<AppointmentDetailsViewModel>()
   private val signedIn = SignedInCircle()
   private val appointments = FakeAppointmentRepository()
+  private val connectivity = FakeConnectivityMonitor()
 
   /** How many times the view model asked for its appointment repository. */
   private var repoBuilt = 0
@@ -363,6 +366,20 @@ class AppointmentDetailsDeleteViewModelTest {
   }
 
   @Test
+  fun anUnreachableProfileSaysOfflineOnlyWhileThePhoneIs() {
+    signedIn.loseConnection()
+    connectivity.isOnline.value = false
+    val viewModel = showing(secondOccurrence)
+    viewModel.cancelOccurrence()
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMsgRes)
+    connectivity.isOnline.value = true
+    viewModel.deleteAppointment()
+    assertEquals(R.string.errorServerUnreachable, viewModel.uiState.value.errorMsgRes)
+    assertFalse(viewModel.uiState.value.isDeleting)
+    assertEquals(series, stored(SERIES))
+  }
+
+  @Test
   fun noCircleShowsTheNoCircleMessage() {
     signedIn.signOut()
     val viewModel = showing(oneOff)
@@ -502,6 +519,7 @@ class AppointmentDetailsDeleteViewModelTest {
               authRepo = { signedIn.authRepo },
               profileRepo = { signedIn.profileRepo },
               activeCircleRepo = { signedIn.activeCircleRepo },
+              connectivityMonitor = { connectivity },
           )
           .also { viewModels += it }
 
