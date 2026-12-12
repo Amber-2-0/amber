@@ -1,9 +1,9 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -95,6 +95,7 @@ object SavedPlacesTestTags {
   const val ADD_USE_HERE = "saved_places_add_use_here"
   const val ADD_HERE_STATUS = "saved_places_add_here_status"
   const val ADD_SUGGESTION = "saved_places_add_suggestion"
+  const val ADD_SEARCH_ERROR = "saved_places_add_search_error"
   const val ADD_SAVE = "saved_places_add_save"
   const val ADD_CLOSE = "saved_places_add_close"
   const val RENAME_DIALOG = "saved_places_rename_dialog"
@@ -283,6 +284,7 @@ fun SavedPlacesScreen(
         query = content.addQuery,
         suggestions = content.searchResults,
         isSearching = content.isSearching,
+        searchErrorRes = content.searchErrorRes,
         hereState = content.here,
         // After a suggestion is chosen the field still shows its name, but search results are
         // cleared — hide the search status so it does not look like "nothing was found".
@@ -444,6 +446,7 @@ private fun AddSavedPlaceDialog(
     query: String = "",
     suggestions: List<FoundPlace> = emptyList(),
     isSearching: Boolean = false,
+    @StringRes searchErrorRes: Int? = null,
     hereState: HereState = HereState.Idle,
     suggestionSelected: Boolean = false,
     canSave: Boolean = false,
@@ -520,6 +523,14 @@ private fun AddSavedPlaceDialog(
           isSearching ->
               Text(
                   text = stringResource(R.string.locationSearching),
+                  style = MaterialTheme.typography.bodySmall,
+              )
+          // A failed search found nothing, but that doesn't mean there is nothing to find
+          searchErrorRes != null ->
+              Text(
+                  text = stringResource(searchErrorRes),
+                  modifier = Modifier.testTag(SavedPlacesTestTags.ADD_SEARCH_ERROR),
+                  color = MaterialTheme.colorScheme.error,
                   style = MaterialTheme.typography.bodySmall,
               )
           suggestions.isEmpty() ->

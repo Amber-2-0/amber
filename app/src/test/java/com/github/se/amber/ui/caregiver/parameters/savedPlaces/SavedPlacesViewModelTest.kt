@@ -475,10 +475,14 @@ class SavedPlacesViewModelTest {
           search.answers.getValue(query).complete(Result.failure(IllegalStateException()))
           assertFalse(viewModel.content.isSearching)
           assertEquals(emptyList<FoundPlace>(), viewModel.content.searchResults)
-          // online, so it's the search service, not the connection
-          assertEquals(R.string.savedPlacesErrorSearchFailed, viewModel.content.errorMsgRes)
-          viewModel.clearErrorMsg()
+          // online, so it's the search service, not the connection; shown under the field, not
+          // as a popup
+          assertEquals(R.string.savedPlacesErrorSearchFailed, viewModel.content.searchErrorRes)
+          assertNull(viewModel.content.errorMsgRes)
         }
+        // A new search drops the old failure while it runs
+        viewModel.searchAddress("Geneva Gare")
+        assertNull(viewModel.content.searchErrorRes)
       }
 
   @Test
@@ -489,7 +493,7 @@ class SavedPlacesViewModelTest {
 
         viewModel.searchAddress("Geneva")
         search.answers.getValue("Geneva").complete(Result.failure(IllegalStateException()))
-        assertEquals(R.string.savedPlacesErrorSearch, viewModel.content.errorMsgRes)
+        assertEquals(R.string.savedPlacesErrorSearch, viewModel.content.searchErrorRes)
       }
 
   @Test

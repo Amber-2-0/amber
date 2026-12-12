@@ -76,6 +76,7 @@ sealed interface SavedPlacesUIState {
   /**
    * The saved [places], by name. While a place is being added: the address search's text
    * [addQuery], cleaned as it is typed, [searchResults] of the search, [isSearching] while it runs,
+   * [searchErrorRes] when the last search failed (shown where its results go, not as "no results"),
    * [pickedLocation] once a place found is picked, and [here] for "I'm here now". [errorMsgRes] is
    * a message to show once, then clear with [SavedPlacesViewModel.clearErrorMsg].
    *
@@ -89,6 +90,7 @@ sealed interface SavedPlacesUIState {
       val addQuery: String = "",
       val searchResults: List<FoundPlace> = emptyList(),
       val isSearching: Boolean = false,
+      @param:StringRes val searchErrorRes: Int? = null,
       val pickedLocation: GeoLocation? = null,
       val here: HereState = HereState.Idle,
       @param:StringRes val errorMsgRes: Int? = null,
@@ -249,6 +251,7 @@ class SavedPlacesViewModel(
       val addQuery: String = "",
       val searchResults: List<FoundPlace> = emptyList(),
       val isSearching: Boolean = false,
+      @param:StringRes val searchErrorRes: Int? = null,
       val pickedLocation: GeoLocation? = null,
       val here: HereState = HereState.Idle,
       val addName: String = "",
@@ -277,6 +280,7 @@ class SavedPlacesViewModel(
                           addQuery = form.addQuery,
                           searchResults = form.searchResults,
                           isSearching = form.isSearching,
+                          searchErrorRes = form.searchErrorRes,
                           pickedLocation = form.pickedLocation,
                           here = form.here,
                           errorMsgRes = errorMsgRes,
@@ -373,17 +377,19 @@ class SavedPlacesViewModel(
   /**
    * Looks up [query] as an address once typing pauses for [PLACE_SEARCH_DEBOUNCE]. A newer query
    * cancels the previous wait/search. A short or blank query clears the results at once. A result
-   * (or its error toast) is applied only if [query] is still the text in the field, so a slow older
-   * search cannot replace a newer one. It looks around the circle's saved places first.
+   * (or its [SavedPlacesUIState.Content.searchErrorRes]) is applied only if [query] is still the
+   * text in the field, so a slow older search cannot replace a newer one. It looks around the
+   * circle's saved places first.
    */
   fun searchAddress(query: String) {
     searchJob?.cancel()
     addressQuery = query
     if (!isPlaceQueryLongEnough(query)) {
-      form.value = form.value.copy(searchResults = emptyList(), isSearching = false)
+      form.value =
+          form.value.copy(searchResults = emptyList(), isSearching = false, searchErrorRes = null)
       return
     }
-    form.value = form.value.copy(isSearching = true)
+    form.value = form.value.copy(isSearching = true, searchErrorRes = null)
     // Cancelled by a newer search or by closeForm
     searchJob = viewModelScope.launch {
       delay(placeSearchDebounce)
@@ -391,14 +397,18 @@ class SavedPlacesViewModel(
       val near = (loaded.value as? Loaded.Places)?.places?.map { it.location }?.centerOrNull()
       val result = placeSearchRepository.searchNear(query, near)
       if (!isActive || addressQuery != query) return@launch
+      result.onFailure { e -> Log.e(TAG, "Error searching an address", e) }
       form.value =
-          form.value.copy(searchResults = result.getOrDefault(emptyList()), isSearching = false)
-      result.onFailure { e ->
-        Log.e(TAG, "Error searching an address", e)
-        errorMsgRes.value =
-            if (connectivityMonitor.isOnline.value) R.string.savedPlacesErrorSearchFailed
-            else R.string.savedPlacesErrorSearch
-      }
+          form.value.copy(
+              searchResults = result.getOrDefault(emptyList()),
+              isSearching = false,
+              searchErrorRes =
+                  when {
+                    result.isSuccess -> null
+                    connectivityMonitor.isOnline.value -> R.string.savedPlacesErrorSearchFailed
+                    else -> R.string.savedPlacesErrorSearch
+                  },
+          )
     }
   }
 
