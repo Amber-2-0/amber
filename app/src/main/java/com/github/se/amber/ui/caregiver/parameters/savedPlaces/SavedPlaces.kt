@@ -13,7 +13,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +61,7 @@ import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverIconButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
+import com.github.se.amber.ui.common.location.FoundPlaceRow
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -542,54 +542,18 @@ private fun AddSavedPlaceDialog(
               Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) {
                 suggestions.forEachIndexed { index, place ->
                   Box(modifier = Modifier.testTag(SavedPlacesTestTags.suggestion(index))) {
-                    PlaceFoundRow(
+                    FoundPlaceRow(
                         place = place,
-                        index = index,
+                        nameTag = SavedPlacesTestTags.suggestionName(index),
+                        addressTag = SavedPlacesTestTags.suggestionAddress(index),
+                        padding = CAREGIVER_PADDING_SMALL,
+                        spacing = CAREGIVER_PADDING_SMALL,
                         onClick = { onSuggestionClick(place) },
                     )
                   }
                 }
               }
         }
-      }
-    }
-  }
-}
-
-/**
- * One place found by the search, to tap to pick it: its name, and its address under it to tell
- * apart places of the same name (several "Migros").
- *
- * @param place The place found.
- * @param onClick Called when the user taps it.
- */
-@Composable
-private fun PlaceFoundRow(place: FoundPlace, index: Int, onClick: () -> Unit) {
-  Row(
-      modifier =
-          Modifier.fillMaxWidth().clickable(onClick = onClick).padding(CAREGIVER_PADDING_SMALL),
-      horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Icon(
-        imageVector = Icons.Outlined.Place,
-        contentDescription = null, // the place's name next to it says it all
-        tint = MaterialTheme.colorScheme.onSurface,
-    )
-    Column {
-      Text(
-          text = place.location.placeName.orEmpty(),
-          color = MaterialTheme.colorScheme.onSurface,
-          style = MaterialTheme.typography.bodyMedium,
-          modifier = Modifier.testTag(SavedPlacesTestTags.suggestionName(index)),
-      )
-      place.address?.let {
-        Text(
-            text = it,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.testTag(SavedPlacesTestTags.suggestionAddress(index)),
-        )
       }
     }
   }
