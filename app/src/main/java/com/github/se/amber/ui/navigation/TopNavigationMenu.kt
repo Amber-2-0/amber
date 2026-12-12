@@ -166,7 +166,7 @@ fun AmberTopBar(
           ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = stringResource(R.string.navigationBack),
+                contentDescription = stringResource(action.label),
                 tint = MaterialTheme.colorScheme.primary,
             )
           }
