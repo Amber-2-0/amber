@@ -3,6 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createCareCircle
 
@@ -10,8 +11,11 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.circle.switchToCircle
 import com.github.se.amber.data.media.picture.PendingPhotoUploadScope
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
@@ -19,6 +23,8 @@ import com.github.se.amber.data.media.picture.uploadPendingProfilePhoto
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
 import com.github.se.amber.data.onboarding.OnboardingRepositoryProvider
+import com.github.se.amber.model.authentication.AuthRepository
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
@@ -57,9 +63,9 @@ data class CreateCareCircleUIState(
 /**
  * Owns the UI state and creation action of [CreateCareCircleScreen].
  *
- * The ViewModel validates the name and creates the first circle through [OnboardingRepository]. It
- * emits a success event after creation; navigation remains the responsibility of the caller
- * displaying the screen.
+ * The ViewModel validates the name and creates the first circle through [OnboardingRepository]. The
+ * new circle then becomes the active one, and the ViewModel emits a success event; navigation
+ * remains the responsibility of the caller displaying the screen.
  *
  * @param repository Repository used to create the first care circle.
  * @param photoRepository pending-photo store. A photo picked before this circle exists is sent once
@@ -68,6 +74,10 @@ data class CreateCareCircleUIState(
  *   the app repository, and that repository is built only when a photo is sent.
  * @param uploadScope where the pending photo is sent. It outlives this ViewModel, because leaving
  *   the screen cancels [viewModelScope] while the circle may still have no bucket.
+ * @param activeCircleRepository where the new circle is stored as the active one. Defaults to the
+ *   app repository, built only once a circle is created.
+ * @param authRepository source of the signed-in user whose active circle changes. Defaults to the
+ *   app repository, built only once a circle is created.
  */
 class CreateCareCircleViewModel(
     private val repository: OnboardingRepository = OnboardingRepositoryProvider.default.repository,
@@ -75,10 +85,16 @@ class CreateCareCircleViewModel(
         PersonPhotoRepositoryProvider.default.repository,
     circleRepository: CareCircleRepository? = null,
     private val uploadScope: CoroutineScope = PendingPhotoUploadScope.default,
+    activeCircleRepository: ActiveCircleRepository? = null,
+    authRepository: AuthRepository? = null,
 ) : ViewModel() {
   private val circles: CareCircleRepository by lazy {
     circleRepository ?: CareCircleRepositoryProvider.default.repository
   }
+  private val activeCircles: ActiveCircleRepository by lazy {
+    activeCircleRepository ?: ActiveCircleRepositoryProvider.default.repository
+  }
+  private val auth: AuthRepository by lazy { authRepository ?: AuthRepositoryProvider.repository }
 
   private val _uiState = MutableStateFlow(CreateCareCircleUIState())
   val uiState = _uiState.asStateFlow()
@@ -118,7 +134,8 @@ class CreateCareCircleViewModel(
    * A blank or invalid name sets a field error without contacting the repository. While creation is
    * running or after it succeeds, further submissions are ignored. Failures leave the form ready
    * for a retry. The pending photo is sent on [uploadScope], so a slow upload does not keep the
-   * spinner and leaving the screen does not cancel it.
+   * spinner and leaving the screen does not cancel it. The new circle becomes the active one before
+   * the success event, so the screen that opens next shows it.
    */
   fun createCareCircle() {
     val state = _uiState.value
@@ -144,6 +161,7 @@ class CreateCareCircleViewModel(
                   uploadScope.launch {
                     uploadPendingProfilePhoto(circles, photoRepository, circle.id)
                   }
+                  switchToCircle(auth, activeCircles, circle.id)
                   _uiState.update { it.copy(name = name, isLoading = false, isCreated = true) }
                   successChannel.send(Unit)
                 },
