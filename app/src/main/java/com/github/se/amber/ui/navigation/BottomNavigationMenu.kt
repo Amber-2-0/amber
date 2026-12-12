@@ -69,6 +69,7 @@ object BottomNavigationMenuTestTags {
  * @property label Name of the tab shown under its icon, as a string resource.
  * @property icon Icon drawn for this tab.
  * @property iconSize Drawn size of [icon]. Caregiver and patient tabs use different sizes.
+ * @property isPatient When true, uses patient contrast rules for the unselected label.
  * @property destination Screen opened when the tab is selected.
  * @property id Prefix that keeps a caregiver tag distinct from a patient tag with the same name.
  */
@@ -77,6 +78,7 @@ sealed interface Tab {
   @get:StringRes val label: Int
   val icon: ImageVector
   val iconSize: Dp
+  val isPatient: Boolean
   val destination: Screen
   val id: String
 }
@@ -89,6 +91,7 @@ sealed interface Tab {
  * @property icon Icon drawn for this tab.
  * @property destination Screen opened when the tab is selected.
  * @property iconSize Drawn size of [icon]. Defaults to [CAREGIVER_ICON_SIZE].
+ * @property isPatient Always false for caregiver tabs.
  * @property id Prefix shared by every caregiver tab.
  */
 sealed class CaregiverTab(
@@ -97,6 +100,7 @@ sealed class CaregiverTab(
     override val icon: ImageVector,
     override val destination: CaregiverScreen,
     override val iconSize: Dp = CAREGIVER_ICON_SIZE,
+    override val isPatient: Boolean = false,
     override val id: String = "caregiverId_",
 ) : Tab {
   /** Caregiver home. */
@@ -143,6 +147,7 @@ sealed class CaregiverTab(
  * @property icon Icon drawn for this tab.
  * @property destination Screen opened when the tab is selected.
  * @property iconSize Drawn size of [icon]. Defaults to [PATIENT_ICON_SIZE].
+ * @property isPatient Always true for patient tabs.
  * @property id Prefix shared by every patient tab.
  */
 sealed class PatientTab(
@@ -151,6 +156,7 @@ sealed class PatientTab(
     override val icon: ImageVector,
     override val destination: PatientScreen,
     override val iconSize: Dp = PATIENT_ICON_SIZE,
+    override val isPatient: Boolean = true,
     override val id: String = "patientId_",
 ) : Tab {
   /** Patient home. */
@@ -219,7 +225,6 @@ fun BottomNavigationMenu(
         color = MaterialTheme.colorScheme.outlineVariant,
     )
 
-    val isPatientBar = tabs.firstOrNull() is PatientTab
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -259,7 +264,7 @@ fun BottomNavigationMenu(
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         // Patient text must meet 7:1 contrast; onSurfaceVariant is not allowed.
                         unselectedTextColor =
-                            if (isPatientBar) MaterialTheme.colorScheme.onSurface
+                            if (tab.isPatient) MaterialTheme.colorScheme.onSurface
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
             )
