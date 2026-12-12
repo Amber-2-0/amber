@@ -126,7 +126,8 @@ object AmberTopBarTestTags {
  * left. The arrow keeps a content description for TalkBack; there is no "Cancel" / "Go back" label
  * beside it.
  *
- * It is as tall as its content, so a long or large title is never cut, and it clears the status bar.
+ * It is as tall as its content, so a long or large title is never cut, and it clears the status
+ * bar.
  *
  * @param modifier Modifier applied to the bar.
  * @param action When non-null, shows the back arrow. Null on a top-level destination.
