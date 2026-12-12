@@ -7,11 +7,11 @@ import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
+import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.user.UserProfile
 import java.time.LocalDate
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -110,15 +110,11 @@ class OfflineCircleCache(
    * Runs [read] and returns its answer, or logs its failure and returns null, so one failing read,
    * even one that throws, doesn't stop the others. Cancellation still stops it.
    */
-  private suspend fun <T> readOrLog(what: String, read: suspend () -> T): T? =
-      try {
-        read()
-      } catch (exception: CancellationException) {
-        throw exception
-      } catch (exception: Exception) {
-        Log.w(TAG, "Couldn't read $what", exception)
-        null
-      }
+  private suspend fun <T> readOrLog(what: String, read: suspend () -> T): T? = resultOf {
+    read()
+  }
+      .onFailure { Log.w(TAG, "Couldn't read $what", it) }
+      .getOrNull()
 
   companion object {
     private const val TAG = "OfflineCircleCache"
