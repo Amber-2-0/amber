@@ -1,9 +1,9 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.changeCareCircle
 
-import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,13 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.navigation.CancelTopBar
+import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -46,6 +44,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.utils.DisplayInformation
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.selectableChipColors
 
 /** Tags for the change care circle screen. */
@@ -88,15 +87,17 @@ fun ChangeCareCircleScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val activeCircleName = uiState.circles.firstOrNull { it.id == uiState.activeCircleId }?.name
-  val context = LocalContext.current
-  val resources = LocalResources.current
 
-  LaunchedEffect(uiState.errorMsgRes, uiState.status) {
-    if (uiState.status == ChangeCareCircleStatus.READY) {
-      uiState.errorMsgRes?.let { errorMsgRes ->
-        Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-        viewModel.clearErrorMsg()
-      }
+  // In the ERROR status, the error is already displayed in the screen with a Retry button, so the
+  // popup is only for errors that happen once the circles are loaded (for example when changing
+  // the active circle fails).
+  if (uiState.status == ChangeCareCircleStatus.READY) {
+    uiState.errorMsgRes?.let { errorMsgRes ->
+      PopupDialogForErrors(
+          errorMsgRes = errorMsgRes,
+          onDismiss = viewModel::clearErrorMsg,
+          isPatient = false,
+      )
     }
   }
 
@@ -105,6 +106,7 @@ fun ChangeCareCircleScreen(
         CancelTopBar(
             title = stringResource(R.string.changeCareCircleTitle),
             titleTestTag = ChangeCareCircleTestTags.TITLE,
+            action = TopNavigationAction.GO_BACK,
             onBackClick = onBackClick,
         )
       }

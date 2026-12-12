@@ -11,6 +11,7 @@ import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.HttpsCallableReference
 import com.google.firebase.functions.HttpsCallableResult
+import java.net.UnknownHostException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -138,6 +139,15 @@ class FirebaseInvitationRedemptionRepositoryTest {
   }
 
   @Test
+  fun redeemInvitationMapsACallThatNeverReachedTheServerToNetwork() = runBlocking {
+    // What Firebase gives offline: INTERNAL, caused by the failed host lookup.
+    val offline = offlineFunctionsException(UnknownHostException("Unable to resolve host"))
+    `when`(callable.call(any())).thenReturn(Tasks.forException(offline))
+
+    assertSame(InvitationError.Network, repository.redeemInvitation("valid-code").exceptionOrNull())
+  }
+
+  @Test
   fun redeemInvitationMapsAlreadyRedeemedPrecondition() = runBlocking {
     assertPreconditionMaps("INVITATION_ALREADY_REDEEMED", InvitationError.InvitationAlreadyUsed)
   }
@@ -234,16 +244,6 @@ class FirebaseInvitationRedemptionRepositoryTest {
           }
       assertEquals(code.name, expected, error?.let { it::class })
     }
-  }
-
-  @Test
-  fun redeemInvitation_keepsARequestThatCouldNotBeSentUnknown() = runBlocking {
-    // Unlike account deletion and route: kept as it was, until it is fixed on its own
-    `when`(callable.call(any())).thenReturn(Tasks.forException(offlineFunctionsException()))
-
-    val error = repository.redeemInvitation("valid-code").exceptionOrNull()
-
-    assertEquals(InvitationError.Unknown::class, error?.let { it::class })
   }
 
   private fun respondWith(data: Any?) {

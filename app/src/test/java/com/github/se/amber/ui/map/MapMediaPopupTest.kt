@@ -1,4 +1,6 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.map
 
@@ -10,7 +12,6 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
@@ -33,6 +34,7 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.ui.media.TextStoryTestTags
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
 import com.github.se.amber.ui.media.audio.AudioPlaybackTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -120,7 +122,11 @@ class MapMediaPopupTest {
     val picture = MediaItem.Picture(id = "photo", width = 100, height = 1000)
     val audio = MediaItem.Audio(id = "voice", durationMs = 1000)
     val text = MediaItem.Text(id = "story", title = "A memory", text = "The story body")
-    show(MediaMarker("place", 46.52, 6.63, "Lausanne", listOf(picture, audio, text)))
+    var dismissed = false
+    show(
+        MediaMarker("place", 46.52, 6.63, "Lausanne", listOf(picture, audio, text)),
+        onDismiss = { dismissed = true },
+    )
 
     composeRule.onNodeWithTag(MapMediaPopupTestTags.TITLE).assertTextEquals("Lausanne")
     listOf(picture.id, audio.id, text.id).forEach { id ->
@@ -131,7 +137,17 @@ class MapMediaPopupTest {
         .onNodeWithTag(MapMediaPopupTestTags.card(text.id))
         .performScrollTo()
         .assertIsDisplayed()
-    composeRule.onNodeWithText(text.text).assertIsDisplayed()
+    composeRule.onNodeWithTag(TextStoryTestTags.title(text.id)).assertTextEquals(text.title)
+    composeRule
+        .onNodeWithTag(TextStoryTestTags.body(text.id))
+        .assertTextEquals(text.text)
+        .assertIsDisplayed()
+    composeRule.onNodeWithTag(MapMediaPopupTestTags.TITLE).assertIsDisplayed()
+    composeRule
+        .onNodeWithContentDescription(context.getString(R.string.popupDialogClose))
+        .assertIsDisplayed()
+        .performClick()
+    assertEquals(true, dismissed)
   }
 
   @Test
@@ -175,7 +191,8 @@ class MapMediaPopupTest {
   fun textWithoutTitleStillShowsItsBody() {
     val text = MediaItem.Text(id = "story", text = "Body only")
     show(MediaMarker("place", 46.52, 6.63, null, listOf(text)))
-    composeRule.onNodeWithText(text.text).assertIsDisplayed()
+    composeRule.onNodeWithTag(TextStoryTestTags.title(text.id)).assertDoesNotExist()
+    composeRule.onNodeWithTag(TextStoryTestTags.body(text.id)).assertTextEquals(text.text)
     composeRule.onNodeWithTag(MapMediaPopupTestTags.card(text.id)).assertExists()
   }
 

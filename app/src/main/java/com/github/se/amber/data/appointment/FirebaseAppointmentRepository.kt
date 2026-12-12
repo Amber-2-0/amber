@@ -9,6 +9,8 @@ import com.github.se.amber.data.OfflineWrites
 import com.github.se.amber.data.SignedInUser
 import com.github.se.amber.data.Synced
 import com.github.se.amber.data.circleAppointments
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.failure
 import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.isValidDocumentId
@@ -35,7 +37,6 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
-import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestore
 import java.time.LocalDate
@@ -62,6 +63,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * [Appointment.lastEndAt], to `Long.MAX_VALUE` for a series without an end. A document without it
  * reads back as 0, so the reads would never return it.
  *
+ * @param connectivityMonitor when it says offline, the one-time reads use the phone's copy only, so
+ *   they answer at once (see [read]).
  * @param firestore the database the appointments are written to.
  * @param signedInUser gives the signed-in user, who is saved as the creator or the last editor.
  * @param now gives the current time in epoch milliseconds, for the created and updated times. Only
@@ -72,6 +75,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   tests change it.
  */
 class FirebaseAppointmentRepository(
+    private val connectivityMonitor: ConnectivityMonitor,
     private val firestore: FirebaseFirestore = Firebase.firestore,
     private val signedInUser: SignedInUser = firebaseSignedInUser(),
     private val now: () -> Long = System::currentTimeMillis,
@@ -108,12 +112,12 @@ class FirebaseAppointmentRepository(
   }
 
   /**
-   * Runs the query of the window with `get(Source.SERVER)`, for at most
-   * [AppointmentRepository.SERVER_WAIT]. Then, or when the server can't be reached, it runs the
-   * same query with `get(Source.CACHE)`.
+   * Runs the query of the window with [read]: online it asks the server, offline it reads the cache
+   * at once. A server that doesn't answer within [AppointmentRepository.SERVER_WAIT] gives the
+   * cache instead. The snapshot's metadata tells whether the answer came from the cache.
    *
-   * Any other failure of the server, such as a refused read, is returned and not hidden by the
-   * cache: the cache could list appointments the user may no longer read.
+   * A refused read is returned and not hidden by the cache: the cache could list appointments the
+   * user may no longer read.
    */
   override suspend fun getOccurrences(
       circleId: String,
@@ -125,21 +129,21 @@ class FirebaseAppointmentRepository(
 
     val query = windowQuery(circleId, window)
     return readCatching {
-      val server = fromServer(query)
-      val snapshot = server ?: query.get(Source.CACHE).await()
+      val snapshot =
+          withTimeoutOrNull(AppointmentRepository.SERVER_WAIT) { query.read(connectivityMonitor) }
+              ?: query.get(Source.CACHE).await()
       val occurrences =
           snapshot.documents
               .mapNotNull { it.toListedAppointment() }
               .flatMap { it.occurrencesIn(window) }
               .sortedWith(compareBy({ it.startAt }, { it.id }))
-      OccurrencesRead(occurrences, isFromCache = server == null)
+      OccurrencesRead(occurrences, isFromCache = snapshot.metadata.isFromCache)
     }
   }
 
   /**
-   * Reads the document with a plain `get()`, which falls back on the cache offline. A document this
-   * version of the app can't read fails with [AppointmentError.Unreadable], so it doesn't look
-   * deleted.
+   * Reads the document with [read], which uses the cache only when offline. A document this version
+   * of the app can't read fails with [AppointmentError.Unreadable], so it doesn't look deleted.
    */
   override suspend fun getAppointment(
       circleId: String,
@@ -153,7 +157,9 @@ class FirebaseAppointmentRepository(
         }
     if (error != null) return Result.failure(error)
 
-    return readCatching { document(circleId, appointmentId).get().await().toAppointment() }
+    return readCatching {
+      document(circleId, appointmentId).read(connectivityMonitor).toAppointment()
+    }
   }
 
   /**
@@ -164,21 +170,6 @@ class FirebaseAppointmentRepository(
       appointments(circleId)
           .whereGreaterThan(LAST_END_AT_FIELD, window.startMillis)
           .whereLessThan(START_AT_FIELD, window.endMillis)
-
-  /**
-   * Runs [query] on the server only. A plain `get()` would answer from the cache when offline,
-   * without saying so.
-   *
-   * @return its result, or null if the server didn't answer in time or can't be reached.
-   * @throws Exception any other failure of the server.
-   */
-  private suspend fun fromServer(query: Query): QuerySnapshot? =
-      try {
-        withTimeoutOrNull(AppointmentRepository.SERVER_WAIT) { query.get(Source.SERVER).await() }
-      } catch (exception: FirebaseFirestoreException) {
-        if (exception.code != FirebaseFirestoreException.Code.UNAVAILABLE) throw exception
-        null
-      }
 
   /**
    * Runs a read. A failure becomes an [AppointmentError], and cancellation is rethrown.

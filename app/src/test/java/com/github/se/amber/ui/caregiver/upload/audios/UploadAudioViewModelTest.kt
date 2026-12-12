@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -103,7 +104,7 @@ class UploadAudioViewModelTest {
         Result.success(mockk<UserProfile> { every { circleIds } returns listOf("circle1") })
     coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
     coEvery { mediaRepo.newMediaId(any()) } returns "media1"
-    coEvery { placeRepo.search(any()) } returns Result.success(emptyList())
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.success(emptyList())
   }
 
   @After
@@ -359,7 +360,7 @@ class UploadAudioViewModelTest {
     assertEquals(NO_PLAYED_FRACTION, vm.uiState.value.playedFraction, 0f)
   }
 
-  // ---------- actions: TODO(), so they throw until implemented ----------
+  // ---------- recording actions ----------
 
   @Test
   fun startRecordingTwiceStartsTheRecorderOnce() {

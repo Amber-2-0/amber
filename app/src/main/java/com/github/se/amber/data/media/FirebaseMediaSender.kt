@@ -21,49 +21,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The media this process sent and the Firestore list may not show yet, by circleId then mediaId.
- * The send creates the document in a transaction, whose write reaches this phone's listeners only
- * when the server sends it back, while the outbox entry is removed at once: without this, the media
- * would be missing from both lists in between. Each media is forgotten once a list shows it in
- * Firestore, when it is deleted, or when its circle's media is cleared; after a restart,
- * Firestore's list already has it.
- */
-internal class RecentlySentMedia {
-  private val sent = MutableStateFlow<Map<String, Map<String, MediaItem>>>(emptyMap())
-
-  /** Every media remembered, by circleId then mediaId. */
-  val all: StateFlow<Map<String, Map<String, MediaItem>>> = sent.asStateFlow()
-
-  /** Keeps [item], whose document now exists, until a list shows it. */
-  fun remember(circleId: String, item: MediaItem) = sent.update {
-    it + (circleId to (it[circleId].orEmpty() + (item.id to item)))
-  }
-
-  /** Forgets [mediaIds] of [circleId], or all of [circleId] if null. */
-  fun forget(circleId: String, mediaIds: Collection<String>? = null) = sent.update { all ->
-    val left = if (mediaIds == null) emptyMap() else all[circleId].orEmpty() - mediaIds.toSet()
-    if (left.isEmpty()) all - circleId else all + (circleId to left)
-  }
-
-  /** Forgets every media of every circle. */
-  fun forgetAll() {
-    sent.value = emptyMap()
-  }
-}
-
-/**
  * The [MediaSender] of [MediaRepositoryFirebase], which hands each [send] to it: moves a media from
  * the [outbox] to Firebase, its file through [fileStorage] then its document, and keeps the file in
  * the [cache]. A media sent is kept in [recentlySent] until the Firestore list shows it.
+ *
+ * [send] reads [authRepository] on each attempt and uploads a media only when the signed-in user is
+ * its [MediaItem.authorId].
  */
 internal class FirebaseMediaSender(
     private val fileStorage: MediaFileStorage,
@@ -299,7 +267,7 @@ internal class FirebaseMediaSender(
   }
 
   private companion object {
-    const val TAG = "MediaRepositoryFirebase"
+    const val TAG = "FirebaseMediaSender"
 
     /** Firestore errors a send can't get past by trying again: the user isn't allowed. */
     val PERMANENT_FIRESTORE_CODES =

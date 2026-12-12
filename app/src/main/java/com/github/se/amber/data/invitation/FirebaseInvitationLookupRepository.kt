@@ -1,24 +1,32 @@
 // Written by Neha Chakraborty and Copilot
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
 import com.github.se.amber.data.SignedInUser
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.invitations
 import com.github.se.amber.data.resultOf
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.firestore
-import kotlinx.coroutines.tasks.await
 
 /**
  * Firebase-backed implementation that retrieves a caregiver's invitations for one care circle.
  *
  * A malformed invitation makes the complete lookup fail rather than silently omitting it.
+ *
+ * @param connectivityMonitor when it says offline, the invitations are read from the phone's copy
+ *   only, so the call answers at once (see [read]). An empty answer from the phone's copy fails
+ *   with `UNAVAILABLE`: it can't tell "no invitations" from "never loaded on this phone".
  */
 class FirebaseInvitationLookupRepository(
+    private val connectivityMonitor: ConnectivityMonitor,
     private val signedInUser: SignedInUser = firebaseSignedInUser(),
     private val firestore: FirebaseFirestore = Firebase.firestore,
     private val timeProvider: () -> Long = System::currentTimeMillis,
@@ -30,14 +38,20 @@ class FirebaseInvitationLookupRepository(
             ?: return Result.failure(IllegalStateException("No Firebase user is signed in"))
 
     return resultOf {
-      val invitationSnapshots =
+      val snapshot =
           firestore
               .invitations()
               .whereEqualTo(CREATED_BY_FIELD, creatorUid)
               .whereEqualTo(CIRCLE_ID_FIELD, selectedCircleId)
-              .get()
-              .await()
-              .documents
+              .read(connectivityMonitor)
+      // Empty from the phone's copy may only mean the invitations were never loaded here
+      if (snapshot.isEmpty && snapshot.metadata.isFromCache) {
+        throw FirebaseFirestoreException(
+            "Invitations not on the phone",
+            FirebaseFirestoreException.Code.UNAVAILABLE,
+        )
+      }
+      val invitationSnapshots = snapshot.documents
       val currentTimeMillis = timeProvider()
       invitationSnapshots
           .map { document -> document.toInvitationSummary(currentTimeMillis) }

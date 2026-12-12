@@ -29,7 +29,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -133,25 +135,31 @@ class CaregiverHomeViewModelTest {
   fun load_profileNull_setsError() {
     coEvery { profileRepo.getCurrentProfile() } returns Result.success(null)
 
-    assertEquals(R.string.caregiverHomeErrorNoProfile, createVm().uiState.value.errorMsgRes)
+    val state = createVm().uiState.value
+
+    assertEquals(R.string.caregiverHomeErrorNoProfile, state.errorMsgRes)
+    assertFalse(state.hasNoCircle)
   }
 
   @Test
   fun load_profileFailure_setsError() {
     coEvery { profileRepo.getCurrentProfile() } returns Result.failure(Exception("boom"))
 
-    assertEquals(R.string.caregiverHomeErrorLoadProfile, createVm().uiState.value.errorMsgRes)
+    val state = createVm().uiState.value
+
+    assertEquals(R.string.caregiverHomeErrorLoadProfile, state.errorMsgRes)
+    assertFalse(state.hasNoCircle)
   }
 
   @Test
-  fun load_noCircleId_setsError() {
+  fun load_noCircleId_setsHasNoCircle() {
     coEvery { profileRepo.getCurrentProfile() } returns
         Result.success(caregiver.copy(circleIds = listOf("", " ")))
 
     val state = createVm().uiState.value
 
-    assertEquals(R.string.caregiverHomeErrorNoCircle, state.errorMsgRes)
-    assertEquals(caregiver.uid, "cg1") // sanity check on fixture
+    assertTrue(state.hasNoCircle)
+    assertNull(state.errorMsgRes)
   }
 
   @Test
@@ -159,7 +167,10 @@ class CaregiverHomeViewModelTest {
     coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
     coEvery { circleRepo.getCircle("circle1") } returns Result.failure(Exception("nope"))
 
-    assertEquals(R.string.caregiverHomeErrorLoadCircle, createVm().uiState.value.errorMsgRes)
+    val state = createVm().uiState.value
+
+    assertEquals(R.string.caregiverHomeErrorLoadCircle, state.errorMsgRes)
+    assertFalse(state.hasNoCircle)
   }
 
   @Test

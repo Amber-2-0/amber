@@ -1,4 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -25,13 +28,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -77,25 +85,35 @@ private const val MONTH_TITLE_PATTERN = "LLLL yyyy"
  * week under it, then every day of the month, week after week.
  *
  * The month names, the weekday names and the first day of the week follow the app language. A day
- * with an appointment is circled with the tertiary color. A click on a day calls [onDayClick]. When
- * the appointments can't be loaded, an error is shown under the days.
+ * with an appointment is circled with the tertiary color. A click on a day opens the popup of that
+ * day ([DayAppointmentsPopup]). A click on an appointment of that popup opens its details
+ * ([AppointmentDetailsPopup]) over it; closing them goes back to the list of the day. When the
+ * appointments can't be loaded, an error is shown under the days.
  *
  * @param modifier modifier applied to the calendar box.
- * @param onDayClick called with the date of the day the user clicks on.
+ * @param onAddAppointmentClick called with the day of the popup when its add chip is clicked. The
+ *   chip is only shown to a caregiver.
  * @param isPatient Boolean indicating if the user viewing the calendar is a Patient. A patient gets
  *   larger texts (month, year, weekdays, day numbers) and larger icons.
  * @param viewModel the ViewModel owning the displayed month and the days with an appointment. It
  *   starts on the current month.
+ * @param appointmentDetailsViewModel the ViewModel holding the appointment shown in the details
+ *   popup.
  */
 @Composable
 fun Calendar(
     modifier: Modifier = Modifier,
-    onDayClick: (LocalDate) -> Unit = {},
+    onAddAppointmentClick: (LocalDate) -> Unit = {},
     isPatient: Boolean = true,
     viewModel: CalendarViewModel = viewModel(),
+    appointmentDetailsViewModel: AppointmentDetailsViewModel = viewModel(),
 ) {
   // State: the displayed month, owned by the ViewModel.
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  // The day whose popup is open, or null when none is.
+  var selectedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+  // Whether the details of the appointment clicked in the popup of the day are shown.
+  var isDetailsShown by rememberSaveable { mutableStateOf(false) }
   // The app language decides the month and weekday names and the first day of the week.
   val locale = LocalConfiguration.current.locales[0]
 
@@ -124,13 +142,14 @@ fun Calendar(
     )
     // Under the header: the names of the days of the week.
     CalendarWeekdays(locale = locale, isPatient = isPatient)
-    // Then the days of the month; a click is reported to the caller through [onDayClick].
+    // Then the days of the month; a click opens the popup of that day.
     CalendarDays(
         month = uiState.month,
         locale = locale,
-        onDayClick = onDayClick,
+        onDayClick = { date -> selectedDay = date },
         isPatient = isPatient,
         appointmentDays = uiState.appointmentDays,
+        today = uiState.today,
     )
     // Under the days: the loading error. It stays as long as the ViewModel reports it, so that a
     // calendar without circles isn't mistaken for a month without appointments.
@@ -141,6 +160,37 @@ fun Calendar(
           color = MaterialTheme.colorScheme.error,
           textAlign = TextAlign.Center,
           modifier = Modifier.fillMaxWidth().testTag(CalendarTestTags.ERROR_MESSAGE),
+      )
+    }
+  }
+
+  // The details belong to the popup of the day: they are closed with it, so that the next day
+  // doesn't open with them.
+  val closeDayPopup = {
+    selectedDay = null
+    isDetailsShown = false
+  }
+
+  selectedDay?.let { day ->
+    DayAppointmentsPopup(
+        date = day,
+        onDismiss = closeDayPopup,
+        onAddAppointmentClick = {
+          closeDayPopup()
+          onAddAppointmentClick(day)
+        },
+        onAppointmentClick = { appointment ->
+          appointmentDetailsViewModel.showAppointment(appointment)
+          isDetailsShown = true
+        },
+        isPatient = isPatient,
+    )
+    // Shown over the popup of the day, so that closing it goes back to the list.
+    if (isDetailsShown) {
+      AppointmentDetailsPopup(
+          isPatient = isPatient,
+          onDismiss = { isDetailsShown = false },
+          viewModel = appointmentDetailsViewModel,
       )
     }
   }
@@ -235,6 +285,7 @@ internal fun CalendarWeekdays(
  *
  * @param isPatient Boolean indicating if the user viewing the calendar is a Patient.
  * @param appointmentDays the days of [month] that have an appointment. They are circled.
+ * @param today the current date in the same time zone as the appointment days.
  */
 @Composable
 @NonRestartableComposable
@@ -244,6 +295,7 @@ internal fun CalendarDays(
     onDayClick: (LocalDate) -> Unit = {},
     isPatient: Boolean = true,
     appointmentDays: Set<Int> = emptySet(),
+    today: LocalDate = LocalDate.now(),
 ) {
   val firstDayOfWeek = WeekFields.of(locale).firstDayOfWeek
   val weeks = calendarCells(month, firstDayOfWeek).chunked(DayOfWeek.entries.size)
@@ -267,6 +319,7 @@ internal fun CalendarDays(
                   onClick = { onDayClick(month.atDay(day)) },
                   isPatient = isPatient,
                   hasAppointment = day in appointmentDays,
+                  isToday = month.atDay(day) == today,
               )
             }
           }
@@ -281,6 +334,8 @@ internal fun CalendarDays(
  *
  * @param isPatient Boolean indicating if the user viewing the calendar is a Patient.
  * @param hasAppointment whether the day has an appointment, and so is circled.
+ * @param isToday whether this is the current date, shown bold, underlined, and in the primary
+ *   color.
  */
 @Composable
 internal fun CalendarDay(
@@ -288,6 +343,7 @@ internal fun CalendarDay(
     onClick: () -> Unit = {},
     isPatient: Boolean = true,
     hasAppointment: Boolean = false,
+    isToday: Boolean = false,
 ) {
   Box(
       modifier =
@@ -314,8 +370,14 @@ internal fun CalendarDay(
     }
     Text(
         text = day.toString(),
-        style = calendarBodyTextStyle(isPatient),
-        color = MaterialTheme.colorScheme.onSurface,
+        style =
+            calendarBodyTextStyle(isPatient).let {
+              if (isToday)
+                  it.copy(fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)
+              else it
+            },
+        color =
+            if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
     )
   }
 }

@@ -1,12 +1,15 @@
 // Written by Neha Chakraborty and Copilot
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.profile
 
 import com.github.se.amber.data.FirebaseFailure
 import com.github.se.amber.data.SignedInUser
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.failure
 import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.mapFailure
@@ -21,8 +24,14 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.tasks.await
 
-/** Firebase-backed implementation of [ProfileRepository]. */
+/**
+ * Firebase-backed implementation of [ProfileRepository].
+ *
+ * @param connectivityMonitor when it says offline, profiles are read from the phone's copy only, so
+ *   the call answers at once (see [read]).
+ */
 class FirebaseProfileRepository(
+    private val connectivityMonitor: ConnectivityMonitor,
     private val signedInUser: SignedInUser = firebaseSignedInUser(),
     private val firestore: FirebaseFirestore = Firebase.firestore,
 ) : ProfileRepository {
@@ -101,7 +110,7 @@ class FirebaseProfileRepository(
     if (uid.isBlank()) return Result.success(null)
 
     return resultOf {
-      val snapshot = firestore.user(uid).get().await()
+      val snapshot = firestore.user(uid).read(connectivityMonitor)
       when {
         !snapshot.exists() -> Result.success(null)
         // toObject() would silently fall back to the default role

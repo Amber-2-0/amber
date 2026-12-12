@@ -4,6 +4,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.picture
 
@@ -112,7 +113,7 @@ class UploadPictureViewModelTest {
         Result.success(mockk<UserProfile> { every { circleIds } returns listOf("circle1") })
     coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
     coEvery { mediaRepo.newMediaId(any()) } returns "media1"
-    coEvery { placeRepo.search(any()) } returns Result.success(emptyList())
+    coEvery { placeRepo.searchNear(any(), any()) } returns Result.success(emptyList())
   }
 
   @After
@@ -337,6 +338,81 @@ class UploadPictureViewModelTest {
   }
 
   // ---------- camera ----------
+
+  @Test
+  fun takePictureClickAndPermissionResultOpenConsentSettingsOrCapture() = runTest {
+    coEvery { capturedPictureSource.newCaptureUri() } returns CAPTURE_URI
+    val vm = createViewModel()
+
+    assertFalse(vm.uiState.value.isCameraConsentOpen)
+    assertFalse(vm.uiState.value.isCameraSettingsOpen)
+
+    vm.onTakePictureClick(granted = false, androidWillAsk = true)
+    assertTrue(vm.uiState.value.isCameraConsentOpen)
+    assertFalse(vm.uiState.value.isCameraSettingsOpen)
+    vm.dismissCameraConsent()
+    assertFalse(vm.uiState.value.isCameraConsentOpen)
+
+    vm.onTakePictureClick(granted = false, androidWillAsk = false)
+    assertTrue(vm.uiState.value.isCameraSettingsOpen)
+    assertFalse(vm.uiState.value.isCameraConsentOpen)
+    vm.dismissCameraSettings()
+    assertFalse(vm.uiState.value.isCameraSettingsOpen)
+
+    vm.onCameraPermissionResult(granted = false, canAskAgain = true)
+    assertFalse(vm.uiState.value.isCameraSettingsOpen)
+    assertFalse(vm.uiState.value.isCapturing)
+
+    vm.onCameraPermissionResult(granted = false, canAskAgain = false)
+    assertTrue(vm.uiState.value.isCameraSettingsOpen)
+    vm.dismissCameraSettings()
+
+    vm.onTakePictureClick(granted = true, androidWillAsk = false)
+    assertEquals(CAPTURE_URI, vm.cameraRequests.first())
+    assertTrue(vm.uiState.value.isCapturing)
+    assertFalse(vm.uiState.value.isCameraConsentOpen)
+  }
+
+  @Test
+  fun allowingTheCameraOpensIt() = runTest {
+    coEvery { capturedPictureSource.newCaptureUri() } returns CAPTURE_URI
+    val vm = createViewModel()
+
+    vm.onCameraPermissionResult(granted = true, canAskAgain = false)
+
+    assertEquals(CAPTURE_URI, vm.cameraRequests.first())
+    assertTrue(vm.uiState.value.isCapturing)
+  }
+
+  @Test
+  fun takePictureClickAndPermissionResult_defaultArgumentsCoverKotlinDefaults() = runTest {
+    coEvery { capturedPictureSource.newCaptureUri() } returns CAPTURE_URI
+    val vm = createViewModel()
+
+    vm.onTakePictureClick()
+    assertTrue(vm.uiState.value.isCameraConsentOpen)
+    vm.dismissCameraConsent()
+
+    vm.onCameraPermissionResult()
+    assertFalse(vm.uiState.value.isCameraSettingsOpen)
+    assertFalse(vm.uiState.value.isCapturing)
+
+    vm.onCameraPermissionResult(granted = true)
+    assertEquals(CAPTURE_URI, vm.cameraRequests.first())
+    assertTrue(vm.uiState.value.isCapturing)
+  }
+
+  @Test
+  fun takePictureClick_whileCapturing_doesNotOpenConsent() = runTest {
+    coEvery { capturedPictureSource.newCaptureUri() } returns CAPTURE_URI
+    val vm = createViewModel()
+
+    vm.onTakePicture()
+    assertTrue(vm.uiState.value.isCapturing)
+
+    vm.onTakePictureClick(granted = false, androidWillAsk = true)
+    assertFalse(vm.uiState.value.isCameraConsentOpen)
+  }
 
   @Test
   fun onTakePictureAsksTheScreenToOpenTheCameraOnANewFile() = runTest {

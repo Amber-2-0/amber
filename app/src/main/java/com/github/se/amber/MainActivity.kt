@@ -1,10 +1,10 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber
@@ -40,6 +40,7 @@ import com.github.se.amber.ui.authentication.accountDeletion.DeleteAccountScreen
 import com.github.se.amber.ui.authentication.roleLoading.RoleLoadingScreen
 import com.github.se.amber.ui.authentication.signIn.EmailSignInScreen
 import com.github.se.amber.ui.authentication.signOut.SignOutScreen
+import com.github.se.amber.ui.calendar.AddAppointmentScreen
 import com.github.se.amber.ui.caregiver.CaregiverHomeScreen
 import com.github.se.amber.ui.caregiver.parameters.CaregiverParameterScreen
 import com.github.se.amber.ui.caregiver.parameters.changeCareCircle.ChangeCareCircleScreen
@@ -49,7 +50,11 @@ import com.github.se.amber.ui.caregiver.upload.UploadScreen
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
 import com.github.se.amber.ui.caregiver.upload.text.UploadTextScreen
-import com.github.se.amber.ui.common.BoardOfPeopleScreen
+import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleScreen
+import com.github.se.amber.ui.common.seeMedias.audios.SeeAudiosScreen
+import com.github.se.amber.ui.common.seeMedias.medias.specificPerson.SeeMediasSpecificPersonScreen
+import com.github.se.amber.ui.common.seeMedias.pictures.SeePicturesScreen
+import com.github.se.amber.ui.common.seeMedias.texts.SeeTextsScreen
 import com.github.se.amber.ui.map.MapScreen
 import com.github.se.amber.ui.media.LocalMediaRetrySignal
 import com.github.se.amber.ui.navigation.AuthScreen
@@ -72,10 +77,6 @@ import com.github.se.amber.ui.patient.guidance.GuidanceScreen
 import com.github.se.amber.ui.patient.guidance.guidanceTabFor
 import com.github.se.amber.ui.patient.parameters.PatientParameterScreen
 import com.github.se.amber.ui.patient.seeMedias.SeeMediasScreen
-import com.github.se.amber.ui.patient.seeMedias.audios.SeeAudiosScreen
-import com.github.se.amber.ui.patient.seeMedias.medias.specificPerson.SeeMediasSpecificPersonScreen
-import com.github.se.amber.ui.patient.seeMedias.pictures.SeePicturesScreen
-import com.github.se.amber.ui.patient.seeMedias.texts.SeeTextsScreen
 import com.github.se.amber.ui.theme.AmberAppTheme
 
 class MainActivity : ComponentActivity() {
@@ -132,6 +133,40 @@ fun AmberApp(
           onBack = { navigationActions.goBack() },
           onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
           onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
+      )
+    }
+
+    composable(route = CommonScreen.SeePictures.route) {
+      SeePicturesScreen(
+          onBackClick = { navigationActions.goBack() },
+          onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+          onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
+      )
+    }
+    composable(route = CommonScreen.SeeAudios.route) {
+      SeeAudiosScreen(
+          onBackClick = { navigationActions.goBack() },
+          onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+          onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
+      )
+    }
+    composable(route = CommonScreen.SeeTexts.route) {
+      SeeTextsScreen(
+          onBackClick = { navigationActions.goBack() },
+          onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+          onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
+      )
+    }
+    composable(
+        route = CommonScreen.SeeMediasSpecificPerson.route,
+        arguments = listOf(navArgument(NavArgs.PERSON_ID) { type = NavType.StringType }),
+    ) { backStackEntry ->
+      val personId = navigationActions.personIdFrom(backStackEntry.arguments)
+      SeeMediasSpecificPersonScreen(
+          personId = personId,
+          onBackClick = { navigationActions.goBack() },
+          onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+          onPersonClick = navigationActions::navigateToSeeMediasSpecificPerson,
       )
     }
 
@@ -208,6 +243,23 @@ fun AmberApp(
       composable(route = CaregiverScreen.Home.route) {
         CaregiverHomeScreen(
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+            onAddAppointmentClick = navigationActions::navigateToAddAppointment,
+            onCreateCareCircleClick = {
+              navigationActions.navigateTo(OnboardingScreen.CreateCareCircle)
+            },
+            onEnterInvitationClick = {
+              navigationActions.navigateTo(OnboardingScreen.EnterInvitation)
+            },
+        )
+      }
+      composable(
+          route = CaregiverScreen.AddAppointment.route,
+          arguments = listOf(navArgument(NavArgs.DATE) { type = NavType.StringType }),
+      ) { backStackEntry ->
+        AddAppointmentScreen(
+            date = navigationActions.dateFrom(backStackEntry.arguments),
+            goBack = navigationActions::goBack,
+            onAddEvent = navigationActions::goBack,
         )
       }
       composable(route = CaregiverScreen.Upload.route) {
@@ -215,6 +267,9 @@ fun AmberApp(
             onUploadPictureClick = { navigationActions.navigateTo(CaregiverScreen.UploadPicture) },
             onUploadAudioClick = { navigationActions.navigateTo(CaregiverScreen.UploadAudio) },
             onUploadTextClick = { navigationActions.navigateTo(CaregiverScreen.UploadText) },
+            onSeePictureClick = { navigationActions.navigateTo(CommonScreen.SeePictures) },
+            onSeeAudioClick = { navigationActions.navigateTo(CommonScreen.SeeAudios) },
+            onSeeTextClick = { navigationActions.navigateTo(CommonScreen.SeeTexts) },
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
         )
       }
@@ -303,9 +358,9 @@ fun AmberApp(
       }
       composable(route = PatientScreen.SeeMedias.route) {
         SeeMediasScreen(
-            onSeePictureClick = { navigationActions.navigateTo(PatientScreen.SeePictures) },
-            onSeeAudioClick = { navigationActions.navigateTo(PatientScreen.SeeAudios) },
-            onSeeTextClick = { navigationActions.navigateTo(PatientScreen.SeeTexts) },
+            onSeePictureClick = { navigationActions.navigateTo(CommonScreen.SeePictures) },
+            onSeeAudioClick = { navigationActions.navigateTo(CommonScreen.SeeAudios) },
+            onSeeTextClick = { navigationActions.navigateTo(CommonScreen.SeeTexts) },
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
         )
       }
@@ -320,39 +375,6 @@ fun AmberApp(
             selectedTab = guidanceTabFor(navigationActions.previousRoute()),
             onBack = { navigationActions.goBack() },
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
-        )
-      }
-      composable(route = PatientScreen.SeePictures.route) {
-        SeePicturesScreen(
-            onBackClick = { navigationActions.goBack() },
-            onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
-            onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
-        )
-      }
-      composable(route = PatientScreen.SeeAudios.route) {
-        SeeAudiosScreen(
-            onBackClick = { navigationActions.goBack() },
-            onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
-            onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
-        )
-      }
-      composable(route = PatientScreen.SeeTexts.route) {
-        SeeTextsScreen(
-            onBackClick = { navigationActions.goBack() },
-            onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
-            onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
-        )
-      }
-      composable(
-          route = PatientScreen.SeeMediasSpecificPerson.route,
-          arguments = listOf(navArgument(NavArgs.PERSON_ID) { type = NavType.StringType }),
-      ) { backStackEntry ->
-        val personId = navigationActions.personIdFrom(backStackEntry.arguments)
-        SeeMediasSpecificPersonScreen(
-            personId = personId,
-            onBackClick = { navigationActions.goBack() },
-            onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
-            onPersonClick = navigationActions::navigateToSeeMediasSpecificPerson,
         )
       }
       composable(route = PatientScreen.Parameters.route) {

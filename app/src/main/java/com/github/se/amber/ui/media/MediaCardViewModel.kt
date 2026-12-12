@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Alaabrine, with assistance from Cursor
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.media
 
@@ -34,7 +35,7 @@ import kotlinx.coroutines.launch
  * @property relatedPersons the persons shown in the media. Each button loads its own photo from the
  *   person id.
  * @property isLoading whether the names are still loading.
- * @property errorMsgRes the error to show in a toast, as a string resource, or null for none.
+ * @property errorMsgRes the error to forward to the screen, as a string resource, or null for none.
  */
 data class MediaCardUIState(
     val addedByName: String = "",

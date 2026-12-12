@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
@@ -21,6 +22,12 @@ import kotlinx.coroutines.withContext
  * FileProvider then refuses to share a capture.
  */
 const val CAPTURED_PICTURES_DIR = "captured_pictures"
+
+/**
+ * The folder for add-person photo captures, kept apart from [CAPTURED_PICTURES_DIR] so a person's
+ * capture never deletes a memory capture. Must also match res/xml/file_paths.xml.
+ */
+const val CAPTURED_PERSON_PICTURES_DIR = "captured_person_pictures"
 
 /**
  * Provides the temporary files the camera app saves captured pictures to. It has a single owner:
@@ -57,13 +64,16 @@ interface CapturedPictureSource {
  *
  * @param context The context used to access the application cache and the FileProvider.
  * @param ioDispatcher The dispatcher used for file operations.
+ * @param captureDirectory The cache folder this source owns. Each source needs its own folder, as a
+ *   new capture deletes everything else in it.
  */
 class CapturedPictureSourceAndroid(
     context: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    captureDirectory: String = CAPTURED_PICTURES_DIR,
 ) : CapturedPictureSource {
   private val appContext = context.applicationContext
-  private val captureDir = File(appContext.cacheDir, CAPTURED_PICTURES_DIR)
+  private val captureDir = File(appContext.cacheDir, captureDirectory)
   private val authority = "${appContext.packageName}.fileprovider"
 
   override suspend fun newCaptureUri(keeping: String?): String =
@@ -98,6 +108,9 @@ class CapturedPictureSourceAndroid(
     require(parsed.scheme == ContentResolver.SCHEME_CONTENT && parsed.authority == authority) {
       "Not a captured picture URI"
     }
+    require(parsed.pathSegments.size == 2 && parsed.pathSegments.first() == captureDir.name) {
+      "Not a capture belonging to this source"
+    }
     val file = File(captureDir, requireNotNull(parsed.lastPathSegment) { "Invalid picture URI" })
     require(file.canonicalFile.parentFile == captureDir.canonicalFile) {
       "Not a captured picture URI"
@@ -111,4 +124,12 @@ private const val TAG = "CapturedPictureSource"
 /** Lazily initialized provider for the Android captured-picture source. */
 val capturedPictures: CapturedPictureSource by lazy {
   CapturedPictureSourceAndroid(Firebase.app.applicationContext)
+}
+
+/** Lazily initialized provider for the add-person photo captures, in their own folder. */
+val capturedPersonPictures: CapturedPictureSource by lazy {
+  CapturedPictureSourceAndroid(
+      context = Firebase.app.applicationContext,
+      captureDirectory = CAPTURED_PERSON_PICTURES_DIR,
+  )
 }

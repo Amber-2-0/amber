@@ -56,7 +56,7 @@ jobs:
 
       # FIREBASE_FUNCTIONS_SERVICE_ACCOUNT is the JSON key of a service account with the roles a
       # functions deploy needs: Cloud Functions Admin, Service Account User, Artifact Registry
-      # Administrator, Cloud Build Editor and Firebase Viewer
+      # Administrator, Cloud Build Editor, Firebase Viewer and Secret Manager Viewer
       - name: Deploy functions
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FUNCTIONS_SERVICE_ACCOUNT }}

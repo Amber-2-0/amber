@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.data.circle.FirebaseCareCircleRepository
+import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
 import com.github.se.amber.data.onboarding.FirebaseOnboardingRepository
 import com.github.se.amber.data.profile.FirebaseProfileRepository
 import com.github.se.amber.model.circle.CareCircle
@@ -51,7 +52,7 @@ class EmulatorAdminTest {
     FirebaseEmulator.useForDefaultApp()
     uid =
         checkNotNull(Firebase.auth.createUserWithEmailAndPassword(email, PASSWORD).await().user).uid
-    FirebaseProfileRepository()
+    FirebaseProfileRepository(AlwaysOnlineMonitor)
         .createProfile(Person(firstName = "Ada"), Role.CAREGIVER)
         .getOrThrow()
     circle = FirebaseOnboardingRepository().createInitialCareCircle("Family").getOrThrow()
@@ -69,7 +70,7 @@ class EmulatorAdminTest {
   fun setStorageBucket_givesTheCircleItsBucketAndKeepsItsOtherFields() = runBlocking {
     EmulatorAdmin.setStorageBucket(circle.id, "demo-amber-bucket")
 
-    val stored = FirebaseCareCircleRepository().getCircle(circle.id).getOrThrow()
+    val stored = FirebaseCareCircleRepository(AlwaysOnlineMonitor).getCircle(circle.id).getOrThrow()
     assertEquals(circle.copy(storageBucket = "demo-amber-bucket"), stored)
   }
 

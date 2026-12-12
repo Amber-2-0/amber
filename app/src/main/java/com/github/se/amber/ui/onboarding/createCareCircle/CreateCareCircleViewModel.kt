@@ -1,8 +1,8 @@
 // Written by MeiliV, with assistance from OpenAI Codex
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createCareCircle
 
@@ -168,7 +168,7 @@ class CreateCareCircleViewModel(
 private fun Throwable.errorMessage(): Int =
     when (this) {
       is OnboardingError.InvalidCircleName -> R.string.createCareCircleErrorInvalidName
-      is OnboardingError.Network -> R.string.createCareCircleErrorOffline
+      is OnboardingError.Network -> R.string.errorOffline
       is OnboardingError.NotAuthenticated -> R.string.createCareCircleErrorSessionExpired
       is OnboardingError.ProfileMissing,
       is OnboardingError.InvalidProfile -> R.string.createCareCircleErrorProfileMissing
