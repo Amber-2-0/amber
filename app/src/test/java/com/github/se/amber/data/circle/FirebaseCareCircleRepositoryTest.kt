@@ -391,6 +391,28 @@ class FirebaseCareCircleRepositoryTest {
     assertSame(source, (error as CareCircleError.Unknown).source)
   }
 
+  @Test
+  fun getCircle_mapsEveryFirestoreCodeAsBefore() = runTest {
+    for (code in FirebaseFirestoreException.Code.entries - FirebaseFirestoreException.Code.OK) {
+      stubFailure(FirebaseFirestoreException("failed", code))
+
+      val error = repository.getCircle(circleId).exceptionOrNull()
+
+      val expected =
+          when (code) {
+            FirebaseFirestoreException.Code.NOT_FOUND -> CareCircleError.NotFound::class
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                CareCircleError.PermissionDenied::class
+            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                CareCircleError.NotAuthenticated::class
+            FirebaseFirestoreException.Code.UNAVAILABLE,
+            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> CareCircleError.Network::class
+            else -> CareCircleError.Unknown::class
+          }
+      assertEquals(code.name, expected, error?.let { it::class })
+    }
+  }
+
   private fun stubPersonWrite(writtenPerson: CapturingSlot<Person>) {
     every { circles.document() } returns mockk { every { id } returns "person-789" }
     every { circleDocument.update(any<FieldPath>(), capture(writtenPerson)) } returns

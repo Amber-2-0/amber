@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.audio
 
@@ -6,15 +7,14 @@ import android.content.ContentResolver
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.util.Log
 import androidx.core.net.toUri
+import com.github.se.amber.data.copyToFile
+import com.github.se.amber.data.deleteOrWarn
 import com.github.se.amber.data.media.MAX_FILE_BYTES
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -95,23 +95,14 @@ class AndroidSelectedAudioReader(
    * Copies the audio into [file], giving up as soon as it is bigger than [maxBytes], or when the
    * caller is cancelled, as a big file can take a while.
    */
-  private suspend fun copy(resolver: ContentResolver, uri: Uri, file: File) {
-    val input = requireNotNull(resolver.openInputStream(uri)) { "The picked audio can't be opened" }
-    input.use { source ->
-      file.outputStream().use { destination ->
-        val buffer = ByteArray(BUFFER_BYTES)
-        var copied = 0L
-        while (true) {
-          val read = source.read(buffer)
-          if (read < 0) break
-          currentCoroutineContext().ensureActive()
-          copied += read
-          require(copied <= maxBytes) { "The picked audio is bigger than $maxBytes bytes" }
-          destination.write(buffer, 0, read)
-        }
-      }
-    }
-  }
+  private suspend fun copy(resolver: ContentResolver, uri: Uri, file: File) =
+      resolver.copyToFile(
+          uri,
+          file,
+          cannotOpen = "The picked audio can't be opened",
+          maxBytes = maxBytes,
+          tooBig = "The picked audio is bigger than $maxBytes bytes",
+      )
 
   /**
    * Checks from its content that [file] is an .m4a, and reads how long it lasts from its metadata.
@@ -151,16 +142,12 @@ class AndroidSelectedAudioReader(
    * Deletes [file], and logs a warning if it is still there. A file left behind only wastes space,
    * and the first [read] after the next launch of the app deletes it.
    */
-  private fun deleteOrWarn(file: File) {
-    if (!file.delete() && file.exists()) {
-      Log.w(TAG, "Couldn't delete ${file.name}; it is deleted at the next launch")
-    }
-  }
+  private fun deleteOrWarn(file: File) =
+      file.deleteOrWarn(TAG, "Couldn't delete ${file.name}; it is deleted at the next launch")
 
   internal companion object {
     const val TAG = "AndroidSelectedAudioReader"
     private const val PICKED_DIR = "audio/picked"
-    private const val BUFFER_BYTES = 64 * 1024
 
     private const val NOT_M4A = "The picked audio isn't an .m4a file"
 

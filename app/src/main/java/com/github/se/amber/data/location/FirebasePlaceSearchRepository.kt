@@ -3,16 +3,16 @@
 package com.github.se.amber.data.location
 
 import android.content.Context
+import com.github.se.amber.data.malformedResponse
+import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.pointOrNull
 import com.google.firebase.Firebase
 import com.google.firebase.app
 import com.google.firebase.functions.FirebaseFunctions
-import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.tasks.await
 
@@ -37,7 +37,7 @@ class FirebasePlaceSearchRepository(
 
   override suspend fun searchNear(query: String, near: GeoLocation?): Result<List<FoundPlace>> {
     if (query.isBlank()) return Result.success(emptyList())
-    return try {
+    return resultOf {
       val callable = functions.getHttpsCallable(FUNCTION)
       callable.setTimeout(PLACE_SEARCH_TIMEOUT.inWholeMilliseconds, TimeUnit.MILLISECONDS)
       val request =
@@ -50,12 +50,9 @@ class FirebasePlaceSearchRepository(
       val places = response?.get(PLACES) as? List<*>
       places?.let {
         Result.success(it.mapNotNull { place -> (place as? Map<*, *>)?.toFoundPlace() })
-      } ?: Result.failure(IOException("The place search gave an answer the app can't read"))
-    } catch (exception: CancellationException) {
-      throw exception
-    } catch (exception: Exception) {
-      Result.failure(exception)
+      } ?: Result.failure(malformedResponse(FUNCTION))
     }
+        .getOrElse { Result.failure(it) }
   }
 
   /**

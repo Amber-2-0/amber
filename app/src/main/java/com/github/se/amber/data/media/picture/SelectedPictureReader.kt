@@ -5,9 +5,10 @@ package com.github.se.amber.data.media.picture
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.util.Log
 import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
+import com.github.se.amber.data.copyToFile
+import com.github.se.amber.data.deleteOrWarn
 import com.google.firebase.Firebase
 import com.google.firebase.app
 import java.io.File
@@ -69,21 +70,16 @@ class SelectedPictureReaderAndroid(
             )
 
         try {
-          val input =
-              requireNotNull(appContext.contentResolver.openInputStream(parsedUri)) {
-                "Could not open selected picture"
-              }
-
-          input.use { source ->
-            file.outputStream().use { destination -> source.copyTo(destination) }
-          }
+          appContext.contentResolver.copyToFile(
+              parsedUri,
+              file,
+              cannotOpen = "Could not open selected picture",
+          )
 
           decodePickedImage(file)
         } catch (e: Throwable) {
           // nothing else knows about the copy, so it would stay in the cache
-          if (!file.delete() && file.exists()) {
-            Log.w(TAG, "Couldn't delete the copy ${file.name}")
-          }
+          file.deleteOrWarn(TAG, "Couldn't delete the copy ${file.name}")
           throw e
         }
       }

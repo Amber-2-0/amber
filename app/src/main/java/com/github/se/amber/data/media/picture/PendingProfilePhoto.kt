@@ -1,11 +1,13 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
 import android.util.Log
+import com.github.se.amber.data.deleteOrWarn
+import com.github.se.amber.data.resultOf
 import java.io.File
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -60,7 +62,7 @@ class PendingProfilePhoto(
    * exception that escaped [PersonPhotoRepository.savePendingPhoto].
    */
   suspend fun saveGalleryFile(file: File): Result<Unit> =
-      save(file).also { withContext(ioDispatcher) { deleteQuietly(file) } }
+      save(file).also { withContext(ioDispatcher) { file.deleteOrWarn(TAG) } }
 
   /**
    * Saves the camera picture [file] from [uri] as the pending photo and shows it, then discards
@@ -84,32 +86,18 @@ class PendingProfilePhoto(
    * the outcome of the save or cancel.
    */
   suspend fun discard(uri: String) {
-    try {
-      camera.discard(uri)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Log.e(TAG, "Couldn't discard the capture", e)
-    }
+    resultOf { camera.discard(uri) }
+        .onFailure { e -> Log.e(TAG, "Couldn't discard the capture", e) }
   }
 
-  private suspend fun save(file: File): Result<Unit> =
-      try {
-        photos.savePendingPhoto(file).map { pending ->
-          shown = pending
-          version++
-          Unit
-        }
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        Result.failure(e)
+  private suspend fun save(file: File): Result<Unit> = resultOf {
+    photos.savePendingPhoto(file).getOrThrow()
+  }
+      .map { pending ->
+        shown = pending
+        version++
+        Unit
       }
-
-  /** Deletes [file]. A file that is already gone is fine, and a failure is only logged. */
-  private fun deleteQuietly(file: File) {
-    if (!file.delete() && file.exists()) Log.w(TAG, "Couldn't delete ${file.name}")
-  }
 
   private companion object {
     const val TAG = "PendingProfilePhoto"

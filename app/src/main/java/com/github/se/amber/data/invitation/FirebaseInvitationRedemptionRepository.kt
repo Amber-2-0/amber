@@ -3,11 +3,16 @@
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.FirebaseFailure
+import com.github.se.amber.data.failure
+import com.github.se.amber.data.malformedResponse
+import com.github.se.amber.data.mapFailure
 import com.github.se.amber.data.media.causedByConnection
+import com.github.se.amber.data.reason
+import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.user.Role
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.tasks.await
 
 /** Firebase Functions-backed implementation of [InvitationRedemptionRepository]. */
@@ -20,7 +25,7 @@ class FirebaseInvitationRedemptionRepository(
       return Result.failure(InvitationError.InvalidCode)
     }
 
-    return try {
+    return resultOf {
       val result =
           functions
               .getHttpsCallable(REDEEM_INVITATION_FUNCTION)
@@ -28,13 +33,12 @@ class FirebaseInvitationRedemptionRepository(
               .await()
 
       result.data.toInvitationRedemptionResult()
-    } catch (exception: CancellationException) {
-      throw exception
-    } catch (exception: FirebaseFunctionsException) {
-      Result.failure(exception.toInvitationError())
-    } catch (exception: Exception) {
-      Result.failure(InvitationError.Unknown(exception))
     }
+        .mapFailure { exception ->
+          if (exception is FirebaseFunctionsException) exception.toInvitationError()
+          else InvitationError.Unknown(exception)
+        }
+        .getOrElse { Result.failure(it) }
   }
 
   private fun Any?.toInvitationRedemptionResult(): Result<InvitationRedemptionResult> {
@@ -51,11 +55,7 @@ class FirebaseInvitationRedemptionRepository(
   }
 
   private fun malformedResponse(): Result<Nothing> =
-      Result.failure(
-          InvitationError.Unknown(
-              IllegalStateException("redeemInvitation returned an invalid response"),
-          ),
-      )
+      Result.failure(InvitationError.Unknown(malformedResponse(REDEEM_INVITATION_FUNCTION)))
 
   private fun FirebaseFunctionsException.toInvitationError(): InvitationError =
       // Offline, the call never reaches the server and Firebase reports it as INTERNAL, with the
@@ -64,16 +64,20 @@ class FirebaseInvitationRedemptionRepository(
       else
           when (code) {
             FirebaseFunctionsException.Code.INVALID_ARGUMENT -> InvitationError.InvalidCode
-            FirebaseFunctionsException.Code.NOT_FOUND -> InvitationError.InvitationNotFound
-            FirebaseFunctionsException.Code.UNAVAILABLE,
-            FirebaseFunctionsException.Code.DEADLINE_EXCEEDED -> InvitationError.Network
             FirebaseFunctionsException.Code.FAILED_PRECONDITION -> toPreconditionError()
-            else -> InvitationError.Unknown(this)
+            else ->
+                when (failure) {
+                  FirebaseFailure.NOT_FOUND -> InvitationError.InvitationNotFound
+                  FirebaseFailure.NETWORK -> InvitationError.Network
+                  FirebaseFailure.PERMISSION_DENIED,
+                  FirebaseFailure.NOT_AUTHENTICATED,
+                  FirebaseFailure.UNKNOWN -> InvitationError.Unknown(this)
+                }
           }
 
   /** Maps the backend's machine-readable `details.reason`; the message is for logs only. */
   private fun FirebaseFunctionsException.toPreconditionError(): InvitationError =
-      when ((details as? Map<*, *>)?.get(REASON_KEY)) {
+      when (reason) {
         "INVITATION_ALREADY_REDEEMED" -> InvitationError.InvitationAlreadyUsed
         "INVITATION_EXPIRED" -> InvitationError.InvitationExpired
         "ALREADY_CIRCLE_MEMBER" -> InvitationError.UserAlreadyBelongsToCircle
@@ -89,6 +93,5 @@ class FirebaseInvitationRedemptionRepository(
     const val INVITATION_CODE_KEY = "code"
     const val CARE_CIRCLE_ID_KEY = "circleId"
     const val ROLE_KEY = "role"
-    const val REASON_KEY = "reason"
   }
 }

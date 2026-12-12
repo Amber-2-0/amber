@@ -1,13 +1,14 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
 import android.content.ContentResolver
 import android.content.Context
-import android.util.Log
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import com.github.se.amber.data.deleteOrWarn
 import com.google.firebase.Firebase
 import com.google.firebase.app
 import java.io.File
@@ -93,7 +94,7 @@ class CapturedPictureSourceAndroid(
 
   /** A file that can't be deleted is deleted with the next capture's leftovers. */
   private fun delete(file: File) {
-    if (!file.delete() && file.exists()) Log.w(TAG, "Couldn't delete the capture ${file.name}")
+    file.deleteOrWarn(TAG, "Couldn't delete the capture ${file.name}")
   }
 
   /**

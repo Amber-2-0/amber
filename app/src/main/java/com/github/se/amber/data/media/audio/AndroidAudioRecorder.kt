@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.audio
 
@@ -8,7 +9,7 @@ import android.content.pm.PackageManager
 import android.media.MediaRecorder
 import android.os.Build
 import android.os.SystemClock
-import android.util.Log
+import com.github.se.amber.data.deleteOrWarn
 import com.github.se.amber.data.media.MAX_FILE_BYTES
 import java.io.File
 import java.io.IOException
@@ -337,11 +338,8 @@ class AndroidAudioRecorder(
    * Deletes [file], and logs a warning if it is still there. A file left behind only wastes space,
    * and the first [start] after the next launch of the app deletes it.
    */
-  private fun deleteOrWarn(file: File) {
-    if (!file.delete() && file.exists()) {
-      Log.w(TAG, "Couldn't delete ${file.name}; it is deleted at the next launch")
-    }
-  }
+  private fun deleteOrWarn(file: File) =
+      file.deleteOrWarn(TAG, "Couldn't delete ${file.name}; it is deleted at the next launch")
 
   internal companion object {
     const val TAG = "AndroidAudioRecorder"

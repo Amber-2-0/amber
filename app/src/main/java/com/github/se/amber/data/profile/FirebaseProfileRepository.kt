@@ -1,23 +1,27 @@
 // Written by Neha Chakraborty and Copilot
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.profile
 
+import com.github.se.amber.data.FirebaseFailure
+import com.github.se.amber.data.SignedInUser
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
+import com.github.se.amber.data.failure
+import com.github.se.amber.data.firebaseSignedInUser
+import com.github.se.amber.data.mapFailure
+import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.user
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.firestore
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -28,7 +32,7 @@ import kotlinx.coroutines.tasks.await
  */
 class FirebaseProfileRepository(
     private val connectivityMonitor: ConnectivityMonitor,
-    private val auth: FirebaseAuth = Firebase.auth,
+    private val signedInUser: SignedInUser = firebaseSignedInUser(),
     private val firestore: FirebaseFirestore = Firebase.firestore,
 ) : ProfileRepository {
 
@@ -38,8 +42,8 @@ class FirebaseProfileRepository(
       return Result.failure(ProfileCreationError.InvalidPersonDetails)
     }
 
-    val uid = auth.currentUser?.uid ?: return Result.failure(ProfileCreationError.NotAuthenticated)
-    val profileReference = firestore.collection(USERS_COLLECTION).document(uid)
+    val uid = signedInUser.uid() ?: return Result.failure(ProfileCreationError.NotAuthenticated)
+    val profileReference = firestore.user(uid)
     val profile =
         UserProfile(
             uid = uid,
@@ -48,7 +52,7 @@ class FirebaseProfileRepository(
             circleIds = emptyList(),
         )
 
-    return try {
+    return resultOf {
       firestore
           .runTransaction { transaction ->
             if (transaction.get(profileReference).exists()) {
@@ -57,12 +61,9 @@ class FirebaseProfileRepository(
             transaction.set(profileReference, profile)
           }
           .await()
-      Result.success(Unit)
-    } catch (exception: CancellationException) {
-      throw exception
-    } catch (exception: Exception) {
-      Result.failure(exception.toProfileCreationError())
+      Unit
     }
+        .mapFailure { it.toProfileCreationError() }
   }
 
   override suspend fun updateOnboardingProfile(person: Person, role: Role): Result<Unit> {
@@ -71,10 +72,10 @@ class FirebaseProfileRepository(
       return Result.failure(ProfileUpdateError.InvalidPersonDetails)
     }
 
-    val uid = auth.currentUser?.uid ?: return Result.failure(ProfileUpdateError.NotAuthenticated)
-    val profileReference = firestore.collection(USERS_COLLECTION).document(uid)
+    val uid = signedInUser.uid() ?: return Result.failure(ProfileUpdateError.NotAuthenticated)
+    val profileReference = firestore.user(uid)
 
-    return try {
+    return resultOf {
       firestore
           .runTransaction { transaction ->
             val snapshot = transaction.get(profileReference)
@@ -94,16 +95,13 @@ class FirebaseProfileRepository(
             )
           }
           .await()
-      Result.success(Unit)
-    } catch (exception: CancellationException) {
-      throw exception
-    } catch (exception: Exception) {
-      Result.failure(exception.toProfileUpdateError())
+      Unit
     }
+        .mapFailure { it.toProfileUpdateError() }
   }
 
   override suspend fun getCurrentProfile(): Result<UserProfile?> {
-    val uid = auth.currentUser?.uid ?: return Result.failure(ProfileReadError.NotAuthenticated)
+    val uid = signedInUser.uid() ?: return Result.failure(ProfileReadError.NotAuthenticated)
     return getProfile(uid)
   }
 
@@ -111,8 +109,8 @@ class FirebaseProfileRepository(
     // e.g. CareCircle.patientId before the patient joins; document("") would throw
     if (uid.isBlank()) return Result.success(null)
 
-    return try {
-      val snapshot = firestore.collection(USERS_COLLECTION).document(uid).read(connectivityMonitor)
+    return resultOf {
+      val snapshot = firestore.user(uid).read(connectivityMonitor)
       when {
         !snapshot.exists() -> Result.success(null)
         // toObject() would silently fall back to the default role
@@ -128,22 +126,22 @@ class FirebaseProfileRepository(
           profile?.let { Result.success(it) } ?: Result.failure(ProfileReadError.InvalidProfile)
         }
       }
-    } catch (exception: CancellationException) {
-      throw exception
-    } catch (exception: Exception) {
-      Result.failure(exception.toProfileReadError())
     }
+        .mapFailure { it.toProfileReadError() }
+        .getOrElse { Result.failure(it) }
   }
 
   private fun Exception.toProfileReadError(): ProfileReadError =
       when (this) {
         is FirebaseFirestoreException ->
-            when (code) {
-              FirebaseFirestoreException.Code.PERMISSION_DENIED -> ProfileReadError.PermissionDenied
-              FirebaseFirestoreException.Code.UNAUTHENTICATED -> ProfileReadError.NotAuthenticated
-              FirebaseFirestoreException.Code.UNAVAILABLE,
-              FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> ProfileReadError.Network
-              else -> ProfileReadError.Unknown(this)
+            when (failure) {
+              FirebaseFailure.PERMISSION_DENIED -> ProfileReadError.PermissionDenied
+              FirebaseFailure.NOT_AUTHENTICATED -> ProfileReadError.NotAuthenticated
+              FirebaseFailure.NETWORK -> ProfileReadError.Network
+              // Kept as before: a missing profile is read as null, so NOT_FOUND has no error of
+              // its own
+              FirebaseFailure.NOT_FOUND,
+              FirebaseFailure.UNKNOWN -> ProfileReadError.Unknown(this)
             }
         else -> ProfileReadError.Unknown(this)
       }
@@ -151,17 +149,23 @@ class FirebaseProfileRepository(
   private fun Exception.toProfileUpdateError(): ProfileUpdateError =
       when (this) {
         is ProfileUpdateError -> this
-        is FirebaseFirestoreException ->
-            when (code) {
-              FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-                  ProfileUpdateError.PermissionDenied
-              FirebaseFirestoreException.Code.UNAUTHENTICATED -> ProfileUpdateError.NotAuthenticated
-              FirebaseFirestoreException.Code.UNAVAILABLE,
-              FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
-              FirebaseFirestoreException.Code.ABORTED -> ProfileUpdateError.Network
-              else -> ProfileUpdateError.Unknown(this)
-            }
+        is FirebaseFirestoreException -> toProfileUpdateError()
         else -> ProfileUpdateError.Unknown(this)
+      }
+
+  private fun FirebaseFirestoreException.toProfileUpdateError(): ProfileUpdateError =
+      // Kept as before: ABORTED, a transaction that lost to another write, may succeed when tried
+      // again
+      if (code == FirebaseFirestoreException.Code.ABORTED) {
+        ProfileUpdateError.Network
+      } else {
+        when (failure) {
+          FirebaseFailure.PERMISSION_DENIED -> ProfileUpdateError.PermissionDenied
+          FirebaseFailure.NOT_AUTHENTICATED -> ProfileUpdateError.NotAuthenticated
+          FirebaseFailure.NETWORK -> ProfileUpdateError.Network
+          FirebaseFailure.NOT_FOUND,
+          FirebaseFailure.UNKNOWN -> ProfileUpdateError.Unknown(this)
+        }
       }
 
   private fun Exception.toProfileCreationError(): ProfileCreationError =
@@ -173,17 +177,20 @@ class FirebaseProfileRepository(
 
   private fun FirebaseFirestoreException.toProfileCreationError(): ProfileCreationError =
       when (code) {
-        FirebaseFirestoreException.Code.PERMISSION_DENIED -> ProfileCreationError.PermissionDenied
-        FirebaseFirestoreException.Code.UNAUTHENTICATED -> ProfileCreationError.NotAuthenticated
-        FirebaseFirestoreException.Code.UNAVAILABLE,
-        FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
+        // Kept as before: ABORTED, as for an update (see toProfileUpdateError)
         FirebaseFirestoreException.Code.ABORTED -> ProfileCreationError.Network
         FirebaseFirestoreException.Code.ALREADY_EXISTS -> ProfileCreationError.ProfileAlreadyExists
-        else -> ProfileCreationError.Unknown(this)
+        else ->
+            when (failure) {
+              FirebaseFailure.PERMISSION_DENIED -> ProfileCreationError.PermissionDenied
+              FirebaseFailure.NOT_AUTHENTICATED -> ProfileCreationError.NotAuthenticated
+              FirebaseFailure.NETWORK -> ProfileCreationError.Network
+              FirebaseFailure.NOT_FOUND,
+              FirebaseFailure.UNKNOWN -> ProfileCreationError.Unknown(this)
+            }
       }
 
   private companion object {
-    const val USERS_COLLECTION = "users"
     val ROLE_FIELD = UserProfile::role.name
   }
 }

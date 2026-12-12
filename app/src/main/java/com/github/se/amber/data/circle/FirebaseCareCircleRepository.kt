@@ -6,32 +6,35 @@
 package com.github.se.amber.data.circle
 
 import android.util.Log
+import com.github.se.amber.data.FirebaseFailure
+import com.github.se.amber.data.OfflineWrites
+import com.github.se.amber.data.careCircle
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
+import com.github.se.amber.data.failure
 import com.github.se.amber.data.isValidDocumentId
+import com.github.se.amber.data.mapFailure
+import com.github.se.amber.data.newId
+import com.github.se.amber.data.observeSnapshots
+import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.startWithoutWaiting
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.user.Person
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
-import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.firestore
-import java.util.concurrent.Executor
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 
 /**
  * Firebase-backed implementation of [CareCircleRepository] and [SavedPlacesRepository].
@@ -44,17 +47,11 @@ class FirebaseCareCircleRepository(
     private val firestore: FirebaseFirestore = Firebase.firestore,
 ) : CareCircleRepository, SavedPlacesRepository {
 
-  // No replay: a refusal nobody collects is dropped. The buffer keeps a slow collector from losing
-  // a burst of refusals, up to FAILURE_BUFFER of them.
-  private val failures =
-      MutableSharedFlow<PlaceWriteFailure>(
-          extraBufferCapacity = FAILURE_BUFFER,
-          onBufferOverflow = BufferOverflow.DROP_OLDEST,
-      )
+  private val placeWrites = OfflineWrites<PlaceWriteFailure>()
 
-  override val writeFailures: Flow<PlaceWriteFailure> = failures.asSharedFlow()
+  override val writeFailures: Flow<PlaceWriteFailure> = placeWrites.refusals
 
-  override fun newId(): String = newId(firestore.collection(CARE_CIRCLES_COLLECTION))
+  override fun newId(): String = firestore.newId()
 
   override suspend fun getCircle(circleId: String): Result<CareCircle> {
     if (!isValidDocumentId(circleId)) {
@@ -62,8 +59,7 @@ class FirebaseCareCircleRepository(
     }
 
     return circleCall {
-      val circles = firestore.collection(CARE_CIRCLES_COLLECTION)
-      val snapshot = circles.document(circleId).read(connectivityMonitor)
+      val snapshot = circleDocument(circleId).read(connectivityMonitor)
       val circle =
           snapshot.takeIf { it.exists() }?.toObject(CareCircle::class.java)
               ?: return@circleCall Result.failure(CareCircleError.NotFound)
@@ -82,9 +78,7 @@ class FirebaseCareCircleRepository(
     }
 
     return circleCall {
-      val circles = firestore.collection(CARE_CIRCLES_COLLECTION)
-      val circleDocument = circles.document(circleId)
-      val personId = newId(circles)
+      val personId = firestore.newId()
       val savedPerson =
           person.copy(
               id = personId,
@@ -94,9 +88,9 @@ class FirebaseCareCircleRepository(
           )
 
       // Writes one entry to CareCircle.people, without waiting for the server (see addPlace)
-      circleDocument.update(FieldPath.of(PEOPLE_FIELD, personId), savedPerson).addOnFailureListener(
-          DIRECT_EXECUTOR
-      ) { error ->
+      startWithoutWaiting({
+        circleDocument(circleId).update(FieldPath.of(PEOPLE_FIELD, personId), savedPerson)
+      }) { error ->
         Log.e(TAG, "The server refused the person $personId", error)
       }
       Result.success(savedPerson)
@@ -108,21 +102,17 @@ class FirebaseCareCircleRepository(
       return flow { throw CareCircleError.InvalidCircleId }
     }
 
-    return callbackFlow {
-      val registration =
-          circleDocument(circleId).addSnapshotListener { snapshot, error ->
-            when {
-              error != null -> close(error.toCareCircleError())
-              // Offline, a circle never read on this phone isn't a circle without places
-              snapshot?.isMissingFromCache() == true -> close(CareCircleError.Network)
-              snapshot != null -> trySend(snapshot.readPlaces())
-            }
-          }
-      awaitClose { registration.remove() }
-    }
+    return circleDocument(circleId)
+        .observeSnapshots()
+        .map { snapshot ->
+          // Offline, a circle never read on this phone isn't a circle without places
+          if (snapshot.isMissingFromCache()) throw CareCircleError.Network
+          snapshot.readPlaces()
+        }
         // The listener is on the whole circle: a nickname change sends the same places again
         .distinctUntilChanged()
         .conflate()
+        .catch { error -> throw if (error is Exception) error.toCareCircleError() else error }
   }
 
   /** True when the phone has never seen this document and couldn't ask the server. */
@@ -151,7 +141,7 @@ class FirebaseCareCircleRepository(
     return circleCall {
       writePlace(
           circleId,
-          place.copy(id = newId(firestore.collection(CARE_CIRCLES_COLLECTION))),
+          place.copy(id = firestore.newId()),
           PlaceWrite.ADD,
       )
     }
@@ -194,35 +184,22 @@ class FirebaseCareCircleRepository(
     return Result.success(savedPlace)
   }
 
-  private fun circleDocument(circleId: String) =
-      firestore.collection(CARE_CIRCLES_COLLECTION).document(circleId)
+  private fun circleDocument(circleId: String) = firestore.careCircle(circleId)
 
   /**
    * Starts a write without waiting for the server: the phone saves it at once and sends it once
    * online. A refusal that comes later is reported in [writeFailures]. An exception thrown while
    * starting reaches the caller, through [circleCall].
    */
-  private fun startPlaceWrite(placeId: String, write: PlaceWrite, start: () -> Task<Void>) {
-    start().addOnFailureListener(DIRECT_EXECUTOR) { error ->
-      failures.tryEmit(PlaceWriteFailure(placeId, write, error.toCareCircleError()))
-    }
-  }
+  private fun startPlaceWrite(
+      placeId: String,
+      write: PlaceWrite,
+      start: () -> Task<Void>,
+  ) = placeWrites.start(start) { PlaceWriteFailure(placeId, write, it.toCareCircleError()) }
 
-  // To be used any time the same error catching pattern arises
-  private suspend fun <T> circleCall(
-      block: suspend () -> Result<T>,
-  ): Result<T> =
-      try {
-        block()
-      } catch (exception: CancellationException) {
-        throw exception
-      } catch (exception: FirebaseFirestoreException) {
-        Result.failure(exception.toCareCircleError())
-      } catch (exception: Exception) {
-        Result.failure(CareCircleError.Unknown(exception))
-      }
-
-  private fun newId(collection: CollectionReference): String = collection.document().id
+  /** What [block] gave, or what it threw as a [CareCircleError]. A cancellation is rethrown. */
+  private inline fun <T> circleCall(block: () -> Result<T>): Result<T> =
+      resultOf(block).mapFailure { it.toCareCircleError() }.getOrElse { Result.failure(it) }
 
   private fun Exception.toCareCircleError(): CareCircleError =
       when (this) {
@@ -232,25 +209,17 @@ class FirebaseCareCircleRepository(
       }
 
   private fun FirebaseFirestoreException.toCareCircleError(): CareCircleError =
-      when (code) {
-        FirebaseFirestoreException.Code.NOT_FOUND -> CareCircleError.NotFound
-        FirebaseFirestoreException.Code.PERMISSION_DENIED -> CareCircleError.PermissionDenied
-        FirebaseFirestoreException.Code.UNAUTHENTICATED -> CareCircleError.NotAuthenticated
-        FirebaseFirestoreException.Code.UNAVAILABLE,
-        FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> CareCircleError.Network
-        else -> CareCircleError.Unknown(this)
+      when (failure) {
+        FirebaseFailure.NOT_FOUND -> CareCircleError.NotFound
+        FirebaseFailure.PERMISSION_DENIED -> CareCircleError.PermissionDenied
+        FirebaseFailure.NOT_AUTHENTICATED -> CareCircleError.NotAuthenticated
+        FirebaseFailure.NETWORK -> CareCircleError.Network
+        FirebaseFailure.UNKNOWN -> CareCircleError.Unknown(this)
       }
 
   private companion object {
     const val TAG = "FirebaseCareCircleRepository"
-    const val CARE_CIRCLES_COLLECTION = "careCircles"
     const val PLACES_FIELD = "places"
     const val PEOPLE_FIELD = "people"
-
-    /** How many refusals wait for a slow collector before the oldest is dropped. */
-    const val FAILURE_BUFFER = 16
-
-    // Runs the failure listener on the thread that completes the task: it only emits
-    val DIRECT_EXECUTOR = Executor(Runnable::run)
   }
 }

@@ -1,13 +1,23 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.appointment
 
 import android.util.Log
+import com.github.se.amber.data.FirebaseFailure
+import com.github.se.amber.data.OfflineWrites
+import com.github.se.amber.data.SignedInUser
 import com.github.se.amber.data.Synced
+import com.github.se.amber.data.circleAppointments
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
+import com.github.se.amber.data.failure
+import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.isValidDocumentId
+import com.github.se.amber.data.mapFailure
+import com.github.se.amber.data.newId
 import com.github.se.amber.data.observeDocuments
+import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
@@ -20,8 +30,6 @@ import com.github.se.amber.model.calendar.dayWindow
 import com.github.se.amber.model.circle.CareCircle
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -33,12 +41,7 @@ import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestore
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.concurrent.Executor
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
@@ -63,7 +66,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param connectivityMonitor when it says offline, the one-time reads use the phone's copy only, so
  *   they answer at once (see [read]).
  * @param firestore the database the appointments are written to.
- * @param auth gives the signed-in user, who is saved as the creator or the last editor.
+ * @param signedInUser gives the signed-in user, who is saved as the creator or the last editor.
  * @param now gives the current time in epoch milliseconds, for the created and updated times. Only
  *   tests change it.
  * @param phoneZone gives the phone's time zone, which [zone] returns. The days of a window are
@@ -74,18 +77,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 class FirebaseAppointmentRepository(
     private val connectivityMonitor: ConnectivityMonitor,
     private val firestore: FirebaseFirestore = Firebase.firestore,
-    private val auth: FirebaseAuth = Firebase.auth,
+    private val signedInUser: SignedInUser = firebaseSignedInUser(),
     private val now: () -> Long = System::currentTimeMillis,
     private val phoneZone: () -> ZoneId = ZoneId::systemDefault,
 ) : AppointmentRepository {
 
-  // No replay: a failure nobody collects is dropped. The buffer keeps a slow collector from
-  // losing a burst of failures, up to FAILURE_BUFFER of them.
-  private val failures =
-      MutableSharedFlow<AppointmentWriteFailure>(
-          extraBufferCapacity = FAILURE_BUFFER,
-          onBufferOverflow = BufferOverflow.DROP_OLDEST,
-      )
+  private val writes = OfflineWrites<AppointmentWriteFailure>()
 
   // Reads
 
@@ -179,14 +176,8 @@ class FirebaseAppointmentRepository(
    *
    * @return what [read] gave, or a failure with an [AppointmentError].
    */
-  private suspend fun <T> readCatching(read: suspend () -> T): Result<T> =
-      try {
-        Result.success(read())
-      } catch (exception: CancellationException) {
-        throw exception
-      } catch (exception: Exception) {
-        Result.failure(exception.toAppointmentError())
-      }
+  private inline fun <T> readCatching(read: () -> T): Result<T> =
+      resultOf(read).mapFailure { it.toAppointmentError() }
 
   // Writes
 
@@ -195,7 +186,7 @@ class FirebaseAppointmentRepository(
    * `careCircles` collection, but it is not a circle id: Firestore makes the same kind of random id
    * for any collection.
    */
-  override fun newId(): String = firestore.collection(CARE_CIRCLES_COLLECTION).document().id
+  override fun newId(): String = firestore.newId()
 
   /**
    * Writes the whole appointment with `set()`. The patient comes from [circle], never from the
@@ -314,7 +305,7 @@ class FirebaseAppointmentRepository(
         }
     if (error != null) return Result.failure(error)
 
-    val uid = auth.currentUser?.uid ?: return Result.failure(AppointmentError.NotAuthenticated())
+    val uid = signedInUser.uid() ?: return Result.failure(AppointmentError.NotAuthenticated())
     return Result.success(uid)
   }
 
@@ -331,24 +322,15 @@ class FirebaseAppointmentRepository(
       appointmentId: String,
       write: AppointmentWrite,
       start: () -> Task<Void>,
-  ): Result<Unit> =
-      try {
-        start().addOnFailureListener(DIRECT_EXECUTOR) { error ->
-          failures.tryEmit(
-              AppointmentWriteFailure(appointmentId, write, error.toAppointmentError())
-          )
-        }
-        Result.success(Unit)
-      } catch (exception: CancellationException) {
-        throw exception
-      } catch (exception: Exception) {
-        Result.failure(exception.toAppointmentError())
-      }
+  ): Result<Unit> = resultOf {
+    writes.start(start) { AppointmentWriteFailure(appointmentId, write, it.toAppointmentError()) }
+  }
+      .mapFailure { it.toAppointmentError() }
 
   // Sync
 
   /** The refusals reported by the write listeners. */
-  override val writeFailures: Flow<AppointmentWriteFailure> = failures.asSharedFlow()
+  override val writeFailures: Flow<AppointmentWriteFailure> = writes.refusals
 
   /**
    * Waits up to [AppointmentRepository.UNSYNCED_WAIT] for Firestore's `waitForPendingWrites()`.
@@ -356,18 +338,16 @@ class FirebaseAppointmentRepository(
    * counts as not sent. A wait that fails, for example because the user changed, counts as not sent
    * too.
    */
-  override suspend fun hasUnsyncedWrites(): Boolean =
-      try {
-        // await() gives null for a Task<Void>, so true marks that the wait finished in time
-        val sent =
-            withTimeoutOrNull(AppointmentRepository.UNSYNCED_WAIT) {
-              firestore.waitForPendingWrites().await()
-              true
-            }
-        sent == null
-      } catch (exception: CancellationException) {
-        throw exception
-      } catch (exception: Exception) {
+  override suspend fun hasUnsyncedWrites(): Boolean = resultOf {
+    // await() gives null for a Task<Void>, so true marks that the wait finished in time
+    val sent =
+        withTimeoutOrNull(AppointmentRepository.UNSYNCED_WAIT) {
+          firestore.waitForPendingWrites().await()
+          true
+        }
+    sent == null
+  }
+      .getOrElse { exception ->
         Log.w(TAG, "Couldn't wait for the pending writes", exception)
         true
       }
@@ -376,10 +356,7 @@ class FirebaseAppointmentRepository(
 
   /** @return the appointments of the circle, at careCircles/{circleId}/appointments. */
   private fun appointments(circleId: String): CollectionReference =
-      firestore
-          .collection(CARE_CIRCLES_COLLECTION)
-          .document(circleId)
-          .collection(APPOINTMENTS_COLLECTION)
+      firestore.circleAppointments(circleId)
 
   /** @return the document at careCircles/{circleId}/appointments/{appointmentId}. */
   private fun document(circleId: String, appointmentId: String): DocumentReference =
@@ -463,12 +440,14 @@ class FirebaseAppointmentRepository(
       when (this) {
         is AppointmentError -> this
         is FirebaseFirestoreException ->
-            when (code) {
-              FirebaseFirestoreException.Code.NOT_FOUND -> AppointmentError.NotFound()
-              FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-                  AppointmentError.PermissionDenied()
-              FirebaseFirestoreException.Code.UNAUTHENTICATED -> AppointmentError.NotAuthenticated()
-              else -> AppointmentError.Unknown(this)
+            when (failure) {
+              FirebaseFailure.NOT_FOUND -> AppointmentError.NotFound()
+              FirebaseFailure.PERMISSION_DENIED -> AppointmentError.PermissionDenied()
+              FirebaseFailure.NOT_AUTHENTICATED -> AppointmentError.NotAuthenticated()
+              // Kept as before: appointments have no network error. A read offline falls back on
+              // the cache, and a write doesn't wait for the server
+              FirebaseFailure.NETWORK,
+              FirebaseFailure.UNKNOWN -> AppointmentError.Unknown(this)
             }
         else -> AppointmentError.Unknown(this)
       }
@@ -480,15 +459,6 @@ class FirebaseAppointmentRepository(
   internal companion object {
     /** The tag of this repository's log lines. */
     private const val TAG = "FirebaseAppointmentRepository"
-
-    /** The collection of the care circles, which hold the appointments. */
-    private const val CARE_CIRCLES_COLLECTION = "careCircles"
-
-    /** The collection of the appointments, inside each care circle. */
-    private const val APPOINTMENTS_COLLECTION = "appointments"
-
-    /** How many refusals wait for a slow collector of [writeFailures]. */
-    private const val FAILURE_BUFFER = 16
 
     /** The first start, which the calendar's query and an edit use. */
     @JvmField val START_AT_FIELD = Appointment::startAt.name
@@ -520,12 +490,6 @@ class FirebaseAppointmentRepository(
     private val EVERY_PATH = "$RECURRENCE_FIELD.${Recurrence::every.name}"
     private val UNTIL_AT_PATH = "$RECURRENCE_FIELD.${Recurrence::untilAt.name}"
     private val ZONE_ID_PATH = "$RECURRENCE_FIELD.${Recurrence::zoneId.name}"
-
-    /**
-     * Runs the failure listener on the thread that completes the task, not on the main thread.
-     * `tryEmit` is safe from any thread, and tests then need no Android looper.
-     */
-    private val DIRECT_EXECUTOR = Executor(Runnable::run)
 
     /**
      * The paths an edit writes for [recurrence]. Each field of a series is its own path, and the
