@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Photo
-import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -28,6 +28,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,6 +40,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
+import com.github.se.amber.ui.theme.UPLOAD_TAB_SEND_ICON_ROTATION_DEGREES
 
 /** Stable tab keys, used in test tags. They are never shown; the visible text is [Tab.label]. */
 internal const val HOME_TAB_KEY = "Home"
@@ -111,7 +113,7 @@ sealed class CaregiverTab(
       CaregiverTab(
           UPLOAD_TAB_KEY,
           R.string.navigationTabUpload,
-          Icons.Outlined.PhotoCamera,
+          Icons.AutoMirrored.Outlined.Send,
           CaregiverScreen.Upload,
       )
 
@@ -229,7 +231,12 @@ fun BottomNavigationMenu(
                   Icon(
                       imageVector = tab.icon,
                       contentDescription = null,
-                      modifier = Modifier.size(tab.iconSize),
+                      modifier =
+                          Modifier.size(tab.iconSize).then(
+                              if (tab == CaregiverTab.Upload)
+                                  Modifier.rotate(UPLOAD_TAB_SEND_ICON_ROTATION_DEGREES)
+                              else Modifier,
+                          ),
                   )
                 },
                 label = {

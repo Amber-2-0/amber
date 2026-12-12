@@ -212,6 +212,12 @@ val CAREGIVER_ICON_SIZE = 24.dp
 /** Icon size for patient tabs. */
 val PATIENT_ICON_SIZE = 32.dp
 
+/**
+ * Rotation applied to the upload tab's send icon: Material's Send points north-east, this turns it
+ * straight up.
+ */
+const val UPLOAD_TAB_SEND_ICON_ROTATION_DEGREES = -45f
+
 /** Large enough for the searched place to remain visible over map tiles. */
 val PATIENT_SEARCH_PIN_SIZE = 48.dp
 
