@@ -3,6 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding
 
@@ -11,6 +12,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.RecordingActiveCircle
+import com.github.se.amber.data.media.picture.FakeCurrentUser
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
@@ -47,6 +50,7 @@ class CreateCareCircleViewModelTest {
   private val createdCircle = CareCircle(id = "circle-1", name = "Family")
   private val photos = FakePersonPhotoRepository()
   private val circles = mockk<CareCircleRepository>()
+  private val activeCircles = RecordingActiveCircle()
   private lateinit var repository: FakeOnboardingRepository
   private lateinit var viewModel: CreateCareCircleViewModel
 
@@ -62,8 +66,8 @@ class CreateCareCircleViewModelTest {
     // createInitialCareCircle returns the circle before its bucket exists.
     coEvery { circles.getCircle(any()) } returns
         Result.success(createdCircle.copy(storageBucket = "bucket"))
-    viewModel =
-        CreateCareCircleViewModel(repository, photos, circles, CoroutineScope(Dispatchers.Main))
+    activeCircles.stored.clear()
+    viewModel = createViewModel(CoroutineScope(Dispatchers.Main))
   }
 
   @After
@@ -157,7 +161,7 @@ class CreateCareCircleViewModelTest {
     val file = File("pending.jpg")
     photos.pendingPhoto = file
     photos.uploadGate = CompletableDeferred()
-    val scoped = CreateCareCircleViewModel(repository, photos, circles, uploadScope = this)
+    val scoped = createViewModel(uploadScope = this)
     scoped.onNameChange("Family")
     scoped.createCareCircle()
     advanceUntilIdle()
@@ -295,6 +299,46 @@ class CreateCareCircleViewModelTest {
     }
   }
 
+  @Test
+  fun successfulCreationMakesTheNewCircleActive() = runTest {
+    viewModel.onNameChange("Family")
+    viewModel.createCareCircle()
+    advanceUntilIdle()
+
+    assertEquals(listOf(UID to "circle-1"), activeCircles.stored)
+  }
+
+  @Test
+  fun failedCreationLeavesTheActiveCircleUnchanged() = runTest {
+    repository.result = Result.failure(OnboardingError.Network)
+    viewModel.onNameChange("Family")
+    viewModel.createCareCircle()
+    advanceUntilIdle()
+
+    assertTrue(activeCircles.stored.isEmpty())
+  }
+
+  @Test
+  fun creationSucceedsEvenWhenTheActiveCircleCannotBeStored() = runTest {
+    activeCircles.failure = IllegalStateException("disk full")
+    viewModel.onNameChange("Family")
+    viewModel.createCareCircle()
+    advanceUntilIdle()
+
+    assertTrue(viewModel.uiState.value.isCreated)
+  }
+
+  /** The ViewModel under test, with [UID] signed in and every repository faked. */
+  private fun createViewModel(uploadScope: CoroutineScope) =
+      CreateCareCircleViewModel(
+          repository,
+          photos,
+          circles,
+          uploadScope,
+          activeCircleRepository = activeCircles,
+          authRepository = FakeCurrentUser(UID),
+      )
+
   /** Clears [vm] the way Android does when its screen is gone: its store is cleared. */
   private fun clear(vm: CreateCareCircleViewModel) {
     val store = ViewModelStore()
@@ -318,5 +362,9 @@ class CreateCareCircleViewModelTest {
       thrown?.let { throw it }
       return pending?.await() ?: result
     }
+  }
+
+  private companion object {
+    const val UID = "user-1"
   }
 }

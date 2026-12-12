@@ -2,6 +2,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding
 
@@ -19,6 +20,8 @@ import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
+import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleRepository
+import com.github.se.amber.ui.authentication.signOut.PreviewSignOutAuthRepository
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleScreen
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleTestTags
@@ -46,7 +49,15 @@ class CreateCareCircleInstrumentedTest {
   @Before
   fun setUp() {
     repository = FakeOnboardingRepository()
-    viewModel = CreateCareCircleViewModel(repository, UnusedPhotos, ReadyCircles)
+    viewModel =
+        CreateCareCircleViewModel(
+            repository,
+            UnusedPhotos,
+            ReadyCircles,
+            // Nobody signed in: the new circle is not stored as active, and Firebase is not used
+            activeCircleRepository = PreviewActiveCircleRepository,
+            authRepository = PreviewSignOutAuthRepository,
+        )
     createdCount.set(0)
     composeTestRule.setContent {
       AmberAppTheme(darkTheme = false, dynamicColor = false) {
