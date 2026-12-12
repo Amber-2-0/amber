@@ -86,7 +86,7 @@ fun ProfilePhotoPicker(
       Box(
           Modifier.size(SURFACE_BIG)
               .clip(CircleShape)
-              .background(MaterialTheme.colorScheme.tertiary)
+              .background(MaterialTheme.colorScheme.secondaryContainer)
               .clickable(
                   enabled = canOpen,
                   onClickLabel = stringResource(R.string.createProfileAddPhoto),
@@ -116,13 +116,13 @@ fun ProfilePhotoPicker(
           Icon(
               Icons.Outlined.Person,
               contentDescription = null,
-              tint = MaterialTheme.colorScheme.onTertiary,
+              tint = MaterialTheme.colorScheme.onSecondaryContainer,
           )
         } else {
           Text(
               name.trim().take(1).uppercase(LocalConfiguration.current.locales[0]),
               style = MaterialTheme.typography.titleMedium,
-              color = MaterialTheme.colorScheme.onTertiary,
+              color = MaterialTheme.colorScheme.onSecondaryContainer,
           )
         }
       }
@@ -151,7 +151,7 @@ fun ProfilePhotoPicker(
     Text(
         stringResource(R.string.createProfileAddPhotoOptional),
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.outline,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }
 }

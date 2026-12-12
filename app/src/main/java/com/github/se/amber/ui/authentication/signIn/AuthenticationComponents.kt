@@ -2,11 +2,13 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication.signIn
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,7 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -38,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -66,7 +69,6 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
-import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.SURFACE_SMALL
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialog
@@ -74,6 +76,7 @@ import com.github.se.amber.ui.utils.PopupDialog
 /** Test tags of the components shared by the authentication screens. */
 internal object AuthenticationComponentTestTags {
   const val TERMS_FOOTER = "authentication_terms_footer"
+  const val BUTTON_LEADING_ICON = "authentication_button_leading_icon"
   const val HIGHLIGHTS = "authentication_highlights"
   const val TERMS_DOCUMENT = "authentication_terms_document"
   const val TERMS_DOCUMENT_CLOSE = "authentication_terms_document_close"
@@ -190,18 +193,25 @@ internal fun AuthenticationButton(
       onClick = onClick,
       enabled = enabled,
       modifier = modifier.fillMaxWidth().height(CAREGIVER_BUTTON_HEIGHT_BIG),
-      shape = RoundedCornerShape(ROUND_CORNER),
+      shape = MaterialTheme.shapes.large,
       colors =
           ButtonDefaults.buttonColors(
-              containerColor = MaterialTheme.colorScheme.tertiary,
-              contentColor = MaterialTheme.colorScheme.onTertiary,
+              containerColor = MaterialTheme.colorScheme.primary,
+              contentColor = MaterialTheme.colorScheme.onPrimary,
           ),
   ) {
     leadingIcon?.let { icon ->
+      // A provider logo has its own colors: a neutral disc keeps them visible on the button
       Image(
           painter = icon,
           contentDescription = null, // Decorative: the button text already describes the action
-          modifier = Modifier.padding(end = CAREGIVER_PADDING_REGULAR).size(SURFACE_SMALL),
+          modifier =
+              Modifier.padding(end = CAREGIVER_PADDING_REGULAR)
+                  .clip(CircleShape)
+                  .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                  .padding(PADDING_MINI)
+                  .size(SURFACE_SMALL)
+                  .testTag(AuthenticationComponentTestTags.BUTTON_LEADING_ICON),
       )
     }
     AuthenticationText(
@@ -356,7 +366,7 @@ internal fun ConsentDialog(
       AuthenticationText(
           text = stringResource(R.string.consentDeclineHint),
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.outline,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
   }

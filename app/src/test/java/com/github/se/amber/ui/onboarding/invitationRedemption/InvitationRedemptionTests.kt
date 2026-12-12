@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
@@ -114,7 +115,10 @@ class InvitationRedemptionUITests {
   fun emptyCodeErrorIsShownInFrench() {
     setScreen()
 
-    composeTestRule.onNodeWithTag(InvitationRedemptionTestTags.SUBMIT_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(InvitationRedemptionTestTags.SUBMIT_BUTTON)
+        .performScrollTo()
+        .performClick()
     composeTestRule.waitForIdle()
 
     assertCodeErrorIs("Saisissez un code d'invitation, puis réessayez.")
@@ -126,7 +130,10 @@ class InvitationRedemptionUITests {
     setScreen()
 
     composeTestRule.onNodeWithTag(InvitationRedemptionTestTags.CODE_INPUT).performTextInput("ABCD")
-    composeTestRule.onNodeWithTag(InvitationRedemptionTestTags.SUBMIT_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(InvitationRedemptionTestTags.SUBMIT_BUTTON)
+        .performScrollTo()
+        .performClick()
     composeTestRule.waitForIdle()
 
     assertCodeErrorIs("Saisissez les 8 caractères")

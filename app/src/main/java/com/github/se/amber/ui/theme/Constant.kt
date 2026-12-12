@@ -4,6 +4,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.theme
 
@@ -65,7 +66,8 @@ const val CAREGIVER_BUTTON_WIDTH_MEDIUM = 0.5f
 const val CAREGIVER_BUTTON_WIDTH_ENORMOUS = 1f
 
 // ------- PATIENT BUTTON -------
-val PATIENT_BUTTON_HEIGHT_SMALL = 52.dp
+// 56.dp is the smallest target a patient is given, a little above Material's 48.dp minimum.
+val PATIENT_BUTTON_HEIGHT_SMALL = 56.dp
 val PATIENT_BUTTON_HEIGHT_MEDIUM = 96.dp
 val PATIENT_BUTTON_HEIGHT_BIG = 120.dp
 
@@ -78,13 +80,25 @@ const val PATIENT_BUTTON_WIDTH_BIG = 1f
 const val TEXT_STORY_COLLAPSED_MAX_LINES = 4
 
 // ------- BOX -------
-val ROUND_CORNER = 12.dp
-
+// Corner radii, also given to MaterialTheme.shapes (extraSmall to extraLarge) in Theme.kt.
+// Prefer MaterialTheme.shapes.<size> in new code.
+val ROUND_CORNER_MINI = 8.dp
+val ROUND_CORNER_SMALL = 12.dp
+val ROUND_CORNER = 16.dp
+val ROUND_CORNER_BIG = 24.dp
+val ROUND_CORNER_ENORMOUS = 28.dp
 val DIVIDER_THICKNESS = 1.dp
 val DIVIDER_THICKNESS_PATIENT = 2.dp
 
-val BORDER_THICKNESS = 3.dp
-val BORDER_THICKNESS_PATIENT = 3.dp
+// This constant will be renamed BORDER_THICKNESS_CAREGIVER when less Pr are open.
+// Currently, this would create too much conflicts.
+val BORDER_THICKNESS = 1.dp
+
+// Thicker than the caregiver border: a patient must see the edge of a control at a glance.
+val BORDER_THICKNESS_PATIENT = 2.dp
+
+/** Shadow under a filled patient button, so that it reads as something to press. */
+val PATIENT_BUTTON_ELEVATION = 2.dp
 
 /** The border of an outlined caregiver button, such as "Only this one" in the delete popup. */
 val CAREGIVER_BUTTON_BORDER_WIDTH = 2.dp
@@ -226,7 +240,10 @@ val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp
 // ------- RelatedPersonButton -------
 
 /** Maximum width of the button of a related person: the name wraps beyond it. */
-val RELATED_PERSON_BUTTON_MAX_WIDTH = 120.dp
+val RELATED_PERSON_BUTTON_MAX_WIDTH = 160.dp
+
+/** Minimum height of the button of a related person: Material's smallest touch target. */
+val RELATED_PERSON_BUTTON_MIN_HEIGHT = 48.dp
 
 // ------- GUIDANCE -------
 /** Zoom of the route map: a few streets around the patient, so the turns can be seen. */

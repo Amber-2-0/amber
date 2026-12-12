@@ -2,6 +2,8 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -9,15 +11,20 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,7 +35,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,8 +46,12 @@ import com.github.se.amber.ui.authentication.DisplayAuthenticationButton
 import com.github.se.amber.ui.authentication.authenticationTextStyle
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_FIFTEENTH
+import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 
@@ -46,6 +59,7 @@ import com.github.se.amber.ui.utils.asString
 object DeleteAccountTestTags {
   const val TITLE = "delete_account_title"
   const val EXPLANATION = "delete_account_explanation"
+  const val WARNINGS = "delete_account_warnings"
   const val BUTTON = "delete_account_button"
 }
 
@@ -64,7 +78,6 @@ object DeleteAccountTestTags {
  * @param credentialManager Requests a fresh Google credential when deletion is confirmed.
  * @param onBack Returns to parameters when deletion is not running.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeleteAccountScreen(
     isPatient: Boolean = true,
@@ -91,7 +104,10 @@ fun DeleteAccountScreen(
   }
 
   Scaffold(
+      containerColor = MaterialTheme.colorScheme.background,
+      contentColor = MaterialTheme.colorScheme.onBackground,
       topBar = {
+        // No way back while the account is being deleted
         CancelTopBar(
             title = stringResource(R.string.deleteAccountTitle),
             titleTestTag = DeleteAccountTestTags.TITLE,
@@ -115,23 +131,41 @@ fun DeleteAccountScreen(
               verticalArrangement = Arrangement.spacedBy(padding, Alignment.CenterVertically),
               horizontalAlignment = Alignment.CenterHorizontally,
           ) {
-            Text(
-                text =
-                    stringResource(
-                        if (isPatient) R.string.deleteAccountPatientExplanation
-                        else R.string.deleteAccountCaregiverExplanation
-                    ),
-                color = MaterialTheme.colorScheme.onBackground,
-                style = textStyle,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().testTag(DeleteAccountTestTags.EXPLANATION),
-            )
-            uiState.warnings.forEach { warning ->
-              Text(
-                  text = warning.asString(resources),
-                  color = MaterialTheme.colorScheme.error,
-                  style = textStyle,
-                  textAlign = TextAlign.Center,
+            // The warning is shown even when this account is not the last one in a community
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ) {
+              Row(
+                  modifier = Modifier.padding(padding),
+                  horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
+                  verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Icon(
+                    imageVector = Icons.Outlined.WarningAmber,
+                    contentDescription = null, // the explanation next to it says it
+                    modifier = Modifier.size(PATIENT_ICON_SIZE),
+                )
+                Text(
+                    text =
+                        stringResource(
+                            if (isPatient) R.string.deleteAccountPatientExplanation
+                            else R.string.deleteAccountCaregiverExplanation
+                        ),
+                    style = textStyle,
+                    modifier =
+                        Modifier.weight(WEIGHT_ONE).testTag(DeleteAccountTestTags.EXPLANATION),
+                )
+              }
+            }
+            if (uiState.warnings.isNotEmpty()) {
+              DeleteAccountWarnings(
+                  modifier = Modifier.testTag(DeleteAccountTestTags.WARNINGS),
+                  warnings = uiState.warnings.map { it.asString(resources) },
+                  textStyle = textStyle,
+                  padding = padding,
               )
             }
             when {
@@ -173,4 +207,46 @@ fun DeleteAccountScreen(
         }
       },
   )
+}
+
+/**
+ * The consequences of the deletion, on one error card with a warning icon: a warning is never told
+ * by its color alone.
+ *
+ * @param modifier Modifier applied to the card.
+ * @param warnings The warnings, already translated, one per line.
+ * @param textStyle Style of the warnings, larger for a patient.
+ * @param padding Padding inside the card, larger for a patient.
+ */
+@Composable
+private fun DeleteAccountWarnings(
+    modifier: Modifier = Modifier,
+    warnings: List<String> = emptyList(),
+    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    padding: Dp,
+) {
+  Surface(
+      modifier = modifier.fillMaxWidth(),
+      shape = MaterialTheme.shapes.large,
+      color = MaterialTheme.colorScheme.errorContainer,
+      contentColor = MaterialTheme.colorScheme.onErrorContainer,
+  ) {
+    Row(
+        modifier = Modifier.padding(padding),
+        horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Icon(
+          imageVector = Icons.Outlined.WarningAmber,
+          contentDescription = null, // the warnings next to it say it all
+          modifier = Modifier.size(PATIENT_ICON_SIZE),
+      )
+      Column(
+          modifier = Modifier.weight(WEIGHT_ONE),
+          verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+      ) {
+        warnings.forEach { warning -> Text(text = warning, style = textStyle) }
+      }
+    }
+  }
 }
