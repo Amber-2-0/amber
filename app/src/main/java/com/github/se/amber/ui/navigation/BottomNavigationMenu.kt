@@ -217,6 +217,7 @@ fun BottomNavigationMenu(
         color = MaterialTheme.colorScheme.outlineVariant,
     )
 
+    val isPatientBar = tabs.firstOrNull() is PatientTab
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -248,7 +249,10 @@ fun BottomNavigationMenu(
                         selectedTextColor = MaterialTheme.colorScheme.primary,
                         indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // Patient text must meet 7:1 contrast; onSurfaceVariant is not allowed.
+                        unselectedTextColor =
+                            if (isPatientBar) MaterialTheme.colorScheme.onSurface
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
             )
           }

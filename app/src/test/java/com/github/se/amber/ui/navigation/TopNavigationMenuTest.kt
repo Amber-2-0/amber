@@ -37,7 +37,7 @@ class TopNavigationMenuRobolectricTest {
     composeTestRule.setContent { AmberAppTheme { TopNavigationMenu() } }
 
     composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.navigationCancel))
   }
@@ -65,7 +65,7 @@ class TopNavigationMenuRobolectricTest {
     }
 
     composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
         .assertTextEquals(string(R.string.navigationSignOut))
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
 
@@ -77,7 +77,7 @@ class TopNavigationMenuRobolectricTest {
     composeTestRule.setContent { TopNavigationMenuPreview() }
 
     composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.navigationCancel))
   }
@@ -140,7 +140,9 @@ class TopNavigationMenuRobolectricTest {
   fun labelsAreInFrenchWhenThePhoneIsInFrench() {
     composeTestRule.setContent { AmberAppTheme { TopNavigationMenu() } }
 
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertTextEquals("Annuler")
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
+        .assertTextEquals("Annuler")
   }
 
   @Test
@@ -150,7 +152,9 @@ class TopNavigationMenuRobolectricTest {
       AmberAppTheme { TopNavigationMenu(action = TopNavigationAction.GO_BACK) }
     }
 
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertTextEquals("Retour")
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
+        .assertTextEquals("Retour")
   }
 
   @Test
@@ -158,7 +162,9 @@ class TopNavigationMenuRobolectricTest {
   fun labelsFallBackToEnglishForAnUnsupportedLanguage() {
     composeTestRule.setContent { AmberAppTheme { TopNavigationMenu() } }
 
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertTextEquals("Cancel")
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
+        .assertTextEquals("Cancel")
   }
 
   // ---------- CancelTopBar ----------

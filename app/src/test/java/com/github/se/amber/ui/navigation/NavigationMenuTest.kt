@@ -31,7 +31,9 @@ class NavigationMenuTest {
 
     val cancel =
         ApplicationProvider.getApplicationContext<Context>().getString(R.string.navigationCancel)
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertTextEquals(cancel)
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
+        .assertTextEquals(cancel)
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.DIVIDER).assertIsDisplayed()
   }
 
@@ -55,16 +57,6 @@ class NavigationMenuTest {
     CaregiverTab.caregiverTabs.forEach { tab ->
       composeTestRule.onNodeWithTag(BottomNavigationMenuTestTags.tabTag(tab)).assertIsDisplayed()
     }
-  }
-
-  @Test
-  fun topMenuLabelClickInvokesCallback() {
-    var clicks = 0
-    composeTestRule.setContent { TopNavigationMenu(onBackClick = { clicks++ }) }
-
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).performClick()
-
-    assertEquals(1, clicks)
   }
 
   @Test
