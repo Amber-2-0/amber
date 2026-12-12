@@ -10,6 +10,7 @@ import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
 import com.github.se.amber.data.appointment.FakeAppointmentRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
@@ -464,7 +465,34 @@ class AppointmentDetailsDeleteViewModelTest {
 
   @Test
   fun byDefaultTheAppsRepositoriesAreUsed() {
-    // The app-wide providers are replaced, so nothing here opens Firebase.
+    useAppProviders()
+
+    val viewModel = AppointmentDetailsViewModel().also { viewModels += it }
+    viewModel.showAppointment(oneOff, ZoneOffset.UTC)
+    viewModel.deleteAppointment()
+
+    assertNull(stored(ONE_OFF))
+  }
+
+  @Test
+  fun byDefaultTheAppsConnectivityMonitorSaysOffline() {
+    useAppProviders()
+    mockkObject(ConnectivityMonitorProvider)
+    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor(online = false)
+    signedIn.loseConnection()
+
+    val viewModel = AppointmentDetailsViewModel().also { viewModels += it }
+    viewModel.showAppointment(oneOff, ZoneOffset.UTC)
+    viewModel.deleteAppointment()
+
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMsgRes)
+    assertEquals(oneOff, stored(ONE_OFF))
+  }
+
+  // ---------- Helpers ----------
+
+  /** Replaces the app-wide providers with this test's fakes, so nothing here opens Firebase. */
+  private fun useAppProviders() {
     mockkObject(AuthRepositoryProvider)
     every { AuthRepositoryProvider.repository } returns signedIn.authRepo
     mockkObject(ProfileRepositoryProvider.Companion)
@@ -476,15 +504,7 @@ class AppointmentDetailsDeleteViewModelTest {
     mockkObject(AppointmentRepositoryProvider.Companion)
     every { AppointmentRepositoryProvider.default } returns
         AppointmentRepositoryProvider { appointments }
-
-    val viewModel = AppointmentDetailsViewModel().also { viewModels += it }
-    viewModel.showAppointment(oneOff, ZoneOffset.UTC)
-    viewModel.deleteAppointment()
-
-    assertNull(stored(ONE_OFF))
   }
-
-  // ---------- Helpers ----------
 
   private fun stored(id: String): Appointment? =
       appointments.appointmentsOf(CIRCLE).firstOrNull { it.id == id }?.copy(patientId = "")

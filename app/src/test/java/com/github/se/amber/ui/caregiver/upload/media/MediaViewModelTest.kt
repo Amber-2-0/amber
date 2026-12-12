@@ -13,6 +13,7 @@ import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.media.picture.CapturedPictureSource
@@ -41,6 +42,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkAll
 import java.io.File
@@ -141,7 +143,7 @@ class MediaViewModelTest {
       capturedPictureSource: CapturedPictureSource = FakeCapturedPictureSource(),
       cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + testDispatcher),
       ioDispatcher: CoroutineDispatcher = testDispatcher,
-      connectivityMonitor: ConnectivityMonitor = FakeConnectivityMonitor(),
+      connectivityMonitor: ConnectivityMonitor? = FakeConnectivityMonitor(),
   ) =
       FakeMediaViewModel(
           mediaRepo = mediaRepo,
@@ -1845,6 +1847,30 @@ class MediaViewModelTest {
   }
 
   @Test
+  fun withoutAMonitorTheAppsOneTellsAPhotoCantBeSent() {
+    mockkObject(ConnectivityMonitorProvider)
+    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor(online = false)
+    loadCircle(CareCircle(id = "circle1"))
+    val file = folder.newFile("default-monitor-draft.jpg")
+    val vm =
+        createViewModel(
+            pictureReader = SelectedPictureReader { pickedImage(file) },
+            connectivityMonitor = null,
+        )
+    vm.choosePersonPhoto("content://gallery/1")
+    vm.setPersonFirstName("Anne")
+
+    vm.addPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
+    assertEquals(
+        MediaViewModelErrorMessage.PERSON_PHOTO_OFFLINE.messageRes,
+        vm.uiState.value.common.errorMsgRes,
+    )
+  }
+
+  @Test
   fun offlineAPersonWithoutAPhotoIsStillAdded() {
     loadCircle(CareCircle(id = "circle1"))
     val saved = Person(id = "person1", firstName = "Anne")
@@ -2491,7 +2517,7 @@ private class FakeMediaViewModel(
     capturedPictureSource: CapturedPictureSource,
     cleanupScope: CoroutineScope,
     ioDispatcher: CoroutineDispatcher,
-    connectivityMonitor: ConnectivityMonitor,
+    connectivityMonitor: ConnectivityMonitor?,
     private val requiresContent: Boolean = true,
 ) :
     MediaViewModel<FakeMediaUIState>(
