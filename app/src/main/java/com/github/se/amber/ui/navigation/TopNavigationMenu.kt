@@ -121,15 +121,15 @@ object AmberTopBarTestTags {
 }
 
 /**
- * Top bar of every screen: an optional back row ([TopNavigationMenu]) above the centered screen
- * title.
+ * Top bar of every screen: a centered title, with an optional back arrow on the same row at the
+ * left. The arrow keeps a content description for TalkBack; there is no "Cancel" / "Go back" label
+ * beside it.
  *
- * It is as tall as its content, so a long or large title is never cut, and it clears the status bar
- * once for both parts.
+ * It is as tall as its content, so a long or large title is never cut, and it clears the status bar.
  *
  * @param modifier Modifier applied to the bar.
- * @param action Label of the back row. Null on a top-level destination, which has no back row.
- * @param onBackClick Called when the back row is tapped.
+ * @param action When non-null, shows the back arrow. Null on a top-level destination.
+ * @param onBackClick Called when the back arrow is tapped.
  * @param title The screen title, usually `DisplayCaregiverTitle` or `DisplayPatientTitle`.
  */
 @Composable
@@ -144,14 +144,31 @@ fun AmberTopBar(
       color = MaterialTheme.colorScheme.background,
       contentColor = MaterialTheme.colorScheme.onBackground,
   ) {
-    Column(modifier = Modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets)) {
-      if (action != null) TopNavigationMenu(action = action, onBackClick = onBackClick)
-      // The title is centered, whether it wraps its content or takes the whole width
-      Box(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = CAREGIVER_PADDING_MEDIUM),
-          contentAlignment = Alignment.Center,
-      ) {
-        title()
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                .padding(horizontal = CAREGIVER_PADDING_MEDIUM),
+        contentAlignment = Alignment.Center,
+    ) {
+      title()
+      if (action != null) {
+        Box(
+            modifier =
+                Modifier.align(Alignment.CenterStart)
+                    .testTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU),
+        ) {
+          IconButton(
+              onClick = onBackClick,
+              modifier = Modifier.testTag(TopNavigationMenuTestTags.BACK_BUTTON),
+          ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = stringResource(R.string.navigationBack),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+          }
+        }
       }
     }
   }
@@ -163,21 +180,18 @@ object CancelTopBarTestTags {
 }
 
 /**
- * [AmberTopBar] of the screens that can be left: the navigation menu, then the centered title. The
- * menu says Cancel by default; screens that only return to the previous screen pass
- * [TopNavigationAction.GO_BACK]. [showCancel] hides the menu (e.g. while an account is being
- * deleted); the status-bar padding keeps the title below the system bar either way. [showTitle]
- * hides the title itself, so its padding does not keep the bar tall (e.g. while the patient is
- * being guided).
+ * [AmberTopBar] of the screens that can be left: a centered title with an optional back arrow on
+ * the same row. [showCancel] hides the arrow (e.g. while an account is being deleted); the
+ * status-bar padding keeps the title below the system bar either way. [showTitle] hides the title
+ * itself, so its padding does not keep the bar tall (e.g. while the patient is being guided).
  *
  * @param modifier Modifier applied to the bar.
- * @param title Text shown under the navigation menu.
+ * @param title Text shown in the bar.
  * @param titleTestTag Test tag applied to the title.
  * @param isPatient When true, uses the patient title style; otherwise the caregiver title.
- * @param showCancel When false, hides [TopNavigationMenu] (e.g. during account deletion).
+ * @param showCancel When false, hides the back arrow (e.g. during account deletion).
  * @param showTitle When false, hides the title (e.g. while the patient is being guided).
- * @param action Label of the navigation menu: [TopNavigationAction.CANCEL] when the user abandons
- *   an upload or a form, [TopNavigationAction.GO_BACK] when the screen only returns.
+ * @param action When [showCancel] is true, passed to [AmberTopBar] so the back arrow is shown.
  * @param onBackClick Called when the back arrow is tapped.
  */
 @Composable
@@ -214,7 +228,7 @@ internal fun TopNavigationMenuPreview() {
   AmberAppTheme(dynamicColor = false) { TopNavigationMenu() }
 }
 
-/** Preview of [AmberTopBar] with its back row and a title, using the Amber application theme. */
+/** Preview of [AmberTopBar] with a back arrow and a title, using the Amber application theme. */
 @Preview(showBackground = true)
 @Composable
 internal fun AmberTopBarPreview() {
