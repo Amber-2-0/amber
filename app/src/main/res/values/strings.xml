@@ -581,11 +581,12 @@
     <string name="guidanceNoSearchResults">No place found. Try another search.</string>
     <string name="guidanceYourPlaces">Your places</string>
     <string name="guidanceKindAppointment">Appointment</string>
+    <string name="guidanceAppointmentAt">Appointment at %1$s</string>
     <string name="guidanceKindSavedPlace">Saved place</string>
     <string name="guidanceKindMemory">Memory</string>
     <string name="guidanceKindSearch">Address</string>
     <string name="guidanceGroupSavedPlaces">Saved places</string>
-    <string name="guidanceGroupAppointment">Today\'s appointment</string>
+    <string name="guidanceGroupAppointment">Today\'s appointments</string>
     <string name="guidanceGroupMemories">Memories</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Finding the way to %1$s…</string>

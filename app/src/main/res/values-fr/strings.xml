@@ -583,6 +583,7 @@
     <string name="guidanceNoSearchResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
     <string name="guidanceYourPlaces">Vos lieux</string>
     <string name="guidanceKindAppointment">Rendez-vous</string>
+    <string name="guidanceAppointmentAt">Rendez-vous à %1$s</string>
     <string name="guidanceKindSavedPlace">Lieu enregistré</string>
     <string name="guidanceKindMemory">Souvenir</string>
     <string name="guidanceKindSearch">Adresse</string>

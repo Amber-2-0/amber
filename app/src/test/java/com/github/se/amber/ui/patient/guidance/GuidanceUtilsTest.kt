@@ -46,11 +46,14 @@ import com.github.se.amber.model.directions.TestRoutes.LEG_METERS
 import com.github.se.amber.model.directions.TestRoutes.L_ROUTE
 import com.github.se.amber.model.directions.TestRoutes.OFF_FIRST_LEG
 import com.github.se.amber.model.directions.TestRoutes.START
+import com.github.se.amber.ui.calendar.appointmentClockText
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.GUIDANCE_PLACE_ICON_SIZE
 import com.github.se.amber.ui.theme.GUIDANCE_PLACE_ROW_PADDING
 import com.github.se.amber.ui.theme.MEMORY_ROWS_SHOWN
+import java.time.LocalDate
+import java.time.LocalTime
 import kotlin.math.ceil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -141,6 +144,15 @@ class GuidanceUtilsTest {
     composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCHING).assertIsDisplayed()
     kinds.values.forEach { composeTestRule.onNodeWithText(string(it)).assertIsDisplayed() }
     composeTestRule.onNodeWithTag(GuidanceTestTags.destination(pharmacy)).performClick()
+
+    // An appointment with its start time says when it is, which tells today's appointments apart
+    val start = LocalDate.now().atTime(LocalTime.NOON)
+    val timed = doctor.copy(startTime = start)
+    state = state.copy(destinations = listOf(timed))
+    val clock = appointmentClockText(start, context.resources.configuration.locales[0])
+    composeTestRule
+        .onNodeWithTag(GuidanceTestTags.destination(timed))
+        .assertTextEquals(timed.name, string(R.string.guidanceAppointmentAt, clock))
 
     state = state.copy(isSearching = false, searchErrorRes = R.string.guidanceSearchError)
     composeTestRule
