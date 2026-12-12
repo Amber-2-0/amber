@@ -36,17 +36,29 @@ class OfflineWrites<F : Any> {
    * @param refusal what to report in [refusals] if the server refuses it.
    */
   fun start(write: () -> Task<Void>, refusal: (Exception) -> F) {
-    write().addOnFailureListener(DIRECT_EXECUTOR) { error -> failures.tryEmit(refusal(error)) }
+    startWithoutWaiting(write) { error -> failures.tryEmit(refusal(error)) }
   }
 
   private companion object {
     /** How many refusals wait for a slow collector before the oldest is dropped. */
     const val REFUSAL_BUFFER = 16
-
-    /**
-     * Runs the failure listener on the thread that completes the task, not on the main thread.
-     * `tryEmit` is safe from any thread, and tests then need no Android looper.
-     */
-    val DIRECT_EXECUTOR = Executor(Runnable::run)
   }
 }
+
+/**
+ * Starts a Firestore write and returns at once, for a write whose refusal only needs [onRefused]
+ * (e.g. a log), not a flow the screens collect. An exception thrown while starting it reaches the
+ * caller.
+ *
+ * @param write starts the write and returns its task.
+ * @param onRefused called with the server's refusal, on the thread that completes the task.
+ */
+fun startWithoutWaiting(write: () -> Task<Void>, onRefused: (Exception) -> Unit) {
+  write().addOnFailureListener(DIRECT_EXECUTOR, onRefused)
+}
+
+/**
+ * Runs the failure listener on the thread that completes the task, not on the main thread.
+ * `tryEmit` is safe from any thread, and tests then need no Android looper.
+ */
+private val DIRECT_EXECUTOR = Executor(Runnable::run)

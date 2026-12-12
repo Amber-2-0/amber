@@ -1,15 +1,16 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.navigation
 
 import androidx.annotation.StringRes
 import com.github.se.amber.R
+import java.time.LocalDate
 
 /**
  * Base interface for all navigation destinations (Screen). Ensures consistent structure across all
@@ -161,6 +162,16 @@ sealed class CaregiverScreen(
           route = "caregiver_saved_places",
           title = R.string.screenTitleCaregiverSavedPlaces,
       )
+
+  data object AddAppointment :
+      CaregiverScreen(
+          route = "caregiver_add_appointment/{${NavArgs.DATE}}",
+          title = R.string.screenTitleCaregiverAddAppointment,
+      ) {
+
+    /** Builds the concrete route for the given day of the appointment. */
+    fun routeFor(date: LocalDate) = "caregiver_add_appointment/$date"
+  }
 }
 
 /**
@@ -186,34 +197,6 @@ sealed class PatientScreen(
           title = R.string.screenTitlePatientSeeMedias,
           isTopLevelDestination = true,
       )
-
-  data object SeePictures :
-      PatientScreen(
-          route = "patient_see_pictures",
-          title = R.string.screenTitlePatientSeePictures,
-      )
-
-  data object SeeAudios :
-      PatientScreen(
-          route = "patient_see_audios",
-          title = R.string.screenTitlePatientSeeAudios,
-      )
-
-  data object SeeTexts :
-      PatientScreen(
-          route = "patient_see_texts",
-          title = R.string.screenTitlePatientSeeTexts,
-      )
-
-  data object SeeMediasSpecificPerson :
-      PatientScreen(
-          route = "patient_see_medias_specific_person/{${NavArgs.PERSON_ID}}",
-          title = R.string.screenTitlePatientSeeMediasSpecificPerson,
-      ) {
-
-    /** Builds the concrete route for the given person. */
-    fun routeFor(personId: String) = "patient_see_medias_specific_person/$personId"
-  }
 
   data object Parameters :
       PatientScreen(
@@ -263,6 +246,34 @@ sealed class CommonScreen(
           route = "common_board_of_people",
           title = R.string.screenTitleCommonBoardOfPeople,
       )
+
+  data object SeePictures :
+      CommonScreen(
+          route = "common_see_pictures",
+          title = R.string.screenTitleCommonSeePictures,
+      )
+
+  data object SeeAudios :
+      CommonScreen(
+          route = "common_see_audios",
+          title = R.string.screenTitleCommonSeeAudios,
+      )
+
+  data object SeeTexts :
+      CommonScreen(
+          route = "common_see_texts",
+          title = R.string.screenTitleCommonSeeTexts,
+      )
+
+  data object SeeMediasSpecificPerson :
+      CommonScreen(
+          route = "common_see_medias_specific_person/{${NavArgs.PERSON_ID}}",
+          title = R.string.screenTitleCommonSeeMediasSpecificPerson,
+      ) {
+
+    /** Builds the concrete route for the given person. */
+    fun routeFor(personId: String) = "common_see_medias_specific_person/$personId"
+  }
 }
 
 /** Routes of the nested navigation graphs, one per user role. */
@@ -276,4 +287,5 @@ object NavGraphs {
 /** Names of the arguments passed in navigation routes. */
 object NavArgs {
   const val PERSON_ID = "personId"
+  const val DATE = "date"
 }

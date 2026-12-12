@@ -11,12 +11,15 @@ import com.github.se.amber.data.OfflineWrites
 import com.github.se.amber.data.WriteFailure
 import com.github.se.amber.data.WriteKind
 import com.github.se.amber.data.careCircle
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.failure
 import com.github.se.amber.data.isValidDocumentId
 import com.github.se.amber.data.mapFailure
 import com.github.se.amber.data.newId
 import com.github.se.amber.data.observeSnapshots
 import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.startWithoutWaiting
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.user.Person
@@ -33,10 +36,15 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.tasks.await
 
-/** Firebase-backed implementation of [CareCircleRepository] and [SavedPlacesRepository]. */
+/**
+ * Firebase-backed implementation of [CareCircleRepository] and [SavedPlacesRepository].
+ *
+ * @param connectivityMonitor when it says offline, [getCircle] reads the phone's copy only, so it
+ *   answers at once (see [read]).
+ */
 class FirebaseCareCircleRepository(
+    private val connectivityMonitor: ConnectivityMonitor,
     private val firestore: FirebaseFirestore,
 ) : CareCircleRepository, SavedPlacesRepository {
 
@@ -52,7 +60,7 @@ class FirebaseCareCircleRepository(
     }
 
     return circleCall {
-      val snapshot = circleDocument(circleId).get().await()
+      val snapshot = circleDocument(circleId).read(connectivityMonitor)
       val circle =
           snapshot.takeIf { it.exists() }?.toObject(CareCircle::class.java)
               ?: return@circleCall Result.failure(CareCircleError.NotFound)
@@ -80,8 +88,12 @@ class FirebaseCareCircleRepository(
               nickname = person.nickname?.trim()?.takeIf { it.isNotEmpty() },
           )
 
-      // Writes one entry to CareCircle.people
-      circleDocument(circleId).update(FieldPath.of("people", personId), savedPerson).await()
+      // Writes one entry to CareCircle.people, without waiting for the server (see addPlace)
+      startWithoutWaiting({
+        circleDocument(circleId).update(FieldPath.of(PEOPLE_FIELD, personId), savedPerson)
+      }) { error ->
+        Log.e(TAG, "The server refused the person $personId", error)
+      }
       Result.success(savedPerson)
     }
   }
@@ -93,12 +105,19 @@ class FirebaseCareCircleRepository(
 
     return circleDocument(circleId)
         .observeSnapshots()
-        .map { it.readPlaces() }
+        .map { snapshot ->
+          // Offline, a circle never read on this phone isn't a circle without places
+          if (snapshot.isMissingFromCache()) throw CareCircleError.Network
+          snapshot.readPlaces()
+        }
         // The listener is on the whole circle: a nickname change sends the same places again
         .distinctUntilChanged()
         .conflate()
         .catch { error -> throw if (error is Exception) error.toCareCircleError() else error }
   }
+
+  /** True when the phone has never seen this document and couldn't ask the server. */
+  private fun DocumentSnapshot.isMissingFromCache(): Boolean = !exists() && metadata.isFromCache
 
   /**
    * Reads only CareCircle.places, one place at a time, so another field of the circle or one
@@ -202,5 +221,6 @@ class FirebaseCareCircleRepository(
   private companion object {
     const val TAG = "FirebaseCareCircleRepository"
     const val PLACES_FIELD = "places"
+    const val PEOPLE_FIELD = "people"
   }
 }

@@ -1,8 +1,17 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.circle
 
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
+import com.google.firebase.firestore.FirebaseFirestore
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -34,5 +43,22 @@ class SavedPlacesRepositoryProviderTest {
 
     assertThrows(IllegalStateException::class.java) { provider.repository }
     assertSame(fake, provider.repository)
+  }
+
+  @Test
+  fun defaultFactoryBuildsTheFirebaseRepository() {
+    mockkStatic(FirebaseFirestore::class)
+    mockkObject(ConnectivityMonitorProvider)
+    try {
+      every { FirebaseFirestore.getInstance() } returns mockk()
+      every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
+
+      val provider = SavedPlacesRepositoryProvider()
+
+      assertEquals(FirebaseCareCircleRepository::class.java, provider.repository.javaClass)
+    } finally {
+      unmockkObject(ConnectivityMonitorProvider)
+      unmockkStatic(FirebaseFirestore::class)
+    }
   }
 }

@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.caregiver.upload
 
@@ -17,9 +18,12 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -31,7 +35,7 @@ class UploadTest {
 
   @get:Rule val composeTestRule = createComposeRule()
 
-  /** Fake callbacks: record which upload callbacks were invoked, in order. */
+  /** Fake callbacks: record which callbacks of the screen were invoked, in order. */
   private class FakeUploadActions {
     val calls = mutableListOf<String>()
 
@@ -46,6 +50,18 @@ class UploadTest {
     fun onUploadTextClick() {
       calls.add("text")
     }
+
+    fun onSeePictureClick() {
+      calls.add("seePicture")
+    }
+
+    fun onSeeAudioClick() {
+      calls.add("seeAudio")
+    }
+
+    fun onSeeTextClick() {
+      calls.add("seeText")
+    }
   }
 
   // ---------- Setup helpers ----------
@@ -59,6 +75,9 @@ class UploadTest {
           onUploadPictureClick = actions::onUploadPictureClick,
           onUploadAudioClick = actions::onUploadAudioClick,
           onUploadTextClick = actions::onUploadTextClick,
+          onSeePictureClick = actions::onSeePictureClick,
+          onSeeAudioClick = actions::onSeeAudioClick,
+          onSeeTextClick = actions::onSeeTextClick,
       )
     }
   }
@@ -78,83 +97,72 @@ class UploadTest {
   // ---------- Node / check helpers ----------
   private fun node(tag: String): SemanticsNodeInteraction = composeTestRule.onNodeWithTag(tag)
 
-  private fun checkIsDisplayed(tag: String) {
-    node(tag).assertIsDisplayed()
-  }
+  private fun string(id: Int): String =
+      InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
   // ---------- Upload: display ----------
   @Test
-  fun bottomNavigationMenuIsDisplayed() {
+  fun screenDisplaysTitleNavigationAndAllButtons() {
     setUpload()
-    checkIsDisplayed(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
-  }
+    node(UploadTestTags.TITLE).assertIsDisplayed()
+    node(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU).assertIsDisplayed()
 
-  @Test
-  fun titleIsDisplayed() {
-    setUpload() // setContent must run first
-    composeTestRule.onNodeWithTag(UploadTestTags.TITLE).assertIsDisplayed()
-  }
-
-  @Test
-  fun pictureButtonIsDisplayed() {
-    setUpload()
-    checkIsDisplayed(UploadTestTags.PICTURE_BUTTON)
-  }
-
-  @Test
-  fun audioButtonIsDisplayed() {
-    setUpload()
-    checkIsDisplayed(UploadTestTags.AUDIO_BUTTON)
-  }
-
-  @Test
-  fun textButtonIsDisplayed() {
-    setUpload()
-    checkIsDisplayed(UploadTestTags.TEXT_BUTTON)
-  }
-
-  // ---------- Upload: accessibility ----------
-  @Test
-  fun buttonHaveClickAction() {
-    setUpload()
-    node(UploadTestTags.PICTURE_BUTTON).assertHasClickAction()
-    node(UploadTestTags.AUDIO_BUTTON).assertHasClickAction()
-    node(UploadTestTags.TEXT_BUTTON).assertHasClickAction()
+    listOf(
+            UploadTestTags.UPLOAD_PICTURE_BUTTON to R.string.uploadChoosePicture,
+            UploadTestTags.UPLOAD_AUDIO_BUTTON to R.string.uploadChooseAudio,
+            UploadTestTags.UPLOAD_TEXT_BUTTON to R.string.uploadChooseText,
+            UploadTestTags.SEE_PICTURE_BUTTON to R.string.uploadSeePictures,
+            UploadTestTags.SEE_AUDIO_BUTTON to R.string.uploadSeeAudios,
+            UploadTestTags.SEE_TEXT_BUTTON to R.string.uploadSeeTexts,
+        )
+        .forEach { (tag, label) ->
+          node(tag)
+              .performScrollTo()
+              .assertIsDisplayed()
+              .assertTextContains(string(label))
+              .assertHasClickAction()
+        }
   }
 
   // ---------- Upload: callbacks ----------
   @Test
-  fun clickingPictureButtonInvokesOnlyPictureCallback() {
+  fun eachButtonInvokesOnlyItsOwnCallback() {
     val actions = FakeUploadActions()
     setUpload(actions = actions)
-    node(UploadTestTags.PICTURE_BUTTON).performClick()
-    assertEquals(listOf("picture"), actions.calls)
-  }
 
-  @Test
-  fun clickingAudioButtonInvokesOnlyAudioCallback() {
-    val actions = FakeUploadActions()
-    setUpload(actions = actions)
-    node(UploadTestTags.AUDIO_BUTTON).performClick()
-    assertEquals(listOf("audio"), actions.calls)
-  }
+    listOf(
+            UploadTestTags.UPLOAD_PICTURE_BUTTON,
+            UploadTestTags.UPLOAD_AUDIO_BUTTON,
+            UploadTestTags.UPLOAD_TEXT_BUTTON,
+            UploadTestTags.SEE_PICTURE_BUTTON,
+            UploadTestTags.SEE_AUDIO_BUTTON,
+            UploadTestTags.SEE_TEXT_BUTTON,
+        )
+        .forEach { node(it).performScrollTo().performClick() }
 
-  @Test
-  fun clickingTextButtonInvokesOnlyTextCallback() {
-    val actions = FakeUploadActions()
-    setUpload(actions = actions)
-    node(UploadTestTags.TEXT_BUTTON).performClick()
-    assertEquals(listOf("text"), actions.calls)
+    composeTestRule.runOnIdle {
+      assertEquals(
+          listOf("picture", "audio", "text", "seePicture", "seeAudio", "seeText"),
+          actions.calls,
+      )
+    }
   }
 
   // ---------- Upload: error handling ----------
   @Test
-  fun errorMessageIsClearedOnceHandledByTheScreen() {
+  fun errorIsShownInAPopupAndClearedWhenItIsClosed() {
     val viewModel = UploadViewModel()
     setUpload(viewModel = viewModel)
-    assertNull(viewModel.uiState.value.errorMsgRes)
+    node(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+
     composeTestRule.runOnIdle { viewModel.setErrorMsg(R.string.uploadMediaErrorUploadFailed) }
     composeTestRule.waitForIdle()
+    node(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+
+    node(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    composeTestRule.waitForIdle()
+
+    node(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     assertNull(viewModel.uiState.value.errorMsgRes)
   }
 
@@ -162,7 +170,7 @@ class UploadTest {
   @Test
   fun displayButtonFillCriteria() {
     setDisplayButton()
-    checkIsDisplayed(SAMPLE_BUTTON_TAG)
+    node(SAMPLE_BUTTON_TAG).assertIsDisplayed()
     node(SAMPLE_BUTTON_TAG).assertTextContains(SAMPLE_TEXT)
     node(SAMPLE_BUTTON_TAG).assertContentDescriptionEquals(SAMPLE_DESCRIPTION)
     node(SAMPLE_BUTTON_TAG).assertHasClickAction()

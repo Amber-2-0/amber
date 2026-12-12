@@ -392,7 +392,7 @@ class EmailSignInViewModelTest {
     advanceUntilIdle()
 
     coVerify(exactly = 0) { credentialManager.getCredential(context, any<GetCredentialRequest>()) }
-    assertEquals(R.string.signInErrorOffline, viewModel.uiState.value.errorMessageRes)
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
     assertFalse(viewModel.uiState.value.isLoading)
   }
 
@@ -405,7 +405,7 @@ class EmailSignInViewModelTest {
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
 
-    assertEquals(R.string.signInErrorOffline, viewModel.uiState.value.errorMessageRes)
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
   }
 
   @Test
@@ -430,6 +430,6 @@ class EmailSignInViewModelTest {
     viewModel.signInWithGoogle(context, credentialManager)
     advanceUntilIdle()
 
-    assertEquals(R.string.signInErrorOffline, viewModel.uiState.value.errorMessageRes)
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMessageRes)
   }
 }

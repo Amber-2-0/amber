@@ -85,9 +85,10 @@ interface AppointmentRepository {
    * the reminder check that runs after the app was closed for hours.
    *
    * The first list of [observeOccurrences] can't serve: it often comes from the cache, even online.
-   * So this read asks only the server, for at most [SERVER_WAIT]. If the server doesn't answer in
-   * time, or can't be reached, it reads the phone's cache instead, and says so with
-   * [OccurrencesRead.isFromCache].
+   * So online, this read asks the server, for at most [SERVER_WAIT]. If the server doesn't answer
+   * in time, or can't be reached, it reads the phone's cache instead, and says so with
+   * [OccurrencesRead.isFromCache]. When the phone is offline, it reads the cache at once, without
+   * asking the server.
    *
    * @param circleId the id of the care circle.
    * @param firstDay the first day of the window. It is included.

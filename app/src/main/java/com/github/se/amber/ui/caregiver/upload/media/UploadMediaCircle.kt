@@ -13,7 +13,6 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
-import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import kotlinx.coroutines.CoroutineScope
@@ -156,9 +155,4 @@ internal class UploadCircle(
   private companion object {
     const val TAG = "MediaViewModel"
   }
-}
-
-/** This circle's saved places that are real points on the map. */
-internal fun CareCircle.pickablePlaces(): Map<String, Place> = places.filterValues {
-  it.location.lat != null && it.location.lng != null
 }

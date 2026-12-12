@@ -12,6 +12,7 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.session.SessionRepository
 import com.github.se.amber.data.session.SessionRepositoryProvider
+import com.github.se.amber.data.session.UnsentChanges
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -58,6 +59,7 @@ class SignOutViewModelTest {
   private lateinit var activeCircles: ActiveCircleRepository
   private val sessionCalls = mutableListOf<String>()
   private var clearFailure: Exception? = null
+  private var hasUnsent = true
 
   @Before
   fun setup() {
@@ -278,6 +280,21 @@ class SignOutViewModelTest {
   }
 
   @Test
+  fun checkUnsentChanges_showsTheWarningUntilNothingIsFoundUnsent() = runTest {
+    hasUnsent = false
+    val viewModel = signOutViewModel()
+
+    // Unchecked counts as unsent, so the warning shows while unsure
+    assertTrue(viewModel.uiState.value.hasUnsentChanges)
+    viewModel.checkUnsentChanges()
+    assertFalse(viewModel.uiState.value.hasUnsentChanges)
+
+    hasUnsent = true
+    viewModel.checkUnsentChanges()
+    assertTrue(viewModel.uiState.value.hasUnsentChanges)
+  }
+
+  @Test
   fun signOut_success_clearsTheRepositoryFromTheProviderDefault() = runTest {
     val provider = ActiveCircleRepositoryProvider { activeCircles }
     mockkObject(ActiveCircleRepositoryProvider.Companion)
@@ -312,5 +329,6 @@ class SignOutViewModelTest {
                 }
               },
           activeCircleRepository = activeCircles,
+          unsentChanges = UnsentChanges { hasUnsent },
       )
 }

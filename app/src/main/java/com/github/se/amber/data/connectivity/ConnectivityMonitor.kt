@@ -12,8 +12,11 @@ import kotlinx.coroutines.flow.flow
 /**
  * Watches whether the phone can reach the internet.
  *
- * It is a hint for the UI (an offline banner, retrying failed images, disabling an action that only
- * works online), never a guarantee: a call can still fail while [isOnline] is true, and must still
+ * The UI uses it for an offline banner, retrying failed images, or disabling an action that only
+ * works online. The data layer uses it too: offline, one-time Firestore reads use the phone's copy
+ * right away (see `OfflineAwareReads.kt`), and file downloads fail right away.
+ *
+ * It is a hint, never a guarantee: a call can still fail while [isOnline] is true, and must still
  * handle its errors. Sending media doesn't use it: WorkManager already waits for a connection, and
  * Firestore queues its writes offline.
  */

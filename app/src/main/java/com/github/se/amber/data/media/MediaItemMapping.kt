@@ -24,11 +24,6 @@ import java.time.Month
  * JSON gives back a whole Double (e.g. a latitude of 46.0) as an integer.
  */
 
-private const val TYPE = "type"
-private const val TYPE_PICTURE = "picture"
-private const val TYPE_AUDIO = "audio"
-private const val TYPE_TEXT = "text"
-
 /**
  * This media's stored fields, as a map of plain values; its [MediaItem.id] isn't included. A null
  * [MediaItem.date] or [MediaItem.location] is stored as null, and so are the coordinates of a
@@ -81,29 +76,6 @@ fun mediaItemFromMap(id: String, map: Map<String, Any?>): MediaItem? =
       null
     }
 
-/** The `id` field of a media document, the same as the document's name. */
-internal const val MEDIA_ID_FIELD = "id"
-internal const val MEDIA_STATUS_FIELD = "status"
-internal const val MEDIA_CREATED_AT_FIELD = "createdAt"
-internal const val MEDIA_SHOWN_IDS_FIELD = "shownIds"
-
-/**
- * The fields of a media document its author may change, the same as in the security rules
- * (`onlyEditableMediaFieldsChanged`). A type only has some of them: `title` and `text` for a text,
- * `transcript` for an audio.
- */
-internal val EDITABLE_MEDIA_FIELDS =
-    setOf(
-        "description",
-        "date",
-        "location",
-        "shownIds",
-        "authorizedIds",
-        "text",
-        "title",
-        "transcript",
-    )
-
 /**
  * The fields written to this media's Firestore document: those of [toMap], plus the `id` the
  * security rules check. They refuse to create a document without it.
@@ -120,8 +92,6 @@ internal fun DocumentSnapshot.toMediaItem(): MediaItem? {
     if (it == null) Log.w(TAG, "Couldn't read media ${reference.path}: unknown type or bad field")
   }
 }
-
-private const val TAG = "FirebaseMediaRepository"
 
 /** A field of a stored media holds the wrong kind of value. */
 private class BadFieldException(key: String) : Exception("Bad media field: $key")
@@ -286,3 +256,33 @@ private class Fields(private val map: Map<String, Any?>) {
         else -> throw BadFieldException(key)
       }
 }
+
+/** The `id` field of a media document, the same as the document's name. */
+internal const val MEDIA_ID_FIELD = "id"
+internal const val MEDIA_STATUS_FIELD = "status"
+internal const val MEDIA_CREATED_AT_FIELD = "createdAt"
+internal const val MEDIA_SHOWN_IDS_FIELD = "shownIds"
+
+/**
+ * The fields of a media document its author may change, the same as in the security rules
+ * (`onlyEditableMediaFieldsChanged`). A type only has some of them: `title` and `text` for a text,
+ * `transcript` for an audio.
+ */
+internal val EDITABLE_MEDIA_FIELDS =
+    setOf(
+        "description",
+        "date",
+        "location",
+        "shownIds",
+        "authorizedIds",
+        "text",
+        "title",
+        "transcript",
+    )
+
+private const val TYPE = "type"
+private const val TYPE_PICTURE = "picture"
+private const val TYPE_AUDIO = "audio"
+private const val TYPE_TEXT = "text"
+
+private const val TAG = "MediaItemMapping"

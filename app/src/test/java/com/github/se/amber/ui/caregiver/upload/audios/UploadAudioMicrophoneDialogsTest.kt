@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -200,11 +201,11 @@ class UploadAudioMicrophoneDialogsTest {
   }
 
   @Test
-  fun consentPopup_understood_closesItRemembersAndroidWasAskedAndAsksForTheMicrophone() {
+  fun consentPopup_understood_closesItAndAsksForTheMicrophoneWithoutMarkingAsked() {
     launchScreen()
     understandConsent()
     verify(exactly = 1) { viewModel.dismissMicrophoneConsent() }
-    assertTrue(composeTestRule.activity.hasAskedMicrophone())
+    assertFalse(composeTestRule.activity.hasAskedMicrophone())
     assertTrue(Manifest.permission.RECORD_AUDIO in lastRequest().requestedPermissions)
   }
 
@@ -237,11 +238,20 @@ class UploadAudioMicrophoneDialogsTest {
   }
 
   @Test
-  fun refusingTheMicrophoneInAndroidPopup_remembersThatAndroidWasAsked() {
+  fun refusingTheMicrophoneInAndroidPopup_withRationale_remembersThatAndroidWasAsked() {
+    launchScreen()
+    understandConsent()
+    rationaleAvailable()
+    answerPopup(PackageManager.PERMISSION_DENIED)
+    assertTrue(composeTestRule.activity.hasAskedMicrophone())
+  }
+
+  @Test
+  fun dismissingTheMicrophonePopupWithoutRationale_doesNotMarkAsked() {
     launchScreen()
     understandConsent()
     answerPopup(PackageManager.PERMISSION_DENIED)
-    assertTrue(composeTestRule.activity.hasAskedMicrophone())
+    assertFalse(composeTestRule.activity.hasAskedMicrophone())
   }
 
   @Test
@@ -254,6 +264,8 @@ class UploadAudioMicrophoneDialogsTest {
 
   @Test
   fun refusingTheMicrophone_withoutRationale_tellsTheViewModelAndroidWillNotAskAgain() {
+    // A prior real Deny left the asked flag; a later denial with no rationale means Android stops.
+    composeTestRule.activity.markMicrophoneAsked()
     launchScreen()
     understandConsent()
     answerPopup(PackageManager.PERMISSION_DENIED)
@@ -353,14 +365,14 @@ class UploadAudioMicrophoneDialogsTest {
 
   @Test
   fun microphoneDialog_withDefaultParameters_isClosed() {
-    composeTestRule.setContent { AmberAppTheme(dynamicColor = false) { MicrophoneDialog() } }
+    composeTestRule.setContent { AmberAppTheme(dynamicColor = false) { MicrophoneConsentDialog() } }
     composeTestRule.onNodeWithText(consentFirstSentence).assertDoesNotExist()
   }
 
   @Test
   fun microphoneDialog_openWithDefaultParameters_displaysTheConsentSentence() {
     composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) { MicrophoneDialog(isOpen = true) }
+      AmberAppTheme(dynamicColor = false) { MicrophoneConsentDialog(isOpen = true) }
     }
     composeTestRule.onNodeWithText(consentFirstSentence).assertIsDisplayed()
   }

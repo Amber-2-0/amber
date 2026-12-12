@@ -11,10 +11,13 @@ package com.github.se.amber.ui.navigation
 
 import androidx.credentials.CredentialManager
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import androidx.navigation.navigation
 import com.github.se.amber.ui.authentication.accountDeletion.DeleteAccountScreen
 import com.github.se.amber.ui.authentication.signOut.SignOutScreen
+import com.github.se.amber.ui.calendar.AddAppointmentScreen
 import com.github.se.amber.ui.caregiver.CaregiverHomeScreen
 import com.github.se.amber.ui.caregiver.parameters.CaregiverParameterScreen
 import com.github.se.amber.ui.caregiver.parameters.changeCareCircle.ChangeCareCircleScreen
@@ -38,6 +41,23 @@ internal fun NavGraphBuilder.caregiverGraph(
     composable(route = CaregiverScreen.Home.route) {
       CaregiverHomeScreen(
           onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+          onAddAppointmentClick = navigationActions::navigateToAddAppointment,
+          onCreateCareCircleClick = {
+            navigationActions.navigateTo(OnboardingScreen.CreateCareCircle)
+          },
+          onEnterInvitationClick = {
+            navigationActions.navigateTo(OnboardingScreen.EnterInvitation)
+          },
+      )
+    }
+    composable(
+        route = CaregiverScreen.AddAppointment.route,
+        arguments = listOf(navArgument(NavArgs.DATE) { type = NavType.StringType }),
+    ) { backStackEntry ->
+      AddAppointmentScreen(
+          date = navigationActions.dateFrom(backStackEntry.arguments),
+          goBack = navigationActions::goBack,
+          onAddEvent = navigationActions::goBack,
       )
     }
     composable(route = CaregiverScreen.Upload.route) {
@@ -45,6 +65,9 @@ internal fun NavGraphBuilder.caregiverGraph(
           onUploadPictureClick = { navigationActions.navigateTo(CaregiverScreen.UploadPicture) },
           onUploadAudioClick = { navigationActions.navigateTo(CaregiverScreen.UploadAudio) },
           onUploadTextClick = { navigationActions.navigateTo(CaregiverScreen.UploadText) },
+          onSeePictureClick = { navigationActions.navigateTo(CommonScreen.SeePictures) },
+          onSeeAudioClick = { navigationActions.navigateTo(CommonScreen.SeeAudios) },
+          onSeeTextClick = { navigationActions.navigateTo(CommonScreen.SeeTexts) },
           onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
       )
     }

@@ -15,12 +15,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.credentials.CredentialManager
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.github.se.amber.data.authentication.AuthRepositoryProvider
-import com.github.se.amber.ui.common.BoardOfPeopleScreen
+import com.github.se.amber.ui.common.boardOfPeople.BoardOfPeopleScreen
+import com.github.se.amber.ui.common.seeMedias.audios.SeeAudiosScreen
+import com.github.se.amber.ui.common.seeMedias.medias.specificPerson.SeeMediasSpecificPersonScreen
+import com.github.se.amber.ui.common.seeMedias.pictures.SeePicturesScreen
+import com.github.se.amber.ui.common.seeMedias.texts.SeeTextsScreen
 import com.github.se.amber.ui.navigation.CommonScreen
+import com.github.se.amber.ui.navigation.NavArgs
 import com.github.se.amber.ui.navigation.NavigationActions
 import com.github.se.amber.ui.navigation.caregiverGraph
 import com.github.se.amber.ui.navigation.onboardingGraph
@@ -55,6 +62,40 @@ fun AmberApp(
           onBack = { navigationActions.goBack() },
           onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
           onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
+      )
+    }
+
+    composable(route = CommonScreen.SeePictures.route) {
+      SeePicturesScreen(
+          onBackClick = { navigationActions.goBack() },
+          onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+          onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
+      )
+    }
+    composable(route = CommonScreen.SeeAudios.route) {
+      SeeAudiosScreen(
+          onBackClick = { navigationActions.goBack() },
+          onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+          onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
+      )
+    }
+    composable(route = CommonScreen.SeeTexts.route) {
+      SeeTextsScreen(
+          onBackClick = { navigationActions.goBack() },
+          onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+          onPersonClick = { id -> navigationActions.navigateToSeeMediasSpecificPerson(id) },
+      )
+    }
+    composable(
+        route = CommonScreen.SeeMediasSpecificPerson.route,
+        arguments = listOf(navArgument(NavArgs.PERSON_ID) { type = NavType.StringType }),
+    ) { backStackEntry ->
+      val personId = navigationActions.personIdFrom(backStackEntry.arguments)
+      SeeMediasSpecificPersonScreen(
+          personId = personId,
+          onBackClick = { navigationActions.goBack() },
+          onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
+          onPersonClick = navigationActions::navigateToSeeMediasSpecificPerson,
       )
     }
 

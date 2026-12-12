@@ -7,6 +7,7 @@ import com.github.se.amber.data.FirebaseFailure
 import com.github.se.amber.data.failure
 import com.github.se.amber.data.malformedResponse
 import com.github.se.amber.data.mapFailure
+import com.github.se.amber.data.media.causedByConnection
 import com.github.se.amber.data.reason
 import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.user.Role
@@ -57,18 +58,22 @@ class FirebaseInvitationRedemptionRepository(
       Result.failure(InvitationError.Unknown(malformedResponse(REDEEM_INVITATION_FUNCTION)))
 
   private fun FirebaseFunctionsException.toInvitationError(): InvitationError =
-      when (code) {
-        FirebaseFunctionsException.Code.INVALID_ARGUMENT -> InvitationError.InvalidCode
-        FirebaseFunctionsException.Code.FAILED_PRECONDITION -> toPreconditionError()
-        else ->
-            when (failure) {
-              FirebaseFailure.NOT_FOUND -> InvitationError.InvitationNotFound
-              FirebaseFailure.NETWORK -> InvitationError.Network
-              FirebaseFailure.PERMISSION_DENIED,
-              FirebaseFailure.NOT_AUTHENTICATED,
-              FirebaseFailure.UNKNOWN -> InvitationError.Unknown(this)
-            }
-      }
+      // Offline, the call never reaches the server and Firebase reports it as INTERNAL, with the
+      // network error as its cause.
+      if (causedByConnection()) InvitationError.Network
+      else
+          when (code) {
+            FirebaseFunctionsException.Code.INVALID_ARGUMENT -> InvitationError.InvalidCode
+            FirebaseFunctionsException.Code.FAILED_PRECONDITION -> toPreconditionError()
+            else ->
+                when (failure) {
+                  FirebaseFailure.NOT_FOUND -> InvitationError.InvitationNotFound
+                  FirebaseFailure.NETWORK -> InvitationError.Network
+                  FirebaseFailure.PERMISSION_DENIED,
+                  FirebaseFailure.NOT_AUTHENTICATED,
+                  FirebaseFailure.UNKNOWN -> InvitationError.Unknown(this)
+                }
+          }
 
   /** Maps the backend's machine-readable `details.reason`; the message is for logs only. */
   private fun FirebaseFunctionsException.toPreconditionError(): InvitationError =

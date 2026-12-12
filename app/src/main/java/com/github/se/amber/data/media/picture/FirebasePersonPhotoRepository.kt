@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
@@ -101,11 +102,8 @@ class FirebasePersonPhotoRepository(
     }
   }
 
-  override suspend fun savePendingPhoto(file: File): Result<Unit> = photoCall {
-    withContext(ioDispatcher) {
-      writePreparedJpeg(file, pendingPhoto)
-      Unit
-    }
+  override suspend fun savePendingPhoto(file: File): Result<File> = photoCall {
+    withContext(ioDispatcher) { writePreparedJpeg(file, pendingPhoto) }
   }
 
   override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> {
@@ -126,6 +124,11 @@ class FirebasePersonPhotoRepository(
       Result.success(Unit)
     }
   }
+
+  override suspend fun pendingPhoto(): File? =
+      withContext(ioDispatcher) { pendingPhoto.takeIf { it.isFile } }
+
+  override suspend fun removePendingPhoto(): Result<Unit> = photoCall { deletePendingPhoto() }
 
   override suspend fun clearLocalPhotos() =
       runEveryStep({ cache.clear() }, { deletePendingPhoto() })

@@ -1,10 +1,13 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
 import android.content.Context
 import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
 import io.mockk.every
@@ -24,6 +27,7 @@ class PersonPhotoRepositoryProviderTest {
 
   @After
   fun tearDown() {
+    unmockkObject(ConnectivityMonitorProvider)
     unmockkStatic(FirebaseApp::class, FirebaseFirestore::class)
     unmockkObject(AuthRepositoryProvider)
   }
@@ -56,6 +60,9 @@ class PersonPhotoRepositoryProviderTest {
 
   @Test
   fun defaultFactoryBuildsTheFirebaseRepository() {
+    // The real monitor needs Android's network service: the repository only keeps it
+    mockkObject(ConnectivityMonitorProvider)
+    every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
     val context = mockk<Context>()
     val app = mockk<FirebaseApp>()
     every { app.applicationContext } returns context

@@ -9,6 +9,7 @@ import com.github.se.amber.data.account.DeviceLocalPhone
 import com.github.se.amber.data.appointment.reminder.LocalReminders
 import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.circle.OfflineCircleCache
 import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.image.MediaImageMemory
@@ -55,6 +56,7 @@ class SessionRepositoryProvider(
                   reminders = LocalReminders.android(context),
               ),
           authRepository = authRepository,
+          stopCircleReads = { OfflineCircleCache.default.cancel() },
       )
     }
   }

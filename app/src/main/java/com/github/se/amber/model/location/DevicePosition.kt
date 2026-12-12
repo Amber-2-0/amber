@@ -26,3 +26,6 @@ data class DevicePosition(
  */
 fun DevicePosition.isPreciseWithin(meters: Double): Boolean =
     accuracyMeters?.let { it <= meters } ?: false
+
+/** This position as a point on the map, without a name, e.g. to search places around it. */
+fun DevicePosition.toGeoLocation(): GeoLocation = GeoLocation(lat = lat, lng = lng)

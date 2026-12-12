@@ -2,9 +2,11 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -38,6 +41,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Rule
@@ -50,15 +54,17 @@ import org.junit.Test
 class AddPersonDialogTest {
   @get:Rule val composeTestRule = createComposeRule()
 
+  private val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
+
   /** The dialog's Add button label, in the device language. */
-  private val addLabel: String =
-      InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.addPersonAdd)
+  private val addLabel: String = targetContext.getString(R.string.addPersonAdd)
 
   /** The error shown under a name with a character it doesn't allow, in the device language. */
-  private val nameFormatError: String =
-      InstrumentationRegistry.getInstrumentation()
-          .targetContext
-          .getString(R.string.inputErrorNameFormat)
+  private val nameFormatError: String = targetContext.getString(R.string.inputErrorNameFormat)
+
+  /** Optional photo caption under the add-person photo circle, in the device language. */
+  private val optionalPhotoCaption: String =
+      targetContext.getString(R.string.createProfileAddPhotoOptional)
 
   private lateinit var viewModel: UploadPictureViewModel
   private lateinit var uiStateFlow: MutableStateFlow<UploadPictureUIState>
@@ -75,6 +81,7 @@ class AddPersonDialogTest {
     every { viewModel.careCircle } returns MutableStateFlow(null)
     every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
+    every { viewModel.personCaptureRequests } returns emptyFlow()
   }
 
   private fun launchScreen() {
@@ -164,6 +171,73 @@ class AddPersonDialogTest {
   }
 
   @Test
+  fun addPersonDialogShowsOptionalPhotoCircleAndCaption() {
+    uiStateFlow.value =
+        uiStateFlow.value.copy(common = uiStateFlow.value.common.copy(isAddPersonOpen = true))
+    launchScreen()
+
+    composeTestRule
+        .onNodeWithTag(AddPersonDialogTestTags.PHOTO_PREVIEW)
+        .assertIsDisplayed()
+        .assertContentDescriptionEquals(
+            targetContext.getString(R.string.createProfilePhotoEmpty),
+        )
+    composeTestRule.onNodeWithText(optionalPhotoCaption).assertIsDisplayed()
+  }
+
+  @Test
+  fun addPersonStillWorksWithoutChoosingAPhoto() {
+    uiStateFlow.value =
+        uiStateFlow.value.copy(
+            common =
+                uiStateFlow.value.common.copy(
+                    isAddPersonOpen = true,
+                    personFirstName = "Anne",
+                ),
+        )
+    launchScreen()
+
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.PHOTO_PREVIEW).assertIsDisplayed()
+    composeTestRule.onNode(hasText(addLabel) and hasClickAction()).assertIsEnabled().performClick()
+
+    verify(exactly = 1) { viewModel.addPerson() }
+  }
+
+  @Test
+  fun photoCircleOpensMenuAndTriggersCameraAction() {
+    uiStateFlow.value =
+        uiStateFlow.value.copy(common = uiStateFlow.value.common.copy(isAddPersonOpen = true))
+    launchScreen()
+
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.PHOTO_PREVIEW).performClick()
+
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.CHOOSE_PHOTO).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(AddPersonDialogTestTags.TAKE_PHOTO)
+        .assertIsDisplayed()
+        .performClick()
+
+    verify(exactly = 1) { viewModel.onTakePersonPhoto() }
+  }
+
+  @Test
+  fun personPhotoErrorToastClearsTheMessage() {
+    // Closed, as after a successful add whose photo upload failed: the toast must still show.
+    uiStateFlow.value =
+        uiStateFlow.value.copy(
+            common =
+                uiStateFlow.value.common.copy(
+                    isAddPersonOpen = false,
+                    personPhotoErrorMsgRes = R.string.createProfileErrorPhoto,
+                ),
+        )
+    launchScreen()
+    composeTestRule.waitForIdle()
+
+    verify(exactly = 1) { viewModel.clearPersonPhotoErrorMsg() }
+  }
+
+  @Test
   fun addPersonPopupSavesWithInMemoryRepositoriesAndShowsSelectedChip() {
     val userId = "caregiver1"
     val circleId = "circle1"
@@ -215,7 +289,7 @@ class AddPersonDialogTest {
             authRepo = fakeAuthRepo,
             profileRepo = fakeProfileRepo,
             circleRepo = fakeCircleRepo,
-            placeRepo = PlaceSearchRepository { Result.success(emptyList()) },
+            placeRepo = PlaceSearchRepository { _, _ -> Result.success(emptyList()) },
             pictureReader = pictureReader,
         )
     launchScreen()

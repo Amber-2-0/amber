@@ -27,6 +27,7 @@ import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.ui.utils.UiText
+import com.github.se.amber.ui.utils.networkErrorMessage
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -72,7 +73,8 @@ data class DeleteAccountUIState(
  * @param authRepository Reauthenticates the currently signed-in account.
  * @param profileRepository Reads the current caregiver profile.
  * @param circleRepository Reads each family to determine last-member and last-caregiver warnings.
- * @param connectivityMonitor Tells whether the phone is online before Google reauthentication.
+ * @param connectivityMonitor Tells whether the phone is online before Google reauthentication, and
+ *   whether a network failure says the phone is offline or that the server didn't answer.
  */
 class DeleteAccountViewModel(
     private val deletionRepository: AccountDeletionRepository =
@@ -145,7 +147,7 @@ class DeleteAccountViewModel(
    * A repeat attempt after [AccountDeletionError.LocalDataNotCleared] skips Google and calls
    * [AccountDeletionRepository.clearLocalData] because the remote account is already deleted. That
    * device-only cleanup still runs while offline. While the remote account remains, an offline
-   * phone shows [R.string.deleteAccountErrorOffline] and does not ask Google.
+   * phone shows [R.string.errorOffline] and does not ask Google.
    *
    * @param context Activity context used by Credential Manager and for the Google client ID.
    * @param credentialManager Supplies the Google credential for reauthentication.
@@ -154,7 +156,7 @@ class DeleteAccountViewModel(
     if (_uiState.value.isDeleting || !_uiState.value.warningsLoaded) return
     // The account still has to be deleted remotely: say so and do not open Google.
     if (!_uiState.value.localCleanupNeeded && !connectivityMonitor.isOnline.value) {
-      _uiState.update { it.copy(errorMessageRes = R.string.deleteAccountErrorOffline) }
+      _uiState.update { it.copy(errorMessageRes = R.string.errorOffline) }
       return
     }
     val clientId = context.getString(R.string.default_web_client_id)
@@ -230,7 +232,7 @@ class DeleteAccountViewModel(
     val messageRes =
         when (error) {
           ReauthenticationError.WrongAccount -> R.string.deleteAccountWrongAccountError
-          ReauthenticationError.Network -> R.string.deleteAccountNetworkError
+          ReauthenticationError.Network -> connectivityMonitor.networkErrorMessage()
           else -> R.string.deleteAccountReauthenticationError
         }
     _uiState.update { it.copy(isDeleting = false, errorMessageRes = messageRes) }
@@ -249,7 +251,7 @@ class DeleteAccountViewModel(
       @StringRes
       val messageRes =
           when (error) {
-            AccountDeletionError.Network -> R.string.deleteAccountNetworkError
+            AccountDeletionError.Network -> connectivityMonitor.networkErrorMessage()
             AccountDeletionError.ReauthenticationRequired ->
                 R.string.deleteAccountReauthenticationRequiredError
             is AccountDeletionError.LocalDataNotCleared -> R.string.deleteAccountCleanupError

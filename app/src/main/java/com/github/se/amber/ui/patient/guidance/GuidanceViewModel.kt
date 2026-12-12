@@ -13,6 +13,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.SavedPlacesRepository
 import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.directions.RouteError
 import com.github.se.amber.data.directions.RouteRepository
 import com.github.se.amber.data.directions.RouteRepositoryProvider
@@ -38,17 +40,23 @@ import com.github.se.amber.model.directions.maneuverAfter
 import com.github.se.amber.model.directions.progressAt
 import com.github.se.amber.model.directions.toRoutePointOrNull
 import com.github.se.amber.model.location.DevicePosition
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.Place
+import com.github.se.amber.model.location.centerOrNull
 import com.github.se.amber.model.location.pointOrNull
+import com.github.se.amber.model.location.toGeoLocation
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +65,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -64,6 +74,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * How many positions in a row must be off the route before a new route is asked for. One alone may
@@ -98,6 +109,13 @@ internal const val GUIDANCE_APPOINTMENT_DAYS = 1
 /** How long the patient must stop typing before their search is sent. */
 private val SEARCH_DEBOUNCE = 300.milliseconds
 
+/**
+ * How long a search waits for the patient's position, to look around where they are. Past it, the
+ * search looks around their saved places instead, rather than keep the patient waiting. It waits
+ * once per search field: the next searches reuse what came, or that nothing came.
+ */
+internal val SEARCH_POSITION_WAIT = 1.seconds
+
 private const val TAG = "GuidanceViewModel"
 
 /** Where a destination comes from, so the screen can show it with its own icon. */
@@ -109,12 +127,23 @@ enum class GuidanceDestinationKind {
 }
 
 /**
+ * The kinds of places the patient chooses from, in the order they are listed: their saved places
+ * first, then today's appointment, and their memories last.
+ */
+internal val LISTED_DESTINATION_KINDS =
+    listOf(
+        GuidanceDestinationKind.SAVED_PLACE,
+        GuidanceDestinationKind.APPOINTMENT,
+        GuidanceDestinationKind.MEMORY,
+    )
+
+/**
  * A place the patient can be guided to.
  *
  * @param id the id of what it comes from (appointment, saved place or pin), or its index in the
  *   search results.
  * @param name what the patient sees: the appointment title, the place name as the user typed it,
- *   or, for a search result, what the patient searched for.
+ *   or, for a search result, the place's own name, or what the patient searched for without one.
  * @param point where to go.
  * @param kind where it comes from.
  * @param address the full address of a search result, to tell results apart and check the place.
@@ -197,9 +226,9 @@ sealed interface GuidancePhase {
  * UI state of the guidance screen.
  *
  * @param phase where the patient is in the guidance.
- * @param destinations the places to choose from: today's next appointment with a place, then the
- *   saved places, then the memory places, each by name. A place listed earlier hides a later one at
- *   the same spot.
+ * @param destinations the places to choose from: the saved places, then today's next appointment
+ *   with a place, then the memory places, each by name ([LISTED_DESTINATION_KINDS]). At a spot with
+ *   several, the appointment is kept first, then the saved place, then the memory.
  * @param destinationsErrorRes why some places are missing (the profile, or one of the places, could
  *   not be read), as a string resource, or null.
  * @param searchQuery the address typed in the search field.
@@ -226,7 +255,9 @@ data class GuidanceUIState(
  * each new position moves the guidance on: the next step, a new route when they keep walking the
  * wrong way, and arrival. The GPS only runs while finding the first position and while guiding, and
  * stops on arrival, on a problem, and when the patient stops. Locking the phone doesn't stop it, so
- * the guidance is still there when the patient unlocks it.
+ * the guidance is still there when the patient unlocks it. The first search also reads one
+ * position, for at most [SEARCH_POSITION_WAIT], to look around where the patient is; the next ones
+ * reuse it until the field is cleared or a destination is chosen.
  *
  * @param routeRepository finds the walking routes.
  * @param locationUpdatesRepository gives the patient's position, and whether they allowed it.
@@ -237,6 +268,8 @@ data class GuidanceUIState(
  * @param profileRepository gives the signed-in patient's circles.
  * @param activeCircleRepository picks which of their circles to use.
  * @param nowMillis gives the current time, so tests can choose it.
+ * @param connectivityMonitor tells when the phone is back online, to load again places that
+ *   couldn't load, and whether a failed search failed because the phone is offline.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GuidanceViewModel(
@@ -255,6 +288,8 @@ class GuidanceViewModel(
     private val activeCircleRepository: ActiveCircleRepository =
         ActiveCircleRepositoryProvider.default.repository,
     private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val connectivityMonitor: ConnectivityMonitor =
+        ConnectivityMonitorProvider.default.monitor,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(GuidanceUIState())
@@ -272,6 +307,9 @@ class GuidanceViewModel(
   private var newRoutes = 0
   // Waits for the patient to stop typing, then searches
   private var searchJob: Job? = null
+  // The patient's position for the searches, read once until the field is cleared or a destination
+  // is chosen, so each search doesn't wait for the GPS again. Null until a search reads it
+  private var searchPosition: Deferred<GeoLocation?>? = null
 
   init {
     loadDestinations()
@@ -289,6 +327,8 @@ class GuidanceViewModel(
     searchJob?.cancel()
     val cleaned = InputValidation.PLACE_QUERY.clean(query)
     val willSearch = isPlaceQueryLongEnough(cleaned)
+    // A cleared field is a new search, maybe from somewhere else
+    if (cleaned.isBlank()) searchPosition = null
     _uiState.update {
       it.copy(
           searchQuery = cleaned,
@@ -319,10 +359,14 @@ class GuidanceViewModel(
     searchJob = viewModelScope.launch { searchPlaces(query) }
   }
 
-  /** Shows the places found for [query]. A newer search cancels this one before it shows. */
+  /**
+   * Shows the places found for [query], looking first around where the patient is: they walk from
+   * there. Without their position, it looks around the circle's saved places. A newer search
+   * cancels this one before it shows.
+   */
   private suspend fun searchPlaces(query: String) {
     placeSearchRepository
-        .search(query)
+        .searchNear(query, near = patientPositionOrNull() ?: savedPlacesCenter())
         .onSuccess { places ->
           val found = places.mapIndexedNotNull { index, place ->
             place.toSearchResult(index, query)
@@ -333,11 +377,64 @@ class GuidanceViewModel(
         }
         .onFailure { e ->
           Log.e(TAG, "Error searching for a place", e)
-          _uiState.update {
-            it.copy(isSearching = false, searchErrorRes = R.string.guidanceSearchError)
-          }
+          // the search service can't be reached offline, so say that rather than "try again"
+          val errorRes =
+              if (connectivityMonitor.isOnline.value) R.string.guidanceSearchError
+              else R.string.errorOffline
+          _uiState.update { it.copy(isSearching = false, searchErrorRes = errorRes) }
         }
   }
+
+  /**
+   * Where the patient is, to search around: the first position the phone gives within
+   * [SEARCH_POSITION_WAIT], however imprecise, as the search only looks around it first. Read once
+   * for the searches of one field ([searchPosition]), so the next ones don't wait again. Null
+   * without the permission or with the location off, checked at each search, or when no position
+   * came in time.
+   */
+  private suspend fun patientPositionOrNull(): GeoLocation? {
+    if (
+        !locationUpdatesRepository.hasPermission() || !locationUpdatesRepository.isLocationEnabled()
+    ) {
+      return null
+    }
+    // In the ViewModel's scope: a newer search cancelling this one still gets the same reading
+    val reading =
+        searchPosition ?: viewModelScope.async { readPosition() }.also { searchPosition = it }
+    return reading.await()
+  }
+
+  /**
+   * The first position the phone gives within [SEARCH_POSITION_WAIT], or null. The GPS stops as
+   * soon as a position comes.
+   */
+  private suspend fun readPosition(): GeoLocation? =
+      try {
+        withTimeoutOrNull(SEARCH_POSITION_WAIT) {
+              locationUpdatesRepository
+                  .observeLocation()
+                  .filterIsInstance<LocationUpdate.Position>()
+                  .first()
+                  .position
+            }
+            ?.toGeoLocation()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        // The search still works without it, around the saved places
+        Log.w(TAG, "No position to search around", e)
+        null
+      }
+
+  /**
+   * The middle of the circle's saved places, to search around when the patient's position isn't
+   * known.
+   */
+  private fun savedPlacesCenter(): GeoLocation? =
+      _uiState.value.destinations
+          .filter { it.kind == GuidanceDestinationKind.SAVED_PLACE }
+          .map { GeoLocation(lat = it.point.lat, lng = it.point.lng) }
+          .centerOrNull()
 
   /**
    * Finds the route to [destination] from the patient's position, to confirm before starting. Stops
@@ -348,6 +445,8 @@ class GuidanceViewModel(
    */
   fun chooseDestination(destination: GuidanceDestination) {
     stopJobs()
+    // The patient walks away from here: a later search reads their position again
+    searchPosition = null
     val problem =
         when {
           !locationUpdatesRepository.hasPermission() -> GuidanceProblem.NO_PERMISSION
@@ -553,7 +652,8 @@ class GuidanceViewModel(
 
   /**
    * Follows the active circle and keeps [GuidanceUIState.destinations] up to date. Without a
-   * profile, no place is listed and [GuidanceUIState.destinationsErrorRes] says so.
+   * profile, no place is listed and [GuidanceUIState.destinationsErrorRes] says so. When some
+   * places couldn't load, they are loaded again once the phone is back online.
    */
   private fun loadDestinations() {
     viewModelScope.launch {
@@ -569,13 +669,24 @@ class GuidanceViewModel(
       activeCircleRepository
           .activeCircleId(profile.uid, profile.circleIds)
           .distinctUntilChanged()
-          .flatMapLatest { circleId ->
-            // A new circle loads its own places: an error of the previous one no longer applies
-            _uiState.update { it.copy(destinationsErrorRes = null) }
-            if (circleId == null) flowOf(emptyList()) else destinationsOf(circleId)
-          }
+          .flatMapLatest { circleId -> reloads().flatMapLatest { freshDestinationsOf(circleId) } }
           .collect { destinations -> _uiState.update { it.copy(destinations = destinations) } }
     }
+  }
+
+  /**
+   * Emits once right away, then each time the phone is back online while some places are missing:
+   * offline, a circle never read on this phone ends its places with a network error.
+   */
+  private fun reloads(): Flow<Unit> =
+      connectivityMonitor.backOnline
+          .filter { _uiState.value.destinationsErrorRes != null }
+          .onStart { emit(Unit) }
+
+  private fun freshDestinationsOf(circleId: String?): Flow<List<GuidanceDestination>> {
+    // A new circle, or a new try, loads its own places: an earlier error no longer applies
+    _uiState.update { it.copy(destinationsErrorRes = null) }
+    return if (circleId == null) flowOf(emptyList()) else destinationsOf(circleId)
   }
 
   /**
@@ -591,7 +702,12 @@ class GuidanceViewModel(
       ) { appointment, places, pins ->
         val saved = places.mapNotNull { it.toDestination() }.sortedBy { it.name }
         val memories = pins.mapNotNull { it.toDestination() }.sortedBy { it.name }
-        (listOfNotNull(appointment?.toDestination()) + saved + memories).withoutSamePlaces()
+        // Sorted after the same places are dropped, so the appointment still wins a shared spot
+        // (it says more than the saved place it is at); the sort only keeps the list in the
+        // screen's order of groups
+        (listOfNotNull(appointment?.toDestination()) + saved + memories)
+            .withoutSamePlaces()
+            .sortedBy { LISTED_DESTINATION_KINDS.indexOf(it.kind) }
       }
 
   /**
@@ -705,17 +821,18 @@ private fun MediaMarker.toDestination(): GuidanceDestination? =
         ?.let { GuidanceDestination(id, it, RoutePoint(lat, lng), GuidanceDestinationKind.MEMORY) }
 
 /**
- * A search result, named by what the patient searched for: "EPFL" means more to them than the
- * place's address, which is kept to tell results apart. So one without an address is left out: it
- * would look the same as the others.
+ * A search result, named by the place's own name ("Migros"), or by what the patient searched for
+ * when it has none: what they typed may be cut short ("migr") or misspelled, and would name every
+ * result alike. Its address is kept to tell places of the same name apart, so one without an
+ * address is left out: the patient couldn't tell where it is.
  */
-private fun GeoLocation.toSearchResult(index: Int, query: String): GuidanceDestination? {
-  val point = toRoutePointOrNull()
-  val address = placeName?.takeIf { it.isNotBlank() }
+private fun FoundPlace.toSearchResult(index: Int, query: String): GuidanceDestination? {
+  val point = location.toRoutePointOrNull()
+  val address = address?.takeIf { it.isNotBlank() }
   if (point == null || address == null) return null
   return GuidanceDestination(
       index.toString(),
-      query.trim(),
+      location.placeName?.takeIf { it.isNotBlank() } ?: query.trim(),
       point,
       GuidanceDestinationKind.SEARCH,
       address = address,

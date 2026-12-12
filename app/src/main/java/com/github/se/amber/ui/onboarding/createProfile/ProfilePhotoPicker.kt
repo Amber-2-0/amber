@@ -1,4 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -33,7 +35,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
 import com.github.se.amber.R
 import com.github.se.amber.ui.theme.SURFACE_BIG
 import java.io.File
@@ -44,21 +48,32 @@ import java.io.File
  *
  * @param name name typed so far, whose first letter fills an empty circle.
  * @param previewPath local preview file shown in the circle, or null when there is none.
+ * @param previewVersion changes when the file at [previewPath] holds a new picture, so the circle
+ *   loads it again instead of reusing the picture it already loaded from that path.
  * @param isBusy true while a picture is being chosen, taken or saved. Taps are ignored then.
  * @param enabled false to ignore taps, for example while a profile save or sign-out runs.
  * @param onTake called when the user picks Take a photo.
  * @param onChoose called when the user picks Choose a photo.
  * @param modifier modifier applied to the circle and its caption.
+ * @param previewTestTag test tag for the photo circle.
+ * @param busyTestTag test tag for the busy indicator.
+ * @param takePhotoTestTag test tag for the Take a photo menu item.
+ * @param choosePhotoTestTag test tag for the Choose a photo menu item.
  */
 @Composable
 fun ProfilePhotoPicker(
     name: String,
     previewPath: String?,
+    previewVersion: Int,
     isBusy: Boolean,
     enabled: Boolean,
     onTake: () -> Unit,
     onChoose: () -> Unit,
     modifier: Modifier = Modifier,
+    previewTestTag: String = CreateProfileTestTags.PHOTO_PREVIEW,
+    busyTestTag: String = CreateProfileTestTags.PHOTO_BUSY,
+    takePhotoTestTag: String = CreateProfileTestTags.TAKE_PHOTO,
+    choosePhotoTestTag: String = CreateProfileTestTags.CHOOSE_PHOTO,
 ) {
   var menuOpen by remember { mutableStateOf(false) }
   val canOpen = enabled && !isBusy
@@ -78,13 +93,21 @@ fun ProfilePhotoPicker(
                   role = Role.Button,
                   onClick = { menuOpen = true },
               )
-              .testTag(CreateProfileTestTags.PHOTO_PREVIEW)
+              .testTag(previewTestTag)
               .semantics { contentDescription = description },
           contentAlignment = Alignment.Center,
       ) {
         if (previewPath != null) {
+          val context = LocalPlatformContext.current
+          val request =
+              remember(previewPath, previewVersion) {
+                ImageRequest.Builder(context)
+                    .data(File(previewPath))
+                    .memoryCacheKey("$previewPath#$previewVersion")
+                    .build()
+              }
           Image(
-              rememberAsyncImagePainter(File(previewPath)),
+              rememberAsyncImagePainter(request),
               contentDescription = null,
               modifier = Modifier.fillMaxSize(),
               contentScale = ContentScale.Crop,
@@ -104,7 +127,7 @@ fun ProfilePhotoPicker(
         }
       }
       if (isBusy) {
-        CircularProgressIndicator(Modifier.testTag(CreateProfileTestTags.PHOTO_BUSY))
+        CircularProgressIndicator(Modifier.testTag(busyTestTag))
       }
       DropdownMenu(expanded = menuOpen && canOpen, onDismissRequest = { menuOpen = false }) {
         DropdownMenuItem(
@@ -113,7 +136,7 @@ fun ProfilePhotoPicker(
               menuOpen = false
               onTake()
             },
-            modifier = Modifier.testTag(CreateProfileTestTags.TAKE_PHOTO),
+            modifier = Modifier.testTag(takePhotoTestTag),
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.createProfileChoosePhoto)) },
@@ -121,7 +144,7 @@ fun ProfilePhotoPicker(
               menuOpen = false
               onChoose()
             },
-            modifier = Modifier.testTag(CreateProfileTestTags.CHOOSE_PHOTO),
+            modifier = Modifier.testTag(choosePhotoTestTag),
         )
       }
     }

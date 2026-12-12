@@ -5,6 +5,7 @@ package com.github.se.amber.data.appointment
 
 import com.github.se.amber.data.WriteFailure
 import com.github.se.amber.data.WriteKind
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
@@ -101,6 +102,7 @@ class FirebaseAppointmentRepositoryTest {
 
     repository =
         FirebaseAppointmentRepository(
+            FakeConnectivityMonitor(),
             firestore,
             firebaseSignedInUser(auth),
             now = { now },

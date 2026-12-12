@@ -5,6 +5,7 @@
 package com.github.se.amber.data.media
 
 import android.net.Uri
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.storage.CircleStorageProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.google.firebase.storage.FirebaseStorage
@@ -13,6 +14,7 @@ import com.google.firebase.storage.StorageMetadata
 import com.google.firebase.storage.StorageTask
 import java.io.File
 import java.io.IOException
+import java.net.ConnectException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -24,15 +26,28 @@ import kotlinx.coroutines.tasks.await
  * deletion can't be cancelled once requested: cancelling stops the wait, but the file may still be
  * deleted.
  *
+ * A download doesn't start while [connectivityMonitor] says offline: it throws a [ConnectException]
+ * at once, instead of letting Firebase retry for [MAX_DOWNLOAD_RETRY_MS] first. It counts as a
+ * connection error, like a real one, so a picture that couldn't load is loaded again once the phone
+ * is back online. The caller only downloads a file the phone doesn't have yet (see
+ * [MediaFileCache.getFile]), so files already on the phone still open offline. Uploads and
+ * deletions don't check it: they run in background jobs, which WorkManager starts only once the
+ * phone is online.
+ *
+ * @param connectivityMonitor tells whether a download is worth trying.
  * @param storageFor the Firebase Storage instance of a circle's bucket; the app uses
  *   [CircleStorageProvider.default.forCircle], tests pass a mock.
  */
 class FirebaseMediaFileStorage(
+    private val connectivityMonitor: ConnectivityMonitor,
     private val storageFor: (CareCircle) -> FirebaseStorage =
         CircleStorageProvider.default::forCircle,
 ) : MediaFileStorage {
 
   override suspend fun download(circle: CareCircle, storagePath: String, destination: File) {
+    if (!connectivityMonitor.isOnline.value) {
+      throw ConnectException("Offline: $storagePath isn't downloaded")
+    }
     val storage = storageFor(circle).apply { maxDownloadRetryTimeMillis = MAX_DOWNLOAD_RETRY_MS }
     storage.reference.child(storagePath).getFile(destination).awaitOrCancel("Download", storagePath)
   }

@@ -1,5 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -7,6 +9,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -17,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
@@ -32,8 +36,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.ui.calendar.reminder.AppointmentReminderPopup
+import com.github.se.amber.ui.calendar.reminder.DisplayAppointmentReminders
+import com.github.se.amber.ui.calendar.reminder.openNotificationSettings
+import com.github.se.amber.ui.calendar.reminder.rememberReminderNotificationsAllowed
+import com.github.se.amber.ui.calendar.repeat.DisplayAppointmentRepeat
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
+import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
@@ -44,25 +54,34 @@ import com.github.se.amber.ui.theme.MAX_CHAR_NAME
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.TEXT_FIELD_DEFAULT
+import com.github.se.amber.ui.theme.WEIGHT_ONE
+import com.github.se.amber.ui.utils.PopupDialogForErrors
+import com.github.se.amber.ui.utils.picker.DisplayScrollableHourMinutePicker
+import com.github.se.amber.ui.utils.picker.HourMinutePickerMode
 import java.time.LocalDate
 
 /** Test tags used by the Add appointment screen. */
 object AddAppointmentTestTags {
   const val TITLE = "add_appointment_title"
   const val TITLE_FIELD = "add_appointment_title_field"
+  const val TIME_FIELD = "add_appointment_time_field"
+  const val DURATION_FIELD = "add_appointment_duration_field"
   const val NOTE_FIELD = "add_appointment_note_field"
   const val ADD_BUTTON = "add_appointment_add_button"
 }
 
 /**
- * Displays the add appointment screen, with a title field and a note field.
+ * Displays the add appointment screen, with a title, start time, duration, note, an optional place,
+ * the reminders and how the appointment repeats. A reminder is added through a popup
+ * ([AppointmentReminderPopup]).
  *
- * What is typed is sent to [viewModel], and the add button asks it to add the event.
+ * What is typed or chosen is sent to [viewModel], and the add button asks it to add the event.
  *
  * @param viewModel the view model that owns the appointment being typed.
  * @param date the day of the appointment, the day clicked on the calendar. Today by default.
  * @param goBack called when the caregiver clicks cancel.
- * @param onAddEvent called once the appointment has been added, never when the add fails.
+ * @param onAddEvent called once the appointment has been added, right after the success toast;
+ *   never when the add fails.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,22 +92,32 @@ fun AddAppointmentScreen(
     onAddEvent: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val errorMsgRes = uiState.errorMsgRes
   val context = LocalContext.current
   val resources = LocalResources.current
+  // The reminders of this phone only show once the notifications are allowed
+  val notificationsAllowed = rememberReminderNotificationsAllowed()
 
-  LaunchedEffect(errorMsgRes) {
-    if (errorMsgRes != null) {
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  uiState.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
   }
 
   val currentOnAddEvent by rememberUpdatedState(onAddEvent)
   LaunchedEffect(Unit) {
     viewModel.events.collect { event ->
       when (event) {
-        AddAppointmentEvent.Added -> currentOnAddEvent()
+        AddAppointmentEvent.Added -> {
+          Toast.makeText(
+                  context,
+                  resources.getString(R.string.addAppointmentSuccess),
+                  Toast.LENGTH_SHORT,
+              )
+              .show()
+          currentOnAddEvent()
+        }
       }
     }
   }
@@ -112,6 +141,28 @@ fun AddAppointmentScreen(
                     .imePadding(),
             verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
         ) {
+          Row(horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) {
+            Column(Modifier.weight(WEIGHT_ONE).testTag(AddAppointmentTestTags.TIME_FIELD)) {
+              AppointmentFieldLabel(stringResource(R.string.addAppointmentTimeLabel))
+              DisplayScrollableHourMinutePicker(
+                  mode = HourMinutePickerMode.TIME,
+                  hour = uiState.startTime.hour,
+                  minute = uiState.startTime.minute,
+                  onHourMinuteSelected = viewModel::setStartTime,
+              )
+            }
+
+            Column(Modifier.weight(WEIGHT_ONE).testTag(AddAppointmentTestTags.DURATION_FIELD)) {
+              AppointmentFieldLabel(stringResource(R.string.addAppointmentDurationLabel))
+              DisplayScrollableHourMinutePicker(
+                  mode = HourMinutePickerMode.DURATION,
+                  hour = uiState.durationHourPart,
+                  minute = uiState.durationMinutePart,
+                  onHourMinuteSelected = viewModel::setDuration,
+              )
+            }
+          }
+
           Column(Modifier.testTag(AddAppointmentTestTags.TITLE_FIELD)) {
             DisplayTextField(
                 modifier = Modifier.height(TEXT_FIELD_DEFAULT),
@@ -136,6 +187,40 @@ fun AddAppointmentScreen(
                 maxChar = MAX_CHAR_DESCRIPTION,
             )
           }
+
+          DisplayLocation(
+              savedPlaceNamesById = uiState.savedPlaceNamesById,
+              state = uiState.location,
+              onSavedPlaceClick = viewModel::selectPlace,
+              onQueryChange = viewModel::setPlaceQuery,
+              onSuggestionClick = viewModel::selectPlace,
+              onRetrySearch = viewModel::retryPlaceSearch,
+              searchFailedText = stringResource(R.string.addAppointmentLocationSearchFailed),
+              noPlaceFoundText = stringResource(R.string.addAppointmentLocationNoPlaceFound),
+          )
+
+          DisplayAppointmentReminders(
+              reminderMinutesBefore = uiState.reminders.minutesBefore,
+              onRemove = viewModel::removeReminder,
+              canAdd = uiState.reminders.canAdd,
+              onAddClick = viewModel::openReminderDraft,
+              notificationsOff = !notificationsAllowed,
+              onOpenNotificationSettings = context::openNotificationSettings,
+          )
+
+          DisplayAppointmentRepeat(
+              isRecurrent = uiState.repeat.isRecurrent,
+              onRecurrentChange = { viewModel.setRecurrent(it, date) },
+              unit = uiState.repeat.unit,
+              onUnitSelected = viewModel::setRecurrenceUnit,
+              every = uiState.repeat.every,
+              onDecreaseEvery = viewModel::decreaseRecurrenceEvery,
+              onIncreaseEvery = viewModel::increaseRecurrenceEvery,
+              startDate = date,
+              untilDate = uiState.repeat.untilDate,
+              onNoEndDateChange = { viewModel.setNoEndDate(it, date) },
+              onUntilDateChange = viewModel::setUntilDate,
+          )
         }
       },
       bottomBar = {
@@ -150,6 +235,31 @@ fun AddAppointmentScreen(
             widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
         )
       },
+  )
+  uiState.reminders.draftMinutes?.let { draftMinutes ->
+    AppointmentReminderPopup(
+        draftMinutes = draftMinutes,
+        isAlreadyAdded = uiState.reminders.isDraftAlreadyAdded,
+        onIncrease = viewModel::increaseReminderDraft,
+        onDecrease = viewModel::decreaseReminderDraft,
+        onConfirm = viewModel::confirmReminderDraft,
+        onDismiss = viewModel::dismissReminderDraft,
+    )
+  }
+}
+
+/**
+ * The name shown above the time or duration picker.
+ *
+ * @param label the field name.
+ */
+@Composable
+private fun AppointmentFieldLabel(label: String = "") {
+  Text(
+      modifier = Modifier.padding(bottom = CAREGIVER_PADDING_SMALL),
+      text = label,
+      color = MaterialTheme.colorScheme.onSurface,
+      style = MaterialTheme.typography.bodyMedium,
   )
 }
 

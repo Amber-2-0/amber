@@ -2,16 +2,16 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
 import androidx.annotation.StringRes
 import com.github.se.amber.R
-import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.validation.InputValidation
-import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
+import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
 
@@ -58,36 +58,8 @@ class PersonNotTaggedException(val error: MediaViewModelErrorMessage) : Exceptio
 fun unknownMemberLabel(number: Int): UiText =
     UiText.Resource(R.string.unknownMember, listOf(number))
 
-/**
- * Represents where the media was made: the place the user searches for, and the place picked.
- *
- * @param query What the user typed to search for where the media was made.
- * @param suggestions Real places matching [query], to pick from.
- * @param isSearching Whether a search for [query] is waiting or running, so the screen can tell
- *   "searching" from "no places found".
- * @param searchFailed Whether the last search for [query] failed, so the screen can tell "the
- *   search failed" from "no places found" and offer to retry.
- * @param pickedPlace The real place picked from [suggestions] or the circle's saved places; null if
- *   none was picked.
- * @param selectedPlaceId The id of the saved place picked as [pickedPlace]; null if it wasn't one
- *   of the circle's saved places.
- */
-data class MediaLocationUIState(
-    val query: String = "",
-    val suggestions: List<GeoLocation> = emptyList(),
-    val isSearching: Boolean = false,
-    val searchFailed: Boolean = false,
-    val pickedPlace: GeoLocation? = null,
-    val selectedPlaceId: String? = null,
-) {
-  /** A typed place must be picked from the suggestions: only real places are saved. */
-  val hasValidPlace: Boolean
-    get() = query.isBlank() || pickedPlace != null
-
-  /** Whether [query] is long enough to be searched; shorter ones match too many places. */
-  val isLongEnoughToSearch: Boolean
-    get() = isPlaceQueryLongEnough(query)
-}
+/** The upload screens' name for [LocationUIState], so their code keeps importing it from here. */
+typealias MediaLocationUIState = LocationUIState
 
 /**
  * What every upload screen state (text, picture, audio) holds. A screen state keeps it in one
@@ -106,6 +78,9 @@ data class MediaLocationUIState(
  * @param personNickname The nickname typed in the add-person dialog.
  * @param isAddPersonSubmitted Whether the user tapped Add in the add-person dialog, after which an
  *   unfinished name like "Anne-" shows its error too.
+ * @param isPersonPhotoBusy Whether an add-person profile photo is being chosen, taken or read.
+ * @param personPhotoPreviewPath Local preview file for the optional add-person photo, or null.
+ * @param personPhotoErrorMsgRes Toast for the last add-person photo failure, or null when none.
  */
 data class CommonMediaUIState(
     val description: String = "",
@@ -120,6 +95,9 @@ data class CommonMediaUIState(
     val personLastName: String = "",
     val personNickname: String = "",
     val isAddPersonSubmitted: Boolean = false,
+    val isPersonPhotoBusy: Boolean = false,
+    val personPhotoPreviewPath: String? = null,
+    @param:StringRes val personPhotoErrorMsgRes: Int? = null,
 ) {
   /**
    * Whether the common fields allow an upload: a description, a date, a valid place, and no upload

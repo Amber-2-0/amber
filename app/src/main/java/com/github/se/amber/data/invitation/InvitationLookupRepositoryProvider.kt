@@ -1,7 +1,9 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.firebaseSignedInUser
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -18,6 +20,7 @@ import com.google.firebase.firestore.firestore
 class InvitationLookupRepositoryProvider(
     factory: () -> InvitationLookupRepository = {
       FirebaseInvitationLookupRepository(
+          connectivityMonitor = ConnectivityMonitorProvider.default.monitor,
           signedInUser = firebaseSignedInUser(Firebase.auth),
           firestore = Firebase.firestore,
       )

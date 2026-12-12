@@ -1,12 +1,17 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.profile
 
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -18,6 +23,7 @@ class ProfileRepositoryProviderTest {
 
   @After
   fun tearDown() {
+    unmockkObject(ConnectivityMonitorProvider)
     unmockkStatic(FirebaseAuth::class, FirebaseFirestore::class)
   }
 
@@ -57,6 +63,9 @@ class ProfileRepositoryProviderTest {
 
   @Test
   fun defaultFactoryBuildsFirebaseRepository() {
+    // The real monitor needs Android's network service: the repository only keeps it
+    mockkObject(ConnectivityMonitorProvider)
+    every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
     mockkStatic(FirebaseAuth::class, FirebaseFirestore::class)
     every { FirebaseAuth.getInstance() } returns mockk()
     every { FirebaseFirestore.getInstance() } returns mockk()

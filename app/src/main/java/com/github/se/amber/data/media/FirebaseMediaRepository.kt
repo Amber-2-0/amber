@@ -8,6 +8,8 @@ package com.github.se.amber.data.media
 import android.util.Log
 import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circleMedia
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.observeSnapshots
 import com.github.se.amber.data.runEveryStep
 import com.github.se.amber.model.circle.CareCircle
@@ -43,12 +45,13 @@ import kotlinx.coroutines.tasks.await
  *
  * It is also the [MediaSender]: the background job, scheduled through [scheduler] for each media
  * added, calls [send] to move it from the outbox to Firebase. [scheduleWaitingSends] schedules
- * again those whose job was lost. [send] reads [authRepository] on each attempt and uploads a media
- * only when the signed-in user is its [MediaItem.authorId].
+ * again those whose job was lost. Each [send] is handed to [FirebaseMediaSender].
  *
- * A media document holds the fields of [toMap] plus an `id` field, equal to the document's name:
- * Firebase's security rules refuse to create a document without it. Once created, only its
- * [EDITABLE_MEDIA_FIELDS] can change. Sending is done by [FirebaseMediaSender].
+ * A media document holds the fields of [toDocument]. Once created, only its [EDITABLE_MEDIA_FIELDS]
+ * can change.
+ *
+ * When [connectivityMonitor] says offline, [getMedia] reads the phone's copy only, so it answers at
+ * once (see [read]).
  */
 class FirebaseMediaRepository
 internal constructor(
@@ -58,6 +61,7 @@ internal constructor(
     private val firestore: FirebaseFirestore,
     private val scheduler: MediaSendScheduler,
     authRepository: AuthRepository,
+    private val connectivityMonitor: ConnectivityMonitor,
     /** The media sent and not in the Firestore list yet, for [observeCircleMedia]. */
     private val recentlySent: RecentlySentMedia = RecentlySentMedia(),
 ) :
@@ -120,7 +124,7 @@ internal constructor(
 
   override suspend fun getMedia(circleId: String, mediaId: String): Result<MediaItem?> =
       mediaResultOf {
-        mediaDocument(circleId, mediaId).get().await().toMediaItem()
+        mediaDocument(circleId, mediaId).read(connectivityMonitor).toMediaItem()
       }
 
   /**
@@ -304,9 +308,20 @@ internal constructor(
     runEveryStep({ scheduler.cancelAll() }, { outbox.clear() }, { cache.clear() })
   }
 
+  /**
+   * The media of a circle in Firestore.
+   *
+   * @param circleId the circle's id
+   */
   private fun mediaCollection(circleId: String): CollectionReference =
       firestore.circleMedia(circleId)
 
+  /**
+   * One media's document in Firestore, whether it exists or not.
+   *
+   * @param circleId the id of the circle the media belongs to
+   * @param mediaId the media's id
+   */
   private fun mediaDocument(circleId: String, mediaId: String): DocumentReference =
       mediaCollection(circleId).document(mediaId)
 
@@ -318,6 +333,13 @@ internal constructor(
   private fun Query.observeItems(): Flow<List<MediaItem>> =
       observeSnapshots().map { snapshot -> snapshot.documents.mapNotNull { it.toMediaItem() } }
 
+  /**
+   * Checks the media's file is stored under this circle, before its file is deleted or read.
+   *
+   * @param circle the circle the file is looked for in
+   * @param item the media whose file is wanted
+   * @throws IllegalArgumentException if its file belongs to another circle
+   */
   private fun requireMediaOf(circle: CareCircle, item: MediaItem) {
     // a file of another circle would be looked for in this circle's bucket, where its rules refuse
     // it, and its copy on the phone would be missed by clearLocalMedia(circle.id)

@@ -1,22 +1,63 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
-import com.github.se.amber.R
+import androidx.lifecycle.viewModelScope
 import com.github.se.amber.model.appointment.Appointment
+import com.github.se.amber.model.appointment.Recurrence
+import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.utils.UiText
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 
 /**
  * Tests [AppointmentDetailsViewModel]: the state it holds and how an appointment becomes that
- * state, with [appointmentDetailsState] and [reminderText].
+ * state, with [appointmentDetailsState].
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class AppointmentDetailsViewModelTest {
+
+  // Showing an appointment reads its care circle in the background.
+  private val signedIn = SignedInCircle()
+  private val viewModels = mutableListOf<AppointmentDetailsViewModel>()
+
+  @Before
+  fun setUp() {
+    Dispatchers.setMain(UnconfinedTestDispatcher())
+  }
+
+  @After
+  fun tearDown() {
+    viewModels.forEach { it.viewModelScope.cancel() }
+    Dispatchers.resetMain()
+  }
+
+  private fun signedInViewModel(
+      initialState: AppointmentDetailsUIState = AppointmentDetailsUIState()
+  ) =
+      AppointmentDetailsViewModel(
+              initialState = initialState,
+              authRepo = { signedIn.authRepo },
+              profileRepo = { signedIn.profileRepo },
+              activeCircleRepo = { signedIn.activeCircleRepo },
+          )
+          .also { viewModels += it }
 
   private val start = LocalDateTime.of(2026, 11, 30, 10, 0)
 
@@ -57,14 +98,14 @@ class AppointmentDetailsViewModelTest {
 
   @Test
   fun showAppointmentReplacesTheState() {
-    val viewModel = AppointmentDetailsViewModel(initialState = filledState)
+    val viewModel = signedInViewModel(initialState = filledState)
     viewModel.showAppointment(appointment, zone)
     assertEquals(stateOf(appointment), viewModel.uiState.value)
   }
 
   @Test
   fun showAppointmentShowsItInThePhonesZoneByDefault() {
-    val viewModel = AppointmentDetailsViewModel()
+    val viewModel = signedInViewModel()
     val inPhoneZone = appointment.copy(startAt = start.toEpochMillis(ZoneId.systemDefault()))
     viewModel.showAppointment(inPhoneZone)
     assertEquals(start, viewModel.uiState.value.start)
@@ -141,54 +182,23 @@ class AppointmentDetailsViewModelTest {
 
   @Test
   fun theRemindersComeEarliestFirst() {
-    assertEquals(
-        listOf(
-            UiText.Plural(R.plurals.appointmentDetailsReminderDays, 1),
-            UiText.Plural(R.plurals.appointmentDetailsReminderHours, 1),
-        ),
-        stateOf(appointment).reminders,
-    )
+    assertEquals(listOf(24 * 60, 60), stateOf(appointment).reminderMinutesBefore)
   }
 
   @Test
   fun aRepeatedReminderIsShownOnce() {
     assertEquals(
-        listOf(UiText.Plural(R.plurals.appointmentDetailsReminderHours, 1)),
-        stateOf(appointment.copy(reminderMinutesBefore = listOf(60, 60))).reminders,
+        listOf(60),
+        stateOf(appointment.copy(reminderMinutesBefore = listOf(60, 60))).reminderMinutesBefore,
     )
   }
 
   @Test
   fun noReminderGivesAnEmptyList() {
     assertEquals(
-        emptyList<UiText>(),
-        stateOf(appointment.copy(reminderMinutesBefore = emptyList())).reminders,
+        emptyList<Int>(),
+        stateOf(appointment.copy(reminderMinutesBefore = emptyList())).reminderMinutesBefore,
     )
-  }
-
-  @Test
-  fun wholeDaysAreWrittenInDays() {
-    assertEquals(UiText.Plural(R.plurals.appointmentDetailsReminderDays, 2), reminderText(2880))
-  }
-
-  @Test
-  fun wholeHoursAreWrittenInHours() {
-    assertEquals(UiText.Plural(R.plurals.appointmentDetailsReminderHours, 3), reminderText(180))
-  }
-
-  @Test
-  fun otherDelaysAreWrittenInMinutes() {
-    assertEquals(UiText.Plural(R.plurals.appointmentDetailsReminderMinutes, 90), reminderText(90))
-  }
-
-  @Test
-  fun aReminderAtTheStartIsWrittenInMinutes() {
-    assertEquals(UiText.Plural(R.plurals.appointmentDetailsReminderMinutes, 0), reminderText(0))
-  }
-
-  @Test
-  fun reminderTextWorksWithItsDefault() {
-    assertEquals(reminderText(0), reminderText())
   }
 
   @Test
@@ -196,5 +206,48 @@ class AppointmentDetailsViewModelTest {
     val phoneZone = ZoneId.systemDefault()
     val inPhoneZone = appointment.copy(startAt = start.toEpochMillis(phoneZone))
     assertEquals(start, appointmentDetailsState(inPhoneZone).start)
+  }
+
+  // ---------- Repeat ----------
+
+  @Test
+  fun aOneOffHasNoRepeat() {
+    val state = stateOf(appointment)
+    assertNull(state.repeatRhythm)
+    assertNull(state.repeatUntil)
+  }
+
+  @Test
+  fun aSeriesShowsItsRhythm() {
+    val series = appointment.copy(recurrence = Recurrence(unit = RecurrenceUnit.MONTH, every = 3))
+    assertEquals(recurrenceRhythm(RecurrenceUnit.MONTH, 3), stateOf(series).repeatRhythm)
+    assertNull(stateOf(series).repeatUntil)
+  }
+
+  @Test
+  fun theLastDayIsTheOneOfTheZoneOfTheSeries() {
+    // 05:00 on 2 March in Tokyo is still 21:00 on 1 March in Zurich, the zone of the popup.
+    val tokyo = ZoneId.of("Asia/Tokyo")
+    val untilAt = LocalDateTime.of(2027, 3, 2, 5, 0).toEpochMillis(tokyo)
+    val series = appointment.copy(recurrence = Recurrence(untilAt = untilAt, zoneId = tokyo.id))
+    assertEquals(LocalDate.of(2027, 3, 2), stateOf(series).repeatUntil)
+    // The same end without a zone is read in the zone of the popup, so it falls on 1 March.
+    val noZone = appointment.copy(recurrence = Recurrence(untilAt = untilAt))
+    assertEquals(LocalDate.of(2027, 3, 1), stateOf(noZone).repeatUntil)
+  }
+
+  @Test
+  fun aSeriesWithoutAZoneItCanReadCountsItsLastDayInThePopupZoneNotInUtc() {
+    // 00:30 on 2 March in Zurich is still 1 March in UTC, where the engine counts such a series.
+    val untilAt = LocalDateTime.of(2027, 3, 2, 0, 30).toEpochMillis(zone)
+    val series = appointment.copy(recurrence = Recurrence(untilAt = untilAt, zoneId = "Not/AZone"))
+    assertEquals(LocalDate.of(2027, 3, 2), stateOf(series).repeatUntil)
+  }
+
+  @Test
+  fun aSeriesThatCannotRepeatIsShownAsAOneOff() {
+    val broken = appointment.copy(recurrence = Recurrence(every = 0, untilAt = 1L))
+    assertNull(stateOf(broken).repeatRhythm)
+    assertNull(stateOf(broken).repeatUntil)
   }
 }

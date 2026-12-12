@@ -1,7 +1,9 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.circle
 
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 
@@ -14,7 +16,9 @@ import com.google.firebase.firestore.firestore
  * tries again.
  */
 class CareCircleRepositoryProvider(
-    factory: () -> CareCircleRepository = { FirebaseCareCircleRepository(Firebase.firestore) },
+    factory: () -> CareCircleRepository = {
+      FirebaseCareCircleRepository(ConnectivityMonitorProvider.default.monitor, Firebase.firestore)
+    },
 ) {
   val repository: CareCircleRepository by lazy(factory)
 

@@ -7,6 +7,8 @@ package com.github.se.amber.data.media
 
 import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.authentication.AuthUser
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.CircleMedia
 import com.github.se.amber.model.media.MediaItem
@@ -22,6 +24,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.storage.StorageException
 import io.mockk.every
@@ -143,6 +146,7 @@ class FirebaseMediaRepositoryFirestoreTest {
       cache: MediaFileCache = newCache(),
       outbox: MediaOutbox = newOutbox(),
       authRepository: AuthRepository = signedInAs("u1"),
+      monitor: ConnectivityMonitor = FakeConnectivityMonitor(),
   ) =
       FirebaseMediaRepository(
           fileStorage,
@@ -151,6 +155,7 @@ class FirebaseMediaRepositoryFirestoreTest {
           firestore,
           scheduler,
           authRepository,
+          monitor,
       )
 
   /** A signed-in user with [uid], or nobody when [uid] is null. These tests send media of "u1". */
@@ -212,7 +217,7 @@ class FirebaseMediaRepositoryFirestoreTest {
   }
 
   private fun stubStoredDocument(document: DocumentSnapshot) {
-    every { mediaDocument.get() } returns Tasks.forResult(document)
+    every { mediaDocument.get(Source.DEFAULT) } returns Tasks.forResult(document)
     every { transaction.get(mediaDocument) } returns document
   }
 
@@ -312,6 +317,19 @@ class FirebaseMediaRepositoryFirestoreTest {
     stubStoredDocument(documentOf(picture))
 
     assertEquals(picture, newRepository().getMedia("c1", "m1").getOrThrow())
+  }
+
+  @Test
+  fun getMediaOfflineReadsOnlyThePhonesCopy() = runTest {
+    every { mediaDocument.get(Source.CACHE) } returns Tasks.forResult(documentOf(picture))
+
+    val read =
+        newRepository(monitor = FakeConnectivityMonitor(online = false))
+            .getMedia("c1", "m1")
+            .getOrThrow()
+
+    assertEquals(picture, read)
+    verify(exactly = 0) { mediaDocument.get(Source.DEFAULT) }
   }
 
   @Test
@@ -522,19 +540,41 @@ class FirebaseMediaRepositoryFirestoreTest {
   }
 
   @Test
-  fun sendPassesTheContentTypeOfTheFileExtension() = runTest {
+  fun sendUploadsAnAudioMemoAsAudioMp4ThenCreatesItsDocumentThenKeepsItOnThePhone() = runTest {
     stubStoredDocument(noDocument())
     val audio =
         MediaItem.Audio(
             id = "m1",
             authorId = picture.authorId,
             storagePath = "careCircles/c1/media/m1.m4a",
+            createdAt = 1L,
+            description = "Grandma's song",
+            durationMs = 3_000L,
+            waveform = listOf(0.2f, 0.8f, 0.5f),
         )
-    val repository = newRepository(outbox = newOutbox())
-    repository.addMedia(circle, audio, source())
+    val outbox = newOutbox()
+    val repository = newRepository(outbox = outbox)
+    repository.addMedia(circle, audio, source("audio bytes"))
 
     assertEquals(SendResult.DONE, repository.send("c1", "m1"))
+
+    // the .m4a first, so the document never points at a missing file
+    assertEquals(
+        listOf("upload bucket-c1:careCircles/c1/media/m1.m4a", "create document"),
+        events,
+    )
+    assertEquals("audio bytes", fileStorage.lastUploadedContent)
+    // the content type comes from the extension, as the Storage rules require
     assertEquals("audio/mp4", fileStorage.lastUploadedContentType)
+    assertEquals(audio.authorId, fileStorage.lastUploadedAuthorId)
+    assertEquals(audio.toMap() + ("id" to "m1"), created.captured)
+    assertNull(outbox.get("c1", "m1"))
+    // the .m4a moved into the cache: it opens without a download
+    assertEquals("audio bytes", repository.getFile(circle, audio).getOrThrow().readText())
+    assertEquals(
+        listOf("upload bucket-c1:careCircles/c1/media/m1.m4a", "create document"),
+        events,
+    )
   }
 
   @Test
@@ -667,7 +707,7 @@ class FirebaseMediaRepositoryFirestoreTest {
 
   @Test
   fun anErrorDuringASendIsRethrownWithItsEntryWaitingAgain() = runTest {
-    // e.g. a TODO() left in the code
+    // e.g. an unexpected NotImplementedError during upload
     fileStorage.onUpload = { throw NotImplementedError("a bug") }
     val outbox = newOutbox()
     val repository = newRepository(outbox = outbox)

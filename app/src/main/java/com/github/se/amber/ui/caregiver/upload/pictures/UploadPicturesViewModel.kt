@@ -3,6 +3,7 @@
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified with assistance from GitHub Copilot.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.pictures
@@ -74,6 +75,9 @@ enum class UploadPictureViewModelErrorMessage(@param:StringRes val messageRes: I
  * @param pictureWidth The width of the selected picture in pixels.
  * @param pictureHeight The height of the selected picture in pixels.
  * @param isCapturing Whether the camera is open, or its picture is still being read.
+ * @param isCameraConsentOpen Whether the popup explaining why the camera is needed is open.
+ * @param isCameraSettingsOpen Whether the popup telling the user to allow the camera in the phone's
+ *   settings is open.
  */
 data class UploadPictureUIState(
     override val common: CommonMediaUIState = CommonMediaUIState(),
@@ -81,6 +85,8 @@ data class UploadPictureUIState(
     val pictureWidth: Int = 0,
     val pictureHeight: Int = 0,
     val isCapturing: Boolean = false,
+    val isCameraConsentOpen: Boolean = false,
+    val isCameraSettingsOpen: Boolean = false,
 ) : MediaUIState<UploadPictureUIState> {
   override val canUpload: Boolean
     get() = pictureFile != null && !isCapturing && common.canUpload
@@ -225,6 +231,48 @@ class UploadPictureViewModel(
         setErrorMsg(UploadPictureViewModelErrorMessage.COULD_NOT_READ_PICTURE.messageRes)
       }
     }
+  }
+
+  /**
+   * Handles a tap on the take-picture button. If the camera is allowed, a capture file is prepared.
+   * Otherwise, if Android will show its popup, the popup explaining why the camera is needed opens
+   * first; if Android will not (it was refused twice), only the popup pointing to the phone's
+   * settings opens.
+   *
+   * @param granted Whether the camera is already allowed.
+   * @param androidWillAsk Whether Android would still show its permission popup.
+   */
+  fun onTakePictureClick(granted: Boolean = false, androidWillAsk: Boolean = true) {
+    val state = _uiState.value
+    if (state.isCapturing || state.common.isUploading) return
+    when {
+      granted -> onTakePicture()
+      androidWillAsk -> _uiState.update { it.copy(isCameraConsentOpen = true) }
+      else -> _uiState.update { it.copy(isCameraSettingsOpen = true) }
+    }
+  }
+
+  /** Closes the popup that explains why the camera is needed. */
+  fun dismissCameraConsent() {
+    _uiState.update { it.copy(isCameraConsentOpen = false) }
+  }
+
+  /** Closes the popup telling the user to allow the camera in the phone's settings. */
+  fun dismissCameraSettings() {
+    _uiState.update { it.copy(isCameraSettingsOpen = false) }
+  }
+
+  /**
+   * Handles the answer of the Android camera popup. A capture is prepared if the camera was
+   * allowed. If it was refused and Android will not ask again (it was refused twice), the popup
+   * telling the user to go to the phone's settings is opened.
+   *
+   * @param granted Whether the user allowed the camera.
+   * @param canAskAgain Whether Android would still show its popup; only used when not [granted].
+   */
+  fun onCameraPermissionResult(granted: Boolean = false, canAskAgain: Boolean = true) {
+    if (granted) onTakePicture()
+    else if (!canAskAgain) _uiState.update { it.copy(isCameraSettingsOpen = true) }
   }
 
   /** Prepares a file for a new picture and asks the screen to open the camera on it. */

@@ -2,17 +2,16 @@
 // Modified by Lou-Anne Maier, with assistance from Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver.parameters
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,31 +28,32 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
+import com.github.se.amber.ui.caregiver.DisplayCaregiverSectionTitle
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
-import com.github.se.amber.ui.caregiver.upload.DisplayButton
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
+import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.utils.PopupDialogForErrors
+
+private val caregiverParameterSectionTopPadding = CAREGIVER_PADDING_BIG + CAREGIVER_PADDING_SMALL
 
 /** Test tags of [CaregiverParameterScreen]. */
 object CaregiverParametersTestTags {
@@ -66,7 +66,11 @@ object CaregiverParametersTestTags {
   const val ENTER_INVITATION_BUTTON = "caregiver_parameter_enter_invitation_button"
   const val SIGN_OUT_BUTTON = "caregiver_parameter_sign_out_button"
   const val DELETE_ACCOUNT_BUTTON = "caregiver_parameter_delete_account_button"
-  const val INVITATION_HINT = "caregiver_parameter_invitation_hint"
+  const val PEOPLE_SECTION = "caregiver_parameter_people_section"
+  const val PLACES_SECTION = "caregiver_parameter_places_section"
+  const val CIRCLES_SECTION = "caregiver_parameter_circles_section"
+  const val INVITATIONS_SECTION = "caregiver_parameter_invitations_section"
+  const val ACCOUNT_SECTION = "caregiver_parameter_account_section"
 }
 
 /**
@@ -99,10 +103,7 @@ fun CaregiverParameterScreen(
     onSignOutClick: () -> Unit = {},
     onDeleteAccountClick: () -> Unit = {},
 ) {
-  val context = LocalContext.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  // Configuration-aware resources, so the toast follows the app language
-  val resources = LocalResources.current
   val boardOfPeopleLabel = stringResource(R.string.caregiverParameterBoardOfPeople)
   val createCareCircleLabel = stringResource(R.string.caregiverParameterCreateCareCircle)
   val switchCareCircleLabel = stringResource(R.string.caregiverParameterSwitchCareCircle)
@@ -112,11 +113,12 @@ fun CaregiverParameterScreen(
   val signOutLabel = stringResource(R.string.caregiverParameterSignOut)
   val deleteAccountLabel = stringResource(R.string.caregiverParameterDeleteAccount)
 
-  LaunchedEffect(uiState.errorMsgRes) {
-    uiState.errorMsgRes?.let { errorMsgRes ->
-      Toast.makeText(context, resources.getString(errorMsgRes), Toast.LENGTH_SHORT).show()
-      viewModel.clearErrorMsg()
-    }
+  uiState.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
   }
 
   Scaffold(
@@ -144,80 +146,110 @@ fun CaregiverParameterScreen(
                 Modifier.fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(top = CAREGIVER_PADDING_ENORMOUS)
-                    .padding(horizontal = CAREGIVER_PADDING_MEDIUM),
-            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_ENORMOUS),
+                    .padding(horizontal = CAREGIVER_PADDING_MEDIUM)
+                    .padding(vertical = CAREGIVER_PADDING_BIG),
+            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          DisplayButton(
+          DisplayCaregiverSectionTitle(
+              modifier = Modifier.testTag(CaregiverParametersTestTags.PEOPLE_SECTION),
+              title = stringResource(R.string.caregiverParameterPeopleSection),
+          )
+          DisplayCaregiverButton(
               modifier = Modifier.testTag(CaregiverParametersTestTags.BOARD_OF_PEOPLE_BUTTON),
               icon = Icons.Outlined.PersonSearch,
               text = boardOfPeopleLabel,
               description = boardOfPeopleLabel,
+              style = MaterialTheme.typography.labelLarge,
+              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               onClick = onBoardOfPeopleClick,
           )
-          DisplayButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.CREATE_CARE_CIRCLE_BUTTON),
-              icon = Icons.Outlined.Add,
-              text = createCareCircleLabel,
-              description = createCareCircleLabel,
-              onClick = onCreateCareCircleClick,
+          DisplayCaregiverSectionTitle(
+              modifier =
+                  Modifier.padding(top = caregiverParameterSectionTopPadding)
+                      .testTag(CaregiverParametersTestTags.PLACES_SECTION),
+              title = stringResource(R.string.caregiverParameterPlacesSection),
           )
-          DisplayButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.CREATE_INVITATION_BUTTON),
-              icon = Icons.Outlined.PersonAdd,
-              text = createInvitationLabel,
-              description = createInvitationLabel,
-              onClick = onCreateInvitationClick,
-          )
-          DisplayButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.ENTER_INVITATION_BUTTON),
-              icon = Icons.Outlined.Mail,
-              text = enterInvitationLabel,
-              description = enterInvitationLabel,
-              onClick = onEnterInvitationClick,
-          )
-          DisplayButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.SWITCH_CARE_CIRCLE_BUTTON),
-              icon = Icons.Outlined.SwapHoriz,
-              text = switchCareCircleLabel,
-              description = switchCareCircleLabel,
-              onClick = onSwitchCareCircleClick,
-          )
-          DisplayButton(
+          DisplayCaregiverButton(
               modifier = Modifier.testTag(CaregiverParametersTestTags.SAVED_PLACES_BUTTON),
               icon = Icons.Outlined.Place,
               text = savedPlacesLabel,
               description = savedPlacesLabel,
+              style = MaterialTheme.typography.labelLarge,
+              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               onClick = onSavedPlacesClick,
           )
-          DisplayButton(
+          DisplayCaregiverSectionTitle(
+              modifier =
+                  Modifier.padding(top = caregiverParameterSectionTopPadding)
+                      .testTag(CaregiverParametersTestTags.CIRCLES_SECTION),
+              title = stringResource(R.string.caregiverParameterCirclesSection),
+          )
+          DisplayCaregiverButton(
+              modifier = Modifier.testTag(CaregiverParametersTestTags.SWITCH_CARE_CIRCLE_BUTTON),
+              icon = Icons.Outlined.SwapHoriz,
+              text = switchCareCircleLabel,
+              description = switchCareCircleLabel,
+              style = MaterialTheme.typography.labelLarge,
+              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
+              onClick = onSwitchCareCircleClick,
+          )
+          DisplayCaregiverButton(
+              modifier = Modifier.testTag(CaregiverParametersTestTags.CREATE_CARE_CIRCLE_BUTTON),
+              icon = Icons.Outlined.Add,
+              text = createCareCircleLabel,
+              description = createCareCircleLabel,
+              style = MaterialTheme.typography.labelLarge,
+              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
+              onClick = onCreateCareCircleClick,
+          )
+          DisplayCaregiverSectionTitle(
+              modifier =
+                  Modifier.padding(top = caregiverParameterSectionTopPadding)
+                      .testTag(CaregiverParametersTestTags.INVITATIONS_SECTION),
+              title = stringResource(R.string.caregiverParameterInvitationsSection),
+          )
+          DisplayCaregiverButton(
+              modifier = Modifier.testTag(CaregiverParametersTestTags.CREATE_INVITATION_BUTTON),
+              icon = Icons.Outlined.PersonAdd,
+              text = createInvitationLabel,
+              description = createInvitationLabel,
+              style = MaterialTheme.typography.labelLarge,
+              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
+              onClick = onCreateInvitationClick,
+          )
+          DisplayCaregiverButton(
+              modifier = Modifier.testTag(CaregiverParametersTestTags.ENTER_INVITATION_BUTTON),
+              icon = Icons.Outlined.Mail,
+              text = enterInvitationLabel,
+              description = enterInvitationLabel,
+              style = MaterialTheme.typography.labelLarge,
+              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
+              onClick = onEnterInvitationClick,
+          )
+          DisplayCaregiverSectionTitle(
+              modifier =
+                  Modifier.padding(top = caregiverParameterSectionTopPadding)
+                      .testTag(CaregiverParametersTestTags.ACCOUNT_SECTION),
+              title = stringResource(R.string.caregiverParameterAccountSection),
+          )
+          DisplayCaregiverButton(
               modifier = Modifier.testTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON),
               icon = Icons.AutoMirrored.Outlined.Logout,
               text = signOutLabel,
               description = signOutLabel,
+              style = MaterialTheme.typography.labelLarge,
+              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               onClick = onSignOutClick,
           )
-          DisplayButton(
+          DisplayCaregiverButton(
               modifier = Modifier.testTag(CaregiverParametersTestTags.DELETE_ACCOUNT_BUTTON),
               icon = Icons.Outlined.Delete,
               text = deleteAccountLabel,
               description = deleteAccountLabel,
+              style = MaterialTheme.typography.labelLarge,
+              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               onClick = onDeleteAccountClick,
-          )
-
-          // Tells a caregiver how to add someone else: it names the Create Invitation button on
-          // this screen and says to send the code it creates.
-          Text(
-              text =
-                  stringResource(R.string.caregiverParameterInvitationHint, createInvitationLabel),
-              modifier =
-                  Modifier.fillMaxWidth()
-                      .padding(bottom = CAREGIVER_PADDING_ENORMOUS)
-                      .testTag(CaregiverParametersTestTags.INVITATION_HINT),
-              color = MaterialTheme.colorScheme.onBackground,
-              style = MaterialTheme.typography.bodyLarge,
-              textAlign = TextAlign.Center,
           )
         }
       },

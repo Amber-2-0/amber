@@ -17,6 +17,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -37,6 +38,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.SavedPlacesRepository
 import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.directions.FakeRouteRepository
 import com.github.se.amber.data.directions.RouteError
 import com.github.se.amber.data.directions.RouteRepositoryProvider
@@ -60,6 +63,7 @@ import com.github.se.amber.model.directions.TestRoutes.OFF_FIRST_LEG
 import com.github.se.amber.model.directions.TestRoutes.START
 import com.github.se.amber.model.directions.TestRoutes.moved
 import com.github.se.amber.model.location.DevicePosition
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.Place
@@ -124,10 +128,11 @@ class GuidanceScreenTest {
   private val activeCircle = mockk<ActiveCircleRepository>()
   private val pins = FakeMediaLocationRepository()
   private val permissions = FakePermissionRegistryOwner()
-  private var search = PlaceSearchRepository { Result.success(emptyList()) }
+  private var search = PlaceSearchRepository { _, _ -> Result.success(emptyList()) }
   private val pharmacy = Place("pharmacy", "Pharmacy", GeoLocation(END.lat, END.lng))
   private val lake = MediaMarker("lake", START.lat, START.lng, "The lake", emptyList())
-  private val foundAddress = GeoLocation(END.lat, END.lng, "Rue de Bourg")
+  private val foundPlace =
+      FoundPlace(GeoLocation(END.lat, END.lng, placeName = "Pharmacie"), address = "Rue de Bourg")
   private val accuracy = (GUIDANCE_MAX_ACCURACY_METERS / 2).toFloat()
   private var backs = 0
 
@@ -151,12 +156,14 @@ class GuidanceScreenTest {
       GuidanceViewModel(
           routeRepository = routes,
           locationUpdatesRepository = location,
-          placeSearchRepository = { search.search(it) },
+          placeSearchRepository =
+              PlaceSearchRepository { query, near -> search.searchNear(query, near) },
           savedPlacesRepository = savedPlaces,
           mediaLocationRepository = pins,
           appointmentRepository = FakeAppointmentRepository(ZoneOffset.UTC),
           profileRepository = profiles,
           activeCircleRepository = activeCircle,
+          connectivityMonitor = FakeConnectivityMonitor(),
       )
 
   private fun setScreen(onTabSelected: (Tab) -> Unit = {}) {
@@ -176,7 +183,9 @@ class GuidanceScreenTest {
     }
   }
 
-  private fun choosePharmacy() = composeTestRule.onNodeWithText(pharmacy.name).performClick()
+  // Scrolled to first, as the patient would: on a small screen the places start below the search
+  private fun choosePharmacy() =
+      composeTestRule.onNodeWithText(pharmacy.name).performScrollTo().performClick()
 
   private fun choosePharmacyAndGo() {
     choosePharmacy()
@@ -196,13 +205,16 @@ class GuidanceScreenTest {
             AppointmentRepositoryProvider.Companion,
             ProfileRepositoryProvider.Companion,
             ActiveCircleRepositoryProvider.Companion,
+            ConnectivityMonitorProvider,
         )
     mockkObject(*providers)
     every { RouteRepositoryProvider.default } returns RouteRepositoryProvider { routes }
     every { LocationUpdatesRepositoryProvider.default } returns
         LocationUpdatesRepositoryProvider { location }
     every { PlaceSearchRepositoryProvider.default } returns
-        PlaceSearchRepositoryProvider { PlaceSearchRepository { search.search(it) } }
+        PlaceSearchRepositoryProvider {
+          PlaceSearchRepository { query, near -> search.searchNear(query, near) }
+        }
     every { SavedPlacesRepositoryProvider.default } returns
         SavedPlacesRepositoryProvider { savedPlaces }
     every { MediaLocationRepositoryProvider.default } returns
@@ -212,6 +224,7 @@ class GuidanceScreenTest {
     every { ProfileRepositoryProvider.default } returns ProfileRepositoryProvider { profiles }
     every { ActiveCircleRepositoryProvider.default } returns
         ActiveCircleRepositoryProvider { activeCircle }
+    every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
     try {
       composeTestRule.setContent { AmberAppTheme { GuidanceScreen() } }
 
@@ -387,33 +400,36 @@ class GuidanceScreenTest {
   fun typing_showsItIsSearching_thenTheFoundPlaces_orWhyItFailed_orThatNoneWasFound() {
     every { savedPlaces.observePlaces("circle1") } returns flowOf(emptyList())
     pins.markers.value = emptyMap()
-    val found = CompletableDeferred<Result<List<GeoLocation>>>()
-    search = PlaceSearchRepository { found.await() }
+    val found = CompletableDeferred<Result<List<FoundPlace>>>()
+    search = PlaceSearchRepository { _, _ -> found.await() }
     setScreen()
     composeTestRule.onNodeWithTag(GuidanceTestTags.NO_DESTINATIONS).assertIsDisplayed()
 
-    val typed = "Bourg"
-    val address = checkNotNull(foundAddress.placeName)
-    composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_FIELD).performTextInput(typed)
+    val name = checkNotNull(foundPlace.location.placeName)
+    val address = checkNotNull(foundPlace.address)
+    composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_FIELD).performTextInput("Pharm")
     composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCHING).assertIsDisplayed()
-    found.complete(Result.success(listOf(foundAddress)))
-    // The list shows the address; once chosen, the place is called what the patient typed
+    found.complete(Result.success(listOf(foundPlace)))
+    // The list shows the place's name with its address under it, in the same row
     waitFor(hasText(address))
-    composeTestRule.onNodeWithText(address).performScrollTo().performClick()
-    composeTestRule.onNodeWithText(string(R.string.guidanceConfirmTitle, typed)).assertIsDisplayed()
+    composeTestRule
+        .onNode(hasText(name) and hasText(address) and hasClickAction())
+        .performScrollTo()
+        .performClick()
+    composeTestRule.onNodeWithText(string(R.string.guidanceConfirmTitle, name)).assertIsDisplayed()
     composeTestRule
         .onNode(hasText(address) and hasAnyAncestor(hasTestTag(GuidanceTestTags.CONFIRM_DIALOG)))
         .assertIsDisplayed()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.DIALOG_DISMISS).performClick()
 
-    search = PlaceSearchRepository { Result.failure(IllegalStateException("offline")) }
+    search = PlaceSearchRepository { _, _ -> Result.failure(IllegalStateException("offline")) }
     composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_FIELD).performTextReplacement("Bourg-en")
     waitFor(hasTestTag(GuidanceTestTags.SEARCH_ERROR))
     composeTestRule
         .onNodeWithTag(GuidanceTestTags.SEARCH_ERROR)
         .assertTextEquals(string(R.string.guidanceSearchError))
 
-    search = PlaceSearchRepository { Result.success(emptyList()) }
+    search = PlaceSearchRepository { _, _ -> Result.success(emptyList()) }
     composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_RETRY).performClick()
     composeTestRule.onNodeWithTag(GuidanceTestTags.NO_SEARCH_RESULTS).assertIsDisplayed()
     assertTrue(

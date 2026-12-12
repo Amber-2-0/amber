@@ -1,11 +1,16 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.circle
 
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.google.firebase.firestore.FirebaseFirestore
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -17,6 +22,7 @@ class CareCircleRepositoryProviderTest {
 
   @After
   fun tearDown() {
+    unmockkObject(ConnectivityMonitorProvider)
     unmockkStatic(FirebaseFirestore::class)
   }
 
@@ -56,6 +62,9 @@ class CareCircleRepositoryProviderTest {
 
   @Test
   fun defaultFactoryBuildsFirebaseRepository() {
+    // The real monitor needs Android's network service: the repository only keeps it
+    mockkObject(ConnectivityMonitorProvider)
+    every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
     mockkStatic(FirebaseFirestore::class)
     every { FirebaseFirestore.getInstance() } returns mockk()
 

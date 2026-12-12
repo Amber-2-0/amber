@@ -6,6 +6,7 @@ package com.github.se.amber.data.media
 
 import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.authentication.AuthUser
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.OutboxEntry
@@ -56,6 +57,14 @@ class FirebaseMediaRepositoryTest {
           storagePath = "careCircles/$circleId/media/$mediaId.jpg",
       )
 
+  private fun audio(circleId: String, mediaId: String) =
+      MediaItem.Audio(
+          id = mediaId,
+          authorId = "u1",
+          storagePath = "careCircles/$circleId/media/$mediaId.m4a",
+          durationMs = 3_000L,
+      )
+
   private val text = MediaItem.Text(id = "t1", authorId = "u1", text = "Hello")
 
   /** A file holding [content], as the camera would give it. */
@@ -78,6 +87,7 @@ class FirebaseMediaRepositoryTest {
         firestore,
         scheduler,
         authRepository,
+        FakeConnectivityMonitor(),
     )
   }
 
@@ -95,13 +105,16 @@ class FirebaseMediaRepositoryTest {
       observeOutbox(circleId).first().map { it.item.id }
 
   @Test
-  fun getFileDownloadsFromTheGivenCircle() = runTest {
+  fun getFileDownloadsFromTheGivenCircleOnceThenUsesTheCache() = runTest {
     val repository = newRepository()
 
     val file = repository.getFile(c1, picture("c1", "m1")).getOrThrow()
+    val again = repository.getFile(c1, picture("c1", "m1")).getOrThrow()
 
-    assertEquals("content of careCircles/c1/media/m1.jpg", file.readText())
+    assertEquals("content of careCircles/c1/media/m1.jpg", again.readText())
+    assertEquals(file, again)
     assertEquals(listOf("download c1:careCircles/c1/media/m1.jpg"), fileStorage.calls)
+    assertEquals(listOf("careCircles_c1_media_m1.jpg"), cachedFileNames())
   }
 
   @Test
@@ -136,6 +149,7 @@ class FirebaseMediaRepositoryTest {
   fun addMediaSavesTheMediaThenSchedulesItsSend() = runTest {
     val repository = newRepository()
     val source = source()
+    val recording = source("recorded bytes")
     // a send starting at once must find its media in the outbox
     val savedWhenScheduled = mutableListOf<Boolean>()
     scheduler.onSchedule = { circleId, mediaId ->
@@ -144,17 +158,22 @@ class FirebaseMediaRepositoryTest {
 
     repository.addMedia(c1, picture("c1", "m1"), source)
     repository.addMedia(c1, text, null)
+    repository.addMedia(c1, audio("c1", "a1"), recording)
 
+    // the outbox lists them by creation time, then by id: all three were created at 0
     assertEquals(
         listOf(
+            OutboxEntry(audio("c1", "a1"), SendState.WAITING),
             OutboxEntry(picture("c1", "m1"), SendState.WAITING),
             OutboxEntry(text, SendState.WAITING),
         ),
         repository.observeOutbox("c1").first(),
     )
-    assertEquals(listOf("schedule c1/m1", "schedule c1/t1"), scheduler.calls)
-    assertEquals(listOf(true, true), savedWhenScheduled)
-    assertFalse(source.exists()) // moved into the outbox
+    assertEquals(listOf("schedule c1/m1", "schedule c1/t1", "schedule c1/a1"), scheduler.calls)
+    assertEquals(listOf(true, true, true), savedWhenScheduled)
+    // moved into the outbox
+    assertFalse(source.exists())
+    assertFalse(recording.exists())
   }
 
   @Test

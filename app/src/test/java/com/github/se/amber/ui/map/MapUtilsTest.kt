@@ -1,12 +1,14 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -19,13 +21,33 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.R
+import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.location.DevicePosition
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.LAUSANNE_ADDRESS
+import com.github.se.amber.model.location.MediaMarker
+import com.github.se.amber.model.location.TestPlaces.LAUSANNE
+import com.github.se.amber.model.location.found
+import com.github.se.amber.model.location.toMediaMarkers
+import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.ui.media.MediaCardTestTags
+import com.github.se.amber.ui.media.MediaCardViewModel
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
+import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
+import com.google.android.gms.maps.model.LatLng
+import io.mockk.coEvery
+import io.mockk.mockk
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -43,6 +65,47 @@ class MapUtilsTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private val context: Context = ApplicationProvider.getApplicationContext()
+
+  @Test
+  fun mapLoadMessageExplainsFailuresAndOfflineMapsWithoutPinsOnly() {
+    val pins = listOf(MediaItem.Text(id = "text", location = LAUSANNE)).toMediaMarkers()
+    val failure = R.string.mediaMapErrorLoadMedia
+
+    assertEquals(null, mapLoadMessage(MediaMapUIState.Loading))
+    assertEquals(failure, mapLoadMessage(MediaMapUIState.BlockingError(failure)))
+    assertEquals(R.string.errorOffline, mapLoadMessage(MediaMapUIState.Empty(isOffline = true)))
+    // Online, an empty map really has no memories with a place
+    assertEquals(null, mapLoadMessage(MediaMapUIState.Empty(isOffline = false)))
+    // Offline pins are the saved ones: nothing to say
+    assertEquals(null, mapLoadMessage(MediaMapUIState.Content(pins, isOffline = true)))
+    assertEquals(failure, mapLoadMessage(MediaMapUIState.Content(pins, errorMsgRes = failure)))
+  }
+
+  @Test
+  fun loadStatusShowsItsMessageAndRetries() {
+    var retries = 0
+    composeTestRule.setContent {
+      AmberAppTheme { MapLoadStatus(messageRes = R.string.errorOffline, onRetry = { retries++ }) }
+    }
+
+    composeTestRule.onNodeWithText(context.getString(R.string.errorOffline)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(MapTestTags.LOAD_RETRY).performClick()
+    assertEquals(1, retries)
+  }
+
+  @Test
+  fun searchedPinPositionRequiresAValidPointWithoutAMemoryAtThatPlace() {
+    val place = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
+    val samePlace = listOf(MediaItem.Text(id = "same", location = place)).toMediaMarkers()
+    val farPlace =
+        listOf(MediaItem.Text(id = "far", location = GeoLocation(lat = 47.37, lng = 8.54)))
+            .toMediaMarkers()
+
+    assertEquals(null, searchedPinPosition(GeoLocation(), emptyList()))
+    assertEquals(LatLng(46.52, 6.63), searchedPinPosition(place, emptyList()))
+    assertEquals(null, searchedPinPosition(place, samePlace))
+    assertEquals(LatLng(46.52, 6.63), searchedPinPosition(place, farPlace))
+  }
 
   /** English resources used to detect fallback in tests configured for French. */
   private val englishContext: Context
@@ -160,13 +223,28 @@ class MapUtilsTest {
     state.value =
         MapPlaceSearchState(
             query = "Lausanne",
-            suggestions = listOf(lausanne, geneva),
+            suggestions =
+                listOf(FoundPlace(lausanne, address = LAUSANNE_ADDRESS), FoundPlace(geneva)),
             hasSearched = true,
         )
     composeTestRule
         .onNodeWithText(context.getString(R.string.locationSearching))
         .assertDoesNotExist()
     composeTestRule.onAllNodesWithTag(MapTestTags.SUGGESTION).assertCountEquals(2)
+    // each row's name has its address under it, to tell places of the same name apart; without
+    // one, no empty line
+    composeTestRule
+        .onNodeWithTag(MapTestTags.suggestionName(0), useUnmergedTree = true)
+        .assertTextEquals(lausanne.placeName.orEmpty())
+    composeTestRule
+        .onNodeWithTag(MapTestTags.suggestionAddress(0), useUnmergedTree = true)
+        .assertTextEquals(LAUSANNE_ADDRESS)
+    composeTestRule
+        .onNodeWithTag(MapTestTags.suggestionName(1), useUnmergedTree = true)
+        .assertTextEquals(geneva.placeName.orEmpty())
+    composeTestRule
+        .onNodeWithTag(MapTestTags.suggestionAddress(1), useUnmergedTree = true)
+        .assertDoesNotExist()
     composeTestRule.onAllNodesWithTag(MapTestTags.SUGGESTION)[1].performClick()
     assertEquals(geneva, selected)
 
@@ -179,7 +257,7 @@ class MapUtilsTest {
     val place = GeoLocation(lat = 46.52, lng = 6.63)
     var selected = false
     composeTestRule.setContent {
-      AmberAppTheme { MapPlaceSuggestion(place = place, onClick = { selected = true }) }
+      AmberAppTheme { MapPlaceSuggestion(place = FoundPlace(place), onClick = { selected = true }) }
     }
 
     composeTestRule.onNodeWithTag(MapTestTags.SUGGESTION).performClick()
@@ -235,7 +313,8 @@ class MapUtilsTest {
     state.value =
         MapPlaceSearchState(
             query = "Geneva",
-            suggestions = listOf(GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")),
+            suggestions =
+                listOf(GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")).found(),
             searchFailed = true,
         )
     composeTestRule
@@ -409,6 +488,40 @@ class MapUtilsTest {
   @Test
   fun mediaPopupPreviewRendersItsDefaultDialog() {
     composeTestRule.setContent { MapMediaPopupPreview() }
+    composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertIsDisplayed()
+  }
+
+  @Test
+  fun mediaPopup_showsAndDismissesTheErrorOfAMediaCard() {
+    val profileRepository = mockk<ProfileRepository>()
+    coEvery { profileRepository.getProfile("author") } returns Result.success(null)
+    val viewModel = MediaCardViewModel(profileRepository, mockk(), mockk())
+    val owner =
+        object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+          override val viewModelStore = ViewModelStore()
+          override val defaultViewModelProviderFactory =
+              object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T = viewModel as T
+              }
+        }
+    val media = MediaItem.Text(id = "m1", authorId = "author")
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+        AmberAppTheme(dynamicColor = false) {
+          MapMediaPopup(marker = MediaMarker("pin", 46.5, 6.6, "Lausanne", listOf(media)))
+        }
+      }
+    }
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+
+    composeTestRule.onNodeWithTag(MediaCardTestTags.toggleButtonTextShow("m1")).performClick()
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(context.getString(R.string.mediaCardErrorAuthorNotFound))
+
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertIsDisplayed()
   }
 }

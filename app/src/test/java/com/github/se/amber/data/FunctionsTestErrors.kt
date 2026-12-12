@@ -24,8 +24,14 @@ fun functionsException(
         )
         .newInstance(message, code, details)
 
-/** A request the SDK couldn't send: it wraps the IOException as `INTERNAL`, as it does offline. */
-fun offlineFunctionsException(): FirebaseFunctionsException =
+/**
+ * A request the SDK couldn't send: it wraps the IOException as `INTERNAL`, as it does offline.
+ *
+ * @param cause the network error, e.g. the failed host lookup.
+ */
+fun offlineFunctionsException(
+    cause: IOException = IOException("Offline")
+): FirebaseFunctionsException =
     FirebaseFunctionsException::class
         .java
         // The constructor with a cause refuses a null one, so only this error uses it
@@ -39,5 +45,5 @@ fun offlineFunctionsException(): FirebaseFunctionsException =
             FirebaseFunctionsException.Code.INTERNAL.name,
             FirebaseFunctionsException.Code.INTERNAL,
             null,
-            IOException("Offline"),
+            cause,
         )
