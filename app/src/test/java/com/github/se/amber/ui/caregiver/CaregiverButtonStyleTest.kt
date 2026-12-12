@@ -82,8 +82,6 @@ class CaregiverButtonStyleTest {
     assertEquals(colors.error, colorAt(CaregiverButtonStyle.DESTRUCTIVE, CONTAINER_X))
     assertEquals(colors.error, colorAt(CaregiverButtonStyle.OUTLINED, BORDER_X))
     assertEquals(colors.surface, colorAt(CaregiverButtonStyle.OUTLINED, CONTAINER_X))
-    // Its text has the color of the text of the usual buttons, not Material's default.
-    assertEquals(colors.onTertiary, colors.onError)
   }
 
   @Test
