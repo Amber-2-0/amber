@@ -5,7 +5,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.ui.onboarding
+package com.github.se.amber.ui.onboarding.createCareCircle
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -19,8 +19,6 @@ import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.validation.InputValidation
-import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleUIState
-import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleViewModel
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.mockk
