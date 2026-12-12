@@ -3,6 +3,7 @@
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.createInvitation
 
@@ -19,23 +20,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -63,9 +60,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
-import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.PADDING_MINI
-import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.DisplayInformation
 import java.text.DateFormat
@@ -89,7 +84,6 @@ object CreateInvitationTestTags {
   fun copyCode(code: String) = "create_invitation_copy_$code"
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateInvitationScreen(
     viewModel: CreateInvitationViewModel = viewModel(),
@@ -228,13 +222,12 @@ private fun InvitationCodeCard(
           widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
           buttonTestTag = CreateInvitationTestTags.CREATE_CARD,
       )
+      // The code created last stands out from the card in the selected-chip tint
       Row(
           modifier =
               Modifier.fillMaxWidth()
-                  .background(
-                      MaterialTheme.colorScheme.tertiaryContainer,
-                      RoundedCornerShape(ROUND_CORNER),
-                  )
+                  .clip(MaterialTheme.shapes.medium)
+                  .background(MaterialTheme.colorScheme.secondaryContainer)
                   .padding(
                       horizontal = CAREGIVER_PADDING_MEDIUM,
                       vertical = CAREGIVER_PADDING_SMALL,
@@ -248,7 +241,7 @@ private fun InvitationCodeCard(
                 Modifier.weight(WEIGHT_ONE)
                     .padding(vertical = CAREGIVER_PADDING_SMALL)
                     .testTag(CreateInvitationTestTags.HINT_BOX),
-            color = MaterialTheme.colorScheme.onTertiary,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
             style =
                 if (generatedCode == null) MaterialTheme.typography.bodyMedium
                 else MaterialTheme.typography.headlineSmall,
@@ -282,27 +275,29 @@ private fun InvitationList(
     locale: Locale = Locale.ROOT,
     onCopy: (String) -> Unit = {},
 ) {
-  InvitationCard(modifier = Modifier.testTag(CreateInvitationTestTags.CODE_LIST)) {
-    if (invitations.isEmpty()) {
+  // Only codes that can still be used. Each one is its own panel.
+  val active = invitations.filter { it.status == InvitationStatus.ACTIVE }
+  if (active.isEmpty()) {
+    InvitationCard {
       Text(
           text = stringResource(R.string.createInvitationListEmpty),
           modifier =
               Modifier.fillMaxWidth()
                   .padding(CAREGIVER_PADDING_BIG)
                   .testTag(CreateInvitationTestTags.EMPTY_LIST),
-          color = MaterialTheme.colorScheme.outline,
+          color = MaterialTheme.colorScheme.onSurface,
           style = MaterialTheme.typography.bodyMedium,
           textAlign = TextAlign.Center,
       )
     }
-    invitations.forEachIndexed { index, invitation ->
-      if (index > 0) {
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = CAREGIVER_PADDING_MEDIUM),
-            thickness = DIVIDER_THICKNESS,
-        )
+  } else {
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag(CreateInvitationTestTags.CODE_LIST),
+        verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+    ) {
+      active.forEach { invitation ->
+        InvitationCard { InvitationRow(invitation = invitation, locale = locale, onCopy = onCopy) }
       }
-      InvitationRow(invitation = invitation, locale = locale, onCopy = onCopy)
     }
   }
 }
@@ -345,10 +340,9 @@ private fun InvitationRow(
                   R.string.createInvitationCreatedAt,
                   formatCreatedAt(invitation.createdAt, locale),
               ),
-          color = MaterialTheme.colorScheme.outline,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
           style = MaterialTheme.typography.bodySmall,
       )
-      InvitationStatusChip(status = invitation.status)
     }
     DisplayCaregiverIconButton(
         icon = Icons.Outlined.ContentCopy,
@@ -362,29 +356,8 @@ private fun InvitationRow(
 }
 
 /**
- * A small pill with the invitation status. An active code stands out; a used or expired one is
- * muted, like an unselected chip.
- *
- * @param status the status shown.
- */
-@Composable
-private fun InvitationStatusChip(status: InvitationStatus = InvitationStatus.ACTIVE) {
-  Text(
-      text = stringResource(status.labelRes()),
-      modifier =
-          Modifier.background(
-                  if (status == InvitationStatus.ACTIVE) MaterialTheme.colorScheme.tertiary
-                  else MaterialTheme.colorScheme.tertiaryContainer,
-                  CircleShape,
-              )
-              .padding(horizontal = CAREGIVER_PADDING_SMALL, vertical = PADDING_MINI),
-      color = MaterialTheme.colorScheme.onTertiary,
-      style = MaterialTheme.typography.labelMedium,
-  )
-}
-
-/**
- * The rounded, slightly raised card shared by the invitation code and the invitation list.
+ * The rounded, tinted card shared by the invitation code and the invitation list. A tone sets it
+ * apart from the page, not a shadow or a border.
  *
  * @param modifier modifier applied to the card.
  * @param content what the card holds.
@@ -394,17 +367,13 @@ private fun InvitationCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit = {},
 ) {
-  Card(
+  Surface(
       modifier = modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(ROUND_CORNER),
-      colors =
-          CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surface,
-              contentColor = MaterialTheme.colorScheme.onSurface,
-          ),
-      elevation = CardDefaults.cardElevation(defaultElevation = PADDING_MINI),
+      shape = MaterialTheme.shapes.medium,
+      color = MaterialTheme.colorScheme.surfaceContainer,
+      contentColor = MaterialTheme.colorScheme.onSurface,
   ) {
-    content()
+    Column { content() }
   }
 }
 
@@ -453,7 +422,6 @@ internal fun CreateInvitationDefaultsPreview() {
       InvitationCodeCard()
       InvitationList()
       InvitationRow()
-      InvitationStatusChip()
       InvitationCard()
     }
   }

@@ -16,7 +16,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,12 +26,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -70,7 +67,6 @@ import com.github.se.amber.ui.media.CameraSettingsDialog
 import com.github.se.amber.ui.media.rememberCameraActions
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
@@ -78,7 +74,6 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.HALF
 import com.github.se.amber.ui.theme.MAX_CHAR_DESCRIPTION
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
-import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
 import com.github.se.amber.ui.utils.DisplayInformation
@@ -113,7 +108,6 @@ object UploadPictureScreenTestTags {
  * @param onUpload The callback invoked after the upload action is requested.
  * @param goBack The callback invoked when the user cancels the upload.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UploadPictureScreen(
     viewModel: UploadPictureViewModel = viewModel(factory = UploadPictureViewModel.Factory),
@@ -196,7 +190,7 @@ fun UploadPictureScreen(
                     .padding(CAREGIVER_PADDING_MEDIUM)
                     .verticalScroll(rememberScrollState())
                     .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
         ) {
           // The picture buttons fill the width until a picture is picked, then share it with the
           // picture so the user sees which one will be uploaded
@@ -385,7 +379,7 @@ internal fun DisplayBesidePicture(
 }
 
 /**
- * Displays the picture the user picked, cropped to fill an orange box like the picture buttons.
+ * Displays the picture the user picked, cropped to fill a rounded box like the picture buttons.
  *
  * [AsyncImage] asks Coil for the picture at the size of the box rather than at full resolution, so
  * the preview only keeps a small bitmap in memory. The uploaded file itself is unchanged.
@@ -396,19 +390,13 @@ internal fun DisplayBesidePicture(
 @Composable
 private fun DisplaySelectedPicture(modifier: Modifier = Modifier, picture: File? = null) {
   val description = stringResource(R.string.uploadPictureSelected)
-  val shape = RoundedCornerShape(ROUND_CORNER)
   Box(
       modifier =
           modifier
-              // First, so the tag covers the whole box, border included
+              // First, so the tag covers the whole box
               .testTag(UploadPictureScreenTestTags.PICTURE_FRAME)
-              .border(
-                  width = BORDER_THICKNESS,
-                  color = MaterialTheme.colorScheme.tertiary,
-                  shape = shape,
-              )
-              .padding(BORDER_THICKNESS)
-              .clip(shape)
+              .clip(MaterialTheme.shapes.medium)
+              .background(MaterialTheme.colorScheme.surfaceContainer)
   ) {
     // AsyncImage already announces the picture as an image with its description
     AsyncImage(

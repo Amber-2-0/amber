@@ -4,21 +4,22 @@
 
 package com.github.se.amber.ui.caregiver.parameters.changeCareCircle
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -27,8 +28,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,14 +41,13 @@ import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
-import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
-import com.github.se.amber.ui.theme.ROUND_CORNER
+import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
-import com.github.se.amber.ui.utils.selectableChipColors
 
 /** Tags for the change care circle screen. */
 object ChangeCareCircleTestTags {
@@ -79,7 +81,6 @@ object ChangeCareCircleTestTags {
  * @param viewModel Provides the screen state and receives chip selections.
  * @param onBackClick Called when the top-bar back button is pressed.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ChangeCareCircleScreen(
     viewModel: ChangeCareCircleViewModel = viewModel(),
@@ -202,27 +203,53 @@ fun ChangeCareCircleScreen(
                 color = MaterialTheme.colorScheme.onBackground,
                 style = MaterialTheme.typography.titleMedium,
             )
-            FlowRow(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .border(
-                            DIVIDER_THICKNESS,
-                            MaterialTheme.colorScheme.outline,
-                            RoundedCornerShape(ROUND_CORNER),
-                        )
-                        .padding(CAREGIVER_PADDING_MEDIUM)
-                        .testTag(ChangeCareCircleTestTags.CIRCLE_LIST),
-                horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+            // One community per line, each with the same border across the whole width
+            Column(
+                modifier = Modifier.fillMaxWidth().testTag(ChangeCareCircleTestTags.CIRCLE_LIST),
                 verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
             ) {
               uiState.circles.forEach { circle ->
-                FilterChip(
-                    selected = circle.id == uiState.activeCircleId,
-                    onClick = { viewModel.changeActiveCareCircle(circle.id) },
-                    label = { Text(circle.name, style = MaterialTheme.typography.labelLarge) },
-                    modifier = Modifier.testTag(ChangeCareCircleTestTags.circleChoice(circle.id)),
-                    colors = selectableChipColors(),
-                )
+                val isSelected = circle.id == uiState.activeCircleId
+                val colorScheme = MaterialTheme.colorScheme
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clip(MaterialTheme.shapes.medium)
+                            .border(
+                                width = BORDER_THICKNESS,
+                                color = colorScheme.outline,
+                                shape = MaterialTheme.shapes.medium,
+                            )
+                            .background(
+                                if (isSelected) colorScheme.secondaryContainer
+                                else colorScheme.surface
+                            )
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.RadioButton,
+                                onClick = { viewModel.changeActiveCareCircle(circle.id) },
+                            )
+                            .padding(CAREGIVER_PADDING_MEDIUM)
+                            .testTag(ChangeCareCircleTestTags.circleChoice(circle.id)),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+                ) {
+                  Text(
+                      text = circle.name,
+                      modifier = Modifier.weight(WEIGHT_ONE),
+                      color =
+                          if (isSelected) colorScheme.onSecondaryContainer
+                          else colorScheme.onSurface,
+                      style = MaterialTheme.typography.titleMedium,
+                  )
+                  if (isSelected) {
+                    Icon(
+                        imageVector = Icons.Outlined.Check,
+                        contentDescription = null, // "selected" is already announced
+                        tint = colorScheme.onSecondaryContainer,
+                    )
+                  }
+                }
               }
             }
             DisplayInformation(

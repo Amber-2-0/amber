@@ -6,6 +6,8 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters
 
@@ -24,36 +26,31 @@ import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
-import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
+import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.caregiver.DisplayCaregiverSectionTitle
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
+import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
-import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.utils.PopupDialogForErrors
-
-private val caregiverParameterSectionTopPadding = CAREGIVER_PADDING_BIG + CAREGIVER_PADDING_SMALL
 
 /** Test tags of [CaregiverParameterScreen]. */
 object CaregiverParametersTestTags {
@@ -89,7 +86,6 @@ object CaregiverParametersTestTags {
  * @param onSignOutClick Callback invoked when the user opens the sign-out confirmation screen.
  * @param onDeleteAccountClick Callback invoked when the user opens account deletion.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CaregiverParameterScreen(
     viewModel: CaregiverParameterViewModel = viewModel(),
@@ -123,14 +119,12 @@ fun CaregiverParameterScreen(
 
   Scaffold(
       topBar = {
-        CenterAlignedTopAppBar(
-            title = {
-              DisplayCaregiverTitle(
-                  modifier = Modifier.testTag(CaregiverParametersTestTags.TITLE),
-                  title = stringResource(R.string.caregiverParameterTitle),
-              )
-            }
-        )
+        AmberTopBar {
+          DisplayCaregiverTitle(
+              modifier = Modifier.testTag(CaregiverParametersTestTags.TITLE),
+              title = stringResource(R.string.caregiverParameterTitle),
+          )
+        }
       },
       bottomBar = {
         BottomNavigationMenu(
@@ -146,113 +140,123 @@ fun CaregiverParameterScreen(
                 Modifier.fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = CAREGIVER_PADDING_MEDIUM)
-                    .padding(vertical = CAREGIVER_PADDING_BIG),
+                    .padding(CAREGIVER_PADDING_MEDIUM),
             verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
-            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+          // Each row names its action next to its icon, so the icon needs no description. The
+          // sections are set apart by their heading and a little more space.
           DisplayCaregiverSectionTitle(
               modifier = Modifier.testTag(CaregiverParametersTestTags.PEOPLE_SECTION),
               title = stringResource(R.string.caregiverParameterPeopleSection),
           )
-          DisplayCaregiverButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.BOARD_OF_PEOPLE_BUTTON),
+          ParameterRow(
+              testTag = CaregiverParametersTestTags.BOARD_OF_PEOPLE_BUTTON,
               icon = Icons.Outlined.PersonSearch,
               text = boardOfPeopleLabel,
-              description = boardOfPeopleLabel,
-              style = MaterialTheme.typography.labelLarge,
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               onClick = onBoardOfPeopleClick,
           )
           DisplayCaregiverSectionTitle(
               modifier =
-                  Modifier.padding(top = caregiverParameterSectionTopPadding)
+                  Modifier.padding(top = CAREGIVER_PADDING_MEDIUM)
                       .testTag(CaregiverParametersTestTags.PLACES_SECTION),
               title = stringResource(R.string.caregiverParameterPlacesSection),
           )
-          DisplayCaregiverButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.SAVED_PLACES_BUTTON),
+          ParameterRow(
+              testTag = CaregiverParametersTestTags.SAVED_PLACES_BUTTON,
               icon = Icons.Outlined.Place,
               text = savedPlacesLabel,
-              description = savedPlacesLabel,
-              style = MaterialTheme.typography.labelLarge,
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               onClick = onSavedPlacesClick,
           )
           DisplayCaregiverSectionTitle(
               modifier =
-                  Modifier.padding(top = caregiverParameterSectionTopPadding)
+                  Modifier.padding(top = CAREGIVER_PADDING_MEDIUM)
                       .testTag(CaregiverParametersTestTags.CIRCLES_SECTION),
               title = stringResource(R.string.caregiverParameterCirclesSection),
           )
-          DisplayCaregiverButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.SWITCH_CARE_CIRCLE_BUTTON),
+          ParameterRow(
+              testTag = CaregiverParametersTestTags.SWITCH_CARE_CIRCLE_BUTTON,
               icon = Icons.Outlined.SwapHoriz,
               text = switchCareCircleLabel,
-              description = switchCareCircleLabel,
-              style = MaterialTheme.typography.labelLarge,
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               onClick = onSwitchCareCircleClick,
           )
-          DisplayCaregiverButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.CREATE_CARE_CIRCLE_BUTTON),
+          ParameterRow(
+              testTag = CaregiverParametersTestTags.CREATE_CARE_CIRCLE_BUTTON,
               icon = Icons.Outlined.Add,
               text = createCareCircleLabel,
-              description = createCareCircleLabel,
-              style = MaterialTheme.typography.labelLarge,
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               onClick = onCreateCareCircleClick,
           )
           DisplayCaregiverSectionTitle(
               modifier =
-                  Modifier.padding(top = caregiverParameterSectionTopPadding)
+                  Modifier.padding(top = CAREGIVER_PADDING_MEDIUM)
                       .testTag(CaregiverParametersTestTags.INVITATIONS_SECTION),
               title = stringResource(R.string.caregiverParameterInvitationsSection),
           )
-          DisplayCaregiverButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.CREATE_INVITATION_BUTTON),
+          ParameterRow(
+              testTag = CaregiverParametersTestTags.CREATE_INVITATION_BUTTON,
               icon = Icons.Outlined.PersonAdd,
               text = createInvitationLabel,
-              description = createInvitationLabel,
-              style = MaterialTheme.typography.labelLarge,
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               onClick = onCreateInvitationClick,
           )
-          DisplayCaregiverButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.ENTER_INVITATION_BUTTON),
+          ParameterRow(
+              testTag = CaregiverParametersTestTags.ENTER_INVITATION_BUTTON,
               icon = Icons.Outlined.Mail,
               text = enterInvitationLabel,
-              description = enterInvitationLabel,
-              style = MaterialTheme.typography.labelLarge,
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               onClick = onEnterInvitationClick,
           )
           DisplayCaregiverSectionTitle(
               modifier =
-                  Modifier.padding(top = caregiverParameterSectionTopPadding)
+                  Modifier.padding(top = CAREGIVER_PADDING_MEDIUM)
                       .testTag(CaregiverParametersTestTags.ACCOUNT_SECTION),
               title = stringResource(R.string.caregiverParameterAccountSection),
           )
-          DisplayCaregiverButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.SIGN_OUT_BUTTON),
+          ParameterRow(
+              testTag = CaregiverParametersTestTags.SIGN_OUT_BUTTON,
               icon = Icons.AutoMirrored.Outlined.Logout,
               text = signOutLabel,
-              description = signOutLabel,
-              style = MaterialTheme.typography.labelLarge,
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               onClick = onSignOutClick,
           )
-          DisplayCaregiverButton(
-              modifier = Modifier.testTag(CaregiverParametersTestTags.DELETE_ACCOUNT_BUTTON),
+          ParameterRow(
+              testTag = CaregiverParametersTestTags.DELETE_ACCOUNT_BUTTON,
               icon = Icons.Outlined.Delete,
               text = deleteAccountLabel,
-              description = deleteAccountLabel,
-              style = MaterialTheme.typography.labelLarge,
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
+              isDestructive = true,
               onClick = onDeleteAccountClick,
           )
         }
       },
+  )
+}
+
+/**
+ * One action of the parameters screen: a [DisplayBoxWithIconText] row carrying [testTag].
+ *
+ * @param modifier modifier applied to the row, before its test tag.
+ * @param testTag test tag of the row.
+ * @param icon icon of the action.
+ * @param text name of the action.
+ * @param isDestructive whether the action cannot be undone. Its icon is then in the error colors.
+ * @param onClick called when the row is pressed.
+ */
+@Composable
+private fun ParameterRow(
+    modifier: Modifier = Modifier,
+    testTag: String = "",
+    icon: ImageVector = Icons.Outlined.Add,
+    text: String = "",
+    isDestructive: Boolean = false,
+    onClick: () -> Unit,
+) {
+  val colorScheme = MaterialTheme.colorScheme
+  DisplayBoxWithIconText(
+      modifier = modifier.testTag(testTag),
+      icon = icon,
+      text = text,
+      style = MaterialTheme.typography.titleMedium,
+      iconContainerColor =
+          if (isDestructive) colorScheme.errorContainer else colorScheme.secondaryContainer,
+      iconColor =
+          if (isDestructive) colorScheme.onErrorContainer else colorScheme.onSecondaryContainer,
+      onClick = onClick,
   )
 }
 

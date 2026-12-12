@@ -231,7 +231,7 @@
     <string name="createInvitationPlaceholder">Votre nouveau code apparaîtra ici</string>
     <string name="createInvitationUsage">Ce code ne peut être utilisé qu\'une seule fois.\nIl reste actif 30 jours après sa création.</string>
     <string name="createInvitationListHeader">Vos invitations</string>
-    <string name="createInvitationListEmpty">Aucune invitation pour l\'instant</string>
+    <string name="createInvitationListEmpty">Aucun code actif</string>
     <string name="createInvitationCreatedAt">Créée le %1$s</string>
     <string name="createInvitationCopyCode">Copier le code %1$s</string>
     <string name="createInvitationClipboardLabel">Code d\'invitation</string>

@@ -2,6 +2,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.utils
 
@@ -307,6 +308,25 @@ class PopupDialogTest {
     assertHeaderStaysVisibleAfterScrolling(isPatient = false)
   }
 
+  @Test
+  fun customHeaderIsShownInPlaceOfTheTitle() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        PopupDialog(
+            title = TITLE_TEXT,
+            dialogTestTag = DIALOG_TAG,
+            titleTestTag = TITLE_TAG,
+            dismissTestTag = DISMISS_TAG,
+            header = { Text(text = HEADER_TEXT, modifier = Modifier.testTag(HEADER_TAG)) },
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithTag(HEADER_TAG).assertIsDisplayed().assertTextEquals(HEADER_TEXT)
+    composeTestRule.onNodeWithTag(TITLE_TAG).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(DISMISS_TAG).assertIsDisplayed()
+  }
+
   // ---------------------------------------------------------------------------------------------
   // PopupDialogForErrors
   // ---------------------------------------------------------------------------------------------
@@ -435,6 +455,8 @@ class PopupDialogTest {
     const val CONTENT_TAG = "popup_dialog_test_content"
     const val ACTION_TAG = "popup_dialog_test_action"
     const val TITLE_TEXT = "Title"
+    const val HEADER_TAG = "popup_dialog_test_header"
+    const val HEADER_TEXT = "Header"
     const val CONTENT_TEXT = "Content"
     const val ACTION_TEXT = "Action"
 

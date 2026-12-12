@@ -18,8 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Mail
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -36,6 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.calendar.Calendar
 import com.github.se.amber.ui.caregiver.upload.DisplayButton
+import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
@@ -78,7 +77,6 @@ object CaregiverHomeTestTags {
  * @param onEnterInvitationClick Callback invoked when the user clicks the button to enter an
  *   invitation.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CaregiverHomeScreen(
     viewModel: CaregiverHomeViewModel = viewModel(),
@@ -102,14 +100,12 @@ fun CaregiverHomeScreen(
 
   Scaffold(
       topBar = {
-        CenterAlignedTopAppBar(
-            title = {
-              DisplayCaregiverTitle(
-                  title = stringResource(R.string.caregiverHomeTitle),
-                  modifier = Modifier.testTag(CaregiverHomeTestTags.TITLE),
-              )
-            }
-        )
+        AmberTopBar {
+          DisplayCaregiverTitle(
+              title = stringResource(R.string.caregiverHomeTitle),
+              modifier = Modifier.testTag(CaregiverHomeTestTags.TITLE),
+          )
+        }
       },
       bottomBar = {
         BottomNavigationMenu(
@@ -132,6 +128,8 @@ fun CaregiverHomeScreen(
             verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+          // Just the sentence, with no card around it: the calendar below is what the screen is
+          // about
           Text(
               text =
                   when {
