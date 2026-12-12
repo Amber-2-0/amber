@@ -304,6 +304,7 @@
     <string name="uploadMediaErrorAddPerson">Impossible d\'ajouter la personne</string>
     <string name="uploadMediaErrorPersonWithoutId">Cette personne n\'a pas été enregistrée, réessayez</string>
     <string name="uploadMediaErrorCannotTagPerson">Cette personne a été enregistrée, mais ne peut pas être identifiée&#160;: votre communauté n\'est pas chargée</string>
+    <string name="uploadMediaErrorPersonPhotoOffline">Vous êtes hors ligne, la photo ne peut donc pas être envoyée. Réessayez une fois de retour en ligne.</string>
 
     <!-- Upload -->
     <string name="uploadTitle">Ajouter et voir des médias</string>

@@ -303,6 +303,7 @@
     <string name="uploadMediaErrorAddPerson">Could not add person</string>
     <string name="uploadMediaErrorPersonWithoutId">This person wasn\'t saved, try again</string>
     <string name="uploadMediaErrorCannotTagPerson">This person was saved but can\'t be tagged: your community isn\'t loaded</string>
+    <string name="uploadMediaErrorPersonPhotoOffline">You\'re offline, so the photo can\'t be sent. Try again once you\'re back online.</string>
 
     <!-- Upload -->
     <string name="uploadTitle">Upload and See Media</string>
