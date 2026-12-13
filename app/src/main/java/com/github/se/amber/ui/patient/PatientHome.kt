@@ -3,8 +3,8 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.patient
 
@@ -141,7 +141,7 @@ fun PatientHomeScreen(
               buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.patientHomeBoardOfPeopleButton),
               icon = Icons.Outlined.PersonSearch,
-              // No description: the text says it, a screen reader would read it twice
+              description = stringResource(R.string.patientHomeBoardOfPeopleButtonIcon),
               onClick = onBoardOfPeopleClick,
               testTag = PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON,
           )
@@ -150,6 +150,7 @@ fun PatientHomeScreen(
               buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.guidanceGoSomewhere),
               icon = Icons.AutoMirrored.Outlined.DirectionsWalk,
+              description = stringResource(R.string.guidanceGoSomewhere),
               onClick = onGoSomewhere,
               testTag = PatientHomeTestTags.GO_SOMEWHERE,
           )

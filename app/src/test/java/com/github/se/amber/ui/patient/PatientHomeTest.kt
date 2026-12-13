@@ -1,18 +1,15 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient
 
 import android.content.Context
 import androidx.compose.material3.Typography
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -74,9 +71,6 @@ class PatientHomeScreenTest {
   private lateinit var stateFlow: MutableStateFlow<PatientHomeUIState>
 
   private val selectedTabs = mutableListOf<Tab>()
-
-  private val hasNoContentDescription =
-      SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription)
 
   private val inBottomBar =
       hasAnyAncestor(hasTestTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU))
@@ -152,8 +146,6 @@ class PatientHomeScreenTest {
         .onNodeWithTag(PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON)
         .performScrollTo()
         .assertIsDisplayed()
-        // The icon has no label of its own, so a screen reader says the button's text only once
-        .assert(hasNoContentDescription)
     composeTestRule
         .onNodeWithText(string(R.string.patientHomeBoardOfPeopleButton))
         .assertIsDisplayed()
@@ -442,7 +434,6 @@ class PatientHomeScreenTest {
         .onNodeWithTag(PatientHomeTestTags.GO_SOMEWHERE)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.guidanceGoSomewhere))
-        .assert(hasNoContentDescription)
         .performClick()
     assertEquals(1, opened)
   }

@@ -458,6 +458,7 @@
     <string name="patientHomeGreeting">Hello %1$s!</string>
     <string name="patientHomeGreetingNoName">Hello!</string>
     <string name="patientHomeBoardOfPeopleButton">See my loved ones</string>
+    <string name="patientHomeBoardOfPeopleButtonIcon">Loved ones</string>
     <string name="patientHomeErrorNoProfile">No profile found.</string>
     <string name="patientHomeErrorLoadProfile">Failed to load the profile.</string>
 
