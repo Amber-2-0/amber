@@ -55,7 +55,11 @@ private fun selectableChipColors(): SelectableChipColors =
         selectedLeadingIconColor = MaterialTheme.colorScheme.onTertiaryContainer,
     )
 
-/** Border of a selectable chip: thin beige when unselected, none once selected. */
+/**
+ * Border of a selectable chip: thin beige when unselected, none once selected.
+ *
+ * [selected] has no default because every caller must pass the selection state.
+ */
 @Composable
 private fun selectableChipBorder(selected: Boolean) =
     FilterChipDefaults.filterChipBorder(
@@ -67,7 +71,11 @@ private fun selectableChipBorder(selected: Boolean) =
         selectedBorderWidth = BORDER_THICKNESS,
     )
 
-/** Check mark shown on a selected chip. */
+/**
+ * Check mark shown on a selected chip.
+ *
+ * [selected] has no default because every caller must pass the selection state.
+ */
 @Composable
 private fun SelectableChipCheckIcon(selected: Boolean) {
   if (selected) {
