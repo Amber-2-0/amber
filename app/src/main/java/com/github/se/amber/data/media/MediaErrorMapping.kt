@@ -25,21 +25,18 @@ internal fun Exception.toMediaError(): MediaError =
       this is MediaError -> this
       this is IllegalArgumentException -> MediaError.InvalidMedia(this)
       causedByConnection() -> MediaError.Network(this)
-      this is FirebaseFirestoreException ->
-          when (failure) {
-            FirebaseFailure.PERMISSION_DENIED -> MediaError.PermissionDenied(this)
-            FirebaseFailure.NOT_AUTHENTICATED -> MediaError.NotAuthenticated(this)
-            FirebaseFailure.NETWORK -> MediaError.Network(this)
-            FirebaseFailure.NOT_FOUND -> MediaError.NotFound(this)
-            FirebaseFailure.UNKNOWN -> MediaError.Unknown(this)
-          }
-      this is StorageException ->
-          when (errorCode) {
-            StorageException.ERROR_NOT_AUTHORIZED -> MediaError.PermissionDenied(this)
-            StorageException.ERROR_NOT_AUTHENTICATED -> MediaError.NotAuthenticated(this)
-            StorageException.ERROR_OBJECT_NOT_FOUND -> MediaError.NotFound(this)
-            else -> MediaError.Unknown(this)
-          }
+      this is FirebaseFirestoreException -> failure.toMediaError(this)
+      this is StorageException -> failure.toMediaError(this)
       this is IOException || this is JSONException -> MediaError.LocalStorage(this)
       else -> MediaError.Unknown(this)
+    }
+
+/** The [MediaError] this [FirebaseFailure] of [source] means. */
+private fun FirebaseFailure.toMediaError(source: Exception): MediaError =
+    when (this) {
+      FirebaseFailure.PERMISSION_DENIED -> MediaError.PermissionDenied(source)
+      FirebaseFailure.NOT_AUTHENTICATED -> MediaError.NotAuthenticated(source)
+      FirebaseFailure.NETWORK -> MediaError.Network(source)
+      FirebaseFailure.NOT_FOUND -> MediaError.NotFound(source)
+      FirebaseFailure.UNKNOWN -> MediaError.Unknown(source)
     }
