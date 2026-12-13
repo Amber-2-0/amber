@@ -213,8 +213,7 @@ fun DisplayPatientButton(
         PatientButtonStyle.OUTLINED -> Color.Transparent to colorScheme.primary
         PatientButtonStyle.NEUTRAL ->
             colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
-        PatientButtonStyle.PEACH ->
-            colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
+        PatientButtonStyle.PEACH -> colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
       }
   // The outline of a disabled button fades with its label, so that it does not look pressable.
   val outlineColor =
