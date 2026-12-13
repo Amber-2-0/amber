@@ -366,11 +366,8 @@ class PatientHomeScreenTest {
     composeTestRule
         .onNodeWithTag(PatientHomeTestTags.CALENDAR_TITLE)
         .assertTextEquals("Tous les événements")
-    composeTestRule
-        .onNodeWithText(
-            "Un jour entouré a un événement. Cliquez sur un jour pour voir ses événements."
-        )
-        .assertExists()
+    composeTestRule.onNodeWithText("Un jour entouré a un événement.").assertExists()
+    composeTestRule.onNodeWithText("Cliquez sur un jour pour voir ses événements.").assertExists()
   }
 
   /** Font size of the month title of the calendar, as it is drawn. */
@@ -419,11 +416,8 @@ class PatientHomeScreenTest {
     setScreen()
     val hint = composeTestRule.onNodeWithTag(PatientHomeTestTags.CALENDAR_HINT)
     hint.performScrollTo().assertIsDisplayed()
-    composeTestRule
-        .onNodeWithText(
-            "${string(R.string.calendarHintCircle)} ${string(R.string.calendarHintClickPatient)}"
-        )
-        .assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.calendarHintCircle)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.calendarHintClickPatient)).assertIsDisplayed()
     // A patient can't add an appointment, so the hint doesn't say so.
     composeTestRule.onNodeWithText(string(R.string.calendarHintClickCaregiver)).assertDoesNotExist()
     val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()

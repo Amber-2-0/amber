@@ -175,7 +175,8 @@ fun PatientHomeScreen(
                       .testTag(PatientHomeTestTags.CALENDAR_HINT),
               sentences =
                   listOf(
-                      "${stringResource(R.string.calendarHintCircle)} ${stringResource(R.string.calendarHintClickPatient)}",
+                      stringResource(R.string.calendarHintCircle),
+                      stringResource(R.string.calendarHintClickPatient),
                   ),
               style = calendarBodyTextStyle(isPatient = true),
               size = calendarIconSize(isPatient = true),

@@ -89,12 +89,11 @@ class CaregiverHomeTranslationTest {
         .onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
         .assertTextEquals(context.getString(R.string.calendarTitle))
     translations.assertTranslated(R.string.calendarTitle)
-    composeTestRule
-        .onNodeWithText(
-            "${context.getString(R.string.calendarHintCircle)} ${context.getString(R.string.calendarHintClickCaregiver)}"
-        )
-        .assertExists()
+    composeTestRule.onNodeWithText(context.getString(R.string.calendarHintCircle)).assertExists()
     translations.assertTranslated(R.string.calendarHintCircle)
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.calendarHintClickCaregiver))
+        .assertExists()
     translations.assertTranslated(R.string.calendarHintClickCaregiver)
     translations.assertTranslated(R.string.caregiverHomeWelcomePatient, "Arthur")
   }

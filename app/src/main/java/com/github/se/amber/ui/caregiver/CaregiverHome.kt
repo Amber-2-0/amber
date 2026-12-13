@@ -190,7 +190,8 @@ fun CaregiverHomeScreen(
                 modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.CALENDAR_HINT),
                 sentences =
                     listOf(
-                        "${stringResource(R.string.calendarHintCircle)} ${stringResource(R.string.calendarHintClickCaregiver)}",
+                        stringResource(R.string.calendarHintCircle),
+                        stringResource(R.string.calendarHintClickCaregiver),
                     ),
             )
           }
