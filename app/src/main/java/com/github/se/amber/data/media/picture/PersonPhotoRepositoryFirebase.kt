@@ -276,11 +276,13 @@ class PersonPhotoRepositoryFirebase(
       }
 
   private fun StorageException.toPhotoError(): PersonPhotoError =
-      when (errorCode) {
-        StorageException.ERROR_NOT_AUTHORIZED -> PersonPhotoError.PermissionDenied
-        StorageException.ERROR_NOT_AUTHENTICATED -> PersonPhotoError.NotAuthenticated
-        else ->
-            if (causedByConnection()) PersonPhotoError.Network else PersonPhotoError.Unknown(this)
+      when (failure) {
+        FirebaseFailure.PERMISSION_DENIED -> PersonPhotoError.PermissionDenied
+        FirebaseFailure.NOT_AUTHENTICATED -> PersonPhotoError.NotAuthenticated
+        FirebaseFailure.NETWORK -> PersonPhotoError.Network
+        // Kept as before: a photo that isn't there has no error of its own
+        FirebaseFailure.NOT_FOUND,
+        FirebaseFailure.UNKNOWN -> PersonPhotoError.Unknown(this)
       }
 
   /**

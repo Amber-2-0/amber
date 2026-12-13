@@ -4,7 +4,13 @@ package com.github.se.amber.data
 
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.functions.FirebaseFunctionsException
+import com.google.firebase.storage.StorageException
 import java.io.IOException
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
+import java.net.HttpURLConnection.HTTP_INTERNAL_ERROR as HTTP_SERVER_ERROR
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
+import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
+import java.net.UnknownHostException
 import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -55,6 +61,24 @@ class FirebaseErrorsTest {
   }
 
   @Test
+  fun everyStorageCodeTheAppReadsHasItsFailure_andNoAnswerIsANetworkFailure() {
+    val expected =
+        mapOf(
+            HTTP_FORBIDDEN to FirebaseFailure.PERMISSION_DENIED,
+            HTTP_UNAUTHORIZED to FirebaseFailure.NOT_AUTHENTICATED,
+            HTTP_NOT_FOUND to FirebaseFailure.NOT_FOUND,
+            HTTP_SERVER_ERROR to FirebaseFailure.UNKNOWN,
+        )
+    for ((httpCode, failure) in expected) {
+      assertEquals("$httpCode", failure, storageException(httpCode).failure)
+    }
+    // Storage gives no answer its own code: the platform's network error under it says so
+    val noAnswer =
+        StorageException.fromExceptionAndHttpCode(UnknownHostException("down"), HTTP_SERVER_ERROR)
+    assertEquals(FirebaseFailure.NETWORK, checkNotNull(noAnswer).failure)
+  }
+
+  @Test
   fun theReasonIsReadFromTheDetails() {
     val code = FirebaseFunctionsException.Code.FAILED_PRECONDITION
 
@@ -101,4 +125,7 @@ class FirebaseErrorsTest {
   private companion object {
     const val SUCCESS = 42
   }
+
+  private fun storageException(httpCode: Int): StorageException =
+      checkNotNull(StorageException.fromExceptionAndHttpCode(null, httpCode))
 }
