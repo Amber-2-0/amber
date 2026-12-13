@@ -2,9 +2,9 @@
 
 package com.github.se.amber.data.onboarding
 
-import com.github.se.amber.data.firebaseSignedInUser
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.asSignedInUser
 import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.firestore
 
 /**
@@ -18,7 +18,7 @@ import com.google.firebase.firestore.firestore
 class OnboardingRepositoryProvider(
     factory: () -> OnboardingRepository = {
       FirebaseOnboardingRepository(
-          signedInUser = firebaseSignedInUser(Firebase.auth),
+          signedInUser = AuthRepositoryProvider.default.repository.asSignedInUser(),
           firestore = Firebase.firestore,
       )
     },

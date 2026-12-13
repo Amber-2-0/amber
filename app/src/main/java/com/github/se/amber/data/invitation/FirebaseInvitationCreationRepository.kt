@@ -4,7 +4,7 @@
 package com.github.se.amber.data.invitation
 
 import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.SignedInUser
+import com.github.se.amber.data.authentication.SignedInUser
 import com.github.se.amber.data.failure
 import com.github.se.amber.data.invitations
 import com.github.se.amber.model.validation.InputValidation.INVITATION_CODE_ALPHABET

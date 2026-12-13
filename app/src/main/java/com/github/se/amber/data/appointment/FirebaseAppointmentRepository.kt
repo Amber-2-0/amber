@@ -6,10 +6,10 @@ package com.github.se.amber.data.appointment
 import android.util.Log
 import com.github.se.amber.data.FirebaseFailure
 import com.github.se.amber.data.OfflineWrites
-import com.github.se.amber.data.SignedInUser
 import com.github.se.amber.data.Synced
 import com.github.se.amber.data.WriteFailure
 import com.github.se.amber.data.WriteKind
+import com.github.se.amber.data.authentication.SignedInUser
 import com.github.se.amber.data.circleAppointments
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read

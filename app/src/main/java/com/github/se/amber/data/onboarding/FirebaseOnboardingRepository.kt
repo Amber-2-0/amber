@@ -5,7 +5,7 @@
 package com.github.se.amber.data.onboarding
 
 import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.SignedInUser
+import com.github.se.amber.data.authentication.SignedInUser
 import com.github.se.amber.data.careCircles
 import com.github.se.amber.data.failure
 import com.github.se.amber.data.mapFailure

@@ -4,7 +4,7 @@
 
 package com.github.se.amber.data.invitation
 
-import com.github.se.amber.data.SignedInUser
+import com.github.se.amber.data.authentication.SignedInUser
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.invitations

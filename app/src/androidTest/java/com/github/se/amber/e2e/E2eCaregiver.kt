@@ -8,9 +8,9 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
+import com.github.se.amber.data.authentication.SignedInUser
 import com.github.se.amber.data.circle.FirebaseCareCircleRepository
 import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
-import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.invitation.FirebaseInvitationCreationRepository
 import com.github.se.amber.data.invitation.FirebaseInvitationRedemptionRepository
 import com.github.se.amber.data.media.MediaRepositoryProvider
@@ -93,13 +93,16 @@ class E2eCaregiver(private val runId: String) {
       uid = signIn("ada-$runId@amber.test", NAME)
       FirebaseProfileRepository(
               AlwaysOnlineMonitor,
-              firebaseSignedInUser(Firebase.auth),
+              SignedInUser { Firebase.auth.currentUser?.uid },
               Firebase.firestore,
           )
           .createProfile(Person(firstName = NAME, lastName = "Lovelace"), Role.CAREGIVER)
           .getOrThrow()
       circleId =
-          FirebaseOnboardingRepository(firebaseSignedInUser(Firebase.auth), Firebase.firestore)
+          FirebaseOnboardingRepository(
+                  SignedInUser { Firebase.auth.currentUser?.uid },
+                  Firebase.firestore,
+              )
               .createInitialCareCircle("E2E family")
               .getOrThrow()
               .id
@@ -137,7 +140,7 @@ class E2eCaregiver(private val runId: String) {
   fun addPatient(email: String, firstName: String, lastName: String): String = runBlocking {
     val code =
         FirebaseInvitationCreationRepository(
-                firebaseSignedInUser(Firebase.auth),
+                SignedInUser { Firebase.auth.currentUser?.uid },
                 Firebase.firestore,
             )
             .createInvitation(circleId)
@@ -145,7 +148,7 @@ class E2eCaregiver(private val runId: String) {
     val patientUid = signIn(email, firstName)
     FirebaseProfileRepository(
             AlwaysOnlineMonitor,
-            firebaseSignedInUser(Firebase.auth),
+            SignedInUser { Firebase.auth.currentUser?.uid },
             Firebase.firestore,
         )
         .createProfile(Person(firstName = firstName, lastName = lastName), Role.PATIENT)

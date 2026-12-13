@@ -6,10 +6,11 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
-import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.SignedInUser
 import com.github.se.amber.data.circleMedia
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
+import com.github.se.amber.data.newId
 import com.github.se.amber.data.observeSnapshots
 import com.github.se.amber.data.runEveryStep
 import com.github.se.amber.model.circle.CareCircle
@@ -60,7 +61,7 @@ internal constructor(
     private val outbox: MediaOutbox,
     private val firestore: FirebaseFirestore,
     private val scheduler: MediaSendScheduler,
-    authRepository: AuthRepository,
+    signedInUser: SignedInUser,
     private val connectivityMonitor: ConnectivityMonitor,
     /** The media sent and not in the Firestore list yet, for [observeCircleMedia]. */
     private val recentlySent: RecentlySentMedia = RecentlySentMedia(),
@@ -72,11 +73,11 @@ internal constructor(
         cache,
         outbox,
         firestore,
-        authRepository,
+        signedInUser,
         recentlySent,
     ) {
 
-  override fun newMediaId(circleId: String): String = mediaCollection(circleId).document().id
+  override fun newMediaId(circleId: String): String = firestore.newId()
 
   override fun observeApprovedMedia(circleId: String): Flow<List<MediaItem>> =
       mediaCollection(circleId)

@@ -6,7 +6,7 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
-import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.SignedInUser
 import com.github.se.amber.data.circleMedia
 import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.circle.CareCircle
@@ -30,7 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * the [outbox] to Firebase, its file through [fileStorage] then its document, and keeps the file in
  * the [cache]. A media sent is kept in [recentlySent] until the Firestore list shows it.
  *
- * [send] reads [authRepository] on each attempt and uploads a media only when the signed-in user is
+ * [send] reads [signedInUser] on each attempt and uploads a media only when the signed-in user is
  * its [MediaItem.authorId].
  */
 internal class FirebaseMediaSender(
@@ -38,7 +38,7 @@ internal class FirebaseMediaSender(
     private val cache: MediaFileCache,
     private val outbox: MediaOutbox,
     private val firestore: FirebaseFirestore,
-    private val authRepository: AuthRepository,
+    private val signedInUser: SignedInUser,
     private val recentlySent: RecentlySentMedia,
 ) : MediaSender {
 
@@ -93,7 +93,7 @@ internal class FirebaseMediaSender(
   private suspend fun isWaitingUnderAnotherAccount(circleId: String, mediaId: String): Boolean {
     val entry = outbox.get(circleId, mediaId) ?: return false
     if (entry.state != SendState.WAITING) return false
-    val uid = authRepository.currentUser?.uid
+    val uid = signedInUser.uid()
     if (!uid.isNullOrBlank() && uid == entry.item.authorId) return false
     Log.w(
         TAG,

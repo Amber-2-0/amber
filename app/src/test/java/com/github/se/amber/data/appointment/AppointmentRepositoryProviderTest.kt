@@ -1,11 +1,12 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.appointment
 
 import com.github.se.amber.data.appointment.reminder.ReminderCheckingAppointmentRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import io.mockk.every
 import io.mockk.mockk
@@ -24,7 +25,8 @@ class AppointmentRepositoryProviderTest {
   @After
   fun tearDown() {
     unmockkObject(ConnectivityMonitorProvider)
-    unmockkStatic(FirebaseAuth::class, FirebaseFirestore::class)
+    unmockkStatic(FirebaseFirestore::class)
+    unmockkObject(AuthRepositoryProvider)
   }
 
   @Test
@@ -58,8 +60,10 @@ class AppointmentRepositoryProviderTest {
     // The real monitor needs Android's network service: the repository only keeps it
     mockkObject(ConnectivityMonitorProvider)
     every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
-    mockkStatic(FirebaseAuth::class, FirebaseFirestore::class)
-    every { FirebaseAuth.getInstance() } returns mockk()
+    mockkStatic(FirebaseFirestore::class)
+    // The real one needs the Firebase app: the repository only reads its user
+    mockkObject(AuthRepositoryProvider)
+    every { AuthRepositoryProvider.default.repository } returns mockk()
     every { FirebaseFirestore.getInstance() } returns mockk()
 
     val provider = AppointmentRepositoryProvider()

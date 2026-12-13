@@ -4,8 +4,8 @@
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.authentication.SignedInUser
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
-import com.github.se.amber.data.firebaseSignedInUser
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -294,7 +294,7 @@ class FirebaseInvitationLookupRepositoryTest {
   private fun repository() =
       FirebaseInvitationLookupRepository(
           connectivityMonitor = monitor,
-          signedInUser = firebaseSignedInUser(auth),
+          signedInUser = SignedInUser { auth.currentUser?.uid },
           firestore = firestore,
           timeProvider = { now },
       )

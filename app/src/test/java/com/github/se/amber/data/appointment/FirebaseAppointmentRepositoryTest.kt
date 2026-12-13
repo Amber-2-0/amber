@@ -5,8 +5,8 @@ package com.github.se.amber.data.appointment
 
 import com.github.se.amber.data.WriteFailure
 import com.github.se.amber.data.WriteKind
+import com.github.se.amber.data.authentication.SignedInUser
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
-import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
@@ -104,7 +104,7 @@ class FirebaseAppointmentRepositoryTest {
         FirebaseAppointmentRepository(
             FakeConnectivityMonitor(),
             firestore,
-            firebaseSignedInUser(auth),
+            SignedInUser { auth.currentUser?.uid },
             now = { now },
             phoneZone = { ZoneOffset.UTC },
         )

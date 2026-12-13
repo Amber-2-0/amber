@@ -7,7 +7,7 @@
 package com.github.se.amber.data.profile
 
 import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.SignedInUser
+import com.github.se.amber.data.authentication.SignedInUser
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.failure

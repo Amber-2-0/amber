@@ -1,8 +1,7 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.data
+package com.github.se.amber.data.authentication
 
-import com.google.firebase.auth.FirebaseAuth
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -13,13 +12,13 @@ class SignedInUserTest {
 
   @Test
   fun theUidIsReadAgainOnEachCall() {
-    val auth = mockk<FirebaseAuth>()
-    val user = firebaseSignedInUser(auth)
+    val authRepository = mockk<AuthRepository>()
+    val user = authRepository.asSignedInUser()
 
-    every { auth.currentUser } returns null
+    every { authRepository.currentUser } returns null
     assertNull(user.uid())
 
-    every { auth.currentUser } returns mockk { every { uid } returns UID }
+    every { authRepository.currentUser } returns AuthUser(UID)
     assertEquals(UID, user.uid())
   }
 

@@ -4,7 +4,7 @@
 
 package com.github.se.amber.data.onboarding
 
-import com.github.se.amber.data.firebaseSignedInUser
+import com.github.se.amber.data.authentication.SignedInUser
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
@@ -73,7 +73,10 @@ class FirebaseOnboardingRepositoryTest {
     arrayUnion = mockk()
     every { FieldValue.arrayUnion(any()) } returns arrayUnion
 
-    repository = FirebaseOnboardingRepository(firebaseSignedInUser(auth), firestore) { createdAt }
+    repository =
+        FirebaseOnboardingRepository(SignedInUser { auth.currentUser?.uid }, firestore) {
+          createdAt
+        }
   }
 
   @After
