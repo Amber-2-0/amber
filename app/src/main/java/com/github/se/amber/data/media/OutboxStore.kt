@@ -134,7 +134,8 @@ internal class OutboxStore(private val dir: File) {
     try {
       Files.move(file.toPath(), temp.toPath(), REPLACE_EXISTING)
     } catch (e: Exception) {
-      temp.delete() // NOSONAR: a failed move leaves file where it was; a leftover is removed
+      // A failed move leaves file where it was; a leftover is removed at the next start
+      temp.deleteOrWarn(TAG)
       throw e
     }
     onMoved(temp)

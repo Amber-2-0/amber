@@ -1,7 +1,7 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor Agent.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media
 
@@ -228,8 +228,9 @@ class MediaRepositoryFirestoreTest {
   private fun copiesOnPhone() = cacheDir.listFiles().orEmpty().map { it.name }
 
   @Test
-  fun newMediaIdIsANewDocumentIdOfTheCircleMedia() = runTest {
-    every { mediaCollection.document() } returns mockk { every { id } returns "generated" }
+  fun newMediaIdIsANewFirestoreId() = runTest {
+    // The shared newId(): a document id is unique whatever collection makes it
+    every { circles.document() } returns mockk { every { id } returns "generated" }
 
     assertEquals("generated", newRepository().newMediaId("c1"))
   }

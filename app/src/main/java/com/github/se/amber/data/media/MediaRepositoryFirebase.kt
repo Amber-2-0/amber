@@ -9,6 +9,7 @@ import android.util.Log
 import com.github.se.amber.data.circleMedia
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
+import com.github.se.amber.data.newId
 import com.github.se.amber.data.observeSnapshots
 import com.github.se.amber.data.runEveryStep
 import com.github.se.amber.model.authentication.AuthRepository
@@ -95,7 +96,7 @@ private constructor(
       RecentlySentMedia(),
   )
 
-  override fun newMediaId(circleId: String): String = mediaCollection(circleId).document().id
+  override fun newMediaId(circleId: String): String = firestore.newId()
 
   override fun observeApprovedMedia(circleId: String): Flow<List<MediaItem>> =
       mediaCollection(circleId)

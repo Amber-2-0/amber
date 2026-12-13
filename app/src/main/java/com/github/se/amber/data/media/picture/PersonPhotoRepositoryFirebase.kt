@@ -73,7 +73,7 @@ class PersonPhotoRepositoryFirebase(
             ?: return Result.failure(PersonPhotoError.NotAuthenticated)
     if (!circle.hasStorageBucket) return Result.failure(PersonPhotoError.NoStorageBucket)
 
-    return photoCall {
+    return resultOf {
       val photoId = firestore.newId()
       // A name only. writePreparedJpeg creates the file by renaming its own temp file onto it, so
       // this call does not also leave an empty file behind.
@@ -89,22 +89,25 @@ class PersonPhotoRepositoryFirebase(
         prepared.deleteOrWarn(TAG, "Couldn't delete ${prepared.path}")
       }
     }
+        .mapFailure { it.toPersonPhotoError() }
   }
 
   override suspend fun getPhotoFile(circle: CareCircle, storagePath: String): Result<File> {
     if (!circle.hasStorageBucket) return Result.failure(PersonPhotoError.NoStorageBucket)
     // getFile downloads only on a miss, and a cached file is returned offline.
-    return photoCall {
+    return resultOf {
       requirePersonPhotoOf(circle.id, storagePath)
       cache.getFile(storagePath) { destination ->
         fileStorage.download(circle, storagePath, destination)
       }
     }
+        .mapFailure { it.toPersonPhotoError() }
   }
 
-  override suspend fun savePendingPhoto(file: File): Result<File> = photoCall {
+  override suspend fun savePendingPhoto(file: File): Result<File> = resultOf {
     withContext(ioDispatcher) { writePreparedJpeg(file, pendingPhoto) }
   }
+      .mapFailure { it.toPersonPhotoError() }
 
   override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> {
     if (!pendingPhoto.isFile) return Result.success(Unit)
@@ -128,7 +131,10 @@ class PersonPhotoRepositoryFirebase(
   override suspend fun pendingPhoto(): File? =
       withContext(ioDispatcher) { pendingPhoto.takeIf { it.isFile } }
 
-  override suspend fun removePendingPhoto(): Result<Unit> = photoCall { deletePendingPhoto() }
+  override suspend fun removePendingPhoto(): Result<Unit> = resultOf {
+    deletePendingPhoto()
+  }
+      .mapFailure { it.toPersonPhotoError() }
 
   override suspend fun clearLocalPhotos() =
       runEveryStep({ cache.clear() }, { deletePendingPhoto() })
@@ -151,12 +157,9 @@ class PersonPhotoRepositoryFirebase(
     val previous = resultOf {
       writePersonPhoto(circle.id, personId, storagePath)
     }
-        .getOrElse { e ->
-          // The entry was not written, so the new file would be left with nothing pointing at
-          // it.
-          deleteIgnoringFailure(circle, storagePath)
-          throw e
-        }
+        // The entry was not written, so the new file would be left with nothing pointing at it
+        .onFailure { deleteIgnoringFailure(circle, storagePath) }
+        .getOrThrow()
     if (previous.isNotBlank() && previous != storagePath) {
       // The entry already names the new file, so failing to delete the previous one leaves it
       // behind.
@@ -191,7 +194,8 @@ class PersonPhotoRepositoryFirebase(
       val probe = withContext(ioDispatcher) { File.createTempFile(PROBE_PREFIX, PART_SUFFIX) }
       try {
         resultOf { fileStorage.download(circle, storagePath, probe) }
-            .getOrElse { e -> throw (e as Exception).refusedUpload() }
+            .mapFailure { it.refusedUpload() }
+            .getOrThrow()
       } finally {
         probe.deleteOrWarn(TAG, "Couldn't delete ${probe.path}")
       }
@@ -252,9 +256,6 @@ class PersonPhotoRepositoryFirebase(
     val photos = get(PERSON_PHOTOS_FIELD) as? Map<*, *> ?: return ""
     return photos[personId] as? String ?: ""
   }
-
-  private inline fun <T> photoCall(block: () -> T): Result<T> =
-      resultOf(block).mapFailure { it.toPersonPhotoError() }
 
   private fun Exception.toPersonPhotoError(): PersonPhotoError =
       when (this) {
