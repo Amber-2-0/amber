@@ -228,7 +228,7 @@ class AddPersonDialogTest {
             common =
                 uiStateFlow.value.common.copy(
                     isAddPersonOpen = false,
-                    personPhotoErrorMsgRes = R.string.createProfileErrorPhoto,
+                    personPhotoErrorMsgRes = R.string.photoErrorKeep,
                 ),
         )
     launchScreen()
