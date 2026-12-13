@@ -9,8 +9,8 @@ package com.github.se.amber.ui.patient
 
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,7 +34,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -500,7 +501,7 @@ internal fun DisplayPatientButtonsDarkPreview() {
  * Displays a patient dialog: a title, a message, a main button and a secondary button to cancel.
  *
  * Same frame as the caregiver popup (width, corners, background), with the patient title and
- * buttons, so its text stays large. Tapping outside, the close icon, or the system back button
+ * buttons, so its text stays large. Tapping outside, the close control, or the system back button
  * cancels, like the secondary button.
  *
  * @param title the question asked, shown as the title.
@@ -509,7 +510,7 @@ internal fun DisplayPatientButtonsDarkPreview() {
  * @param confirmText label of the main button.
  * @param dismissText label of the secondary peach button.
  * @param onConfirm called when the main button is pressed.
- * @param onDismiss called when the secondary button or close icon is pressed, or the dialog is
+ * @param onDismiss called when the secondary button or close control is pressed, or the dialog is
  *   dismissed.
  * @param testTag test tag of the dialog surface.
  */
@@ -537,22 +538,34 @@ fun DisplayPatientDialog(
           modifier = Modifier.verticalScroll(rememberScrollState()).padding(PATIENT_PADDING_MEDIUM),
           verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
       ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+        ) {
           DisplayPatientTitle(
-              modifier = Modifier.fillMaxWidth().padding(end = PATIENT_ICON_SIZE),
+              modifier = Modifier.weight(WEIGHT_ONE),
               title = title,
               titleStyle = MaterialTheme.typography.headlineMedium,
           )
-          IconButton(
-              onClick = onDismiss,
+          // Icon is decorative: the visible label names the action for TalkBack.
+          Column(
               modifier =
-                  Modifier.align(Alignment.TopEnd).testTag(PatientUtilsTestTags.DIALOG_CLOSE),
+                  Modifier.clip(MaterialTheme.shapes.small)
+                      .clickable(role = Role.Button, onClick = onDismiss)
+                      .testTag(PatientUtilsTestTags.DIALOG_CLOSE),
+              horizontalAlignment = Alignment.CenterHorizontally,
           ) {
             Icon(
                 Icons.Default.Close,
-                contentDescription = stringResource(R.string.popupDialogClose),
+                contentDescription = null,
                 modifier = Modifier.size(PATIENT_ICON_SIZE),
                 tint = colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.popupDialogClose),
+                color = colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
             )
           }
         }
