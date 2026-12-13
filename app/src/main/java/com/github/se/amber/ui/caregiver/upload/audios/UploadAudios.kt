@@ -205,6 +205,7 @@ fun UploadAudioScreen(
                     icon = Icons.Outlined.Mic,
                     contentDescription = stringResource(R.string.uploadAudioRecordIcon),
                     text = stringResource(R.string.uploadAudioRecord),
+                    showChevron = false,
                     onClick = onRecordClick,
                 )
             AudioRecordingState.RECORDING ->
