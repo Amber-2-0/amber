@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.image
 
@@ -11,7 +12,7 @@ import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
-import com.github.se.amber.data.media.causedByConnection
+import com.github.se.amber.data.connectivity.causedByConnection
 import com.github.se.amber.model.circle.hasStorageBucket
 import com.github.se.amber.model.media.MediaPicture
 import com.github.se.amber.model.media.MediaRepository

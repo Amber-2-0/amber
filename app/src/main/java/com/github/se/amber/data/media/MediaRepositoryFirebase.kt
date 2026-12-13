@@ -8,8 +8,10 @@ package com.github.se.amber.data.media
 import android.util.Log
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
-import com.github.se.amber.data.observeSnapshots
-import com.github.se.amber.data.runEveryStep
+import com.github.se.amber.data.helpers.circleMedia
+import com.github.se.amber.data.helpers.newId
+import com.github.se.amber.data.helpers.observeSnapshots
+import com.github.se.amber.data.helpers.runEveryStep
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.hasStorageBucket
@@ -94,7 +96,7 @@ private constructor(
       RecentlySentMedia(),
   )
 
-  override fun newMediaId(circleId: String): String = mediaCollection(circleId).document().id
+  override fun newMediaId(circleId: String): String = firestore.newId()
 
   override fun observeApprovedMedia(circleId: String): Flow<List<MediaItem>> =
       mediaCollection(circleId)
@@ -314,7 +316,7 @@ private constructor(
    * @param circleId the circle's id
    */
   private fun mediaCollection(circleId: String): CollectionReference =
-      firestore.circleMediaCollection(circleId)
+      firestore.circleMedia(circleId)
 
   /**
    * One media's document in Firestore, whether it exists or not.
@@ -352,10 +354,3 @@ private constructor(
     const val TAG = "MediaRepositoryFirebase"
   }
 }
-
-/** The media of the care circle [circleId], at `careCircles/{circleId}/media`. */
-internal fun FirebaseFirestore.circleMediaCollection(circleId: String): CollectionReference =
-    collection(CARE_CIRCLES_COLLECTION).document(circleId).collection(MEDIA_COLLECTION)
-
-private const val CARE_CIRCLES_COLLECTION = "careCircles"
-private const val MEDIA_COLLECTION = "media"

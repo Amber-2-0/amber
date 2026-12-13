@@ -1,8 +1,10 @@
 // Written by Neha Chakraborty and Copilot
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.authOf
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
@@ -292,7 +294,7 @@ class FirebaseInvitationLookupRepositoryTest {
   private fun repository() =
       FirebaseInvitationLookupRepository(
           connectivityMonitor = monitor,
-          auth = auth,
+          authRepository = authOf(auth),
           firestore = firestore,
           timeProvider = { now },
       )

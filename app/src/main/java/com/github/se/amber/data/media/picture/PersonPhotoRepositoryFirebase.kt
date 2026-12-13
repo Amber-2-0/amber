@@ -1,16 +1,25 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
 import android.util.Log
+import com.github.se.amber.data.connectivity.causedByConnection
+import com.github.se.amber.data.helpers.FirebaseFailure
+import com.github.se.amber.data.helpers.careCircle
+import com.github.se.amber.data.helpers.deleteIfPresent
+import com.github.se.amber.data.helpers.deleteOrWarn
+import com.github.se.amber.data.helpers.failure
+import com.github.se.amber.data.helpers.mapFailure
+import com.github.se.amber.data.helpers.newId
+import com.github.se.amber.data.helpers.resultOf
+import com.github.se.amber.data.helpers.runEveryStep
 import com.github.se.amber.data.media.MediaFileCache
 import com.github.se.amber.data.media.MediaFileStorage
 import com.github.se.amber.data.media.PHOTO_CONTENT_TYPE
-import com.github.se.amber.data.media.causedByConnection
 import com.github.se.amber.data.media.requirePersonPhotoOf
 import com.github.se.amber.data.media.requirePhotoUploadable
-import com.github.se.amber.data.runEveryStep
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.hasStorageBucket
@@ -21,7 +30,6 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.storage.StorageException
 import java.io.File
 import java.io.IOException
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
@@ -65,8 +73,8 @@ class PersonPhotoRepositoryFirebase(
             ?: return Result.failure(PersonPhotoError.NotAuthenticated)
     if (!circle.hasStorageBucket) return Result.failure(PersonPhotoError.NoStorageBucket)
 
-    return try {
-      val photoId = newPhotoId()
+    return resultOf {
+      val photoId = firestore.newId()
       // A name only. writePreparedJpeg creates the file by renaming its own temp file onto it, so
       // this call does not also leave an empty file behind.
       val prepared =
@@ -78,36 +86,28 @@ class PersonPhotoRepositoryFirebase(
         storePreparedPhoto(circle, personId, uid, photoId, prepared)
       } finally {
         // cache.put moves this file into the cache. What is left is an unused temporary file.
-        deleteQuietly(prepared)
+        prepared.deleteOrWarn(TAG, "Couldn't delete ${prepared.path}")
       }
-      Result.success(Unit)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Result.failure(e.toPersonPhotoError())
     }
+        .mapFailure { it.toPersonPhotoError() }
   }
 
   override suspend fun getPhotoFile(circle: CareCircle, storagePath: String): Result<File> {
     if (!circle.hasStorageBucket) return Result.failure(PersonPhotoError.NoStorageBucket)
     // getFile downloads only on a miss, and a cached file is returned offline.
-    return try {
+    return resultOf {
       requirePersonPhotoOf(circle.id, storagePath)
-      Result.success(
-          cache.getFile(storagePath) { destination ->
-            fileStorage.download(circle, storagePath, destination)
-          }
-      )
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Result.failure(e.toPersonPhotoError())
+      cache.getFile(storagePath) { destination ->
+        fileStorage.download(circle, storagePath, destination)
+      }
     }
+        .mapFailure { it.toPersonPhotoError() }
   }
 
-  override suspend fun savePendingPhoto(file: File): Result<File> = photoCall {
+  override suspend fun savePendingPhoto(file: File): Result<File> = resultOf {
     withContext(ioDispatcher) { writePreparedJpeg(file, pendingPhoto) }
   }
+      .mapFailure { it.toPersonPhotoError() }
 
   override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> {
     if (!pendingPhoto.isFile) return Result.success(Unit)
@@ -131,7 +131,10 @@ class PersonPhotoRepositoryFirebase(
   override suspend fun pendingPhoto(): File? =
       withContext(ioDispatcher) { pendingPhoto.takeIf { it.isFile } }
 
-  override suspend fun removePendingPhoto(): Result<Unit> = photoCall { deletePendingPhoto() }
+  override suspend fun removePendingPhoto(): Result<Unit> = resultOf {
+    deletePendingPhoto()
+  }
+      .mapFailure { it.toPersonPhotoError() }
 
   override suspend fun clearLocalPhotos() =
       runEveryStep({ cache.clear() }, { deletePendingPhoto() })
@@ -151,16 +154,12 @@ class PersonPhotoRepositoryFirebase(
     // own.
     val storagePath = requirePhotoUploadable(circle, personId, photoId, prepared)
     uploadPhoto(circle, storagePath, prepared, uid)
-    val previous =
-        try {
-          writePersonPhoto(circle.id, personId, storagePath)
-        } catch (e: CancellationException) {
-          throw e
-        } catch (e: Exception) {
-          // The entry was not written, so the new file would be left with nothing pointing at it.
-          deleteIgnoringFailure(circle, storagePath)
-          throw e
-        }
+    val previous = resultOf {
+      writePersonPhoto(circle.id, personId, storagePath)
+    }
+        // The entry was not written, so the new file would be left with nothing pointing at it
+        .onFailure { deleteIgnoringFailure(circle, storagePath) }
+        .getOrThrow()
     if (previous.isNotBlank() && previous != storagePath) {
       // The entry already names the new file, so failing to delete the previous one leaves it
       // behind.
@@ -194,13 +193,11 @@ class PersonPhotoRepositoryFirebase(
       // one kept in the cache.
       val probe = withContext(ioDispatcher) { File.createTempFile(PROBE_PREFIX, PART_SUFFIX) }
       try {
-        fileStorage.download(circle, storagePath, probe)
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        throw e.refusedUpload()
+        resultOf { fileStorage.download(circle, storagePath, probe) }
+            .mapFailure { it.refusedUpload() }
+            .getOrThrow()
       } finally {
-        deleteQuietly(probe)
+        probe.deleteOrWarn(TAG, "Couldn't delete ${probe.path}")
       }
     }
   }
@@ -218,7 +215,7 @@ class PersonPhotoRepositoryFirebase(
       personId: String,
       storagePath: String,
   ): String {
-    val document = firestore.collection(CARE_CIRCLES_COLLECTION).document(circleId)
+    val document = firestore.careCircle(circleId)
     return firestore
         .runTransaction { transaction ->
           val previous = transaction.get(document).storedPersonPhoto(personId)
@@ -233,21 +230,13 @@ class PersonPhotoRepositoryFirebase(
    * still has its result. Same order as deleting a media file.
    */
   private suspend fun deleteIgnoringFailure(circle: CareCircle, storagePath: String) {
-    try {
-      fileStorage.delete(circle, storagePath)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Log.w(TAG, "Couldn't delete the photo $storagePath", e)
-      return
-    }
-    try {
-      cache.evict(storagePath)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Log.w(TAG, "Couldn't drop the cached photo $storagePath", e)
-    }
+    resultOf { fileStorage.delete(circle, storagePath) }
+        .getOrElse { e ->
+          Log.w(TAG, "Couldn't delete the photo $storagePath", e)
+          return
+        }
+    resultOf { cache.evict(storagePath) }
+        .onFailure { e -> Log.w(TAG, "Couldn't drop the cached photo $storagePath", e) }
   }
 
   /**
@@ -257,32 +246,16 @@ class PersonPhotoRepositoryFirebase(
    */
   private suspend fun deletePendingPhoto() =
       withContext(ioDispatcher) {
-        if (!pendingPhoto.delete() && pendingPhoto.exists()) {
+        if (!pendingPhoto.deleteIfPresent()) {
           throw IOException("Could not delete the pending photo ${pendingPhoto.path}")
         }
       }
-
-  /** A Firestore auto-id, generated on the device, with no network call. */
-  private fun newPhotoId(): String = firestore.collection(CARE_CIRCLES_COLLECTION).document().id
 
   /** The path stored for [personId], or `""` when the entry is missing or not a string. */
   private fun DocumentSnapshot.storedPersonPhoto(personId: String): String {
     val photos = get(PERSON_PHOTOS_FIELD) as? Map<*, *> ?: return ""
     return photos[personId] as? String ?: ""
   }
-
-  private fun deleteQuietly(file: File) {
-    if (!file.delete() && file.exists()) Log.w(TAG, "Couldn't delete ${file.path}")
-  }
-
-  private suspend fun <T> photoCall(block: suspend () -> T): Result<T> =
-      try {
-        Result.success(block())
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        Result.failure(e.toPersonPhotoError())
-      }
 
   private fun Exception.toPersonPhotoError(): PersonPhotoError =
       when (this) {
@@ -294,20 +267,22 @@ class PersonPhotoRepositoryFirebase(
       }
 
   private fun FirebaseFirestoreException.toPhotoError(): PersonPhotoError =
-      when (code) {
-        FirebaseFirestoreException.Code.PERMISSION_DENIED -> PersonPhotoError.PermissionDenied
-        FirebaseFirestoreException.Code.UNAUTHENTICATED -> PersonPhotoError.NotAuthenticated
-        FirebaseFirestoreException.Code.UNAVAILABLE,
-        FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> PersonPhotoError.Network
-        else -> PersonPhotoError.Unknown(this)
+      when (failure) {
+        FirebaseFailure.PERMISSION_DENIED -> PersonPhotoError.PermissionDenied
+        FirebaseFailure.NOT_AUTHENTICATED -> PersonPhotoError.NotAuthenticated
+        FirebaseFailure.NETWORK -> PersonPhotoError.Network
+        FirebaseFailure.NOT_FOUND,
+        FirebaseFailure.UNKNOWN -> PersonPhotoError.Unknown(this)
       }
 
   private fun StorageException.toPhotoError(): PersonPhotoError =
-      when (errorCode) {
-        StorageException.ERROR_NOT_AUTHORIZED -> PersonPhotoError.PermissionDenied
-        StorageException.ERROR_NOT_AUTHENTICATED -> PersonPhotoError.NotAuthenticated
-        else ->
-            if (causedByConnection()) PersonPhotoError.Network else PersonPhotoError.Unknown(this)
+      when (failure) {
+        FirebaseFailure.PERMISSION_DENIED -> PersonPhotoError.PermissionDenied
+        FirebaseFailure.NOT_AUTHENTICATED -> PersonPhotoError.NotAuthenticated
+        FirebaseFailure.NETWORK -> PersonPhotoError.Network
+        // Kept as before: a photo that isn't there has no error of its own
+        FirebaseFailure.NOT_FOUND,
+        FirebaseFailure.UNKNOWN -> PersonPhotoError.Unknown(this)
       }
 
   /**
@@ -325,7 +300,6 @@ class PersonPhotoRepositoryFirebase(
 
   private companion object {
     const val TAG = "PersonPhotoRepository"
-    const val CARE_CIRCLES_COLLECTION = "careCircles"
     const val PERSON_PHOTOS_FIELD = "personPhotos"
     const val PREPARED_PREFIX = "person-photo-"
     const val PROBE_PREFIX = "person-photo-probe-"

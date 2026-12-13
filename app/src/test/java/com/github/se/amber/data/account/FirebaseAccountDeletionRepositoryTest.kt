@@ -1,12 +1,14 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.account
 
+import com.github.se.amber.data.functionsException
+import com.github.se.amber.data.offlineFunctionsException
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthUser
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.functions.FirebaseFunctions
-import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.FirebaseFunctionsException.Code
 import com.google.firebase.functions.HttpsCallableReference
 import com.google.firebase.functions.HttpsCallableResult
@@ -77,23 +79,25 @@ class FirebaseAccountDeletionRepositoryTest {
     `when`(callable.call()).thenReturn(Tasks.forResult(result))
   }
 
-  private fun functionsException(code: Code, details: Any? = null): FirebaseFunctionsException =
-      FirebaseFunctionsException::class
-          .java
-          .getConstructor(String::class.java, Code::class.java, Any::class.java)
-          .newInstance(code.name, code, details)
+  @Test
+  fun deleteAccount_mapsEveryFunctionsCodeAsBefore() = runBlocking {
+    for (code in Code.entries - Code.OK) {
+      `when`(callable.call()).thenReturn(Tasks.forException(functionsException(code)))
 
-  /** A request the SDK couldn't send: it wraps the IOException, as it does when offline. */
-  private fun offlineException(): FirebaseFunctionsException =
-      FirebaseFunctionsException::class
-          .java
-          .getConstructor(
-              String::class.java,
-              Code::class.java,
-              Any::class.java,
-              Throwable::class.java,
-          )
-          .newInstance("INTERNAL", Code.INTERNAL, null, IOException("Offline"))
+      val error = repository.deleteAccount().exceptionOrNull()
+
+      // INTERNAL without an IOException cause and FAILED_PRECONDITION without a known reason are
+      // Unknown
+      val expected =
+          when (code) {
+            Code.UNAVAILABLE,
+            Code.DEADLINE_EXCEEDED -> AccountDeletionError.Network::class
+            Code.UNAUTHENTICATED -> AccountDeletionError.ReauthenticationRequired::class
+            else -> AccountDeletionError.Unknown::class
+          }
+      assertEquals(code.name, expected, error?.let { it::class })
+    }
+  }
 
   @Test
   fun confirmedDeletionClearsTheDeviceAndGivesTheFunctionTimeToFinish() = runBlocking {
@@ -111,7 +115,7 @@ class FirebaseAccountDeletionRepositoryTest {
         listOf(
             functionsException(Code.UNAVAILABLE) to AccountDeletionError.Network,
             functionsException(Code.DEADLINE_EXCEEDED) to AccountDeletionError.Network,
-            offlineException() to AccountDeletionError.Network,
+            offlineFunctionsException() to AccountDeletionError.Network,
             functionsException(Code.UNAUTHENTICATED) to
                 AccountDeletionError.ReauthenticationRequired,
             functionsException(
@@ -174,7 +178,7 @@ class FirebaseAccountDeletionRepositoryTest {
     val failures =
         listOf(
             functionsException(Code.UNAVAILABLE) to true,
-            offlineException() to true,
+            offlineFunctionsException() to true,
             functionsException(Code.INTERNAL) to true,
             functionsException(Code.UNAUTHENTICATED) to false,
             functionsException(
