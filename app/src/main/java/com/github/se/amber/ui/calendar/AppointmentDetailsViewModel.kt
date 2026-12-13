@@ -227,10 +227,7 @@ class AppointmentDetailsViewModel(
             circleLookup.await().getOrElse { error ->
               Log.e(TAG, "Reading the profile failed", error)
               forgetCircle(circleLookup)
-              fail(
-                  if (error is ProfileReadError.Network) connectivityMonitor().networkErrorMessage()
-                  else failureMsgRes
-              )
+              fail(profileErrorMsgResOf(error, failureMsgRes))
               return@launch
             }
         if (circleId == null) {
@@ -311,6 +308,18 @@ class AppointmentDetailsViewModel(
         is AppointmentError.PermissionDenied -> R.string.appointmentErrorPermissionDenied
         else -> failureMsgRes
       }
+
+  /**
+   * The message to show when the profile, and so the care circle, can't be read. A network failure
+   * says whether the phone is offline; any other failure gets [failureMsgRes].
+   *
+   * @param error the failure of reading the profile.
+   * @param failureMsgRes the generic message of the write.
+   */
+  @StringRes
+  private fun profileErrorMsgResOf(error: Throwable, @StringRes failureMsgRes: Int): Int =
+      if (error is ProfileReadError.Network) connectivityMonitor().networkErrorMessage()
+      else failureMsgRes
 
   /** Stops the cancellation or deletion and shows [errorMsgRes]. */
   private fun fail(@StringRes errorMsgRes: Int) {
