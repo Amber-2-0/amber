@@ -1,6 +1,7 @@
 // Written by Alaabrine, with assistance from Cursor
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber
 
@@ -13,6 +14,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.credentials.Credential
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
@@ -25,9 +29,6 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.data.session.SessionRepository
 import com.github.se.amber.data.session.SessionRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
-import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -65,12 +66,12 @@ class AmberAppNeedsCareCircleNavigationTest {
   @Before
   fun stubDefaultProviders() {
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns UnusedAuthRepository
+    every { AuthRepositoryProvider.default.repository } returns UnusedAuthRepository
 
     mockkObject(SessionRepositoryProvider.Companion)
     every { SessionRepositoryProvider.default } returns
         SessionRepositoryProvider {
-          SessionRepository { AuthRepositoryProvider.repository.signOut() }
+          SessionRepository { AuthRepositoryProvider.default.repository.signOut() }
         }
 
     mockkObject(ProfileRepositoryProvider.Companion)

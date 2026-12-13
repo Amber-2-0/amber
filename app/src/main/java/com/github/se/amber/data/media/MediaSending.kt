@@ -5,7 +5,6 @@
 package com.github.se.amber.data.media
 
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.SendState
 
 /** How a [MediaSender.send] attempt ended. */
@@ -36,7 +35,7 @@ enum class SendResult {
 }
 
 /**
- * Sends one media of the outbox to Firebase. Implemented by [MediaRepositoryFirebase], which hands
+ * Sends one media of the outbox to Firebase. Implemented by [FirebaseMediaRepository], which hands
  * each send to [FirebaseMediaSender], and called only by the background send job, never by
  * ViewModels, which is why it isn't part of [MediaRepository].
  */

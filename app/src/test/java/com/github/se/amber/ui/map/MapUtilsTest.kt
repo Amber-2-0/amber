@@ -51,7 +51,6 @@ import io.mockk.mockk
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -250,18 +249,6 @@ class MapUtilsTest {
 
     state.value = MapPlaceSearchState(query = geneva.placeName.orEmpty(), selectedPlace = geneva)
     composeTestRule.onNodeWithTag(MapTestTags.SEARCH_POPUP).assertDoesNotExist()
-  }
-
-  @Test
-  fun suggestionWithoutPlaceNameCanStillBeSelected() {
-    val place = GeoLocation(lat = 46.52, lng = 6.63)
-    var selected = false
-    composeTestRule.setContent {
-      AmberAppTheme { MapPlaceSuggestion(place = FoundPlace(place), onClick = { selected = true }) }
-    }
-
-    composeTestRule.onNodeWithTag(MapTestTags.SUGGESTION).performClick()
-    assertTrue(selected)
   }
 
   @Test

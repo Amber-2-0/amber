@@ -4,9 +4,9 @@
 
 package com.github.se.amber.data.invitation
 
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import io.mockk.every
 import io.mockk.mockk
@@ -67,11 +67,11 @@ class InvitationLookupRepositoryProviderTest {
   fun defaultFactoryBuildsFirebaseRepository() {
     // The real monitor needs Android's network service: the repository only keeps it
     mockkObject(ConnectivityMonitorProvider)
-    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
-    // The app's auth repository needs Firebase: the repository only keeps it
-    mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns mockk()
+    every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
     mockkStatic(FirebaseFirestore::class)
+    // The real one needs the Firebase app: the repository only reads its user
+    mockkObject(AuthRepositoryProvider)
+    every { AuthRepositoryProvider.default.repository } returns mockk()
     every { FirebaseFirestore.getInstance() } returns mockk()
 
     val provider = InvitationLookupRepositoryProvider()

@@ -4,6 +4,7 @@ package com.github.se.amber.data.directions
 
 import com.google.firebase.Firebase
 import com.google.firebase.app
+import com.google.firebase.functions.FirebaseFunctions
 import java.io.File
 
 /**
@@ -17,7 +18,10 @@ import java.io.File
 class RouteRepositoryProvider(
     factory: () -> RouteRepository = {
       val cacheDir = Firebase.app.applicationContext.cacheDir
-      FirebaseRouteRepository(RouteFile(File(cacheDir, LAST_ROUTE_FILE_NAME)))
+      FirebaseRouteRepository(
+          RouteFile(File(cacheDir, LAST_ROUTE_FILE_NAME)),
+          FirebaseFunctions.getInstance(),
+      )
     },
 ) {
   val repository: RouteRepository by lazy(factory)

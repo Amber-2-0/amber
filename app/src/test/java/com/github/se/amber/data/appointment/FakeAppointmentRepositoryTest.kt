@@ -4,6 +4,8 @@
 package com.github.se.amber.data.appointment
 
 import com.github.se.amber.data.helpers.Synced
+import com.github.se.amber.data.helpers.WriteFailure
+import com.github.se.amber.data.helpers.WriteKind
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
@@ -191,14 +193,14 @@ class FakeAppointmentRepositoryTest {
     assertEquals(listOf(oneOff), repository.appointmentsOf("circle"))
     assertEquals(
         listOf(
-            AppointmentWriteFailure(
+            WriteFailure(
                 "missing",
-                AppointmentWrite.UPDATE,
+                WriteKind.UPDATE,
                 AppointmentError.NotFound(),
             ),
-            AppointmentWriteFailure(
+            WriteFailure(
                 "once",
-                AppointmentWrite.UPDATE,
+                WriteKind.UPDATE,
                 AppointmentError.PermissionDenied(),
             ),
         ),
@@ -249,7 +251,7 @@ class FakeAppointmentRepositoryTest {
     assertEquals("a1", result.getOrThrow().id)
     assertEquals(emptyList<Appointment>(), repository.appointmentsOf("circle"))
     assertEquals(
-        listOf(AppointmentWriteFailure("a1", AppointmentWrite.UPDATE, AppointmentError.NotFound())),
+        listOf(WriteFailure("a1", WriteKind.UPDATE, AppointmentError.NotFound())),
         failures,
     )
   }
@@ -271,8 +273,7 @@ class FakeAppointmentRepositoryTest {
   @Test
   fun anEmittedFailureReachesTheCollectors() = runTest {
     val failures = collectFailures()
-    val failure =
-        AppointmentWriteFailure("a1", AppointmentWrite.DELETE, AppointmentError.PermissionDenied())
+    val failure = WriteFailure("a1", WriteKind.DELETE, AppointmentError.PermissionDenied())
 
     repository.emitWriteFailure(failure)
 
@@ -280,8 +281,8 @@ class FakeAppointmentRepositoryTest {
   }
 
   /** Collects [FakeAppointmentRepository.writeFailures] from now on, without delay. */
-  private fun TestScope.collectFailures(): List<AppointmentWriteFailure> {
-    val failures = mutableListOf<AppointmentWriteFailure>()
+  private fun TestScope.collectFailures(): List<WriteFailure<AppointmentError>> {
+    val failures = mutableListOf<WriteFailure<AppointmentError>>()
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
       repository.writeFailures.toList(failures)
     }

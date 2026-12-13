@@ -1,10 +1,12 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.e2e
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.FirebaseCareCircleRepository
 import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
 import com.github.se.amber.data.onboarding.FirebaseOnboardingRepository
@@ -52,10 +54,20 @@ class EmulatorAdminTest {
     FirebaseEmulator.useForDefaultApp()
     uid =
         checkNotNull(Firebase.auth.createUserWithEmailAndPassword(email, PASSWORD).await().user).uid
-    FirebaseProfileRepository(AlwaysOnlineMonitor)
+    FirebaseProfileRepository(
+            AlwaysOnlineMonitor,
+            AuthRepositoryProvider.default.repository,
+            Firebase.firestore,
+        )
         .createProfile(Person(firstName = "Ada"), Role.CAREGIVER)
         .getOrThrow()
-    circle = FirebaseOnboardingRepository().createInitialCareCircle("Family").getOrThrow()
+    circle =
+        FirebaseOnboardingRepository(
+                AuthRepositoryProvider.default.repository,
+                Firebase.firestore,
+            )
+            .createInitialCareCircle("Family")
+            .getOrThrow()
   }
 
   /** Removes what [createCaregiverWithCircle] created; what is already gone is skipped. */
@@ -70,7 +82,10 @@ class EmulatorAdminTest {
   fun setStorageBucket_givesTheCircleItsBucketAndKeepsItsOtherFields() = runBlocking {
     EmulatorAdmin.setStorageBucket(circle.id, "demo-amber-bucket")
 
-    val stored = FirebaseCareCircleRepository(AlwaysOnlineMonitor).getCircle(circle.id).getOrThrow()
+    val stored =
+        FirebaseCareCircleRepository(AlwaysOnlineMonitor, Firebase.firestore)
+            .getCircle(circle.id)
+            .getOrThrow()
     assertEquals(circle.copy(storageBucket = "demo-amber-bucket"), stored)
   }
 

@@ -17,7 +17,7 @@ import kotlinx.coroutines.tasks.await
 
 /** Firebase Functions-backed implementation of [InvitationRedemptionRepository]. */
 class FirebaseInvitationRedemptionRepository(
-    private val functions: FirebaseFunctions = FirebaseFunctions.getInstance(),
+    private val functions: FirebaseFunctions,
 ) : InvitationRedemptionRepository {
 
   override suspend fun redeemInvitation(code: String): Result<InvitationRedemptionResult> {

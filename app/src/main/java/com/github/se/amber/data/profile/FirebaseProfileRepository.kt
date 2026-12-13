@@ -6,6 +6,7 @@
 
 package com.github.se.amber.data.profile
 
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.helpers.FirebaseFailure
@@ -13,12 +14,9 @@ import com.github.se.amber.data.helpers.failure
 import com.github.se.amber.data.helpers.mapFailure
 import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.data.helpers.user
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
-import com.google.firebase.Firebase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.firestore
@@ -32,8 +30,8 @@ import kotlinx.coroutines.tasks.await
  */
 class FirebaseProfileRepository(
     private val connectivityMonitor: ConnectivityMonitor,
-    private val authRepository: AuthRepository = AuthRepositoryProvider.repository,
-    private val firestore: FirebaseFirestore = Firebase.firestore,
+    private val authRepository: AuthRepository,
+    private val firestore: FirebaseFirestore,
 ) : ProfileRepository {
 
   override suspend fun createProfile(person: Person, role: Role): Result<Unit> {

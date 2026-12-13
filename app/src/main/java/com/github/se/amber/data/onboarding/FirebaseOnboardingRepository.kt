@@ -4,18 +4,16 @@
 
 package com.github.se.amber.data.onboarding
 
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.helpers.FirebaseFailure
 import com.github.se.amber.data.helpers.careCircles
 import com.github.se.amber.data.helpers.failure
 import com.github.se.amber.data.helpers.mapFailure
 import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.data.helpers.user
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
-import com.google.firebase.Firebase
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -24,8 +22,8 @@ import kotlinx.coroutines.tasks.await
 
 /** Firebase-backed implementation of [OnboardingRepository]. */
 class FirebaseOnboardingRepository(
-    private val authRepository: AuthRepository = AuthRepositoryProvider.repository,
-    private val firestore: FirebaseFirestore = Firebase.firestore,
+    private val authRepository: AuthRepository,
+    private val firestore: FirebaseFirestore,
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
 ) : OnboardingRepository {
 

@@ -288,7 +288,8 @@ class GuidanceViewModel(
     private val activeCircleRepository: ActiveCircleRepository =
         ActiveCircleRepositoryProvider.default.repository,
     private val nowMillis: () -> Long = System::currentTimeMillis,
-    private val connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
+    private val connectivityMonitor: ConnectivityMonitor =
+        ConnectivityMonitorProvider.default.monitor,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(GuidanceUIState())

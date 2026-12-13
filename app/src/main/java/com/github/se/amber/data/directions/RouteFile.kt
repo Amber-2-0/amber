@@ -13,6 +13,7 @@ import com.github.se.amber.data.directions.RouteJsonKeys.MANEUVER
 import com.github.se.amber.data.directions.RouteJsonKeys.POINTS
 import com.github.se.amber.data.directions.RouteJsonKeys.START
 import com.github.se.amber.data.directions.RouteJsonKeys.STEPS
+import com.github.se.amber.data.helpers.TEMPORARY_SUFFIX
 import com.github.se.amber.data.helpers.writeAtomically
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.Route
@@ -137,4 +138,4 @@ const val LAST_ROUTE_FILE_NAME = "last_route.json"
  * is [LAST_ROUTE_FILE_NAME], a unique number, then this. One is left only when the app is killed
  * mid-save. It holds a route too, so sign-out deletes it with the kept one (see DeviceLocalPhone).
  */
-const val LAST_ROUTE_TEMPORARY_SUFFIX = ".tmp"
+const val LAST_ROUTE_TEMPORARY_SUFFIX = TEMPORARY_SUFFIX

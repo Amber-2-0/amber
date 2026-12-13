@@ -10,9 +10,11 @@ import com.github.se.amber.data.directions.LAST_ROUTE_FILE_NAME
 import com.github.se.amber.data.directions.LAST_ROUTE_TEMPORARY_SUFFIX
 import com.github.se.amber.data.helpers.deleteAll
 import com.github.se.amber.data.helpers.runEveryStep
+import com.github.se.amber.data.media.AUDIO_EXTENSION
+import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.PICTURE_EXTENSION
 import com.github.se.amber.data.media.image.MediaImageMemory
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
-import com.github.se.amber.model.media.MediaRepository
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -52,7 +54,7 @@ class DeviceLocalPhone(
    */
   suspend fun clear() {
     runEveryStep(
-        { mediaRepository.clearLocalMedia() },
+        { mediaRepository.clearLocalMedia().getOrThrow() },
         { photoRepository.clearLocalPhotos() },
         { imageMemory.clearAll() },
         { deleteTemporaryFiles() },
@@ -73,7 +75,7 @@ class DeviceLocalPhone(
         val picked = cacheDir.listFiles { file ->
           file.name.startsWith(PICKED_PREFIX) && file.name.endsWith(PICTURE_SUFFIX)
         }
-        val memos = cacheDir.walkTopDown().filter { it.isFile && it.extension == MEMO_EXTENSION }
+        val memos = cacheDir.walkTopDown().filter { it.isFile && it.extension == AUDIO_EXTENSION }
         val captured = File(cacheDir, CAPTURED_DIR)
         val route = File(cacheDir, LAST_ROUTE_FILE_NAME)
         val routeLeftovers = cacheDir.listFiles { file ->
@@ -92,8 +94,7 @@ class DeviceLocalPhone(
 
   private companion object {
     const val PICKED_PREFIX = "picked_"
-    const val PICTURE_SUFFIX = ".jpg"
+    const val PICTURE_SUFFIX = ".$PICTURE_EXTENSION"
     const val CAPTURED_DIR = "captured_pictures"
-    const val MEMO_EXTENSION = "m4a"
   }
 }

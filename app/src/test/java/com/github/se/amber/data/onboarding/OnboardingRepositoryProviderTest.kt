@@ -2,7 +2,7 @@
 
 package com.github.se.amber.data.onboarding
 
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import io.mockk.every
 import io.mockk.mockk
@@ -60,10 +60,10 @@ class OnboardingRepositoryProviderTest {
 
   @Test
   fun defaultFactoryBuildsFirebaseRepository() {
-    // The app's auth repository needs Firebase: the repository only keeps it
-    mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns mockk()
     mockkStatic(FirebaseFirestore::class)
+    // The real one needs the Firebase app: the repository only reads its user
+    mockkObject(AuthRepositoryProvider)
+    every { AuthRepositoryProvider.default.repository } returns mockk()
     every { FirebaseFirestore.getInstance() } returns mockk()
 
     val provider = OnboardingRepositoryProvider()
