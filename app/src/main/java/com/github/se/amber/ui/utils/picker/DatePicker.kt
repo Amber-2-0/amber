@@ -343,7 +343,7 @@ private fun DateBox(
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val colorScheme = MaterialTheme.colorScheme
-  val shape = MaterialTheme.shapes.medium
+  val shape = MaterialTheme.shapes.large
   val isPlaceholder = value.isEmpty()
   val labelOffset =
       with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() / 2 }
