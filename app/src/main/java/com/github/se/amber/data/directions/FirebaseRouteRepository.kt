@@ -60,13 +60,15 @@ class FirebaseRouteRepository(
     callable.setTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
     val data = mapOf(ORIGIN to from.toMap(), DESTINATION to to.toMap())
     val response = callable.call(data).await().data as? Map<*, *>
-    response?.toRoute(to)?.let { Result.success(it) } ?: Result.failure(RouteError.InvalidAnswer)
+    response?.toRoute(to) ?: throw RouteError.InvalidAnswer
   }
       .mapFailure { exception ->
-        if (exception is FirebaseFunctionsException) exception.toRouteError()
-        else RouteError.Unknown(exception)
+        when (exception) {
+          is RouteError -> exception
+          is FirebaseFunctionsException -> exception.toRouteError()
+          else -> RouteError.Unknown(exception)
+        }
       }
-      .getOrElse { Result.failure(it) }
 
   /** The route of the function's answer, or null if a field is missing or of the wrong type. */
   private fun Map<*, *>.toRoute(destination: RoutePoint): Route? {

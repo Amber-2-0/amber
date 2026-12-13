@@ -112,27 +112,24 @@ class FirebaseProfileRepository(
     return resultOf {
       val snapshot = firestore.user(uid).read(connectivityMonitor)
       when {
-        !snapshot.exists() -> Result.success(null)
+        !snapshot.exists() -> null
         // toObject() would silently fall back to the default role
-        !snapshot.contains(ROLE_FIELD) -> Result.failure(ProfileReadError.InvalidProfile)
-        else -> {
-          val profile =
-              try {
-                snapshot.toObject(UserProfile::class.java)
-              } catch (exception: RuntimeException) {
-                // the stored fields don't match UserProfile, e.g. an unknown role name
-                null
-              }
-          profile?.let { Result.success(it) } ?: Result.failure(ProfileReadError.InvalidProfile)
-        }
+        !snapshot.contains(ROLE_FIELD) -> throw ProfileReadError.InvalidProfile
+        else ->
+            try {
+              snapshot.toObject(UserProfile::class.java)
+            } catch (exception: RuntimeException) {
+              // the stored fields don't match UserProfile, e.g. an unknown role name
+              null
+            } ?: throw ProfileReadError.InvalidProfile
       }
     }
         .mapFailure { it.toProfileReadError() }
-        .getOrElse { Result.failure(it) }
   }
 
   private fun Exception.toProfileReadError(): ProfileReadError =
       when (this) {
+        is ProfileReadError -> this
         is FirebaseFirestoreException ->
             when (failure) {
               FirebaseFailure.PERMISSION_DENIED -> ProfileReadError.PermissionDenied

@@ -59,13 +59,15 @@ class FirebaseAccountDeletionRepository(
     val callable = functions.getHttpsCallable(DELETE_ACCOUNT_FUNCTION)
     callable.setTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
     val response = callable.call().await().data as? Map<*, *>
-    if (response?.get(DELETED_KEY) == true) Result.success(Unit) else malformedResponse()
+    if (response?.get(DELETED_KEY) != true) throw malformedResponse(DELETE_ACCOUNT_FUNCTION)
   }
       .mapFailure { exception ->
-        if (exception is FirebaseFunctionsException) exception.toAccountDeletionError()
-        else AccountDeletionError.Unknown(exception)
+        when (exception) {
+          is AccountDeletionError -> exception
+          is FirebaseFunctionsException -> exception.toAccountDeletionError()
+          else -> AccountDeletionError.Unknown(exception)
+        }
       }
-      .getOrElse { Result.failure(it) }
 
   override suspend fun clearLocalData(): Result<Unit> = resultOf {
     clearing.withLock { localData.clear() }
@@ -84,9 +86,6 @@ class FirebaseAccountDeletionRepository(
     // protect
     if (marker.isSet && authRepository.refreshCurrentUser() == null) clearLocalData()
   }
-
-  private fun malformedResponse(): Result<Unit> =
-      Result.failure(AccountDeletionError.Unknown(malformedResponse(DELETE_ACCOUNT_FUNCTION)))
 
   private fun FirebaseFunctionsException.toAccountDeletionError(): AccountDeletionError =
       if (code == FirebaseFunctionsException.Code.FAILED_PRECONDITION) {

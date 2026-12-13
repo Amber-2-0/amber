@@ -3,6 +3,7 @@
 package com.github.se.amber.data.location
 
 import androidx.test.core.app.ApplicationProvider
+import com.github.se.amber.data.malformedResponse
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.TestPlaces.LAUSANNE
@@ -198,11 +199,13 @@ class FirebasePlaceSearchRepositoryTest {
 
   @Test
   fun anAnswerItCantReadOrAFailedCallFails_butACancelledOneIsRethrown() {
+    // An answer without places, or not a map, is the function's malformed answer, not an empty list
+    val malformed = malformedResponse(FirebasePlaceSearchRepository.FUNCTION).message
     respondWith(mapOf("routes" to emptyList<Any>()))
-    assertTrue(search("Migros").isFailure)
+    assertEquals(malformed, search("Migros").exceptionOrNull()?.message)
 
     respondWith(listOf(answer))
-    assertTrue(search("Migros").isFailure)
+    assertEquals(malformed, search("Migros").exceptionOrNull()?.message)
 
     val unavailable =
         FirebaseFunctionsException::class
