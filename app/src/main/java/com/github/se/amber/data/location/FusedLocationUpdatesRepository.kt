@@ -16,7 +16,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.model.location.DevicePosition
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback

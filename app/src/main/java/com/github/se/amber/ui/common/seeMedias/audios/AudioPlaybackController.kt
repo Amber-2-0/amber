@@ -7,10 +7,10 @@ package com.github.se.amber.ui.common.seeMedias.audios
 
 import android.util.Log
 import com.github.se.amber.R
+import com.github.se.amber.data.connectivity.causedByConnection
 import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioState
-import com.github.se.amber.data.media.causedByConnection
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.media.audio.AudioPlaybackState

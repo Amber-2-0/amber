@@ -5,23 +5,23 @@
 package com.github.se.amber.data.media.picture
 
 import android.util.Log
-import com.github.se.amber.data.FirebaseFailure
 import com.github.se.amber.data.authentication.AuthRepository
-import com.github.se.amber.data.careCircle
-import com.github.se.amber.data.deleteIfPresent
-import com.github.se.amber.data.deleteOrWarn
-import com.github.se.amber.data.failure
-import com.github.se.amber.data.mapFailure
+import com.github.se.amber.data.connectivity.causedByConnection
+import com.github.se.amber.data.helpers.FirebaseFailure
+import com.github.se.amber.data.helpers.careCircle
+import com.github.se.amber.data.helpers.deleteIfPresent
+import com.github.se.amber.data.helpers.deleteOrWarn
+import com.github.se.amber.data.helpers.failure
+import com.github.se.amber.data.helpers.mapFailure
+import com.github.se.amber.data.helpers.newId
+import com.github.se.amber.data.helpers.resultOf
+import com.github.se.amber.data.helpers.runEveryStep
 import com.github.se.amber.data.media.MediaFileCache
 import com.github.se.amber.data.media.MediaFileStorage
 import com.github.se.amber.data.media.PHOTO_CONTENT_TYPE
 import com.github.se.amber.data.media.PICTURE_EXTENSION
-import com.github.se.amber.data.media.causedByConnection
 import com.github.se.amber.data.media.requirePersonPhotoOf
 import com.github.se.amber.data.media.requirePhotoUploadable
-import com.github.se.amber.data.newId
-import com.github.se.amber.data.resultOf
-import com.github.se.amber.data.runEveryStep
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.hasStorageBucket
 import com.google.firebase.firestore.DocumentSnapshot
@@ -74,7 +74,7 @@ class FirebasePersonPhotoRepository(
             ?: return Result.failure(PersonPhotoError.NotAuthenticated)
     if (!circle.hasStorageBucket) return Result.failure(PersonPhotoError.NoStorageBucket)
 
-    return photoCall {
+    return resultOf {
       val photoId = firestore.newId()
       // A name only. writePreparedJpeg creates the file by renaming its own temp file onto it, so
       // this call does not also leave an empty file behind.
@@ -90,22 +90,25 @@ class FirebasePersonPhotoRepository(
         prepared.deleteOrWarn(TAG, "Couldn't delete ${prepared.path}")
       }
     }
+        .mapFailure { it.toPersonPhotoError() }
   }
 
   override suspend fun getPhotoFile(circle: CareCircle, storagePath: String): Result<File> {
     if (!circle.hasStorageBucket) return Result.failure(PersonPhotoError.NoStorageBucket)
     // getFile downloads only on a miss, and a cached file is returned offline.
-    return photoCall {
+    return resultOf {
       requirePersonPhotoOf(circle.id, storagePath)
       cache.getFile(storagePath) { destination ->
         fileStorage.download(circle, storagePath, destination)
       }
     }
+        .mapFailure { it.toPersonPhotoError() }
   }
 
-  override suspend fun savePendingPhoto(file: File): Result<File> = photoCall {
+  override suspend fun savePendingPhoto(file: File): Result<File> = resultOf {
     withContext(ioDispatcher) { writePreparedJpeg(file, pendingPhoto) }
   }
+      .mapFailure { it.toPersonPhotoError() }
 
   override suspend fun uploadPendingPhoto(circle: CareCircle): Result<Unit> {
     if (!pendingPhoto.isFile) return Result.success(Unit)
@@ -129,7 +132,10 @@ class FirebasePersonPhotoRepository(
   override suspend fun pendingPhoto(): File? =
       withContext(ioDispatcher) { pendingPhoto.takeIf { it.isFile } }
 
-  override suspend fun removePendingPhoto(): Result<Unit> = photoCall { deletePendingPhoto() }
+  override suspend fun removePendingPhoto(): Result<Unit> = resultOf {
+    deletePendingPhoto()
+  }
+      .mapFailure { it.toPersonPhotoError() }
 
   override suspend fun clearLocalPhotos() =
       runEveryStep({ cache.clear() }, { deletePendingPhoto() })
@@ -152,12 +158,9 @@ class FirebasePersonPhotoRepository(
     val previous = resultOf {
       writePersonPhoto(circle.id, personId, storagePath)
     }
-        .getOrElse { e ->
-          // The entry was not written, so the new file would be left with nothing pointing at
-          // it.
-          deleteIgnoringFailure(circle, storagePath)
-          throw e
-        }
+        // The entry was not written, so the new file would be left with nothing pointing at it
+        .onFailure { deleteIgnoringFailure(circle, storagePath) }
+        .getOrThrow()
     if (previous.isNotBlank() && previous != storagePath) {
       // The entry already names the new file, so failing to delete the previous one leaves it
       // behind.
@@ -192,7 +195,8 @@ class FirebasePersonPhotoRepository(
       val probe = withContext(ioDispatcher) { File.createTempFile(PROBE_PREFIX, PART_SUFFIX) }
       try {
         resultOf { fileStorage.download(circle, storagePath, probe) }
-            .getOrElse { e -> throw (e as Exception).refusedUpload() }
+            .mapFailure { it.refusedUpload() }
+            .getOrThrow()
       } finally {
         probe.deleteOrWarn(TAG, "Couldn't delete ${probe.path}")
       }
@@ -254,9 +258,6 @@ class FirebasePersonPhotoRepository(
     return photos[personId] as? String ?: ""
   }
 
-  private inline fun <T> photoCall(block: () -> T): Result<T> =
-      resultOf(block).mapFailure { it.toPersonPhotoError() }
-
   private fun Exception.toPersonPhotoError(): PersonPhotoError =
       when (this) {
         is PersonPhotoError -> this
@@ -276,11 +277,13 @@ class FirebasePersonPhotoRepository(
       }
 
   private fun StorageException.toPhotoError(): PersonPhotoError =
-      when (errorCode) {
-        StorageException.ERROR_NOT_AUTHORIZED -> PersonPhotoError.PermissionDenied
-        StorageException.ERROR_NOT_AUTHENTICATED -> PersonPhotoError.NotAuthenticated
-        else ->
-            if (causedByConnection()) PersonPhotoError.Network else PersonPhotoError.Unknown(this)
+      when (failure) {
+        FirebaseFailure.PERMISSION_DENIED -> PersonPhotoError.PermissionDenied
+        FirebaseFailure.NOT_AUTHENTICATED -> PersonPhotoError.NotAuthenticated
+        FirebaseFailure.NETWORK -> PersonPhotoError.Network
+        // Kept as before: a photo that isn't there has no error of its own
+        FirebaseFailure.NOT_FOUND,
+        FirebaseFailure.UNKNOWN -> PersonPhotoError.Unknown(this)
       }
 
   /**

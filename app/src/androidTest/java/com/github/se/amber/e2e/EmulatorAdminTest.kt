@@ -6,7 +6,7 @@ package com.github.se.amber.e2e
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.se.amber.data.authentication.SignedInUser
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.FirebaseCareCircleRepository
 import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
 import com.github.se.amber.data.onboarding.FirebaseOnboardingRepository
@@ -56,14 +56,14 @@ class EmulatorAdminTest {
         checkNotNull(Firebase.auth.createUserWithEmailAndPassword(email, PASSWORD).await().user).uid
     FirebaseProfileRepository(
             AlwaysOnlineMonitor,
-            SignedInUser { Firebase.auth.currentUser?.uid },
+            AuthRepositoryProvider.default.repository,
             Firebase.firestore,
         )
         .createProfile(Person(firstName = "Ada"), Role.CAREGIVER)
         .getOrThrow()
     circle =
         FirebaseOnboardingRepository(
-                SignedInUser { Firebase.auth.currentUser?.uid },
+                AuthRepositoryProvider.default.repository,
                 Firebase.firestore,
             )
             .createInitialCareCircle("Family")

@@ -6,20 +6,20 @@
 package com.github.se.amber.data.circle
 
 import android.util.Log
-import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.OfflineWrites
-import com.github.se.amber.data.WriteFailure
-import com.github.se.amber.data.WriteKind
-import com.github.se.amber.data.careCircle
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
-import com.github.se.amber.data.failure
-import com.github.se.amber.data.isValidDocumentId
-import com.github.se.amber.data.mapFailure
-import com.github.se.amber.data.newId
-import com.github.se.amber.data.observeSnapshots
-import com.github.se.amber.data.resultOf
-import com.github.se.amber.data.startWithoutWaiting
+import com.github.se.amber.data.helpers.FirebaseFailure
+import com.github.se.amber.data.helpers.OfflineWrites
+import com.github.se.amber.data.helpers.WriteFailure
+import com.github.se.amber.data.helpers.WriteKind
+import com.github.se.amber.data.helpers.careCircle
+import com.github.se.amber.data.helpers.failure
+import com.github.se.amber.data.helpers.isValidDocumentId
+import com.github.se.amber.data.helpers.mapFailure
+import com.github.se.amber.data.helpers.newId
+import com.github.se.amber.data.helpers.observeSnapshots
+import com.github.se.amber.data.helpers.resultOf
+import com.github.se.amber.data.helpers.startWithoutWaiting
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.user.Person
@@ -59,14 +59,14 @@ class FirebaseCareCircleRepository(
       return Result.failure(CareCircleError.InvalidCircleId)
     }
 
-    return circleCall {
+    return resultOf {
       val snapshot = circleDocument(circleId).read(connectivityMonitor)
       val circle =
           snapshot.takeIf { it.exists() }?.toObject(CareCircle::class.java)
-              ?: return@circleCall Result.failure(CareCircleError.NotFound)
-
-      Result.success(circle.copy(id = snapshot.id))
+              ?: throw CareCircleError.NotFound
+      circle.copy(id = snapshot.id)
     }
+        .mapFailure { it.toCareCircleError() }
   }
 
   override suspend fun addPerson(circleId: String, person: Person): Result<Person> {
@@ -78,7 +78,7 @@ class FirebaseCareCircleRepository(
       return Result.failure(CareCircleError.InvalidPersonName)
     }
 
-    return circleCall {
+    return resultOf {
       val personId = firestore.newId()
       val savedPerson =
           person.copy(
@@ -94,8 +94,9 @@ class FirebaseCareCircleRepository(
       }) { error ->
         Log.e(TAG, "The server refused the person $personId", error)
       }
-      Result.success(savedPerson)
+      savedPerson
     }
+        .mapFailure { it.toCareCircleError() }
   }
 
   override fun observePlaces(circleId: String): Flow<List<Place>> {
@@ -139,13 +140,8 @@ class FirebaseCareCircleRepository(
     if (!isValidDocumentId(circleId)) {
       return Result.failure(CareCircleError.InvalidCircleId)
     }
-    return circleCall {
-      writePlace(
-          circleId,
-          place.copy(id = firestore.newId()),
-          WriteKind.ADD,
-      )
-    }
+    return resultOf { writePlace(circleId, place.copy(id = firestore.newId()), WriteKind.ADD) }
+        .mapFailure { it.toCareCircleError() }
   }
 
   override suspend fun updatePlace(circleId: String, place: Place): Result<Place> {
@@ -155,7 +151,8 @@ class FirebaseCareCircleRepository(
     if (!isValidDocumentId(place.id)) {
       return Result.failure(CareCircleError.InvalidPlaceId)
     }
-    return circleCall { writePlace(circleId, place, WriteKind.UPDATE) }
+    return resultOf { writePlace(circleId, place, WriteKind.UPDATE) }
+        .mapFailure { it.toCareCircleError() }
   }
 
   override suspend fun deletePlace(circleId: String, placeId: String): Result<Unit> {
@@ -165,24 +162,27 @@ class FirebaseCareCircleRepository(
     if (!isValidDocumentId(placeId)) {
       return Result.failure(CareCircleError.InvalidPlaceId)
     }
-    return circleCall {
+    return resultOf {
       startPlaceWrite(placeId, WriteKind.DELETE) {
         circleDocument(circleId).update(FieldPath.of(PLACES_FIELD, placeId), FieldValue.delete())
       }
-      Result.success(Unit)
     }
+        .mapFailure { it.toCareCircleError() }
   }
 
-  /** Writes one entry of CareCircle.places, without waiting for the server (see [addPlace]). */
-  private fun writePlace(circleId: String, place: Place, write: WriteKind): Result<Place> {
-    if (!place.isValidToSave()) {
-      return Result.failure(CareCircleError.InvalidPlace)
-    }
+  /**
+   * Writes one entry of CareCircle.places, without waiting for the server (see [addPlace]).
+   *
+   * @return the place as saved, with its name trimmed.
+   * @throws CareCircleError.InvalidPlace if the place can't be saved.
+   */
+  private fun writePlace(circleId: String, place: Place, write: WriteKind): Place {
+    if (!place.isValidToSave()) throw CareCircleError.InvalidPlace
     val savedPlace = place.copy(name = place.name.trim())
     startPlaceWrite(savedPlace.id, write) {
       circleDocument(circleId).update(FieldPath.of(PLACES_FIELD, savedPlace.id), savedPlace)
     }
-    return Result.success(savedPlace)
+    return savedPlace
   }
 
   private fun circleDocument(circleId: String) = firestore.careCircle(circleId)
@@ -190,17 +190,13 @@ class FirebaseCareCircleRepository(
   /**
    * Starts a write without waiting for the server: the phone saves it at once and sends it once
    * online. A refusal that comes later is reported in [writeFailures]. An exception thrown while
-   * starting reaches the caller, through [circleCall].
+   * starting reaches the caller as its failure.
    */
   private fun startPlaceWrite(
       placeId: String,
       write: WriteKind,
       start: () -> Task<Void>,
   ) = placeWrites.start(start) { WriteFailure(placeId, write, it.toCareCircleError()) }
-
-  /** What [block] gave, or what it threw as a [CareCircleError]. A cancellation is rethrown. */
-  private inline fun <T> circleCall(block: () -> Result<T>): Result<T> =
-      resultOf(block).mapFailure { it.toCareCircleError() }.getOrElse { Result.failure(it) }
 
   private fun Exception.toCareCircleError(): CareCircleError =
       when (this) {

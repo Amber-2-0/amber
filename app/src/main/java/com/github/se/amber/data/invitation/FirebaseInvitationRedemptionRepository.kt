@@ -3,13 +3,13 @@
 
 package com.github.se.amber.data.invitation
 
-import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.failure
-import com.github.se.amber.data.malformedResponse
-import com.github.se.amber.data.mapFailure
-import com.github.se.amber.data.media.causedByConnection
-import com.github.se.amber.data.reason
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.connectivity.causedByConnection
+import com.github.se.amber.data.helpers.FirebaseFailure
+import com.github.se.amber.data.helpers.failure
+import com.github.se.amber.data.helpers.malformedResponse
+import com.github.se.amber.data.helpers.mapFailure
+import com.github.se.amber.data.helpers.reason
+import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.model.user.Role
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
@@ -35,27 +35,30 @@ class FirebaseInvitationRedemptionRepository(
       result.data.toInvitationRedemptionResult()
     }
         .mapFailure { exception ->
-          if (exception is FirebaseFunctionsException) exception.toInvitationError()
-          else InvitationError.Unknown(exception)
+          when (exception) {
+            is InvitationError -> exception
+            is FirebaseFunctionsException -> exception.toInvitationError()
+            else -> InvitationError.Unknown(exception)
+          }
         }
-        .getOrElse { Result.failure(it) }
   }
 
-  private fun Any?.toInvitationRedemptionResult(): Result<InvitationRedemptionResult> {
-    val response = this as? Map<*, *> ?: return malformedResponse()
+  /**
+   * The function's answer as a result.
+   *
+   * @throws IllegalStateException from [malformedResponse] if the answer doesn't have the expected
+   *   form; it becomes [InvitationError.Unknown].
+   */
+  private fun Any?.toInvitationRedemptionResult(): InvitationRedemptionResult {
+    val response = this as? Map<*, *> ?: throw malformedResponse(REDEEM_INVITATION_FUNCTION)
     val careCircleId = response[CARE_CIRCLE_ID_KEY] as? String
     val roleName = response[ROLE_KEY] as? String
     val role = Role.entries.firstOrNull { it.name == roleName }
-
-    return if (careCircleId.isNullOrBlank() || role == null) {
-      malformedResponse()
-    } else {
-      Result.success(InvitationRedemptionResult(careCircleId = careCircleId, role = role))
+    if (careCircleId.isNullOrBlank() || role == null) {
+      throw malformedResponse(REDEEM_INVITATION_FUNCTION)
     }
+    return InvitationRedemptionResult(careCircleId = careCircleId, role = role)
   }
-
-  private fun malformedResponse(): Result<Nothing> =
-      Result.failure(InvitationError.Unknown(malformedResponse(REDEEM_INVITATION_FUNCTION)))
 
   private fun FirebaseFunctionsException.toInvitationError(): InvitationError =
       // Offline, the call never reaches the server and Firebase reports it as INTERNAL, with the

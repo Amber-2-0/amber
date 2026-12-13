@@ -7,6 +7,7 @@ package com.github.se.amber.data.media
 import android.app.Application
 import android.net.Uri
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
+import com.github.se.amber.data.connectivity.causedByConnection
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.google.android.gms.common.api.Status

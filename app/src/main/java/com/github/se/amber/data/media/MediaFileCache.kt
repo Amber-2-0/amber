@@ -3,8 +3,10 @@
 
 package com.github.se.amber.data.media
 
-import com.github.se.amber.data.FirestorePaths
-import com.github.se.amber.data.deleteAll
+import com.github.se.amber.data.helpers.FirestorePaths
+import com.github.se.amber.data.helpers.deleteAll
+import com.github.se.amber.data.helpers.deleteIfPresent
+import com.github.se.amber.data.helpers.deleteOrWarn
 import com.github.se.amber.model.media.MediaItem
 import java.io.File
 import java.io.IOException
@@ -94,7 +96,7 @@ class MediaFileCache(
   private val setUp = lazy {
     dir.mkdirs()
     // a leftover that can't be deleted only wastes space, and is tried again at the next start
-    dir.listFiles { f -> f.name.endsWith(PART_SUFFIX) }?.forEach { it.delete() } // NOSONAR
+    dir.listFiles { f -> f.name.endsWith(PART_SUFFIX) }?.forEach { it.deleteOrWarn(TAG) }
   }
 
   /**
@@ -141,7 +143,7 @@ class MediaFileCache(
             } finally {
               // no-op if the commit succeeded; removes half-downloads otherwise. One that can't be
               // deleted is removed at the next app start (see [setUp])
-              temp.delete() // NOSONAR
+              temp.deleteOrWarn(TAG)
             }
             true
           }
@@ -183,7 +185,7 @@ class MediaFileCache(
         } finally {
           // no-op if the commit succeeded; one that can't be deleted is removed at the next app
           // start (see [setUp])
-          temp.delete() // NOSONAR
+          temp.deleteOrWarn(TAG)
         }
       }
       trimToSize(keep = file)
@@ -200,7 +202,7 @@ class MediaFileCache(
   suspend fun evict(storagePath: String): Unit =
       withContext(ioDispatcher) {
         setUp.value
-        withPathLock(storagePath) { deleteAll(listOf(fileFor(storagePath))) }
+        withPathLock(storagePath) { deleteAll(listOf(fileFor(storagePath)), KIND) }
       }
 
   /**
@@ -221,7 +223,7 @@ class MediaFileCache(
         setUp.value
         dirLock.withLock {
           clearedAt = ++generation
-          deleteAll(dir.listFiles { f -> !f.name.endsWith(PART_SUFFIX) }.orEmpty().asList())
+          deleteAll(dir.listFiles { f -> !f.name.endsWith(PART_SUFFIX) }.orEmpty().asList(), KIND)
         }
       }
 
@@ -247,7 +249,7 @@ class MediaFileCache(
       dirLock.withLock {
         circleClearedAt[circleId] = ++generation
         // .part files are named download*.part, so they never match: each is deleted by its call
-        deleteAll(dir.listFiles { f -> circleIdOf(f.name) == circleId }.orEmpty().asList())
+        deleteAll(dir.listFiles { f -> circleIdOf(f.name) == circleId }.orEmpty().asList(), KIND)
       }
     }
   }
@@ -295,13 +297,6 @@ class MediaFileCache(
     }
     return File(dir, name)
   }
-
-  /**
-   * Deletes each of [files] that exists, trying them all even if some fail.
-   *
-   * @throws IOException if some still exist afterwards, naming the first one.
-   */
-  private fun deleteAll(files: List<File>) = deleteAll(files, "cached")
 
   /**
    * Marks [file] as recently used for [trimToSize]. If the filesystem refuses (returns false), the
@@ -385,11 +380,16 @@ class MediaFileCache(
       if (total <= maxBytes) break
       if (entry.file == keep) continue
       // a failed delete leaves the file counted; one already gone (evict() or the system) isn't
-      if (entry.file.delete() || !entry.file.exists()) total -= entry.size
+      if (entry.file.deleteIfPresent()) total -= entry.size
     }
   }
 
   private companion object {
+    const val TAG = "MediaFileCache"
+
+    /** What the cached files are called in the error of [deleteAll]. */
+    const val KIND = "cached"
+
     /** Suffix of temporary files holding a download or copy in progress. */
     const val PART_SUFFIX = ".part"
 

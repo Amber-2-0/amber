@@ -1,6 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.data
+package com.github.se.amber.data.helpers
 
 /** The kinds of writes a repository reports in its `writeFailures`. */
 enum class WriteKind {

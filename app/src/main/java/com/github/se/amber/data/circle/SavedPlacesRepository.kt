@@ -2,7 +2,7 @@
 
 package com.github.se.amber.data.circle
 
-import com.github.se.amber.data.WriteFailure
+import com.github.se.amber.data.helpers.WriteFailure
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.pointOrNull

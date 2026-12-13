@@ -2,7 +2,6 @@
 package com.github.se.amber.data.invitation
 
 import com.github.se.amber.data.authentication.AuthRepositoryProvider
-import com.github.se.amber.data.authentication.asSignedInUser
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 
@@ -17,7 +16,7 @@ import com.google.firebase.firestore.firestore
 class InvitationCreationRepositoryProvider(
     factory: () -> InvitationCreationRepository = {
       FirebaseInvitationCreationRepository(
-          signedInUser = AuthRepositoryProvider.default.repository.asSignedInUser(),
+          authRepository = AuthRepositoryProvider.default.repository,
           firestore = Firebase.firestore,
       )
     },

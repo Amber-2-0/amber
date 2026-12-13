@@ -4,13 +4,15 @@
 
 package com.github.se.amber.data.media
 
-import com.github.se.amber.data.authentication.SignedInUser
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.OutboxEntry
 import com.github.se.amber.model.media.SendState
 import com.google.firebase.firestore.FirebaseFirestore
+import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -74,7 +76,7 @@ class FirebaseMediaRepositoryTest {
 
   private fun TestScope.newRepository(
       outbox: MediaOutbox = newOutbox(),
-      signedInUser: SignedInUser = signedInAs("u1"),
+      authRepository: AuthRepository = signedInAs("u1"),
   ): FirebaseMediaRepository {
     val cache = MediaFileCache(cacheDir, ioDispatcher = StandardTestDispatcher(testScheduler))
     val firestore = mockk<FirebaseFirestore>()
@@ -84,13 +86,15 @@ class FirebaseMediaRepositoryTest {
         outbox,
         firestore,
         scheduler,
-        signedInUser,
+        authRepository,
         FakeConnectivityMonitor(),
     )
   }
 
   /** A signed-in user with [uid], or nobody when [uid] is null. */
-  private fun signedInAs(uid: String?) = SignedInUser { uid }
+  private fun signedInAs(uid: String?): AuthRepository = mockk {
+    every { currentUser } returns uid?.let(::AuthUser)
+  }
 
   private fun failedAttempts(circleId: String, mediaId: String): Int =
       JSONObject(File(outboxDir, "$circleId/$mediaId.json").readText()).getInt("failedAttempts")
@@ -320,8 +324,8 @@ class FirebaseMediaRepositoryTest {
             "a blank uid" to signedInAs(""),
         )
 
-    for ((case, signedInUser) in notTheAuthor) {
-      val repository = newRepository(outbox, signedInUser)
+    for ((case, authRepository) in notTheAuthor) {
+      val repository = newRepository(outbox, authRepository)
       val results = List(MediaSender.MAX_FAILED_ATTEMPTS) { repository.send("c1", "m1") }
 
       assertEquals(case, List(MediaSender.MAX_FAILED_ATTEMPTS) { SendResult.DONE }, results)

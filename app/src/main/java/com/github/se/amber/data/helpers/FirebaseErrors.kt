@@ -1,9 +1,11 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.data
+package com.github.se.amber.data.helpers
 
+import com.github.se.amber.data.connectivity.causedByConnection
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.functions.FirebaseFunctionsException
+import com.google.firebase.storage.StorageException
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
@@ -47,6 +49,21 @@ val FirebaseFunctionsException.failure: FirebaseFailure
         FirebaseFunctionsException.Code.INTERNAL ->
             if (cause is IOException) FirebaseFailure.NETWORK else FirebaseFailure.UNKNOWN
         FirebaseFunctionsException.Code.NOT_FOUND -> FirebaseFailure.NOT_FOUND
+        else -> FirebaseFailure.UNKNOWN
+      }
+
+/**
+ * What this Firebase Storage error means for the app. A request that got no answer at all is
+ * [FirebaseFailure.NETWORK] whatever its code: Storage reports it with the code of the step that
+ * failed (see [causedByConnection]).
+ */
+val StorageException.failure: FirebaseFailure
+  get() =
+      when {
+        errorCode == StorageException.ERROR_NOT_AUTHORIZED -> FirebaseFailure.PERMISSION_DENIED
+        errorCode == StorageException.ERROR_NOT_AUTHENTICATED -> FirebaseFailure.NOT_AUTHENTICATED
+        causedByConnection() -> FirebaseFailure.NETWORK
+        errorCode == StorageException.ERROR_OBJECT_NOT_FOUND -> FirebaseFailure.NOT_FOUND
         else -> FirebaseFailure.UNKNOWN
       }
 

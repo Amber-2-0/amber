@@ -3,8 +3,8 @@
 package com.github.se.amber.data.location
 
 import android.content.Context
-import com.github.se.amber.data.malformedResponse
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.helpers.malformedResponse
+import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.pointOrNull
@@ -45,12 +45,9 @@ class FirebasePlaceSearchRepository(
             near?.pointOrNull()?.let { (lat, lng) -> put(NEAR, mapOf(LAT to lat, LNG to lng)) }
           }
       val response = callable.call(request).await().data as? Map<*, *>
-      val places = response?.get(PLACES) as? List<*>
-      places?.let {
-        Result.success(it.mapNotNull { place -> (place as? Map<*, *>)?.toFoundPlace() })
-      } ?: Result.failure(malformedResponse(FUNCTION))
+      val places = response?.get(PLACES) as? List<*> ?: throw malformedResponse(FUNCTION)
+      places.mapNotNull { place -> (place as? Map<*, *>)?.toFoundPlace() }
     }
-        .getOrElse { Result.failure(it) }
   }
 
   /**

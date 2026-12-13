@@ -5,7 +5,8 @@
 
 package com.github.se.amber.data.media
 
-import com.github.se.amber.data.authentication.SignedInUser
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.model.circle.CareCircle
@@ -144,7 +145,7 @@ class FirebaseMediaRepositoryFirestoreTest {
   private fun TestScope.newRepository(
       cache: MediaFileCache = newCache(),
       outbox: MediaOutbox = newOutbox(),
-      signedInUser: SignedInUser = signedInAs("u1"),
+      authRepository: AuthRepository = signedInAs("u1"),
       monitor: ConnectivityMonitor = FakeConnectivityMonitor(),
   ) =
       FirebaseMediaRepository(
@@ -153,12 +154,14 @@ class FirebaseMediaRepositoryFirestoreTest {
           outbox,
           firestore,
           scheduler,
-          signedInUser,
+          authRepository,
           monitor,
       )
 
   /** A signed-in user with [uid], or nobody when [uid] is null. These tests send media of "u1". */
-  private fun signedInAs(uid: String?) = SignedInUser { uid }
+  private fun signedInAs(uid: String?): AuthRepository = mockk {
+    every { currentUser } returns uid?.let(::AuthUser)
+  }
 
   /** A file holding [content], as the camera would give it. */
   private fun source(content: String = "bytes"): File = tmp.newFile().apply { writeText(content) }
@@ -226,6 +229,7 @@ class FirebaseMediaRepositoryFirestoreTest {
 
   @Test
   fun newMediaIdIsANewFirestoreId() = runTest {
+    // The shared newId(): a document id is unique whatever collection makes it
     every { circles.document() } returns mockk { every { id } returns "generated" }
 
     assertEquals("generated", newRepository().newMediaId("c1"))
@@ -803,7 +807,7 @@ class FirebaseMediaRepositoryFirestoreTest {
     stubStoredDocument(noDocument())
     val outbox = newOutbox()
     newRepository(outbox = outbox).addMedia(circle, picture, source("photo bytes"))
-    val someoneElse = newRepository(outbox = outbox, signedInUser = signedInAs("arthur"))
+    val someoneElse = newRepository(outbox = outbox, authRepository = signedInAs("arthur"))
     val blocked = List(MediaSender.MAX_FAILED_ATTEMPTS) { someoneElse.send("c1", "m1") }
 
     assertEquals(List(MediaSender.MAX_FAILED_ATTEMPTS) { SendResult.DONE }, blocked)

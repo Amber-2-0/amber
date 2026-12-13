@@ -6,13 +6,13 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
-import com.github.se.amber.data.authentication.SignedInUser
-import com.github.se.amber.data.circleMedia
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
-import com.github.se.amber.data.newId
-import com.github.se.amber.data.observeSnapshots
-import com.github.se.amber.data.runEveryStep
+import com.github.se.amber.data.helpers.circleMedia
+import com.github.se.amber.data.helpers.newId
+import com.github.se.amber.data.helpers.observeSnapshots
+import com.github.se.amber.data.helpers.runEveryStep
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.hasStorageBucket
 import com.github.se.amber.model.media.CircleMedia
@@ -61,7 +61,7 @@ internal constructor(
     private val outbox: MediaOutbox,
     private val firestore: FirebaseFirestore,
     private val scheduler: MediaSendScheduler,
-    signedInUser: SignedInUser,
+    authRepository: AuthRepository,
     private val connectivityMonitor: ConnectivityMonitor,
     /** The media sent and not in the Firestore list yet, for [observeCircleMedia]. */
     private val recentlySent: RecentlySentMedia = RecentlySentMedia(),
@@ -73,7 +73,7 @@ internal constructor(
         cache,
         outbox,
         firestore,
-        signedInUser,
+        authRepository,
         recentlySent,
     ) {
 

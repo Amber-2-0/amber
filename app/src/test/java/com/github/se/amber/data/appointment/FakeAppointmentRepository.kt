@@ -3,9 +3,9 @@
 
 package com.github.se.amber.data.appointment
 
-import com.github.se.amber.data.Synced
-import com.github.se.amber.data.WriteFailure
-import com.github.se.amber.data.WriteKind
+import com.github.se.amber.data.helpers.Synced
+import com.github.se.amber.data.helpers.WriteFailure
+import com.github.se.amber.data.helpers.WriteKind
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS

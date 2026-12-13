@@ -4,13 +4,13 @@
 
 package com.github.se.amber.data.onboarding
 
-import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.authentication.SignedInUser
-import com.github.se.amber.data.careCircles
-import com.github.se.amber.data.failure
-import com.github.se.amber.data.mapFailure
-import com.github.se.amber.data.resultOf
-import com.github.se.amber.data.user
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.helpers.FirebaseFailure
+import com.github.se.amber.data.helpers.careCircles
+import com.github.se.amber.data.helpers.failure
+import com.github.se.amber.data.helpers.mapFailure
+import com.github.se.amber.data.helpers.resultOf
+import com.github.se.amber.data.helpers.user
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -22,7 +22,7 @@ import kotlinx.coroutines.tasks.await
 
 /** Firebase-backed implementation of [OnboardingRepository]. */
 class FirebaseOnboardingRepository(
-    private val signedInUser: SignedInUser,
+    private val authRepository: AuthRepository,
     private val firestore: FirebaseFirestore,
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
 ) : OnboardingRepository {
@@ -33,7 +33,8 @@ class FirebaseOnboardingRepository(
       return Result.failure(OnboardingError.InvalidCircleName)
     }
 
-    val uid = signedInUser.uid() ?: return Result.failure(OnboardingError.NotAuthenticated)
+    val uid =
+        authRepository.currentUser?.uid ?: return Result.failure(OnboardingError.NotAuthenticated)
     val profileReference = firestore.user(uid)
     val circleReference = firestore.careCircles().document()
 

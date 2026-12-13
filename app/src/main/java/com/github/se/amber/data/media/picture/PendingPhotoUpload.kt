@@ -5,7 +5,7 @@ package com.github.se.amber.data.media.picture
 
 import android.util.Log
 import com.github.se.amber.data.circle.CareCircleRepository
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.hasStorageBucket
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +23,8 @@ import kotlinx.coroutines.delay
 suspend fun uploadPendingProfilePhoto(photos: PersonPhotoRepository, circle: CareCircle) {
   var lastError: Throwable? = null
   repeat(UPLOAD_ATTEMPTS) { attempt ->
-    val uploaded = resultOf { photos.uploadPendingPhoto(circle) }.getOrElse { Result.failure(it) }
+    // Its failures, returned or thrown, are one result
+    val uploaded = resultOf { photos.uploadPendingPhoto(circle).getOrThrow() }
     if (uploaded.isSuccess) return
     lastError = uploaded.exceptionOrNull()
     if (attempt < UPLOAD_ATTEMPTS - 1) delay(UPLOAD_RETRY_MS)

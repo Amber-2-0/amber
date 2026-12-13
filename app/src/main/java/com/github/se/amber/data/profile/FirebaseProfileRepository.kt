@@ -6,14 +6,14 @@
 
 package com.github.se.amber.data.profile
 
-import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.authentication.SignedInUser
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
-import com.github.se.amber.data.failure
-import com.github.se.amber.data.mapFailure
-import com.github.se.amber.data.resultOf
-import com.github.se.amber.data.user
+import com.github.se.amber.data.helpers.FirebaseFailure
+import com.github.se.amber.data.helpers.failure
+import com.github.se.amber.data.helpers.mapFailure
+import com.github.se.amber.data.helpers.resultOf
+import com.github.se.amber.data.helpers.user
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -30,7 +30,7 @@ import kotlinx.coroutines.tasks.await
  */
 class FirebaseProfileRepository(
     private val connectivityMonitor: ConnectivityMonitor,
-    private val signedInUser: SignedInUser,
+    private val authRepository: AuthRepository,
     private val firestore: FirebaseFirestore,
 ) : ProfileRepository {
 
@@ -40,7 +40,9 @@ class FirebaseProfileRepository(
       return Result.failure(ProfileCreationError.InvalidPersonDetails)
     }
 
-    val uid = signedInUser.uid() ?: return Result.failure(ProfileCreationError.NotAuthenticated)
+    val uid =
+        authRepository.currentUser?.uid
+            ?: return Result.failure(ProfileCreationError.NotAuthenticated)
     val profileReference = firestore.user(uid)
     val profile =
         UserProfile(
@@ -70,7 +72,9 @@ class FirebaseProfileRepository(
       return Result.failure(ProfileUpdateError.InvalidPersonDetails)
     }
 
-    val uid = signedInUser.uid() ?: return Result.failure(ProfileUpdateError.NotAuthenticated)
+    val uid =
+        authRepository.currentUser?.uid
+            ?: return Result.failure(ProfileUpdateError.NotAuthenticated)
     val profileReference = firestore.user(uid)
 
     return resultOf {
@@ -99,7 +103,8 @@ class FirebaseProfileRepository(
   }
 
   override suspend fun getCurrentProfile(): Result<UserProfile?> {
-    val uid = signedInUser.uid() ?: return Result.failure(ProfileReadError.NotAuthenticated)
+    val uid =
+        authRepository.currentUser?.uid ?: return Result.failure(ProfileReadError.NotAuthenticated)
     return getProfile(uid)
   }
 
@@ -110,27 +115,24 @@ class FirebaseProfileRepository(
     return resultOf {
       val snapshot = firestore.user(uid).read(connectivityMonitor)
       when {
-        !snapshot.exists() -> Result.success(null)
+        !snapshot.exists() -> null
         // toObject() would silently fall back to the default role
-        !snapshot.contains(ROLE_FIELD) -> Result.failure(ProfileReadError.InvalidProfile)
-        else -> {
-          val profile =
-              try {
-                snapshot.toObject(UserProfile::class.java)
-              } catch (exception: RuntimeException) {
-                // the stored fields don't match UserProfile, e.g. an unknown role name
-                null
-              }
-          profile?.let { Result.success(it) } ?: Result.failure(ProfileReadError.InvalidProfile)
-        }
+        !snapshot.contains(ROLE_FIELD) -> throw ProfileReadError.InvalidProfile
+        else ->
+            try {
+              snapshot.toObject(UserProfile::class.java)
+            } catch (exception: RuntimeException) {
+              // the stored fields don't match UserProfile, e.g. an unknown role name
+              null
+            } ?: throw ProfileReadError.InvalidProfile
       }
     }
         .mapFailure { it.toProfileReadError() }
-        .getOrElse { Result.failure(it) }
   }
 
   private fun Exception.toProfileReadError(): ProfileReadError =
       when (this) {
+        is ProfileReadError -> this
         is FirebaseFirestoreException ->
             when (failure) {
               FirebaseFailure.PERMISSION_DENIED -> ProfileReadError.PermissionDenied

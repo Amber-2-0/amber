@@ -5,8 +5,8 @@
 package com.github.se.amber.data.media.picture
 
 import android.util.Log
-import com.github.se.amber.data.deleteOrWarn
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.helpers.deleteOrWarn
+import com.github.se.amber.data.helpers.resultOf
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers

@@ -3,7 +3,6 @@
 
 package com.github.se.amber.data.directions
 
-import com.github.se.amber.data.TEMPORARY_SUFFIX
 import com.github.se.amber.data.directions.RouteJsonKeys.DESTINATION
 import com.github.se.amber.data.directions.RouteJsonKeys.DISTANCE
 import com.github.se.amber.data.directions.RouteJsonKeys.DURATION
@@ -14,7 +13,8 @@ import com.github.se.amber.data.directions.RouteJsonKeys.MANEUVER
 import com.github.se.amber.data.directions.RouteJsonKeys.POINTS
 import com.github.se.amber.data.directions.RouteJsonKeys.START
 import com.github.se.amber.data.directions.RouteJsonKeys.STEPS
-import com.github.se.amber.data.writeAtomically
+import com.github.se.amber.data.helpers.TEMPORARY_SUFFIX
+import com.github.se.amber.data.helpers.writeAtomically
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint

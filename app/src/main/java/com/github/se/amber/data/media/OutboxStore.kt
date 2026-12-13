@@ -4,10 +4,10 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
-import com.github.se.amber.data.TEMPORARY_SUFFIX
-import com.github.se.amber.data.deleteAll
-import com.github.se.amber.data.deleteOrWarn
-import com.github.se.amber.data.writeAtomically
+import com.github.se.amber.data.helpers.TEMPORARY_SUFFIX
+import com.github.se.amber.data.helpers.deleteAll
+import com.github.se.amber.data.helpers.deleteOrWarn
+import com.github.se.amber.data.helpers.writeAtomically
 import com.github.se.amber.model.media.OutboxEntry
 import com.github.se.amber.model.media.SendState
 import java.io.File
@@ -137,7 +137,8 @@ internal class OutboxStore(private val dir: File) {
     try {
       Files.move(file.toPath(), temp.toPath(), REPLACE_EXISTING)
     } catch (e: Exception) {
-      temp.delete() // NOSONAR: a failed move leaves file where it was; a leftover is removed
+      // A failed move leaves file where it was; a leftover is removed at the next start
+      temp.deleteOrWarn(TAG)
       throw e
     }
     onMoved(temp)

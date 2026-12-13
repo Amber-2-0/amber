@@ -5,7 +5,7 @@
 package com.github.se.amber.data.circle
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.se.amber.data.authentication.SignedInUser
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.connectivity.AlwaysOnlineMonitor
 import com.github.se.amber.data.onboarding.FirebaseOnboardingRepository
 import com.github.se.amber.data.profile.FirebaseProfileRepository
@@ -117,13 +117,13 @@ class FirebaseCareCircleRepositoryInstrumentedTest {
     Firebase.auth.createUserWithEmailAndPassword(email, PASSWORD).await()
     FirebaseProfileRepository(
             AlwaysOnlineMonitor,
-            SignedInUser { Firebase.auth.currentUser?.uid },
+            AuthRepositoryProvider.default.repository,
             Firebase.firestore,
         )
         .createProfile(Person(firstName = firstName), Role.CAREGIVER)
         .getOrThrow()
     return FirebaseOnboardingRepository(
-            SignedInUser { Firebase.auth.currentUser?.uid },
+            AuthRepositoryProvider.default.repository,
             Firebase.firestore,
         )
         .createInitialCareCircle("Family $uniqueId")

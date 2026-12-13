@@ -2,10 +2,11 @@
 
 package com.github.se.amber.data.media
 
-import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.failure
-import com.github.se.amber.data.mapFailure
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.connectivity.causedByConnection
+import com.github.se.amber.data.helpers.FirebaseFailure
+import com.github.se.amber.data.helpers.failure
+import com.github.se.amber.data.helpers.mapFailure
+import com.github.se.amber.data.helpers.resultOf
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.storage.StorageException
 import java.io.IOException

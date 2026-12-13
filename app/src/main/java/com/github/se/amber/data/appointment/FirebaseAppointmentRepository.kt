@@ -4,21 +4,21 @@
 package com.github.se.amber.data.appointment
 
 import android.util.Log
-import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.OfflineWrites
-import com.github.se.amber.data.Synced
-import com.github.se.amber.data.WriteFailure
-import com.github.se.amber.data.WriteKind
-import com.github.se.amber.data.authentication.SignedInUser
-import com.github.se.amber.data.circleAppointments
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
-import com.github.se.amber.data.failure
-import com.github.se.amber.data.isValidDocumentId
-import com.github.se.amber.data.mapFailure
-import com.github.se.amber.data.newId
-import com.github.se.amber.data.observeDocuments
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.helpers.FirebaseFailure
+import com.github.se.amber.data.helpers.OfflineWrites
+import com.github.se.amber.data.helpers.Synced
+import com.github.se.amber.data.helpers.WriteFailure
+import com.github.se.amber.data.helpers.WriteKind
+import com.github.se.amber.data.helpers.circleAppointments
+import com.github.se.amber.data.helpers.failure
+import com.github.se.amber.data.helpers.isValidDocumentId
+import com.github.se.amber.data.helpers.mapFailure
+import com.github.se.amber.data.helpers.newId
+import com.github.se.amber.data.helpers.observeDocuments
+import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
@@ -66,7 +66,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param connectivityMonitor when it says offline, the one-time reads use the phone's copy only, so
  *   they answer at once (see [read]).
  * @param firestore the database the appointments are written to.
- * @param signedInUser gives the signed-in user, who is saved as the creator or the last editor.
+ * @param authRepository gives the signed-in user, who is saved as the creator or the last editor.
  * @param now gives the current time in epoch milliseconds, for the created and updated times. Only
  *   tests change it.
  * @param phoneZone gives the phone's time zone, which [zone] returns. The days of a window are
@@ -77,7 +77,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class FirebaseAppointmentRepository(
     private val connectivityMonitor: ConnectivityMonitor,
     private val firestore: FirebaseFirestore,
-    private val signedInUser: SignedInUser,
+    private val authRepository: AuthRepository,
     private val now: () -> Long = System::currentTimeMillis,
     private val phoneZone: () -> ZoneId = ZoneId::systemDefault,
 ) : AppointmentRepository {
@@ -305,7 +305,9 @@ class FirebaseAppointmentRepository(
         }
     if (error != null) return Result.failure(error)
 
-    val uid = signedInUser.uid() ?: return Result.failure(AppointmentError.NotAuthenticated())
+    val uid =
+        authRepository.currentUser?.uid
+            ?: return Result.failure(AppointmentError.NotAuthenticated())
     return Result.success(uid)
   }
 

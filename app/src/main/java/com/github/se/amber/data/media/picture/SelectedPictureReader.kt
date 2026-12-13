@@ -7,8 +7,8 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
-import com.github.se.amber.data.copyToFile
-import com.github.se.amber.data.deleteOrWarn
+import com.github.se.amber.data.helpers.copyToFile
+import com.github.se.amber.data.helpers.deleteOrWarn
 import com.github.se.amber.data.media.PICTURE_EXTENSION
 import com.google.firebase.Firebase
 import com.google.firebase.app

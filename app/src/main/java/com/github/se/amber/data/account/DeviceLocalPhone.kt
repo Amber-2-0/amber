@@ -6,15 +6,15 @@
 package com.github.se.amber.data.account
 
 import com.github.se.amber.data.appointment.reminder.LocalReminders
-import com.github.se.amber.data.deleteAll
 import com.github.se.amber.data.directions.LAST_ROUTE_FILE_NAME
 import com.github.se.amber.data.directions.LAST_ROUTE_TEMPORARY_SUFFIX
+import com.github.se.amber.data.helpers.deleteAll
+import com.github.se.amber.data.helpers.runEveryStep
 import com.github.se.amber.data.media.AUDIO_EXTENSION
 import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.PICTURE_EXTENSION
 import com.github.se.amber.data.media.image.MediaImageMemory
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
-import com.github.se.amber.data.runEveryStep
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher

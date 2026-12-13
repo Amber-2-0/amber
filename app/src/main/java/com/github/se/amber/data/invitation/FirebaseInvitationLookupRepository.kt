@@ -4,11 +4,11 @@
 
 package com.github.se.amber.data.invitation
 
-import com.github.se.amber.data.authentication.SignedInUser
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
-import com.github.se.amber.data.invitations
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.helpers.invitations
+import com.github.se.amber.data.helpers.resultOf
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -25,14 +25,14 @@ import com.google.firebase.firestore.firestore
  */
 class FirebaseInvitationLookupRepository(
     private val connectivityMonitor: ConnectivityMonitor,
-    private val signedInUser: SignedInUser,
+    private val authRepository: AuthRepository,
     private val firestore: FirebaseFirestore,
     private val timeProvider: () -> Long = System::currentTimeMillis,
 ) : InvitationLookupRepository {
 
   override suspend fun getInvitations(selectedCircleId: String): Result<List<InvitationSummary>> {
     val creatorUid =
-        signedInUser.uid()
+        authRepository.currentUser?.uid
             ?: return Result.failure(IllegalStateException("No Firebase user is signed in"))
 
     return resultOf {

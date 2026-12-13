@@ -7,7 +7,6 @@ package com.github.se.amber.data.media
 import android.util.Log
 import androidx.work.WorkerFactory
 import com.github.se.amber.data.authentication.AuthRepositoryProvider
-import com.github.se.amber.data.authentication.asSignedInUser
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.google.firebase.Firebase
 import com.google.firebase.app
@@ -41,7 +40,7 @@ class MediaRepositoryProvider(
           outbox = MediaOutbox(File(context.filesDir, OUTBOX_DIR)),
           firestore = Firebase.firestore,
           scheduler = MediaSendWorkerScheduler(context),
-          signedInUser = AuthRepositoryProvider.default.repository.asSignedInUser(),
+          authRepository = AuthRepositoryProvider.default.repository,
           connectivityMonitor = ConnectivityMonitorProvider.default.monitor,
       )
     },

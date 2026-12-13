@@ -6,14 +6,14 @@ package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
 import androidx.lifecycle.SavedStateHandle
 import com.github.se.amber.R
-import com.github.se.amber.data.WriteFailure
-import com.github.se.amber.data.WriteKind
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleError
 import com.github.se.amber.data.circle.FakePlacesRepository
 import com.github.se.amber.data.circle.SavedPlacesRepositoryProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
+import com.github.se.amber.data.helpers.WriteFailure
+import com.github.se.amber.data.helpers.WriteKind
 import com.github.se.amber.data.location.FakeLocationUpdatesRepository
 import com.github.se.amber.data.location.LocationUpdate
 import com.github.se.amber.data.location.LocationUpdatesRepositoryProvider

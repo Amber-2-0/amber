@@ -6,7 +6,6 @@ package com.github.se.amber.data.appointment
 import com.github.se.amber.data.appointment.reminder.ReminderCheckingAppointmentRepository
 import com.github.se.amber.data.appointment.reminder.checkRemindersNow
 import com.github.se.amber.data.authentication.AuthRepositoryProvider
-import com.github.se.amber.data.authentication.asSignedInUser
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
@@ -28,7 +27,7 @@ class AppointmentRepositoryProvider(
           FirebaseAppointmentRepository(
               connectivityMonitor = ConnectivityMonitorProvider.default.monitor,
               firestore = Firebase.firestore,
-              signedInUser = AuthRepositoryProvider.default.repository.asSignedInUser(),
+              authRepository = AuthRepositoryProvider.default.repository,
           )
       ) {
         checkRemindersNow()

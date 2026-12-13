@@ -12,9 +12,9 @@ import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
+import com.github.se.amber.data.connectivity.causedByConnection
 import com.github.se.amber.data.media.MediaError
 import com.github.se.amber.data.media.MediaRepository
-import com.github.se.amber.data.media.causedByConnection
 import com.github.se.amber.model.circle.hasStorageBucket
 import com.github.se.amber.model.media.MediaPicture
 import com.github.se.amber.model.media.isMediaOf
