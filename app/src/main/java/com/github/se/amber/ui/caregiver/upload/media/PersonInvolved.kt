@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,9 +38,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
-import com.github.se.amber.ui.utils.SelectableChipCheckIcon
-import com.github.se.amber.ui.utils.selectableChipBorder
-import com.github.se.amber.ui.utils.selectableChipColors
+import com.github.se.amber.ui.utils.SelectableChip
 
 /** Tags owned by the person selector helper. */
 object DisplayWhoIsInvolvedTestTags {
@@ -118,14 +115,11 @@ fun DisplayWhoIsInvolved(
         // Display a chip for each person associated to the media
         options.forEach { (id, label) ->
           val selected = id in shownIds
-          FilterChip(
+          SelectableChip(
               selected = selected,
               onClick = { toggleShownId(id) },
               label = { Text(label, style = MaterialTheme.typography.labelMedium) },
-              leadingIcon = if (selected) ({ SelectableChipCheckIcon(selected = true) }) else null,
               modifier = Modifier.testTag(DisplayWhoIsInvolvedTestTags.personInvolved(id)),
-              colors = selectableChipColors(),
-              border = selectableChipBorder(selected),
           )
         }
         DisplayAddPersonChip(

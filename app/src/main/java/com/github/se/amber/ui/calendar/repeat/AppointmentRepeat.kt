@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -39,11 +38,9 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
-import com.github.se.amber.ui.utils.SelectableChipCheckIcon
+import com.github.se.amber.ui.utils.SelectableChip
 import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DisplayScrollableBoundedDatePicker
-import com.github.se.amber.ui.utils.selectableChipBorder
-import com.github.se.amber.ui.utils.selectableChipColors
 import java.time.LocalDate
 
 /** Test tags owned by [DisplayAppointmentRepeat]. */
@@ -167,9 +164,7 @@ fun DisplayAppointmentRepeat(
         ) {
           RecurrenceUnit.entries.forEach { option ->
             val selected = option == unit
-            FilterChip(
-                modifier =
-                    Modifier.weight(WEIGHT_ONE).testTag(AppointmentRepeatTestTags.unitChip(option)),
+            SelectableChip(
                 selected = selected,
                 onClick = { onUnitSelected(option) },
                 label = {
@@ -180,10 +175,8 @@ fun DisplayAppointmentRepeat(
                       textAlign = TextAlign.Center,
                   )
                 },
-                leadingIcon =
-                    if (selected) ({ SelectableChipCheckIcon(selected = true) }) else null,
-                colors = selectableChipColors(),
-                border = selectableChipBorder(selected),
+                modifier =
+                    Modifier.weight(WEIGHT_ONE).testTag(AppointmentRepeatTestTags.unitChip(option)),
             )
           }
         }

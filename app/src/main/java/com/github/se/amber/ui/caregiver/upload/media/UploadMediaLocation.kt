@@ -19,7 +19,6 @@ import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,9 +41,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
-import com.github.se.amber.ui.utils.SelectableChipCheckIcon
-import com.github.se.amber.ui.utils.selectableChipBorder
-import com.github.se.amber.ui.utils.selectableChipColors
+import com.github.se.amber.ui.utils.SelectableChip
 
 /** Test tags used by the "Location - optional" section of the upload screens. */
 object UploadMediaLocationTestTags {
@@ -108,13 +105,10 @@ internal fun DisplayLocation(
       FlowRow(horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) {
         savedPlaceNamesById.forEach { (id, name) ->
           val selected = id == state.selectedPlaceId
-          FilterChip(
+          SelectableChip(
               selected = selected,
               onClick = { onSavedPlaceClick(id) },
               label = { Text(name) },
-              leadingIcon = if (selected) ({ SelectableChipCheckIcon(selected = true) }) else null,
-              colors = selectableChipColors(),
-              border = selectableChipBorder(selected),
               modifier = Modifier.testTag(UploadMediaLocationTestTags.SAVED_PLACE),
           )
         }

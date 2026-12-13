@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -45,9 +44,7 @@ import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
-import com.github.se.amber.ui.utils.SelectableChipCheckIcon
-import com.github.se.amber.ui.utils.selectableChipBorder
-import com.github.se.amber.ui.utils.selectableChipColors
+import com.github.se.amber.ui.utils.SelectableChip
 
 /** Tags for the change care circle screen. */
 object ChangeCareCircleTestTags {
@@ -219,15 +216,11 @@ fun ChangeCareCircleScreen(
             ) {
               uiState.circles.forEach { circle ->
                 val selected = circle.id == uiState.activeCircleId
-                FilterChip(
+                SelectableChip(
                     selected = selected,
                     onClick = { viewModel.changeActiveCareCircle(circle.id) },
                     label = { Text(circle.name, style = MaterialTheme.typography.labelLarge) },
-                    leadingIcon =
-                        if (selected) ({ SelectableChipCheckIcon(selected = true) }) else null,
                     modifier = Modifier.testTag(ChangeCareCircleTestTags.circleChoice(circle.id)),
-                    colors = selectableChipColors(),
-                    border = selectableChipBorder(selected),
                 )
               }
             }
