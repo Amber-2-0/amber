@@ -171,7 +171,7 @@ class InvitationRedemptionUITests {
     setScreen()
 
     composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
         .assertTextEquals(string(TopNavigationAction.CANCEL.label))
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
     composeTestRule.waitForIdle()

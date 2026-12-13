@@ -8,32 +8,39 @@ package com.github.se.amber.ui.navigation
 //noinspection UsingMaterialAndMaterial3Libraries
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
+import com.github.se.amber.ui.theme.PADDING_MINI
 
 /** Stable tags for the top bar, its action label, the back control, and the divider. */
 object TopNavigationMenuTestTags {
@@ -56,17 +63,17 @@ enum class TopNavigationAction(@param:StringRes val label: Int) {
 }
 
 /**
- * Top bar with a back arrow, an action label, and a divider.
+ * Row with a back arrow, an action label, and a divider. Onboarding screens that have not yet moved
+ * to [AmberTopBar] still use this composable directly.
  *
- * The bar background is `background`. The title and back icon use `secondary`. Callers on a
- * top-level destination should not show this bar; the back action there is easy to confuse with
- * leaving the app.
+ * The row is one button: the label names the action for TalkBack, and the icon is decorative. Both
+ * use `primary`. Callers on a top-level destination should not show this row; the back action there
+ * is easy to confuse with leaving the app.
  *
- * @param modifier Modifier applied to the column that holds the bar and the divider.
- * @param action Label displayed in the bar.
- * @param onBackClick Called when the back arrow is tapped.
+ * @param modifier Modifier applied to the column that holds the row and the divider.
+ * @param action Label displayed in the row.
+ * @param onBackClick Called when the row is tapped.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopNavigationMenu(
     modifier: Modifier = Modifier,
@@ -76,37 +83,96 @@ fun TopNavigationMenu(
   Column(
       modifier = modifier.fillMaxWidth().testTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU)
   ) {
-    TopAppBar(
-        title = {
-          Text(
-              text = stringResource(action.label),
-              modifier = Modifier.testTag(TopNavigationMenuTestTags.TITLE),
-              style = MaterialTheme.typography.titleLarge,
-          )
-        },
-        navigationIcon = {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(PADDING_MINI)
+                .clip(MaterialTheme.shapes.small)
+                .minimumInteractiveComponentSize()
+                .clickable(role = Role.Button, onClick = onBackClick)
+                .padding(CAREGIVER_PADDING_SMALL)
+                .testTag(TopNavigationMenuTestTags.BACK_BUTTON),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Icon(
+          imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.primary,
+      )
+      Text(
+          text = stringResource(action.label),
+          modifier =
+              Modifier.padding(start = CAREGIVER_PADDING_SMALL)
+                  .testTag(TopNavigationMenuTestTags.TITLE),
+          color = MaterialTheme.colorScheme.primary,
+          style = MaterialTheme.typography.titleLarge,
+      )
+    }
+    HorizontalDivider(
+        modifier = Modifier.testTag(TopNavigationMenuTestTags.DIVIDER),
+        thickness = DIVIDER_THICKNESS,
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
+  }
+}
+
+/** Stable tag for [AmberTopBar]. */
+object AmberTopBarTestTags {
+  const val TOP_BAR = "amber_top_bar"
+}
+
+/**
+ * Top bar of every screen: a centered title, with an optional back arrow on the same row at the
+ * left. The arrow keeps a content description for TalkBack; there is no "Cancel" / "Go back" label
+ * beside it.
+ *
+ * It is as tall as its content, so a long or large title is never cut, and it clears the status
+ * bar.
+ *
+ * @param modifier Modifier applied to the bar.
+ * @param action When non-null, shows the back arrow. Null on a top-level destination.
+ * @param onBackClick Called when the back arrow is tapped.
+ * @param title The screen title, usually `DisplayCaregiverTitle` or `DisplayPatientTitle`.
+ */
+@Composable
+fun AmberTopBar(
+    modifier: Modifier = Modifier,
+    action: TopNavigationAction? = null,
+    onBackClick: () -> Unit = {},
+    title: @Composable () -> Unit = {},
+) {
+  Surface(
+      modifier = modifier.fillMaxWidth().testTag(AmberTopBarTestTags.TOP_BAR),
+      color = MaterialTheme.colorScheme.background,
+      contentColor = MaterialTheme.colorScheme.onBackground,
+  ) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                .padding(horizontal = CAREGIVER_PADDING_MEDIUM),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      if (action != null) {
+        Box(modifier = Modifier.testTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU)) {
           IconButton(
               onClick = onBackClick,
               modifier = Modifier.testTag(TopNavigationMenuTestTags.BACK_BUTTON),
           ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = stringResource(R.string.navigationBack),
+                contentDescription = stringResource(action.label),
+                tint = MaterialTheme.colorScheme.primary,
             )
           }
-        },
-        colors =
-            TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.background,
-                titleContentColor = MaterialTheme.colorScheme.secondary,
-                navigationIconContentColor = MaterialTheme.colorScheme.secondary,
-            ),
-    )
-    HorizontalDivider(
-        modifier = Modifier.testTag(TopNavigationMenuTestTags.DIVIDER),
-        thickness = DIVIDER_THICKNESS,
-        color = MaterialTheme.colorScheme.outline,
-    )
+        }
+      }
+      // The title gets only the space left by the arrow, so a long title wraps instead of
+      // running under it.
+      Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { title() }
+      // Same width as the arrow on the other side, so the title stays centered on the screen.
+      if (action != null) Box(modifier = Modifier.minimumInteractiveComponentSize())
+    }
   }
 }
 
@@ -116,21 +182,18 @@ object CancelTopBarTestTags {
 }
 
 /**
- * Top bar of the screens that can be left: the navigation menu, then the centered title. The menu
- * says Cancel by default; screens that only return to the previous screen pass
- * [TopNavigationAction.GO_BACK]. [showCancel] hides the menu (e.g. while an account is being
- * deleted); the status-bar padding keeps the title below the system bar either way. [showTitle]
- * hides the title itself, so its padding does not keep the bar tall (e.g. while the patient is
- * being guided).
+ * [AmberTopBar] of the screens that can be left: a centered title with an optional back arrow on
+ * the same row. [showCancel] hides the arrow (e.g. while an account is being deleted); the
+ * status-bar padding keeps the title below the system bar either way. [showTitle] hides the title
+ * itself, so its padding does not keep the bar tall (e.g. while the patient is being guided).
  *
- * @param modifier Modifier applied to the outer column.
- * @param title Text shown under the navigation menu.
+ * @param modifier Modifier applied to the bar.
+ * @param title Text shown in the bar.
  * @param titleTestTag Test tag applied to the title.
  * @param isPatient When true, uses the patient title style; otherwise the caregiver title.
- * @param showCancel When false, hides [TopNavigationMenu] (e.g. during account deletion).
+ * @param showCancel When false, hides the back arrow (e.g. during account deletion).
  * @param showTitle When false, hides the title (e.g. while the patient is being guided).
- * @param action Label of the navigation menu: [TopNavigationAction.CANCEL] when the user abandons
- *   an upload or a form, [TopNavigationAction.GO_BACK] when the screen only returns.
+ * @param action When [showCancel] is true, passed to [AmberTopBar] so the back arrow is shown.
  * @param onBackClick Called when the back arrow is tapped.
  */
 @Composable
@@ -144,13 +207,11 @@ fun CancelTopBar(
     action: TopNavigationAction = TopNavigationAction.CANCEL,
     onBackClick: () -> Unit = {},
 ) {
-  Column(
-      modifier = modifier.fillMaxWidth().statusBarsPadding().padding(CAREGIVER_PADDING_SMALL),
-      horizontalAlignment = Alignment.CenterHorizontally,
+  AmberTopBar(
+      modifier = modifier,
+      action = if (showCancel) action else null,
+      onBackClick = onBackClick,
   ) {
-    if (showCancel) {
-      TopNavigationMenu(action = action, onBackClick = onBackClick)
-    }
     if (showTitle) {
       if (isPatient) {
         DisplayPatientTitle(title = title, testTag = titleTestTag)
@@ -167,6 +228,17 @@ fun CancelTopBar(
 internal fun TopNavigationMenuPreview() {
   // Omit [action] so the default CANCEL branch is exercised by preview/tests.
   AmberAppTheme(dynamicColor = false) { TopNavigationMenu() }
+}
+
+/** Preview of [AmberTopBar] with a back arrow and a title, using the Amber application theme. */
+@Preview(showBackground = true)
+@Composable
+internal fun AmberTopBarPreview() {
+  AmberAppTheme(dynamicColor = false) {
+    AmberTopBar(action = TopNavigationAction.CANCEL) {
+      DisplayCaregiverTitle(title = stringResource(R.string.title_activity_main))
+    }
+  }
 }
 
 /** Preview of [CancelTopBar] using the Amber application theme. */

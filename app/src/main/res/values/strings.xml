@@ -8,7 +8,7 @@
     <string name="navigationTabHome">Home</string>
     <string name="navigationTabUpload">Upload</string>
     <string name="navigationTabSetting">Setting</string>
-    <string name="navigationTabMedias">Medias</string>
+    <string name="navigationTabMedias">Media</string>
     <string name="navigationTabMap">Map</string>
     <string name="navigationCancel">Cancel</string>
     <string name="navigationGoBack">Go back</string>
@@ -35,7 +35,7 @@
     <string name="screenTitleCaregiverSavedPlaces">Saved places</string>
     <string name="screenTitleCaregiverAddAppointment">Add an event</string>
     <string name="screenTitlePatientHome">Home</string>
-    <string name="screenTitlePatientSeeMedias">See Medias</string>
+    <string name="screenTitlePatientSeeMedias">See your memories</string>
     <string name="screenTitlePatientMap">Map</string>
     <string name="screenTitlePatientGuidance">Go somewhere</string>
     <string name="screenTitlePatientParameters">Parameters</string>

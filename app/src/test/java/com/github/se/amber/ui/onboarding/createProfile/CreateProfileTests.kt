@@ -229,7 +229,7 @@ class CreateProfileUITests {
     composeTestRule.onNodeWithText("Create an account").assertIsDisplayed()
     composeTestRule.onNodeWithText(string(R.string.createProfileNickname)).assertIsDisplayed()
     composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
         .assertTextEquals(string(R.string.navigationSignOut))
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
 
