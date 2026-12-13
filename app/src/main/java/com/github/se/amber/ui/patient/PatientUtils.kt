@@ -10,6 +10,7 @@ package com.github.se.amber.ui.patient
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,11 +28,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -91,6 +94,7 @@ object PatientUtilsTestTags {
   const val DIALOG = "PatientUtils_test_tag_dialog"
   const val DIALOG_CONFIRM = "PatientUtils_test_tag_dialog_confirm"
   const val DIALOG_DISMISS = "PatientUtils_test_tag_dialog_dismiss"
+  const val DIALOG_CLOSE = "PatientUtils_test_tag_dialog_close"
 }
 
 /**
@@ -146,7 +150,7 @@ fun DisplayPatientTitle(
  * @param icon icon displayed before the label. No icon is displayed when null.
  * @param description content description for the icon. Only used when [icon] is not null.
  * @param enabled say if the button is clickable or not
- * @param containerColor fill of the button. Unspecified keeps the usual fill: `surface` when
+ * @param containerColor fill of the button. Unspecified keeps the usual fill: transparent when
  *   [outlined], `primary` otherwise.
  * @param contentColor color of the label and the icon. Unspecified keeps `primary` when [outlined]
  *   and `onPrimary` otherwise. It MUST be the `on` color of [containerColor].
@@ -199,7 +203,7 @@ fun DisplayPatientButton(
       else borderColor.takeIf { it != Color.Unspecified } ?: colorScheme.primary
   val resolvedContainer =
       containerColor.takeIf { it != Color.Unspecified }
-          ?: if (outlined) colorScheme.surface else colorScheme.primary
+          ?: if (outlined) Color.Transparent else colorScheme.primary
   val resolvedContent =
       contentColor.takeIf { it != Color.Unspecified }
           ?: if (outlined) colorScheme.primary else colorScheme.onPrimary
@@ -492,19 +496,20 @@ internal fun DisplayPatientButtonsDarkPreview() {
 }
 
 /**
- * Displays a patient dialog: a title, a message, a main button and an outlined button to cancel.
+ * Displays a patient dialog: a title, a message, a main button and a secondary button to cancel.
  *
- * Same frame as the caregiver popup (width, corners, surface colors), with the patient title and
- * buttons, so its text stays large. Tapping outside or the system back button cancels, like the
- * outlined button.
+ * Same frame as the caregiver popup (width, corners, background), with the patient title and
+ * buttons, so its text stays large. Tapping outside, the close icon, or the system back button
+ * cancels, like the secondary button.
  *
  * @param title the question asked, shown as the title.
  * @param message more detail under the title; nothing is shown when empty.
  * @param detail a smaller line under the message, such as an address to check; none when empty.
  * @param confirmText label of the main button.
- * @param dismissText label of the outlined button.
+ * @param dismissText label of the secondary peach button.
  * @param onConfirm called when the main button is pressed.
- * @param onDismiss called when the outlined button is pressed or the dialog is dismissed.
+ * @param onDismiss called when the secondary button or close icon is pressed, or the dialog is
+ *   dismissed.
  * @param testTag test tag of the dialog surface.
  */
 @Composable
@@ -518,19 +523,38 @@ fun DisplayPatientDialog(
     onDismiss: () -> Unit = {},
     testTag: String = PatientUtilsTestTags.DIALOG,
 ) {
+  val colorScheme = MaterialTheme.colorScheme
   Dialog(onDismissRequest = onDismiss) {
     Surface(
         modifier = Modifier.fillMaxWidth(DIALOG_WIDTH).testTag(testTag),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = colorScheme.background,
+        contentColor = colorScheme.onBackground,
     ) {
       // Scrolls: the patient buttons have a fixed height, and large text may not fit
       Column(
           modifier = Modifier.verticalScroll(rememberScrollState()).padding(PATIENT_PADDING_MEDIUM),
           verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
       ) {
-        DisplayPatientTitle(title = title, titleStyle = MaterialTheme.typography.headlineMedium)
+        Box(modifier = Modifier.fillMaxWidth()) {
+          DisplayPatientTitle(
+              modifier = Modifier.fillMaxWidth().padding(end = PATIENT_ICON_SIZE),
+              title = title,
+              titleStyle = MaterialTheme.typography.headlineMedium,
+          )
+          IconButton(
+              onClick = onDismiss,
+              modifier =
+                  Modifier.align(Alignment.TopEnd).testTag(PatientUtilsTestTags.DIALOG_CLOSE),
+          ) {
+            Icon(
+                Icons.Default.Close,
+                contentDescription = stringResource(R.string.popupDialogClose),
+                modifier = Modifier.size(PATIENT_ICON_SIZE),
+                tint = colorScheme.onSurface,
+            )
+          }
+        }
         if (message.isNotEmpty()) {
           Text(
               text = message,
@@ -544,7 +568,7 @@ fun DisplayPatientDialog(
               text = detail,
               modifier = Modifier.fillMaxWidth(),
               style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              color = colorScheme.onSurfaceVariant,
               textAlign = TextAlign.Center,
           )
         }
@@ -559,9 +583,10 @@ fun DisplayPatientDialog(
         DisplayPatientButton(
             buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
             buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-            outlined = true,
             text = dismissText,
             textStyle = MaterialTheme.typography.titleLarge,
+            containerColor = colorScheme.tertiaryContainer,
+            contentColor = colorScheme.onTertiaryContainer,
             onClick = onDismiss,
             testTag = PatientUtilsTestTags.DIALOG_DISMISS,
         )

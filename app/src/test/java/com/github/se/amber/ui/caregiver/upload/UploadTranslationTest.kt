@@ -13,6 +13,8 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -253,9 +255,16 @@ class UploadTranslationTest {
 
     composeTestRule.onNodeWithText(context.getString(R.string.datePickerYear)).assertIsDisplayed()
     translations.assertTranslated(R.string.datePickerYear)
-    composeTestRule.onNodeWithText(context.getString(R.string.datePickerMonth)).assertIsDisplayed()
+    // Empty month/day show the label both on the outline and as a grey placeholder.
+    composeTestRule
+        .onAllNodesWithText(context.getString(R.string.datePickerMonth))
+        .onFirst()
+        .assertIsDisplayed()
     translations.assertTranslated(R.string.datePickerMonth)
-    composeTestRule.onNodeWithText(context.getString(R.string.datePickerDay)).assertIsDisplayed()
+    composeTestRule
+        .onAllNodesWithText(context.getString(R.string.datePickerDay))
+        .onFirst()
+        .assertIsDisplayed()
     translations.assertTranslated(R.string.datePickerDay)
     composeTestRule.onNodeWithTag(DatePickerTestTags.box(DateField.DAY)).performClick()
     composeTestRule

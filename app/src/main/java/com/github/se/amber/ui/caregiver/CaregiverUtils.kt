@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
@@ -75,6 +76,7 @@ import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags.BOX
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags.ICON
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags.BUTTON
+import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.CHAR_COUNTER
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.ERROR_MESSAGE
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_CHAR_MESSAGE
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_LINES_MESSAGE
@@ -214,10 +216,14 @@ fun DisplayCaregiverButton(
       when (buttonStyle) {
         CaregiverButtonStyle.MAIN -> colorScheme.primary to colorScheme.onPrimary
         CaregiverButtonStyle.DESTRUCTIVE -> colorScheme.error to colorScheme.onError
-        CaregiverButtonStyle.OUTLINED -> colorScheme.surface to colorScheme.error
+        // Transparent: the outline sits on whatever tone is behind the button (e.g. a dialog).
+        CaregiverButtonStyle.OUTLINED -> Color.Transparent to colorScheme.error
         CaregiverButtonStyle.NEUTRAL ->
             colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
       }
+  // The outline of a disabled button fades with its label, so that it does not look pressable.
+  val outlineColor =
+      if (!enabled) colorScheme.onSurface.copy(alpha = DISABLED_ALPHA) else colorScheme.error
   Button(
       onClick = onClick,
       enabled = enabled,
@@ -233,7 +239,7 @@ fun DisplayCaregiverButton(
       shape = MaterialTheme.shapes.large,
       border =
           if (buttonStyle == CaregiverButtonStyle.OUTLINED) {
-            BorderStroke(CAREGIVER_BUTTON_BORDER_WIDTH, colorScheme.error)
+            BorderStroke(CAREGIVER_BUTTON_BORDER_WIDTH, outlineColor)
           } else {
             null
           },
@@ -312,6 +318,9 @@ object DisplayCaregiverIconButtonTestTags {
  * @param onClick called when the button is clicked.
  * @param testTag test tag of the button.
  * @param spinnerTestTag test tag of the spinner. No tag is set when empty.
+ * @param containerColor fill of the circle. Unspecified keeps `primary`.
+ * @param contentColor color of the icon; it MUST be the `on` color of [containerColor]. Unspecified
+ *   keeps `onPrimary`.
  */
 @Composable
 fun DisplayCaregiverIconButton(
@@ -323,8 +332,12 @@ fun DisplayCaregiverIconButton(
     onClick: () -> Unit = {},
     testTag: String = DisplayCaregiverIconButtonTestTags.BUTTON,
     spinnerTestTag: String = "",
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
 ) {
-  val contentColor = MaterialTheme.colorScheme.onPrimary
+  val colorScheme = MaterialTheme.colorScheme
+  val resolvedContainer = containerColor.takeIf { it != Color.Unspecified } ?: colorScheme.primary
+  val resolvedContent = contentColor.takeIf { it != Color.Unspecified } ?: colorScheme.onPrimary
   FilledIconButton(
       onClick = onClick,
       enabled = enabled,
@@ -332,11 +345,10 @@ fun DisplayCaregiverIconButton(
       shape = CircleShape,
       colors =
           IconButtonDefaults.filledIconButtonColors(
-              containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = contentColor,
-              disabledContainerColor =
-                  MaterialTheme.colorScheme.primary.copy(alpha = DISABLED_ALPHA),
-              disabledContentColor = contentColor.copy(alpha = DISABLED_ALPHA),
+              containerColor = resolvedContainer,
+              contentColor = resolvedContent,
+              disabledContainerColor = resolvedContainer.copy(alpha = DISABLED_ALPHA),
+              disabledContentColor = resolvedContent.copy(alpha = DISABLED_ALPHA),
           ),
   ) {
     if (showSpinner) {
@@ -364,6 +376,7 @@ object DisplayTextFieldTestTags {
   const val TEXT = "display_textField_text"
   const val MAX_LINES_MESSAGE = "display_textField_max_lines"
   const val MAX_CHAR_MESSAGE = "display_textField_max_char"
+  const val CHAR_COUNTER = "display_textField_char_counter"
   const val ERROR_MESSAGE = "display_textField_error_message"
 }
 
@@ -410,10 +423,14 @@ fun DisplayTextField(
   val interactionSource = remember { MutableInteractionSource() }
   val isFocused by interactionSource.collectIsFocusedAsState()
   val isError = error != null
-  val shape = MaterialTheme.shapes.medium
-  // The outline, the label and their focused and error colors are Material's, from the theme: the
-  // field that has the focus is outlined in `primary`, a field with an error in `error`.
-  val colors = OutlinedTextFieldDefaults.colors()
+  val shape = MaterialTheme.shapes.large
+  val colorScheme = MaterialTheme.colorScheme
+  // Warm beige outline; error still uses the theme's error border.
+  val colors =
+      OutlinedTextFieldDefaults.colors(
+          focusedBorderColor = colorScheme.outline,
+          unfocusedBorderColor = colorScheme.outline,
+      )
   val textColor =
       when {
         isError -> colors.errorTextColor
@@ -468,6 +485,8 @@ fun DisplayTextField(
                       interactionSource = interactionSource,
                       colors = colors,
                       shape = shape,
+                      focusedBorderThickness = CAREGIVER_BUTTON_BORDER_WIDTH,
+                      unfocusedBorderThickness = CAREGIVER_BUTTON_BORDER_WIDTH,
                   )
                 },
             )
@@ -475,6 +494,18 @@ fun DisplayTextField(
       )
     }
 
+    Text(
+        modifier = Modifier.testTag(CHAR_COUNTER),
+        text =
+            pluralStringResource(
+                R.plurals.textFieldCharCount,
+                value.length,
+                value.length,
+                maxChar,
+            ),
+        color = if (value.length >= maxChar) colorScheme.error else colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall,
+    )
     if (value.length >= maxChar && hasBeenFocused) {
       Text(
           modifier = Modifier.testTag(MAX_CHAR_MESSAGE),
@@ -508,6 +539,7 @@ object DisplayBoxWithIconTextTestTags {
   const val ICON = "box_with_icon_text_icon_"
   const val TEXT = "box_with_icon_text_text"
   const val BOX = "box_with_icon_text_box"
+  const val CHEVRON = "box_with_icon_text_chevron"
 }
 
 /**
@@ -526,6 +558,7 @@ object DisplayBoxWithIconTextTestTags {
  * @param iconTextSpacing The space between the icon and the text.
  * @param iconBoxSize The size of the circle behind the icon. Patient rows pass a larger one.
  * @param contentPadding The padding inside the row. Patient rows pass a larger one.
+ * @param showChevron whether a trailing chevron marks that the row opens another screen.
  * @param onClick The callback invoked when the box is pressed.
  */
 @Composable
@@ -534,12 +567,13 @@ fun DisplayBoxWithIconText(
     icon: ImageVector = Icons.Outlined.BlurOn, // chose BlurOn for aesthetic reason.
     contentDescription: String = "",
     text: String = "",
-    style: TextStyle = MaterialTheme.typography.bodyMedium,
-    iconContainerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
-    iconColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    style: TextStyle = MaterialTheme.typography.titleSmall,
+    iconContainerColor: Color = MaterialTheme.colorScheme.surface,
+    iconColor: Color = MaterialTheme.colorScheme.primary,
     iconTextSpacing: Dp = CAREGIVER_PADDING_MEDIUM,
     iconBoxSize: Dp = SURFACE_MEDIUM,
     contentPadding: Dp = CAREGIVER_PADDING_MEDIUM,
+    showChevron: Boolean = true,
     onClick: () -> Unit = {},
 ) {
   Row(
@@ -547,7 +581,7 @@ fun DisplayBoxWithIconText(
           modifier
               .fillMaxWidth()
               .clip(MaterialTheme.shapes.medium)
-              .background(MaterialTheme.colorScheme.surfaceContainer)
+              .background(MaterialTheme.colorScheme.tertiaryContainer)
               .clickable(role = Role.Button, onClick = onClick)
               .padding(contentPadding)
               .semantics(mergeDescendants = true) {},
@@ -572,11 +606,19 @@ fun DisplayBoxWithIconText(
     }
 
     Text(
-        modifier = Modifier.testTag(DisplayBoxWithIconTextTestTags.TEXT),
+        modifier = Modifier.weight(WEIGHT_ONE).testTag(DisplayBoxWithIconTextTestTags.TEXT),
         text = text,
         color = MaterialTheme.colorScheme.onSurface,
         style = style,
     )
+    if (showChevron) {
+      Icon(
+          modifier = Modifier.testTag(DisplayBoxWithIconTextTestTags.CHEVRON),
+          imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onSurface,
+      )
+    }
   }
 }
 
@@ -627,6 +669,7 @@ fun DisplayCaregiverStepper(
     valueTestTag: String = DisplayCaregiverStepperTestTags.VALUE,
     increaseTestTag: String = DisplayCaregiverStepperTestTags.INCREASE,
 ) {
+  val colorScheme = MaterialTheme.colorScheme
   val decreaseButton: @Composable () -> Unit = {
     DisplayCaregiverIconButton(
         icon = Icons.Default.Remove,
@@ -634,6 +677,8 @@ fun DisplayCaregiverStepper(
         enabled = canDecrease,
         onClick = onDecrease,
         testTag = decreaseTestTag,
+        containerColor = colorScheme.tertiaryContainer,
+        contentColor = colorScheme.onTertiaryContainer,
     )
   }
   val increaseButton: @Composable () -> Unit = {
@@ -643,6 +688,8 @@ fun DisplayCaregiverStepper(
         enabled = canIncrease,
         onClick = onIncrease,
         testTag = increaseTestTag,
+        containerColor = colorScheme.tertiaryContainer,
+        contentColor = colorScheme.onTertiaryContainer,
     )
   }
   val valueText: @Composable () -> Unit = {

@@ -42,6 +42,8 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
+import com.github.se.amber.ui.utils.SelectableChipCheckIcon
+import com.github.se.amber.ui.utils.selectableChipBorder
 import com.github.se.amber.ui.utils.selectableChipColors
 
 /** Test tags used by the "Location - optional" section of the upload screens. */
@@ -105,11 +107,14 @@ internal fun DisplayLocation(
     if (savedPlaceNamesById.isNotEmpty()) {
       FlowRow(horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) {
         savedPlaceNamesById.forEach { (id, name) ->
+          val selected = id == state.selectedPlaceId
           FilterChip(
-              selected = id == state.selectedPlaceId,
+              selected = selected,
               onClick = { onSavedPlaceClick(id) },
               label = { Text(name) },
+              leadingIcon = if (selected) ({ SelectableChipCheckIcon(selected = true) }) else null,
               colors = selectableChipColors(),
+              border = selectableChipBorder(selected),
               modifier = Modifier.testTag(UploadMediaLocationTestTags.SAVED_PLACE),
           )
         }

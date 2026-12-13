@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar.repeat
 
@@ -38,8 +39,10 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
+import com.github.se.amber.ui.utils.SelectableChipCheckIcon
 import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DisplayScrollableBoundedDatePicker
+import com.github.se.amber.ui.utils.selectableChipBorder
 import com.github.se.amber.ui.utils.selectableChipColors
 import java.time.LocalDate
 
@@ -163,10 +166,11 @@ fun DisplayAppointmentRepeat(
             horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_REGULAR),
         ) {
           RecurrenceUnit.entries.forEach { option ->
+            val selected = option == unit
             FilterChip(
                 modifier =
                     Modifier.weight(WEIGHT_ONE).testTag(AppointmentRepeatTestTags.unitChip(option)),
-                selected = option == unit,
+                selected = selected,
                 onClick = { onUnitSelected(option) },
                 label = {
                   Text(
@@ -176,7 +180,10 @@ fun DisplayAppointmentRepeat(
                       textAlign = TextAlign.Center,
                   )
                 },
+                leadingIcon =
+                    if (selected) ({ SelectableChipCheckIcon(selected = true) }) else null,
                 colors = selectableChipColors(),
+                border = selectableChipBorder(selected),
             )
           }
         }

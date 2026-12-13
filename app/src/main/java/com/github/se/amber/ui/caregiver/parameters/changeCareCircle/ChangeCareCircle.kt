@@ -45,6 +45,8 @@ import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
+import com.github.se.amber.ui.utils.SelectableChipCheckIcon
+import com.github.se.amber.ui.utils.selectableChipBorder
 import com.github.se.amber.ui.utils.selectableChipColors
 
 /** Tags for the change care circle screen. */
@@ -216,12 +218,16 @@ fun ChangeCareCircleScreen(
                 verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
             ) {
               uiState.circles.forEach { circle ->
+                val selected = circle.id == uiState.activeCircleId
                 FilterChip(
-                    selected = circle.id == uiState.activeCircleId,
+                    selected = selected,
                     onClick = { viewModel.changeActiveCareCircle(circle.id) },
                     label = { Text(circle.name, style = MaterialTheme.typography.labelLarge) },
+                    leadingIcon =
+                        if (selected) ({ SelectableChipCheckIcon(selected = true) }) else null,
                     modifier = Modifier.testTag(ChangeCareCircleTestTags.circleChoice(circle.id)),
                     colors = selectableChipColors(),
+                    border = selectableChipBorder(selected),
                 )
               }
             }

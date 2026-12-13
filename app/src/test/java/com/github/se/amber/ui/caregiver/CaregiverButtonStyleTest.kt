@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -7,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
@@ -43,9 +45,12 @@ class CaregiverButtonStyleTest {
     composeTestRule.setContent {
       AmberAppTheme(dynamicColor = false, darkTheme = darkTheme) {
         colors = MaterialTheme.colorScheme
-        Column {
-          CaregiverButtonStyle.entries.forEach {
-            DisplayCaregiverButton(text = "Delete", buttonTestTag = it.name, buttonStyle = it)
+        // Known backdrop so a transparent OUTLINED fill is measurable in the screenshot.
+        Surface(color = colors.background) {
+          Column {
+            CaregiverButtonStyle.entries.forEach {
+              DisplayCaregiverButton(text = "Delete", buttonTestTag = it.name, buttonStyle = it)
+            }
           }
         }
       }
@@ -68,9 +73,9 @@ class CaregiverButtonStyleTest {
     assertEquals(colors.primary, colorAt(CaregiverButtonStyle.MAIN, CONTAINER_X))
     // An action that deletes is filled with the error color.
     assertEquals(colors.error, colorAt(CaregiverButtonStyle.DESTRUCTIVE, CONTAINER_X))
-    // The outlined style has an error border around the surface.
+    // The outlined style has an error border and a transparent fill (backdrop shows through).
     assertEquals(colors.error, colorAt(CaregiverButtonStyle.OUTLINED, BORDER_X))
-    assertEquals(colors.surface, colorAt(CaregiverButtonStyle.OUTLINED, CONTAINER_X))
+    assertEquals(colors.background, colorAt(CaregiverButtonStyle.OUTLINED, CONTAINER_X))
     // The neutral style uses the selected-chip tint.
     assertEquals(colors.secondaryContainer, colorAt(CaregiverButtonStyle.NEUTRAL, CONTAINER_X))
   }
@@ -81,7 +86,7 @@ class CaregiverButtonStyleTest {
     // The dark theme keeps its own error color for an action that deletes.
     assertEquals(colors.error, colorAt(CaregiverButtonStyle.DESTRUCTIVE, CONTAINER_X))
     assertEquals(colors.error, colorAt(CaregiverButtonStyle.OUTLINED, BORDER_X))
-    assertEquals(colors.surface, colorAt(CaregiverButtonStyle.OUTLINED, CONTAINER_X))
+    assertEquals(colors.background, colorAt(CaregiverButtonStyle.OUTLINED, CONTAINER_X))
   }
 
   @Test

@@ -4,6 +4,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -88,11 +89,12 @@ class CaregiverHomeTranslationTest {
         .onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
         .assertTextEquals(context.getString(R.string.calendarTitle))
     translations.assertTranslated(R.string.calendarTitle)
-    composeTestRule.onNodeWithText(context.getString(R.string.calendarHintCircle)).assertExists()
-    translations.assertTranslated(R.string.calendarHintCircle)
     composeTestRule
-        .onNodeWithText(context.getString(R.string.calendarHintClickCaregiver))
+        .onNodeWithText(
+            "${context.getString(R.string.calendarHintCircle)} ${context.getString(R.string.calendarHintClickCaregiver)}"
+        )
         .assertExists()
+    translations.assertTranslated(R.string.calendarHintCircle)
     translations.assertTranslated(R.string.calendarHintClickCaregiver)
     translations.assertTranslated(R.string.caregiverHomeWelcomePatient, "Arthur")
   }

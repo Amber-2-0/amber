@@ -4,6 +4,7 @@
 // Moved by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 package com.github.se.amber.ui.caregiver.upload.media
 
 import androidx.compose.foundation.border
@@ -38,6 +39,8 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
+import com.github.se.amber.ui.utils.SelectableChipCheckIcon
+import com.github.se.amber.ui.utils.selectableChipBorder
 import com.github.se.amber.ui.utils.selectableChipColors
 
 /** Tags owned by the person selector helper. */
@@ -114,12 +117,15 @@ fun DisplayWhoIsInvolved(
       ) {
         // Display a chip for each person associated to the media
         options.forEach { (id, label) ->
+          val selected = id in shownIds
           FilterChip(
-              selected = id in shownIds,
+              selected = selected,
               onClick = { toggleShownId(id) },
               label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+              leadingIcon = if (selected) ({ SelectableChipCheckIcon(selected = true) }) else null,
               modifier = Modifier.testTag(DisplayWhoIsInvolvedTestTags.personInvolved(id)),
               colors = selectableChipColors(),
+              border = selectableChipBorder(selected),
           )
         }
         DisplayAddPersonChip(

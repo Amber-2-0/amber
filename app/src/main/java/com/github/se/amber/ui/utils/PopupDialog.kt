@@ -73,7 +73,8 @@ import com.github.se.amber.ui.theme.WEIGHT_ONE
  * @param minHeightFraction the min height fraction if it is needed to use another as the default
  * @param properties platform dialog behavior.
  * @param dialogTestTag test tag for the popup surface.
- * @param titleTestTag test tag for the title.
+ * @param titleTestTag test tag for the title. Ignored when [header] is set; put the tag on the
+ *   custom header instead.
  * @param dismissTestTag test tag for the close button.
  * @param actionTestTag test tag for the bottom action button.
  * @param header optional header shown at the top left, beside the close icon, in place of [title].
@@ -111,8 +112,8 @@ fun PopupDialog(
                 .heightIn(min = minHeight, max = maxHeight)
                 .testTag(dialogTestTag),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
       // The header and the content stay together at the top, the action button goes to the bottom:
       // when the popup has spare height (see the minimum height), it is left between them. The

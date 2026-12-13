@@ -1,6 +1,7 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -296,12 +297,13 @@ class UploadMediaLocationTest {
     list.assert(hasAnyAncestor(isPopup()))
     composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION).assertCountEquals(2)
     assertEquals(belowTop, composeTestRule.onNodeWithTag(BELOW_TAG).getUnclippedBoundsInRoot().top)
-    // with room below, the list opens right under the field
-    val field = composeTestRule.onNode(searchField).fetchSemanticsNode()
-    assertEquals(
-        field.positionOnScreen.y + field.size.height,
-        list.fetchSemanticsNode().positionOnScreen.y,
-    )
+    // Menu opens under the field block, which ends with the always-visible char counter.
+    val fieldBottom =
+        composeTestRule
+            .onNodeWithTag(DisplayTextFieldTestTags.CHAR_COUNTER)
+            .fetchSemanticsNode()
+            .let { it.positionOnScreen.y + it.size.height }
+    assertEquals(fieldBottom, list.fetchSemanticsNode().positionOnScreen.y)
   }
 
   @Test
