@@ -9,6 +9,7 @@ import android.content.Context
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.github.se.amber.data.helpers.deleteOrWarn
+import com.github.se.amber.data.media.PICTURE_EXTENSION
 import com.google.firebase.Firebase
 import com.google.firebase.app
 import java.io.File
@@ -81,7 +82,7 @@ class CapturedPictureSourceAndroid(
         captureDir.mkdirs()
         val kept = keeping?.let(::fileOf)
         captureDir.listFiles()?.filter { it != kept }?.forEach(::delete)
-        val file = File.createTempFile("captured_", ".jpg", captureDir)
+        val file = File.createTempFile("captured_", ".$PICTURE_EXTENSION", captureDir)
         FileProvider.getUriForFile(appContext, authority, file).toString()
       }
 

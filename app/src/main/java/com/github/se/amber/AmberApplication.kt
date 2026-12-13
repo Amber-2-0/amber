@@ -1,6 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber
 
@@ -12,8 +12,10 @@ import coil3.SingletonImageLoader
 import com.github.se.amber.data.account.AccountDeletionRepositoryProvider
 import com.github.se.amber.data.account.DeletionMarker
 import com.github.se.amber.data.account.SharedPreferencesDeletionMarker
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.image.MediaPictureFetcher
 import com.github.se.amber.data.media.image.MediaPictureKeyer
 import com.github.se.amber.data.media.picture.ActivePhotoCircle
@@ -21,8 +23,6 @@ import com.github.se.amber.data.media.picture.PersonPhotoRefFetcher
 import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.data.work.AmberWorkerFactory
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -78,7 +78,7 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
         ProfileRepositoryProvider.default.repository,
         ActiveCircleRepositoryProvider.default.repository,
         CareCircleRepositoryProvider.default.repository,
-        AuthRepositoryProvider.repository,
+        AuthRepositoryProvider.default.repository,
     )
   }
 
@@ -86,7 +86,7 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
       ImageLoader.Builder(context)
           .components {
             add(MediaPictureKeyer())
-            add(MediaPictureFetcher.Factory { MediaRepositoryProvider.repository })
+            add(MediaPictureFetcher.Factory { MediaRepositoryProvider.default.repository })
             add(
                 PersonPhotoRefFetcher.Factory(
                     { photoCircle },

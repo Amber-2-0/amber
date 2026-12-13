@@ -5,6 +5,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -22,8 +23,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
@@ -77,7 +78,7 @@ class CaregiverHomeScreenTest {
     // The calendar of the screen reads the signed-in user: without this, it would use Firebase.
     // A signed-out user makes it stop there, before it uses any other repository.
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns
+    every { AuthRepositoryProvider.default.repository } returns
         mockk<AuthRepository> { every { currentUser } returns null }
   }
 

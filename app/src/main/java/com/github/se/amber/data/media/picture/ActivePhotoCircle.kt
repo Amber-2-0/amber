@@ -1,12 +1,13 @@
 // Written by Alaabrine, with assistance from Cursor
 // Modified by Alaabrine, with assistance from Cursor
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.UserProfile
 import kotlinx.coroutines.flow.first

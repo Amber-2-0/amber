@@ -11,7 +11,6 @@ package com.github.se.amber.ui.map
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.MyLocation
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -56,12 +54,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.DevicePosition
-import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.isSamePlace
 import com.github.se.amber.model.location.pointOrNull
 import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.ui.common.location.FoundPlaceRow
 import com.github.se.amber.ui.media.DisplayTextStory
 import com.github.se.amber.ui.media.MediaCard
 import com.github.se.amber.ui.media.MediaImage
@@ -358,59 +356,18 @@ internal fun MapSearchField(
             else ->
                 state.suggestions.forEachIndexed { index, place ->
                   if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
-                  MapPlaceSuggestion(
+                  FoundPlaceRow(
                       place = place,
-                      index = index,
+                      nameTag = MapTestTags.suggestionName(index),
+                      addressTag = MapTestTags.suggestionAddress(index),
+                      padding = PATIENT_PADDING_SMALL,
+                      spacing = PATIENT_PADDING_MINI,
+                      modifier = Modifier.testTag(MapTestTags.SUGGESTION),
                       onClick = { onSuggestionClick(place.location) },
                   )
                 }
           }
         }
-      }
-    }
-  }
-}
-
-/**
- * One tappable place returned by the search repository.
- *
- * [onClick] leaves selection and camera movement to the parent screen.
- *
- * @param place Suggestion whose name is shown in the row, with its address under it to tell apart
- *   places of the same name.
- * @param index the row's place in the list, which tags its name and address for tests.
- * @param onClick Called when the user taps this suggestion.
- */
-@NonRestartableComposable
-@Composable
-internal fun MapPlaceSuggestion(
-    place: FoundPlace = FoundPlace(GeoLocation()),
-    index: Int = 0,
-    onClick: () -> Unit = {},
-) {
-  Row(
-      modifier =
-          Modifier.fillMaxWidth()
-              .clickable(onClick = onClick)
-              .padding(PATIENT_PADDING_SMALL)
-              .testTag(MapTestTags.SUGGESTION),
-      horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Icon(Icons.Outlined.Place, contentDescription = null)
-    Column {
-      Text(
-          place.location.placeName.orEmpty(),
-          style = MaterialTheme.typography.bodyMedium,
-          modifier = Modifier.testTag(MapTestTags.suggestionName(index)),
-      )
-      place.address?.let {
-        Text(
-            it,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag(MapTestTags.suggestionAddress(index)),
-        )
       }
     }
   }

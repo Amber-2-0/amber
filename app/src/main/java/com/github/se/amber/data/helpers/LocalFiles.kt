@@ -42,6 +42,9 @@ fun deleteAll(files: List<File>, kind: String) {
   }
 }
 
+/** The end of the name of a temporary file, e.g. one [writeAtomically] writes before the move. */
+const val TEMPORARY_SUFFIX = ".tmp"
+
 /**
  * Writes this file in one step: [fill] writes a new temporary file of the same folder, which then
  * replaces this file. The file is either the old one or the new one, never half written. The

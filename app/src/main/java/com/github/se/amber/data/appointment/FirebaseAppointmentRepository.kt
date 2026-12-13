@@ -4,11 +4,14 @@
 package com.github.se.amber.data.appointment
 
 import android.util.Log
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.helpers.FirebaseFailure
 import com.github.se.amber.data.helpers.OfflineWrites
 import com.github.se.amber.data.helpers.Synced
+import com.github.se.amber.data.helpers.WriteFailure
+import com.github.se.amber.data.helpers.WriteKind
 import com.github.se.amber.data.helpers.circleAppointments
 import com.github.se.amber.data.helpers.failure
 import com.github.se.amber.data.helpers.isValidDocumentId
@@ -23,13 +26,10 @@ import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.computeLastEndAt
 import com.github.se.amber.model.appointment.occurrencesIn
 import com.github.se.amber.model.appointment.validationError
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.DayWindow
 import com.github.se.amber.model.calendar.dayWindow
 import com.github.se.amber.model.circle.CareCircle
 import com.google.android.gms.tasks.Task
-import com.google.firebase.Firebase
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -76,13 +76,13 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class FirebaseAppointmentRepository(
     private val connectivityMonitor: ConnectivityMonitor,
-    private val firestore: FirebaseFirestore = Firebase.firestore,
-    private val authRepository: AuthRepository = AuthRepositoryProvider.repository,
+    private val firestore: FirebaseFirestore,
+    private val authRepository: AuthRepository,
     private val now: () -> Long = System::currentTimeMillis,
     private val phoneZone: () -> ZoneId = ZoneId::systemDefault,
 ) : AppointmentRepository {
 
-  private val writes = OfflineWrites<AppointmentWriteFailure>()
+  private val writes = OfflineWrites<WriteFailure<AppointmentError>>()
 
   // Reads
 
@@ -214,7 +214,7 @@ class FirebaseAppointmentRepository(
             .withSeriesZone()
             .withLastEndAt()
 
-    return startWrite(saved.id, AppointmentWrite.ADD) { document(circle.id, saved.id).set(saved) }
+    return startWrite(saved.id, WriteKind.ADD) { document(circle.id, saved.id).set(saved) }
         .map { saved }
   }
 
@@ -232,7 +232,7 @@ class FirebaseAppointmentRepository(
 
     // update() and not set(): it fails on the server when the document is gone, so an edit never
     // brings back a deleted appointment. It also leaves the creator fields and the patient alone.
-    return startWrite(saved.id, AppointmentWrite.UPDATE) {
+    return startWrite(saved.id, WriteKind.UPDATE) {
           document(circleId, saved.id).update(saved.updatedFields())
         }
         .map { saved }
@@ -265,7 +265,7 @@ class FirebaseAppointmentRepository(
             UPDATED_AT_FIELD to now(),
         )
 
-    return startWrite(occurrence.id, AppointmentWrite.UPDATE) {
+    return startWrite(occurrence.id, WriteKind.UPDATE) {
       document(circleId, occurrence.id).update(fields)
     }
   }
@@ -276,7 +276,7 @@ class FirebaseAppointmentRepository(
       return Result.failure(it)
     }
 
-    return startWrite(appointmentId, AppointmentWrite.DELETE) {
+    return startWrite(appointmentId, WriteKind.DELETE) {
       document(circleId, appointmentId).delete()
     }
   }
@@ -322,17 +322,17 @@ class FirebaseAppointmentRepository(
    */
   private fun startWrite(
       appointmentId: String,
-      write: AppointmentWrite,
+      write: WriteKind,
       start: () -> Task<Void>,
   ): Result<Unit> = resultOf {
-    writes.start(start) { AppointmentWriteFailure(appointmentId, write, it.toAppointmentError()) }
+    writes.start(start) { WriteFailure(appointmentId, write, it.toAppointmentError()) }
   }
       .mapFailure { it.toAppointmentError() }
 
   // Sync
 
   /** The refusals reported by the write listeners. */
-  override val writeFailures: Flow<AppointmentWriteFailure> = writes.refusals
+  override val writeFailures: Flow<WriteFailure<AppointmentError>> = writes.refusals
 
   /**
    * Waits up to [AppointmentRepository.UNSYNCED_WAIT] for Firestore's `waitForPendingWrites()`.

@@ -2,9 +2,9 @@
 
 package com.github.se.amber.data.location
 
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.toMediaMarkers
-import com.github.se.amber.model.media.MediaRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map

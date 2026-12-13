@@ -2,6 +2,10 @@
 
 package com.github.se.amber.data.location
 
+import com.google.firebase.Firebase
+import com.google.firebase.app
+import com.google.firebase.functions.FirebaseFunctions
+
 /**
  * Holds a single [PlaceSearchRepository], built lazily by `factory` on first access.
  *
@@ -10,7 +14,12 @@ package com.github.se.amber.data.location
  * Function, so the default Firebase app must be initialized before [repository] is first accessed.
  */
 class PlaceSearchRepositoryProvider(
-    factory: () -> PlaceSearchRepository = { FirebasePlaceSearchRepository() },
+    factory: () -> PlaceSearchRepository = {
+      FirebasePlaceSearchRepository(
+          FirebaseFunctions.getInstance(),
+          Firebase.app.applicationContext,
+      )
+    },
 ) {
   val repository: PlaceSearchRepository by lazy(factory)
 

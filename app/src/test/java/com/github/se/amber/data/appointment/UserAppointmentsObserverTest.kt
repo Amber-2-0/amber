@@ -1,15 +1,16 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.appointment
 
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
-import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.UserProfile
 import io.mockk.coEvery
@@ -343,7 +344,7 @@ class UserAppointmentsObserverTest {
         ProfileRepositoryProvider.Companion,
         ActiveCircleRepositoryProvider.Companion,
     )
-    every { AuthRepositoryProvider.repository } returns authRepo
+    every { AuthRepositoryProvider.default.repository } returns authRepo
     every { AppointmentRepositoryProvider.default } returns
         AppointmentRepositoryProvider { appointments }
     every { ProfileRepositoryProvider.default } returns ProfileRepositoryProvider { profileRepo }

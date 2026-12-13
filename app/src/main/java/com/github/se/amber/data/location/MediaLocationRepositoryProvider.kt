@@ -2,18 +2,18 @@
 
 package com.github.se.amber.data.location
 
-import com.github.se.amber.model.media.MediaRepositoryProvider
+import com.github.se.amber.data.media.MediaRepositoryProvider
 
 /**
  * Holds a single [MediaLocationRepository], built lazily by `factory` on first access.
  *
  * ViewModels should receive the repository as a constructor parameter (their factory reads it from
  * [default]), so tests can pass a fake instead. The default factory builds on the app's
- * [MediaRepositoryProvider.repository], so the same conditions apply to its first access.
+ * [MediaRepositoryProvider.default.repository], so the same conditions apply to its first access.
  */
 class MediaLocationRepositoryProvider(
     factory: () -> MediaLocationRepository = {
-      ApprovedMediaLocationRepository(MediaRepositoryProvider.repository)
+      ApprovedMediaLocationRepository(MediaRepositoryProvider.default.repository)
     },
 ) {
   val repository: MediaLocationRepository by lazy(factory)

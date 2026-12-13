@@ -10,6 +10,7 @@ import android.media.MediaRecorder
 import android.os.Build
 import android.os.SystemClock
 import com.github.se.amber.data.helpers.deleteOrWarn
+import com.github.se.amber.data.media.AUDIO_EXTENSION
 import com.github.se.amber.data.media.MAX_FILE_BYTES
 import java.io.File
 import java.io.IOException
@@ -136,7 +137,7 @@ class AndroidAudioRecorder(
       val recorder = openingMicrophone { createMediaRecorder() }
       val output =
           try {
-            File.createTempFile("recorded_", ".m4a", directory)
+            File.createTempFile("recorded_", ".$AUDIO_EXTENSION", directory)
           } catch (e: IOException) {
             recorder.release()
             throw e
