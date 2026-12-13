@@ -15,6 +15,7 @@ import com.github.se.amber.data.mapFailure
 import com.github.se.amber.data.media.MediaFileCache
 import com.github.se.amber.data.media.MediaFileStorage
 import com.github.se.amber.data.media.PHOTO_CONTENT_TYPE
+import com.github.se.amber.data.media.PICTURE_EXTENSION
 import com.github.se.amber.data.media.causedByConnection
 import com.github.se.amber.data.media.requirePersonPhotoOf
 import com.github.se.amber.data.media.requirePhotoUploadable
@@ -300,7 +301,7 @@ class FirebasePersonPhotoRepository(
     const val PERSON_PHOTOS_FIELD = "personPhotos"
     const val PREPARED_PREFIX = "person-photo-"
     const val PROBE_PREFIX = "person-photo-probe-"
-    const val JPEG_SUFFIX = ".jpg"
+    const val JPEG_SUFFIX = ".$PICTURE_EXTENSION"
     const val PART_SUFFIX = ".part"
     val TEMP_DIR = File(requireNotNull(System.getProperty("java.io.tmpdir")))
 

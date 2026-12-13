@@ -4,6 +4,7 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
+import com.github.se.amber.data.TEMPORARY_SUFFIX
 import com.github.se.amber.data.deleteAll
 import com.github.se.amber.data.deleteOrWarn
 import com.github.se.amber.data.writeAtomically
@@ -54,7 +55,7 @@ internal class OutboxStore(private val dir: File) {
       val ids = files.filter { it.name.endsWith(JSON) }.map { it.name.removeSuffix(JSON) }.toSet()
       for (leftover in files) {
         val orphanBin = leftover.name.endsWith(BIN) && leftover.name.removeSuffix(BIN) !in ids
-        val isLeftover = leftover.name.endsWith(TMP) || orphanBin
+        val isLeftover = leftover.name.endsWith(TEMPORARY_SUFFIX) || orphanBin
         // only wasted space, never an entry: tried again at the next start
         if (isLeftover) {
           leftover.deleteOrWarn(TAG, "Couldn't delete the leftover ${leftover.name} of the outbox")
@@ -116,7 +117,9 @@ internal class OutboxStore(private val dir: File) {
    */
   fun writeJson(circleId: String, mediaId: String, json: String) {
     File(dir, circleId).mkdirs()
-    jsonFile(circleId, mediaId).writeAtomically("entry", TMP, TAG) { it.writeText(json) }
+    jsonFile(circleId, mediaId).writeAtomically("entry", TEMPORARY_SUFFIX, TAG) {
+      it.writeText(json)
+    }
   }
 
   /**
@@ -130,7 +133,7 @@ internal class OutboxStore(private val dir: File) {
    */
   fun moveIn(circleId: String, mediaId: String, file: File, onMoved: (File) -> Unit) {
     val folder = File(dir, circleId).apply { mkdirs() }
-    val temp = File.createTempFile("entry", TMP, folder)
+    val temp = File.createTempFile("entry", TEMPORARY_SUFFIX, folder)
     try {
       Files.move(file.toPath(), temp.toPath(), REPLACE_EXISTING)
     } catch (e: Exception) {
@@ -210,7 +213,6 @@ internal class OutboxStore(private val dir: File) {
     const val KIND = "outbox"
     const val JSON = ".json"
     const val BIN = ".bin"
-    const val TMP = ".tmp"
     const val STATE = "state"
     const val FAILED_ATTEMPTS = "failedAttempts"
     const val STORAGE_BUCKET = "storageBucket"

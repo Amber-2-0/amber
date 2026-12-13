@@ -10,6 +10,7 @@ import android.net.Uri
 import androidx.core.net.toUri
 import com.github.se.amber.data.copyToFile
 import com.github.se.amber.data.deleteOrWarn
+import com.github.se.amber.data.media.AUDIO_EXTENSION
 import com.github.se.amber.data.media.MAX_FILE_BYTES
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -78,7 +79,7 @@ class AndroidSelectedAudioReader(
       val type = resolver.getType(uri)
       // null or UNKNOWN_TYPE means the app doesn't know the type, so only the content decides
       require(type == null || type == UNKNOWN_TYPE || type in M4A_TYPES) { NOT_M4A }
-      file = File.createTempFile("picked_", ".m4a", prepareDirectory())
+      file = File.createTempFile("picked_", ".$AUDIO_EXTENSION", prepareDirectory())
       copy(resolver, uri, file)
       return LocalAudio(file, readM4aDurationMs(file))
     } catch (e: Exception) {

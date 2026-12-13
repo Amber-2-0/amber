@@ -26,6 +26,7 @@ import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.MediaRepositoryProvider
+import com.github.se.amber.data.media.PICTURE_EXTENSION
 import com.github.se.amber.data.media.mediaStoragePath
 import com.github.se.amber.data.media.picture.CapturedPictureSource
 import com.github.se.amber.data.media.picture.SelectedPictureReader
@@ -196,7 +197,7 @@ class UploadPictureViewModel(
       MediaItem.Picture(
           id = id,
           authorId = authorId,
-          storagePath = mediaStoragePath(circle.id, id, "jpg"),
+          storagePath = mediaStoragePath(circle.id, id, PICTURE_EXTENSION),
           createdAt = System.currentTimeMillis(),
           description = state.common.description,
           date = date,

@@ -74,8 +74,21 @@ interface MediaFileStorage {
   suspend fun delete(circle: CareCircle, storagePath: String)
 }
 
+/**
+ * Extension of a picture file, without the dot: of the pictures picked or taken on the phone, and
+ * of those in Storage. Sign-out finds the phone's copies by it.
+ */
+const val PICTURE_EXTENSION = "jpg"
+
+/**
+ * Extension of a voice memo file, without the dot: of the memos recorded or picked on the phone,
+ * and of those in Storage. Sign-out finds the phone's copies by it.
+ */
+const val AUDIO_EXTENSION = "m4a"
+
 /** Content type of each file extension the Storage security rules accept for a media. */
-private val CONTENT_TYPES = mapOf("jpg" to "image/jpeg", "png" to "image/png", "m4a" to "audio/mp4")
+private val CONTENT_TYPES =
+    mapOf(PICTURE_EXTENSION to "image/jpeg", "png" to "image/png", AUDIO_EXTENSION to "audio/mp4")
 
 /** Largest media file the Storage security rules accept, in bytes (25 MiB). */
 const val MAX_FILE_BYTES = 25L * 1024 * 1024
@@ -151,14 +164,14 @@ internal fun personPhotoPath(circleId: String, personId: String, photoId: String
 internal fun requirePersonPhotoOf(circleId: String, storagePath: String) {
   val parts = storagePath.split('/')
   val fileName = parts.getOrNull(4).orEmpty()
-  val photoId = fileName.removeSuffix(".jpg")
+  val photoId = fileName.removeSuffix(".$PICTURE_EXTENSION")
   require(
       parts.size == 5 &&
           parts[0] == FirestorePaths.CARE_CIRCLES &&
           parts[1] == circleId &&
           parts[2] == "people" &&
           isStorageId(parts[3]) &&
-          fileName.endsWith(".jpg") &&
+          fileName.endsWith(".$PICTURE_EXTENSION") &&
           isStorageId(photoId),
   ) {
     "Photo $storagePath isn't a photo of care circle $circleId"

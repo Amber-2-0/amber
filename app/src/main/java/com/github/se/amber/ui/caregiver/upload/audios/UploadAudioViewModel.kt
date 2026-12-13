@@ -17,6 +17,7 @@ import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
+import com.github.se.amber.data.media.AUDIO_EXTENSION
 import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.audio.AudioPlayer
@@ -208,7 +209,7 @@ class UploadAudioViewModel(
       MediaItem.Audio(
           id = id,
           authorId = authorId,
-          storagePath = mediaStoragePath(circle.id, id, "m4a"),
+          storagePath = mediaStoragePath(circle.id, id, AUDIO_EXTENSION),
           createdAt = System.currentTimeMillis(),
           description = state.common.description,
           date = date,
