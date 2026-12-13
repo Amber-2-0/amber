@@ -6,13 +6,13 @@
 
 package com.github.se.amber.data.profile
 
-import com.github.se.amber.data.FirebaseFailure
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
-import com.github.se.amber.data.failure
-import com.github.se.amber.data.mapFailure
-import com.github.se.amber.data.resultOf
-import com.github.se.amber.data.user
+import com.github.se.amber.data.helpers.FirebaseFailure
+import com.github.se.amber.data.helpers.failure
+import com.github.se.amber.data.helpers.mapFailure
+import com.github.se.amber.data.helpers.resultOf
+import com.github.se.amber.data.helpers.user
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.user.Person

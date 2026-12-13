@@ -6,12 +6,12 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
-import com.github.se.amber.data.circleMedia
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
-import com.github.se.amber.data.newId
-import com.github.se.amber.data.observeSnapshots
-import com.github.se.amber.data.runEveryStep
+import com.github.se.amber.data.helpers.circleMedia
+import com.github.se.amber.data.helpers.newId
+import com.github.se.amber.data.helpers.observeSnapshots
+import com.github.se.amber.data.helpers.runEveryStep
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.hasStorageBucket

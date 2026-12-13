@@ -7,8 +7,8 @@ import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.core.net.toUri
-import com.github.se.amber.data.copyToFile
-import com.github.se.amber.data.deleteOrWarn
+import com.github.se.amber.data.helpers.copyToFile
+import com.github.se.amber.data.helpers.deleteOrWarn
 import com.github.se.amber.data.media.MAX_FILE_BYTES
 import java.io.File
 import kotlinx.coroutines.CancellationException

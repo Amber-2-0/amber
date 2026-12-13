@@ -3,13 +3,13 @@
 
 package com.github.se.amber.data.invitation
 
-import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.failure
-import com.github.se.amber.data.malformedResponse
-import com.github.se.amber.data.mapFailure
-import com.github.se.amber.data.media.causedByConnection
-import com.github.se.amber.data.reason
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.connectivity.causedByConnection
+import com.github.se.amber.data.helpers.FirebaseFailure
+import com.github.se.amber.data.helpers.failure
+import com.github.se.amber.data.helpers.malformedResponse
+import com.github.se.amber.data.helpers.mapFailure
+import com.github.se.amber.data.helpers.reason
+import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.model.user.Role
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException

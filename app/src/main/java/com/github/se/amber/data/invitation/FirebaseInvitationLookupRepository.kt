@@ -6,8 +6,8 @@ package com.github.se.amber.data.invitation
 
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
-import com.github.se.amber.data.invitations
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.helpers.invitations
+import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.google.firebase.Firebase

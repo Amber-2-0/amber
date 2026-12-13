@@ -8,8 +8,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
+import com.github.se.amber.data.helpers.writeAtomically
 import com.github.se.amber.data.media.MAX_PHOTO_BYTES
-import com.github.se.amber.data.writeAtomically
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException

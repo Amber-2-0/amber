@@ -4,7 +4,6 @@
 package com.github.se.amber.data.directions
 
 import android.util.Log
-import com.github.se.amber.data.FirebaseFailure
 import com.github.se.amber.data.directions.RouteJsonKeys.DISTANCE
 import com.github.se.amber.data.directions.RouteJsonKeys.DURATION
 import com.github.se.amber.data.directions.RouteJsonKeys.END
@@ -14,10 +13,11 @@ import com.github.se.amber.data.directions.RouteJsonKeys.MANEUVER
 import com.github.se.amber.data.directions.RouteJsonKeys.POINTS
 import com.github.se.amber.data.directions.RouteJsonKeys.START
 import com.github.se.amber.data.directions.RouteJsonKeys.STEPS
-import com.github.se.amber.data.failure
-import com.github.se.amber.data.mapFailure
-import com.github.se.amber.data.reason
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.helpers.FirebaseFailure
+import com.github.se.amber.data.helpers.failure
+import com.github.se.amber.data.helpers.mapFailure
+import com.github.se.amber.data.helpers.reason
+import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint

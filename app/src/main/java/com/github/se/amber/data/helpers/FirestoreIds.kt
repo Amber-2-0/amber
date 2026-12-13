@@ -1,7 +1,8 @@
 // Written by Neha Chakraborty and Claude Code
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.data
+package com.github.se.amber.data.helpers
 
 /**
  * Whether [id] can be used as the id of one Firestore document.

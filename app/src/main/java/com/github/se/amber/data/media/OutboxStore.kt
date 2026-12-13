@@ -4,9 +4,9 @@
 package com.github.se.amber.data.media
 
 import android.util.Log
-import com.github.se.amber.data.deleteAll
-import com.github.se.amber.data.deleteOrWarn
-import com.github.se.amber.data.writeAtomically
+import com.github.se.amber.data.helpers.deleteAll
+import com.github.se.amber.data.helpers.deleteOrWarn
+import com.github.se.amber.data.helpers.writeAtomically
 import com.github.se.amber.model.media.OutboxEntry
 import com.github.se.amber.model.media.SendState
 import java.io.File

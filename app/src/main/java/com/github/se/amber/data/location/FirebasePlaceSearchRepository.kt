@@ -3,8 +3,8 @@
 package com.github.se.amber.data.location
 
 import android.content.Context
-import com.github.se.amber.data.malformedResponse
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.helpers.malformedResponse
+import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.pointOrNull

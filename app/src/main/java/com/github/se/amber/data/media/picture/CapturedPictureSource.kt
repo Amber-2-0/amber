@@ -8,7 +8,7 @@ import android.content.ContentResolver
 import android.content.Context
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
-import com.github.se.amber.data.deleteOrWarn
+import com.github.se.amber.data.helpers.deleteOrWarn
 import com.google.firebase.Firebase
 import com.google.firebase.app
 import java.io.File

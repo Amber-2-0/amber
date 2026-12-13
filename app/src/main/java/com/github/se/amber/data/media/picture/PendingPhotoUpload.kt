@@ -5,7 +5,7 @@ package com.github.se.amber.data.media.picture
 
 import android.util.Log
 import com.github.se.amber.data.circle.CareCircleRepository
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.hasStorageBucket
 import kotlinx.coroutines.CoroutineScope

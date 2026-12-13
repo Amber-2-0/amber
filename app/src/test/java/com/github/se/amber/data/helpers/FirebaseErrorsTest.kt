@@ -1,7 +1,9 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
-package com.github.se.amber.data
+package com.github.se.amber.data.helpers
 
+import com.github.se.amber.data.functionsException
+import com.github.se.amber.data.offlineFunctionsException
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.storage.StorageException

@@ -8,8 +8,8 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.Credential
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
-import com.github.se.amber.data.mapFailure
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.helpers.mapFailure
+import com.github.se.amber.data.helpers.resultOf
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseNetworkException

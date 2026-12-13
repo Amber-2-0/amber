@@ -7,7 +7,7 @@ import android.content.Context
 import android.location.Address
 import android.location.Geocoder
 import android.os.Build
-import com.github.se.amber.data.resultOf
+import com.github.se.amber.data.helpers.resultOf
 import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException

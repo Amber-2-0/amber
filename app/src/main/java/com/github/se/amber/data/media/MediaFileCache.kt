@@ -3,10 +3,10 @@
 
 package com.github.se.amber.data.media
 
-import com.github.se.amber.data.FirestorePaths
-import com.github.se.amber.data.deleteAll
-import com.github.se.amber.data.deleteIfPresent
-import com.github.se.amber.data.deleteOrWarn
+import com.github.se.amber.data.helpers.FirestorePaths
+import com.github.se.amber.data.helpers.deleteAll
+import com.github.se.amber.data.helpers.deleteIfPresent
+import com.github.se.amber.data.helpers.deleteOrWarn
 import com.github.se.amber.model.media.MediaItem
 import java.io.File
 import java.io.IOException

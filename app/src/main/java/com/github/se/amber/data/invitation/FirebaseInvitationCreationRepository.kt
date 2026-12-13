@@ -3,9 +3,9 @@
 
 package com.github.se.amber.data.invitation
 
-import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.failure
-import com.github.se.amber.data.invitations
+import com.github.se.amber.data.helpers.FirebaseFailure
+import com.github.se.amber.data.helpers.failure
+import com.github.se.amber.data.helpers.invitations
 import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.validation.InputValidation.INVITATION_CODE_ALPHABET

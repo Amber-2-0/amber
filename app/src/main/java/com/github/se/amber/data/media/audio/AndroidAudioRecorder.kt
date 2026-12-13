@@ -9,7 +9,7 @@ import android.content.pm.PackageManager
 import android.media.MediaRecorder
 import android.os.Build
 import android.os.SystemClock
-import com.github.se.amber.data.deleteOrWarn
+import com.github.se.amber.data.helpers.deleteOrWarn
 import com.github.se.amber.data.media.MAX_FILE_BYTES
 import java.io.File
 import java.io.IOException

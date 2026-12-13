@@ -3,8 +3,8 @@
 
 package com.github.se.amber.data.appointment
 
-import com.github.se.amber.data.Synced
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
+import com.github.se.amber.data.helpers.Synced
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.RecurrenceUnit

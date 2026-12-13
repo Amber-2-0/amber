@@ -3,7 +3,7 @@
 package com.github.se.amber.data.location
 
 import androidx.test.core.app.ApplicationProvider
-import com.github.se.amber.data.malformedResponse
+import com.github.se.amber.data.helpers.malformedResponse
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.TestPlaces.LAUSANNE

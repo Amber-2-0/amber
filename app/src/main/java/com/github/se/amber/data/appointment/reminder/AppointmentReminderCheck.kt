@@ -7,8 +7,8 @@ import android.util.Log
 import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.OccurrencesRead
+import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.data.resultOf
 import com.github.se.amber.model.appointment.PlannedReminder
 import com.github.se.amber.model.appointment.isLinkedTo
 import com.github.se.amber.model.appointment.planReminders
