@@ -194,3 +194,36 @@ interface MediaRepository {
    */
   suspend fun clearLocalMedia(): Result<Unit>
 }
+
+/**
+ * Typed failures returned by [MediaRepository]. Each one keeps what went wrong as its [cause], so a
+ * caller can still tell, for example, which connection error it was.
+ *
+ * Messages are developer-facing diagnostics. The UI must map each subtype to a string resource
+ * instead of displaying [message].
+ */
+sealed class MediaError(message: String, cause: Throwable) : Exception(message, cause) {
+  /**
+   * The call itself was wrong: a media without an author, a media of another circle, a text asked
+   * for its file, an invalid circle id…
+   */
+  class InvalidMedia(cause: Throwable) : MediaError("Invalid media request", cause)
+
+  /** The server can't be reached, or didn't answer in time: it may work later. */
+  class Network(cause: Throwable) : MediaError("Network unavailable", cause)
+
+  /** The security rules refused it, e.g. only its author may edit or delete a media. */
+  class PermissionDenied(cause: Throwable) : MediaError("Permission denied", cause)
+
+  /** Nobody is signed in. */
+  class NotAuthenticated(cause: Throwable) : MediaError("No user is signed in", cause)
+
+  /** The media or its file isn't there anymore. */
+  class NotFound(cause: Throwable) : MediaError("Media not found", cause)
+
+  /** The phone couldn't save, read or delete a file (e.g. disk full). */
+  class LocalStorage(cause: Throwable) : MediaError("Local storage failure", cause)
+
+  /** Anything else. */
+  class Unknown(cause: Throwable) : MediaError("Unknown media failure", cause)
+}

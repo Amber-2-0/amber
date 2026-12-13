@@ -359,11 +359,7 @@ class CreateInvitationViewModel(
         InvitationCreationError.InvalidExpiry -> R.string.createInvitationErrorInvalidExpiry
         InvitationCreationError.CodesTaken -> R.string.createInvitationErrorCodesTaken
         else -> {
-          Log.e(
-              TAG,
-              "Saving the invitation failed",
-              (error as? InvitationCreationError.Unknown)?.source ?: error,
-          )
+          Log.e(TAG, "Saving the invitation failed", error)
           R.string.createInvitationErrorSave
         }
       }

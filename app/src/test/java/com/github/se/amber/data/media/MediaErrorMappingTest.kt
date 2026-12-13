@@ -17,7 +17,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class MediaErrorTest {
+class MediaErrorMappingTest {
 
   private fun storageError(code: Int): StorageException = mockk {
     every { errorCode } returns code
