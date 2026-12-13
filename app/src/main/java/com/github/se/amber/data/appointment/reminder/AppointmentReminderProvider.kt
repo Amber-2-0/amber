@@ -1,11 +1,12 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.appointment.reminder
 
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.google.firebase.Firebase
 import com.google.firebase.app
 
@@ -30,7 +31,7 @@ class AppointmentReminderProvider(
      * the app-wide one that other tests check.
      */
     internal fun firebasePoster(
-        authRepository: AuthRepository = AuthRepositoryProvider.repository
+        authRepository: AuthRepository = AuthRepositoryProvider.default.repository
     ): AppointmentReminderPoster =
         AppointmentReminderPoster(
             careCircleRepository = CareCircleRepositoryProvider.default.repository,

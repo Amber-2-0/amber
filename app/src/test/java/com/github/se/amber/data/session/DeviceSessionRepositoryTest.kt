@@ -7,10 +7,10 @@ package com.github.se.amber.data.session
 import coil3.ImageLoader
 import coil3.memory.MemoryCache
 import com.github.se.amber.data.account.DeviceLocalPhone
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.image.MediaImageMemory
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.media.MediaRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -42,7 +42,11 @@ class DeviceSessionRepositoryTest {
 
   @Before
   fun setUp() {
-    coEvery { mediaRepository.clearLocalMedia() } answers { calls += "clearMedia" }
+    coEvery { mediaRepository.clearLocalMedia() } answers
+        {
+          calls += "clearMedia"
+          Result.success(Unit)
+        }
     every { memoryCache.clear() } answers { calls += "clearMemory" }
     coEvery { authRepository.signOut() } answers
         {
@@ -85,7 +89,7 @@ class DeviceSessionRepositoryTest {
   @Test
   fun aFailedClearReturnsThatFailureAndDoesNotSignOut() = runBlocking {
     val mediaFailure = IOException("Media left")
-    coEvery { mediaRepository.clearLocalMedia() } throws mediaFailure
+    coEvery { mediaRepository.clearLocalMedia() } returns Result.failure(mediaFailure)
 
     val result = session.signOut()
 

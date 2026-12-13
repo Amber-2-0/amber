@@ -9,6 +9,7 @@ import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
 import com.github.se.amber.data.appointment.FakeAppointmentRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
@@ -16,7 +17,6 @@ import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
 import com.github.se.amber.model.appointment.Recurrence
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.ui.calendar.SignedInCircle.Companion.CIRCLE
 import com.github.se.amber.ui.calendar.SignedInCircle.Companion.UID
@@ -478,7 +478,8 @@ class AppointmentDetailsDeleteViewModelTest {
   fun byDefaultTheAppsConnectivityMonitorSaysOffline() {
     useAppProviders()
     mockkObject(ConnectivityMonitorProvider)
-    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor(online = false)
+    every { ConnectivityMonitorProvider.default.monitor } returns
+        FakeConnectivityMonitor(online = false)
     signedIn.loseConnection()
 
     val viewModel = AppointmentDetailsViewModel().also { viewModels += it }
@@ -494,7 +495,7 @@ class AppointmentDetailsDeleteViewModelTest {
   /** Replaces the app-wide providers with this test's fakes, so nothing here opens Firebase. */
   private fun useAppProviders() {
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns signedIn.authRepo
+    every { AuthRepositoryProvider.default.repository } returns signedIn.authRepo
     mockkObject(ProfileRepositoryProvider.Companion)
     every { ProfileRepositoryProvider.default } returns
         ProfileRepositoryProvider { signedIn.profileRepo }

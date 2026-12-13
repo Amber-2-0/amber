@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 /**
  * The media added on this phone and not in Firebase yet, kept on disk until they are sent, across
  * app restarts. Unlike [MediaFileCache], nothing here is ever evicted: it is the only copy of these
- * media. Used by [MediaRepositoryFirebase] only, never by ViewModels.
+ * media. Used by [FirebaseMediaRepository] only, never by ViewModels.
  *
  * On disk, one folder per circle, named by its circleId, and two files per media:
  * ```

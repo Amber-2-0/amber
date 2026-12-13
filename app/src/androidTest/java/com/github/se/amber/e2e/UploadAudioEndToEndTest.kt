@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.e2e
 
@@ -14,8 +15,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.AmberApp
+import com.github.se.amber.data.media.MediaRepositoryProvider
+import com.github.se.amber.data.storage.bucketUrl
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.ui.caregiver.CaregiverHomeTestTags
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreenTestTags
@@ -165,7 +167,7 @@ class UploadAudioEndToEndTest {
         String(inBucket, MP4_BOX_SIZE_BYTES, MP4_FILE_TYPE_BOX.length, Charsets.US_ASCII),
     )
     val metadata = runBlocking {
-      FirebaseStorage.getInstance("gs://${caregiver.bucket}")
+      FirebaseStorage.getInstance(bucketUrl(caregiver.bucket))
           .reference
           .child(audio.storagePath)
           .metadata
@@ -175,7 +177,10 @@ class UploadAudioEndToEndTest {
 
     EmulatorAdmin.deleteBucketFiles(caregiver.bucket)
     val onPhone = runBlocking {
-      MediaRepositoryProvider.repository.getFile(upload.circle(), audio).readBytes()
+      MediaRepositoryProvider.default.repository
+          .getFile(upload.circle(), audio)
+          .getOrThrow()
+          .readBytes()
     }
     assertArrayEquals("the phone kept the memo it sent", inBucket, onPhone)
   }

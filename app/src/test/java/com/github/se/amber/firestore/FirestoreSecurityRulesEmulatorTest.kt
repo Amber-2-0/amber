@@ -2,10 +2,10 @@
 // Modified by Neha Chakraborty and Copilot.
 // Modified by Neha Chakraborty and Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor (Grok).
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.firestore
 
@@ -524,7 +524,7 @@ class FirestoreSecurityRulesEmulatorTest {
     fs.assertSucceeds(pat, fs.delete("$mediaCol/m1"))
   }
 
-  /** The creations behind MediaRepositoryFirebase: a text has no file, and each has its id. */
+  /** The creations behind FirebaseMediaRepository: a text has no file, and each has its id. */
   @Test
   fun mediaWrites_textMayHaveEmptyPath_idFieldRequired_enforcedByEmulator() {
     val circleId = "c-media"

@@ -12,6 +12,8 @@ import com.github.se.amber.R
 import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.findActiveCircleId
@@ -24,8 +26,6 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.AppointmentValidationError
 import com.github.se.amber.model.appointment.isRepeating
 import com.github.se.amber.model.appointment.zoneOrNull
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.endDateTime
 import com.github.se.amber.model.calendar.startDateTime
 import com.github.se.amber.model.calendar.toLocalDate
@@ -125,7 +125,7 @@ class AppointmentDetailsViewModel(
     private val appointmentRepo: () -> AppointmentRepository = {
       AppointmentRepositoryProvider.default.repository
     },
-    private val authRepo: () -> AuthRepository = { AuthRepositoryProvider.repository },
+    private val authRepo: () -> AuthRepository = { AuthRepositoryProvider.default.repository },
     private val profileRepo: () -> ProfileRepository = {
       ProfileRepositoryProvider.default.repository
     },
@@ -133,7 +133,7 @@ class AppointmentDetailsViewModel(
       ActiveCircleRepositoryProvider.default.repository
     },
     private val connectivityMonitor: () -> ConnectivityMonitor = {
-      ConnectivityMonitorProvider.monitor
+      ConnectivityMonitorProvider.default.monitor
     },
 ) : ViewModel() {
 

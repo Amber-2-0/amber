@@ -10,12 +10,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.picture.CapturedPictureSource
 import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
@@ -24,7 +26,6 @@ import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
@@ -32,7 +33,6 @@ import com.github.se.amber.model.location.LAUSANNE_ADDRESS
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.found
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
@@ -855,29 +855,29 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadReportsErrorMessage() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
     vm.uploadMedia()
     assertEquals(
-        MediaViewModelErrorMessage.UNKNOW_ERROR.messageRes,
+        MediaViewModelErrorMessage.UNKNOWN_ERROR.messageRes,
         vm.uiState.value.common.errorMsgRes,
     )
   }
 
   @Test
   fun failedUploadWithoutMessageReportsUnknownError() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException()
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException())
     val vm = readyViewModel()
     vm.uploadMedia()
     assertEquals(
-        MediaViewModelErrorMessage.UNKNOW_ERROR.messageRes,
+        MediaViewModelErrorMessage.UNKNOWN_ERROR.messageRes,
         vm.uiState.value.common.errorMsgRes,
     )
   }
 
   @Test
   fun failedUploadClearsUploadingFlag() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
     vm.uploadMedia()
     assertFalse(vm.uiState.value.common.isUploading)
@@ -885,7 +885,7 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadDoesNotEmitUploadedEvent() = runTest {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
 
     vm.uploadMedia()
@@ -1399,7 +1399,10 @@ class MediaViewModelTest {
   @Test
   fun uploadInProgressDisablesFormAndIgnoresSecondSubmission() {
     val uploadReply = CompletableDeferred<Unit>()
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers { uploadReply.await() }
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
+        {
+          Result.success(uploadReply.await())
+        }
     val vm = readyViewModel()
 
     vm.uploadMedia()
@@ -1849,7 +1852,8 @@ class MediaViewModelTest {
   @Test
   fun withoutAMonitorTheAppsOneTellsAPhotoCantBeSent() {
     mockkObject(ConnectivityMonitorProvider)
-    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor(online = false)
+    every { ConnectivityMonitorProvider.default.monitor } returns
+        FakeConnectivityMonitor(online = false)
     loadCircle(CareCircle(id = "circle1"))
     val file = folder.newFile("default-monitor-draft.jpg")
     val vm =

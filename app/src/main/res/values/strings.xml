@@ -240,7 +240,6 @@
     <string name="createInvitationStatusActive">Active</string>
     <string name="createInvitationStatusExpired">Expired</string>
     <string name="createInvitationStatusUsed">Used</string>
-    <string name="createInvitationCreated">Invitation created</string>
     <string name="createInvitationErrorNotAuthenticated">Sign in to create an invitation</string>
     <string name="createInvitationErrorPermissionDenied">You do not have permission to create an invitation</string>
     <string name="createInvitationErrorInvalidExpiry">The invitation expiration date is invalid</string>
@@ -297,7 +296,7 @@
     <string name="uploadMediaErrorUploadFailed">Upload failed, try again</string>
     <string name="uploadMediaErrorDescriptionEmpty">The description is empty</string>
     <string name="uploadMediaErrorSelectDate">The date can\'t be empty</string>
-    <string name="uploadMediaErrorPickPlace">Pick the place from the suggestions</string>
+    <string name="locationErrorPickPlace">Pick the place from the suggestions</string>
     <string name="uploadMediaErrorFirstNameRequired">A first name is required</string>
     <string name="uploadMediaErrorInvalidPersonName">Check the names: use only letters, spaces, hyphens (-) and apostrophes (\')</string>
     <string name="uploadMediaErrorAddPerson">Could not add person</string>

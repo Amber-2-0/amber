@@ -3,16 +3,14 @@
 package com.github.se.amber.data.location
 
 import android.content.Context
+import com.github.se.amber.data.helpers.malformedResponse
+import com.github.se.amber.data.helpers.resultOf
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.pointOrNull
-import com.google.firebase.Firebase
-import com.google.firebase.app
 import com.google.firebase.functions.FirebaseFunctions
-import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.tasks.await
 
@@ -29,15 +27,15 @@ import kotlinx.coroutines.tasks.await
  *   passed by mistake would keep that Activity alive after it closes.
  */
 class FirebasePlaceSearchRepository(
-    private val functions: FirebaseFunctions = FirebaseFunctions.getInstance(),
-    context: Context = Firebase.app.applicationContext,
+    private val functions: FirebaseFunctions,
+    context: Context,
 ) : PlaceSearchRepository {
 
   private val context = context.applicationContext
 
   override suspend fun searchNear(query: String, near: GeoLocation?): Result<List<FoundPlace>> {
     if (query.isBlank()) return Result.success(emptyList())
-    return try {
+    return resultOf {
       val callable = functions.getHttpsCallable(FUNCTION)
       callable.setTimeout(PLACE_SEARCH_TIMEOUT.inWholeMilliseconds, TimeUnit.MILLISECONDS)
       val request =
@@ -47,14 +45,8 @@ class FirebasePlaceSearchRepository(
             near?.pointOrNull()?.let { (lat, lng) -> put(NEAR, mapOf(LAT to lat, LNG to lng)) }
           }
       val response = callable.call(request).await().data as? Map<*, *>
-      val places = response?.get(PLACES) as? List<*>
-      places?.let {
-        Result.success(it.mapNotNull { place -> (place as? Map<*, *>)?.toFoundPlace() })
-      } ?: Result.failure(IOException("The place search gave an answer the app can't read"))
-    } catch (exception: CancellationException) {
-      throw exception
-    } catch (exception: Exception) {
-      Result.failure(exception)
+      val places = response?.get(PLACES) as? List<*> ?: throw malformedResponse(FUNCTION)
+      places.mapNotNull { place -> (place as? Map<*, *>)?.toFoundPlace() }
     }
   }
 
