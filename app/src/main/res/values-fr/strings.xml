@@ -239,7 +239,6 @@
     <string name="createInvitationStatusActive">Active</string>
     <string name="createInvitationStatusExpired">Expirée</string>
     <string name="createInvitationStatusUsed">Utilisée</string>
-    <string name="createInvitationCreated">Invitation créée</string>
     <string name="createInvitationErrorNotAuthenticated">Connectez-vous pour créer une invitation</string>
     <string name="createInvitationErrorPermissionDenied">Vous n\'avez pas l\'autorisation de créer une invitation</string>
     <string name="createInvitationErrorInvalidExpiry">La date d\'expiration de l\'invitation n\'est pas valide</string>
