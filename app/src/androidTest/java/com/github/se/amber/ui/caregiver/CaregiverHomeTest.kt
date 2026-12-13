@@ -297,10 +297,9 @@ class CaregiverHomeScreenTest {
     val hint = composeTestRule.onNodeWithTag(CaregiverHomeTestTags.CALENDAR_HINT)
     hint.assertIsDisplayed()
     composeTestRule
-        .onNodeWithText(context.getString(R.string.calendarHintCircle))
-        .assertIsDisplayed()
-    composeTestRule
-        .onNodeWithText(context.getString(R.string.calendarHintClickCaregiver))
+        .onNodeWithText(
+            "${context.getString(R.string.calendarHintCircle)} ${context.getString(R.string.calendarHintClickCaregiver)}"
+        )
         .assertIsDisplayed()
     val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()
     assertTrue(hint.getBoundsInRoot().top >= calendar.bottom)
