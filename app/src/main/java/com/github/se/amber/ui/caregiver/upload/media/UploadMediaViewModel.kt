@@ -2,8 +2,8 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -365,7 +365,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
         Log.e(TAG, "Uploading the media failed", e)
         savedMedia = null
         updateCommon { it.copy(isUploading = false) }
-        setErrorMsg(MediaViewModelErrorMessage.UNKNOW_ERROR.messageRes)
+        setErrorMsg(MediaViewModelErrorMessage.UNKNOWN_ERROR.messageRes)
       }
     }
   }

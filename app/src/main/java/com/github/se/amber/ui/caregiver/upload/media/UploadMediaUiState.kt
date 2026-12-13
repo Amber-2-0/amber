@@ -33,7 +33,7 @@ enum class MediaViewModelErrorMessage(@param:StringRes val messageRes: Int) {
   COULD_NOT_LOAD_CARE_CIRCLE(R.string.uploadMediaErrorLoadCircle),
   STILL_LOADING(R.string.uploadMediaErrorStillLoading),
   NOT_SET_CARE_CIRCLE(R.string.uploadMediaErrorNoCircle),
-  UNKNOW_ERROR(R.string.uploadMediaErrorUploadFailed),
+  UNKNOWN_ERROR(R.string.uploadMediaErrorUploadFailed),
   DESCRIPTION_EMPTY(R.string.uploadMediaErrorDescriptionEmpty),
   SELECT_DATE(R.string.uploadMediaErrorSelectDate),
   PICK_A_PLACE(R.string.locationErrorPickPlace),

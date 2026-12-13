@@ -1,8 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -853,7 +853,7 @@ class MediaViewModelTest {
     val vm = readyViewModel()
     vm.uploadMedia()
     assertEquals(
-        MediaViewModelErrorMessage.UNKNOW_ERROR.messageRes,
+        MediaViewModelErrorMessage.UNKNOWN_ERROR.messageRes,
         vm.uiState.value.common.errorMsgRes,
     )
   }
@@ -864,7 +864,7 @@ class MediaViewModelTest {
     val vm = readyViewModel()
     vm.uploadMedia()
     assertEquals(
-        MediaViewModelErrorMessage.UNKNOW_ERROR.messageRes,
+        MediaViewModelErrorMessage.UNKNOWN_ERROR.messageRes,
         vm.uiState.value.common.errorMsgRes,
     )
   }
