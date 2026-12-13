@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication
 
@@ -31,8 +32,9 @@ fun authenticationTextStyle(isPatient: Boolean = true): TextStyle =
  * @param text Label of the button.
  * @param onClick Callback invoked when the button is clicked.
  * @param enabled Whether the button can be clicked.
- * @param matchesNavigation When true for a patient, the button uses the colors of the selected
- *   navigation tab (`secondaryContainer`) instead of the filled `primary` of a delete button.
+ * @param isIrreversible When true for a patient, the button uses the filled `primary` style of a
+ *   delete-account action. When false (e.g. sign-out, which can be undone by signing in again), it
+ *   uses the smaller `secondaryContainer` style.
  * @param testTag Optional test tag. The helper's default tag is kept when null.
  */
 @Composable
@@ -41,7 +43,7 @@ fun DisplayAuthenticationButton(
     text: String = "",
     onClick: () -> Unit = {},
     enabled: Boolean = true,
-    matchesNavigation: Boolean = false,
+    isIrreversible: Boolean = true,
     testTag: String? = null,
 ) {
   if (isPatient) {
@@ -49,15 +51,15 @@ fun DisplayAuthenticationButton(
     DisplayPatientButton(
         text = text,
         textStyle =
-            if (matchesNavigation) MaterialTheme.typography.titleLarge
-            else MaterialTheme.typography.headlineMedium,
+            if (isIrreversible) MaterialTheme.typography.headlineMedium
+            else MaterialTheme.typography.titleLarge,
         buttonHeight =
-            if (matchesNavigation) PATIENT_BUTTON_HEIGHT_SMALL else PATIENT_BUTTON_HEIGHT_MEDIUM,
+            if (isIrreversible) PATIENT_BUTTON_HEIGHT_MEDIUM else PATIENT_BUTTON_HEIGHT_SMALL,
         buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
         containerColor =
-            if (matchesNavigation) colorScheme.secondaryContainer else colorScheme.primary,
+            if (isIrreversible) colorScheme.primary else colorScheme.secondaryContainer,
         contentColor =
-            if (matchesNavigation) colorScheme.onSecondaryContainer else colorScheme.onPrimary,
+            if (isIrreversible) colorScheme.onPrimary else colorScheme.onSecondaryContainer,
         onClick = onClick,
         enabled = enabled,
         testTag = testTag,
