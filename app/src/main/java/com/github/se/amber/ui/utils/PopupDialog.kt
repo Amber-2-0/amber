@@ -48,6 +48,7 @@ import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MAX_HEIGHT_FRACTION
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FOR_ERRORS
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FRACTION
+import com.github.se.amber.ui.theme.POPUP_HEADER_CLOSE_ICON_GAP_MULTIPLIER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 
 /**
@@ -129,7 +130,13 @@ fun PopupDialog(
           Box(modifier = Modifier.fillMaxWidth()) {
             if (header != null) {
               // A custom header starts at the top left, beside the close icon instead of below it.
-              Box(modifier = Modifier.fillMaxWidth().padding(end = iconSize * 2)) { header() }
+              Box(
+                  modifier =
+                      Modifier.fillMaxWidth()
+                          .padding(end = iconSize * POPUP_HEADER_CLOSE_ICON_GAP_MULTIPLIER)
+              ) {
+                header()
+              }
             } else if (isPatient) {
               DisplayPatientTitle(
                   modifier = Modifier.fillMaxWidth().padding(top = iconSize),

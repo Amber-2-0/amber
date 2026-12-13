@@ -38,7 +38,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -47,6 +46,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DATE_PICKER_WIDTH_FRACTION
 import com.github.se.amber.ui.theme.PADDING_MINI
+import com.github.se.amber.ui.theme.PADDING_TINY
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.theme.YEAR_RANGE
 import java.time.LocalDate
@@ -391,7 +391,7 @@ private fun DateBox(
             Modifier.align(Alignment.TopStart)
                 .offset(x = CAREGIVER_PADDING_SMALL, y = (-labelOffset))
                 .background(colorScheme.background)
-                .padding(horizontal = 2.dp),
+                .padding(horizontal = PADDING_TINY),
         color = colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall,
     )
