@@ -11,14 +11,14 @@ import com.google.firebase.storage.FirebaseStorage
 /**
  * Resolves the Firebase Storage instance assigned to a care circle.
  *
- * @param storageAt gives the Firebase Storage of a bucket URL (`gs://...`).
+ * @param storageAt gives the Firebase Storage of a bucket URL (see [bucketUrl]).
  */
 class CircleStorageProvider(
     private val storageAt: (String) -> FirebaseStorage = { FirebaseStorage.getInstance(it) },
 ) {
   fun forCircle(circle: CareCircle): FirebaseStorage {
     require(circle.hasStorageBucket) { "Storage is not ready for care circle ${circle.id}" }
-    return storageAt("gs://${circle.storageBucket}")
+    return storageAt(bucketUrl(circle.storageBucket))
   }
 
   companion object {
@@ -26,3 +26,9 @@ class CircleStorageProvider(
     val default = CircleStorageProvider()
   }
 }
+
+/**
+ * The URL Firebase Storage opens the bucket [bucket] by. The emulator set up for a bucket only
+ * applies to the instance opened with this same URL.
+ */
+fun bucketUrl(bucket: String): String = "gs://$bucket"
