@@ -44,6 +44,7 @@ import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientDialog
+import com.github.se.amber.ui.patient.PatientButtonStyle
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
@@ -260,7 +261,7 @@ private fun StopButton(modifier: Modifier = Modifier, onClick: () -> Unit = {}) 
   DisplayPatientButton(
       modifier = modifier,
       buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-      outlined = true,
+      buttonStyle = PatientButtonStyle.OUTLINED,
       text = stringResource(R.string.guidanceStop),
       onClick = onClick,
       testTag = GuidanceTestTags.STOP,

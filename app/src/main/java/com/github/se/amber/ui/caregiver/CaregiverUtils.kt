@@ -304,6 +304,14 @@ object DisplayCaregiverIconButtonTestTags {
   const val BUTTON = "display_caregiver_icon_button"
 }
 
+/** How a [DisplayCaregiverIconButton] is colored. */
+enum class CaregiverIconButtonStyle {
+  /** The usual filled circle, in `primary`. */
+  MAIN,
+  /** A peach circle (`tertiaryContainer`), such as the stepper − / + controls. */
+  PEACH,
+}
+
 /**
  * Displays a circular caregiver button holding an icon, or a loading spinner.
  *
@@ -319,9 +327,7 @@ object DisplayCaregiverIconButtonTestTags {
  * @param onClick called when the button is clicked.
  * @param testTag test tag of the button.
  * @param spinnerTestTag test tag of the spinner. No tag is set when empty.
- * @param containerColor fill of the circle. Unspecified keeps `primary`.
- * @param contentColor color of the icon; it MUST be the `on` color of [containerColor]. Unspecified
- *   keeps `onPrimary`.
+ * @param buttonStyle how the button is colored. Defaults to [CaregiverIconButtonStyle.MAIN].
  */
 @Composable
 fun DisplayCaregiverIconButton(
@@ -333,12 +339,15 @@ fun DisplayCaregiverIconButton(
     onClick: () -> Unit = {},
     testTag: String = DisplayCaregiverIconButtonTestTags.BUTTON,
     spinnerTestTag: String = "",
-    containerColor: Color = Color.Unspecified,
-    contentColor: Color = Color.Unspecified,
+    buttonStyle: CaregiverIconButtonStyle = CaregiverIconButtonStyle.MAIN,
 ) {
   val colorScheme = MaterialTheme.colorScheme
-  val resolvedContainer = containerColor.takeIf { it != Color.Unspecified } ?: colorScheme.primary
-  val resolvedContent = contentColor.takeIf { it != Color.Unspecified } ?: colorScheme.onPrimary
+  val (resolvedContainer, resolvedContent) =
+      when (buttonStyle) {
+        CaregiverIconButtonStyle.MAIN -> colorScheme.primary to colorScheme.onPrimary
+        CaregiverIconButtonStyle.PEACH ->
+            colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
+      }
   FilledIconButton(
       onClick = onClick,
       enabled = enabled,
@@ -670,7 +679,6 @@ fun DisplayCaregiverStepper(
     valueTestTag: String = DisplayCaregiverStepperTestTags.VALUE,
     increaseTestTag: String = DisplayCaregiverStepperTestTags.INCREASE,
 ) {
-  val colorScheme = MaterialTheme.colorScheme
   val decreaseButton: @Composable () -> Unit = {
     DisplayCaregiverIconButton(
         icon = Icons.Default.Remove,
@@ -678,8 +686,7 @@ fun DisplayCaregiverStepper(
         enabled = canDecrease,
         onClick = onDecrease,
         testTag = decreaseTestTag,
-        containerColor = colorScheme.tertiaryContainer,
-        contentColor = colorScheme.onTertiaryContainer,
+        buttonStyle = CaregiverIconButtonStyle.PEACH,
     )
   }
   val increaseButton: @Composable () -> Unit = {
@@ -689,8 +696,7 @@ fun DisplayCaregiverStepper(
         enabled = canIncrease,
         onClick = onIncrease,
         testTag = increaseTestTag,
-        containerColor = colorScheme.tertiaryContainer,
-        contentColor = colorScheme.onTertiaryContainer,
+        buttonStyle = CaregiverIconButtonStyle.PEACH,
     )
   }
   val valueText: @Composable () -> Unit = {

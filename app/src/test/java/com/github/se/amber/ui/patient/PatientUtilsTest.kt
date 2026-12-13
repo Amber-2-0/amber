@@ -3,6 +3,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
@@ -623,7 +624,11 @@ class PatientUtilsTest {
     var clicks = 0
     composeTestRule.setContent {
       AmberAppTheme(darkTheme = dark) {
-        DisplayPatientButton(text = "Go", outlined = true, onClick = { clicks++ })
+        DisplayPatientButton(
+            text = "Go",
+            buttonStyle = PatientButtonStyle.OUTLINED,
+            onClick = { clicks++ },
+        )
       }
     }
 

@@ -128,6 +128,22 @@ fun DisplayPatientTitle(
   )
 }
 
+/** How a [DisplayPatientButton] is colored. */
+enum class PatientButtonStyle {
+  /** The usual filled button, in `secondary` (orange). Red is reserved for [DESTRUCTIVE]. */
+  MAIN,
+  /** A filled button for an irreversible action, in `primary`. */
+  DESTRUCTIVE,
+  /** A button with no fill and a `primary` outline, for a secondary action. */
+  OUTLINED,
+  /** A tonal button (`secondaryContainer`) for a softer filled action, such as sign-out. */
+  NEUTRAL,
+  /**
+   * A peach tonal button (`tertiaryContainer`) for leaving without doing anything, such as Cancel.
+   */
+  PEACH,
+}
+
 /**
  * Displays a button with a label, an optional icon, and a click action.
  *
@@ -138,8 +154,6 @@ fun DisplayPatientTitle(
  * @param buttonHeight height of the button
  * @param buttonWidth fraction of the available width taken by the button. Ignored when [fillWidth]
  *   is false.
- * @param outlined if true, the button has no fill and a visible outline instead of the filled
- *   style. Use it for secondary actions.
  * @param fillWidth if true, the button fills the available width (scaled by [buttonWidth]) and is
  *   centered. If false, the button only wraps its content.
  * @param growWithText if true, [buttonHeight] is only a minimum: the button grows when the label
@@ -151,13 +165,7 @@ fun DisplayPatientTitle(
  * @param icon icon displayed before the label. No icon is displayed when null.
  * @param description content description for the icon. Only used when [icon] is not null.
  * @param enabled say if the button is clickable or not
- * @param containerColor fill of the button. Unspecified keeps the usual fill: transparent when
- *   [outlined], `secondary` (orange) otherwise. Pass `error` for an irreversible action (e.g.
- *   delete account).
- * @param contentColor color of the label and the icon. Unspecified keeps `primary` when [outlined]
- *   and `onSecondary` otherwise. It MUST be the `on` color of [containerColor].
- * @param borderColor color of the outline. Unspecified keeps `primary`. Ignored when [outlined] is
- *   false.
+ * @param buttonStyle how the button is colored. Defaults to [PatientButtonStyle.MAIN].
  * @param onClick callback invoked when the button is selected.
  * @param testTag test tag of the button. Defaults to [PatientUtilsTestTags.BUTTON_WITH_ICON] when
  *   an icon is displayed, and to [PatientUtilsTestTags.BUTTON] otherwise.
@@ -169,7 +177,6 @@ fun DisplayPatientButton(
     modifier: Modifier = Modifier,
     buttonHeight: Dp = PATIENT_BUTTON_HEIGHT_MEDIUM,
     buttonWidth: Float = PATIENT_BUTTON_WIDTH,
-    outlined: Boolean = false,
     fillWidth: Boolean = true,
     growWithText: Boolean = false,
     text: String = "",
@@ -178,9 +185,7 @@ fun DisplayPatientButton(
     icon: ImageVector? = null,
     description: String? = null,
     enabled: Boolean = true,
-    containerColor: Color = Color.Unspecified,
-    contentColor: Color = Color.Unspecified,
-    borderColor: Color = Color.Unspecified,
+    buttonStyle: PatientButtonStyle = PatientButtonStyle.MAIN,
     onClick: () -> Unit = {},
     testTag: String? = null,
     iconTestTag: String = PatientUtilsTestTags.BUTTON_ICON,
@@ -199,16 +204,21 @@ fun DisplayPatientButton(
           ?: if (icon != null) PatientUtilsTestTags.BUTTON_WITH_ICON
           else PatientUtilsTestTags.BUTTON
   val colorScheme = MaterialTheme.colorScheme
+  val outlined = buttonStyle == PatientButtonStyle.OUTLINED
+  // A container color always goes with its `on` color.
+  val (resolvedContainer, resolvedContent) =
+      when (buttonStyle) {
+        PatientButtonStyle.MAIN -> colorScheme.secondary to colorScheme.onSecondary
+        PatientButtonStyle.DESTRUCTIVE -> colorScheme.primary to colorScheme.onPrimary
+        PatientButtonStyle.OUTLINED -> Color.Transparent to colorScheme.primary
+        PatientButtonStyle.NEUTRAL ->
+            colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
+        PatientButtonStyle.PEACH ->
+            colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
+      }
   // The outline of a disabled button fades with its label, so that it does not look pressable.
   val outlineColor =
-      if (!enabled) colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
-      else borderColor.takeIf { it != Color.Unspecified } ?: colorScheme.primary
-  val resolvedContainer =
-      containerColor.takeIf { it != Color.Unspecified }
-          ?: if (outlined) Color.Transparent else colorScheme.secondary
-  val resolvedContent =
-      contentColor.takeIf { it != Color.Unspecified }
-          ?: if (outlined) colorScheme.primary else colorScheme.onSecondary
+      if (!enabled) colorScheme.onSurface.copy(alpha = DISABLED_ALPHA) else colorScheme.primary
   Button(
       onClick = onClick,
       modifier = modifier.then(sizeModifier).then(heightModifier).testTag(resolvedTestTag),
@@ -599,8 +609,7 @@ fun DisplayPatientDialog(
             buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
             text = dismissText,
             textStyle = MaterialTheme.typography.titleLarge,
-            containerColor = colorScheme.tertiaryContainer,
-            contentColor = colorScheme.onTertiaryContainer,
+            buttonStyle = PatientButtonStyle.PEACH,
             onClick = onDismiss,
             testTag = PatientUtilsTestTags.DIALOG_DISMISS,
         )

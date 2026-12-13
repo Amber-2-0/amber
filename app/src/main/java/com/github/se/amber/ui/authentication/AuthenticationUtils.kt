@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.patient.DisplayPatientButton
+import com.github.se.amber.ui.patient.PatientButtonStyle
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
@@ -32,9 +33,9 @@ fun authenticationTextStyle(isPatient: Boolean = true): TextStyle =
  * @param text Label of the button.
  * @param onClick Callback invoked when the button is clicked.
  * @param enabled Whether the button can be clicked.
- * @param isIrreversible When true for a patient, the button uses the filled `primary` style of a
- *   delete-account action. When false (e.g. sign-out, which can be undone by signing in again), it
- *   uses the smaller `secondaryContainer` style.
+ * @param isIrreversible When true for a patient, the button uses [PatientButtonStyle.DESTRUCTIVE]
+ *   (delete-account). When false (e.g. sign-out, which can be undone by signing in again), it uses
+ *   the smaller [PatientButtonStyle.NEUTRAL] style.
  * @param testTag Optional test tag. The helper's default tag is kept when null.
  */
 @Composable
@@ -47,7 +48,6 @@ fun DisplayAuthenticationButton(
     testTag: String? = null,
 ) {
   if (isPatient) {
-    val colorScheme = MaterialTheme.colorScheme
     DisplayPatientButton(
         text = text,
         textStyle =
@@ -56,10 +56,8 @@ fun DisplayAuthenticationButton(
         buttonHeight =
             if (isIrreversible) PATIENT_BUTTON_HEIGHT_MEDIUM else PATIENT_BUTTON_HEIGHT_SMALL,
         buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-        containerColor =
-            if (isIrreversible) colorScheme.primary else colorScheme.secondaryContainer,
-        contentColor =
-            if (isIrreversible) colorScheme.onPrimary else colorScheme.onSecondaryContainer,
+        buttonStyle =
+            if (isIrreversible) PatientButtonStyle.DESTRUCTIVE else PatientButtonStyle.NEUTRAL,
         onClick = onClick,
         enabled = enabled,
         testTag = testTag,

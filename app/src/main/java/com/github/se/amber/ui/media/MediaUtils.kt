@@ -23,6 +23,7 @@ import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.patient.DisplayPatientButton
+import com.github.se.amber.ui.patient.PatientButtonStyle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.PADDING_MINI
@@ -120,7 +121,7 @@ fun DisplayRelatedPersonButton(
     PersonPhoto(model = stored, name = nameToUse)
     DisplayPatientButton(
         buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
-        outlined = true,
+        buttonStyle = PatientButtonStyle.OUTLINED,
         fillWidth = false,
         growWithText = true,
         text = nameToUse,
