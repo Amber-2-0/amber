@@ -47,7 +47,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.media.AudioRecordingState
-import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
@@ -70,7 +69,6 @@ import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
-import java.time.LocalDate
 
 /** Test tags used by the caregiver Upload Audio components. */
 object UploadAudioScreenTestTags {
@@ -297,7 +295,7 @@ fun UploadAudioScreen(
 
           DisplayScrollableDatePicker(
               modifier = Modifier.testTag(SELECT_DATE),
-              initialDate = uiState.common.date ?: MemoryDate(LocalDate.now().year),
+              initialDate = uiState.common.date ?: viewModel.defaultDate,
               onDateSelected = viewModel::setDate,
           )
         }

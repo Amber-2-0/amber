@@ -41,7 +41,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Rule
@@ -76,12 +75,7 @@ class AddPersonDialogTest {
     uiStateFlow = MutableStateFlow(UploadPictureUIState())
     mediaRepo = mockk(relaxed = true)
     pictureReader = mockk(relaxed = true)
-    viewModel = mockk(relaxed = true)
-    every { viewModel.uiState } returns uiStateFlow
-    every { viewModel.careCircle } returns MutableStateFlow(null)
-    every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.personCaptureRequests } returns emptyFlow()
+    viewModel = mockk<UploadPictureViewModel>(relaxed = true).stubScreenState(uiStateFlow)
   }
 
   private fun launchScreen() {

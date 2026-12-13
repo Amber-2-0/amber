@@ -1,6 +1,7 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -30,16 +31,19 @@ import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
+import com.github.se.amber.ui.caregiver.upload.media.STUB_DEFAULT_DATE
 import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
+import com.github.se.amber.ui.utils.picker.DateField
+import com.github.se.amber.ui.utils.picker.DatePickerTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -357,13 +361,17 @@ class UploadTextScreenTest {
         .assertTextEquals(string(R.string.uploadTextTitle))
   }
 
+  // The state has no date yet, so the picker shows the default date of the ViewModel.
+  @Test
+  fun theDatePickerShowsTheDefaultDateWhenNoneIsPicked() {
+    showScreen()
+    composeTestRule
+        .onNodeWithTag(DatePickerTestTags.boxValue(DateField.YEAR), useUnmergedTree = true)
+        .assertTextEquals("${STUB_DEFAULT_DATE.year}")
+  }
+
   private fun viewModel(state: UploadTextUIState = UploadTextUIState()): UploadTextViewModel {
-    val viewModel = mockk<UploadTextViewModel>(relaxed = true)
-    every { viewModel.uiState } returns MutableStateFlow(state)
-    every { viewModel.events } returns emptyFlow()
-    every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    return viewModel
+    return mockk<UploadTextViewModel>(relaxed = true).stubScreenState(MutableStateFlow(state))
   }
 
   private fun showScreen(

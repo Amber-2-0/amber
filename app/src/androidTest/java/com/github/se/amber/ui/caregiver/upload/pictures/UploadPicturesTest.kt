@@ -77,6 +77,7 @@ import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTag
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
 import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -126,11 +127,14 @@ class UploadPicturesTest {
     involvedOptionsFlow = MutableStateFlow(emptyMap())
     placeOptionsFlow = MutableStateFlow(emptyMap())
 
-    viewModel = mockk(relaxed = true)
-    every { viewModel.uiState } returns uiStateFlow
-    every { viewModel.careCircle } returns careCircleFlow
-    every { viewModel.involvedOptions } returns involvedOptionsFlow
-    every { viewModel.placeOptions } returns placeOptionsFlow
+    viewModel =
+        mockk<UploadPictureViewModel>(relaxed = true)
+            .stubScreenState(
+                uiStateFlow,
+                careCircle = careCircleFlow,
+                involvedOptions = involvedOptionsFlow,
+                placeOptions = placeOptionsFlow,
+            )
 
     uploadCallbackCount = 0
     goBackCallbackCount = 0

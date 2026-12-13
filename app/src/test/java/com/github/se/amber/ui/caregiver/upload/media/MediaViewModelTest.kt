@@ -43,6 +43,7 @@ import io.mockk.slot
 import io.mockk.unmockkAll
 import java.io.File
 import java.io.IOException
+import java.time.Clock
 import java.time.Month
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
@@ -128,6 +129,13 @@ class MediaViewModelTest {
     unmockkAll()
   }
 
+  // ---------- default date ----------
+
+  @Test
+  fun defaultDateIsTheYearOfTheClockInItsZone() {
+    assertEquals(NEW_YEAR, createViewModel(clock = NEW_YEARS_EVE_CLOCK).defaultDate)
+  }
+
   // ---------- helpers ----------
 
   private fun createViewModel(
@@ -139,6 +147,7 @@ class MediaViewModelTest {
       capturedPictureSource: CapturedPictureSource = FakeCapturedPictureSource(),
       cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + testDispatcher),
       ioDispatcher: CoroutineDispatcher = testDispatcher,
+      clock: Clock = Clock.systemDefaultZone(),
   ) =
       FakeMediaViewModel(
           mediaRepo = mediaRepo,
@@ -153,6 +162,7 @@ class MediaViewModelTest {
           capturedPictureSource = capturedPictureSource,
           cleanupScope = cleanupScope,
           ioDispatcher = ioDispatcher,
+          clock = clock,
       )
 
   private fun pickedImage(file: File) = PickedImage(file, width = 4, height = 6)
@@ -2432,6 +2442,7 @@ private class FakeMediaViewModel(
     capturedPictureSource: CapturedPictureSource,
     cleanupScope: CoroutineScope,
     ioDispatcher: CoroutineDispatcher,
+    clock: Clock,
     private val requiresContent: Boolean = true,
 ) :
     MediaViewModel<FakeMediaUIState>(
@@ -2446,6 +2457,7 @@ private class FakeMediaViewModel(
         pictureReader = pictureReader,
         capturedPictureSource = capturedPictureSource,
         cleanupScope = cleanupScope,
+        clock = clock,
         ioDispatcher = ioDispatcher,
     ) {
 

@@ -1,0 +1,45 @@
+// Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+
+package com.github.se.amber.ui.caregiver.upload.media
+
+import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.media.MemoryDate
+import com.github.se.amber.ui.utils.UiText
+import io.mockk.every
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
+
+/** The date a stubbed upload screen falls back to when its state has none. */
+val STUB_DEFAULT_DATE = MemoryDate(2026)
+
+/**
+ * Stubs what every upload screen reads from its [MediaViewModel], on a relaxed mock.
+ *
+ * A relaxed mock returns mocked values for what isn't stubbed. The screens can't show those: the
+ * date picker fails on a mocked [MemoryDate], for example. The flows are given as parameters, so a
+ * test can change them while the screen is shown. What only one kind of screen reads, like the
+ * camera requests of the picture screen, is stubbed by its own tests.
+ *
+ * @param state the state the screen shows.
+ * @param careCircle the care circle of the screen. None by default.
+ * @param involvedOptions the people that can be shown, by id. None by default.
+ * @param placeOptions the saved places that can be picked, by id. None by default.
+ * @return this mock, to chain after `mockk(relaxed = true)`.
+ */
+fun <S : MediaUIState<S>, VM : MediaViewModel<S>> VM.stubScreenState(
+    state: StateFlow<S>,
+    careCircle: StateFlow<CareCircle?> = MutableStateFlow(null),
+    involvedOptions: StateFlow<Map<String, UiText>> = MutableStateFlow(emptyMap()),
+    placeOptions: StateFlow<Map<String, String>> = MutableStateFlow(emptyMap()),
+): VM {
+  val viewModel = this
+  every { viewModel.uiState } returns state
+  every { viewModel.defaultDate } returns STUB_DEFAULT_DATE
+  every { viewModel.careCircle } returns careCircle
+  every { viewModel.involvedOptions } returns involvedOptions
+  every { viewModel.placeOptions } returns placeOptions
+  every { viewModel.events } returns emptyFlow()
+  every { viewModel.personCaptureRequests } returns emptyFlow()
+  return viewModel
+}
