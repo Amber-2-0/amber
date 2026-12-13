@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Photo
-import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -28,9 +28,11 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.github.se.amber.R
@@ -38,6 +40,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
+import com.github.se.amber.ui.theme.UPLOAD_TAB_SEND_ICON_ROTATION_DEGREES
 
 /** Stable tab keys, used in test tags. They are never shown; the visible text is [Tab.label]. */
 internal const val HOME_TAB_KEY = "Home"
@@ -66,6 +69,7 @@ object BottomNavigationMenuTestTags {
  * @property label Name of the tab shown under its icon, as a string resource.
  * @property icon Icon drawn for this tab.
  * @property iconSize Drawn size of [icon]. Caregiver and patient tabs use different sizes.
+ * @property isPatient When true, uses patient contrast rules for the unselected label.
  * @property destination Screen opened when the tab is selected.
  * @property id Prefix that keeps a caregiver tag distinct from a patient tag with the same name.
  */
@@ -74,6 +78,7 @@ sealed interface Tab {
   @get:StringRes val label: Int
   val icon: ImageVector
   val iconSize: Dp
+  val isPatient: Boolean
   val destination: Screen
   val id: String
 }
@@ -86,6 +91,7 @@ sealed interface Tab {
  * @property icon Icon drawn for this tab.
  * @property destination Screen opened when the tab is selected.
  * @property iconSize Drawn size of [icon]. Defaults to [CAREGIVER_ICON_SIZE].
+ * @property isPatient Always false for caregiver tabs.
  * @property id Prefix shared by every caregiver tab.
  */
 sealed class CaregiverTab(
@@ -94,6 +100,7 @@ sealed class CaregiverTab(
     override val icon: ImageVector,
     override val destination: CaregiverScreen,
     override val iconSize: Dp = CAREGIVER_ICON_SIZE,
+    override val isPatient: Boolean = false,
     override val id: String = "caregiverId_",
 ) : Tab {
   /** Caregiver home. */
@@ -110,7 +117,7 @@ sealed class CaregiverTab(
       CaregiverTab(
           UPLOAD_TAB_KEY,
           R.string.navigationTabUpload,
-          Icons.Outlined.PhotoCamera,
+          Icons.AutoMirrored.Outlined.Send,
           CaregiverScreen.Upload,
       )
 
@@ -140,6 +147,7 @@ sealed class CaregiverTab(
  * @property icon Icon drawn for this tab.
  * @property destination Screen opened when the tab is selected.
  * @property iconSize Drawn size of [icon]. Defaults to [PATIENT_ICON_SIZE].
+ * @property isPatient Always true for patient tabs.
  * @property id Prefix shared by every patient tab.
  */
 sealed class PatientTab(
@@ -148,6 +156,7 @@ sealed class PatientTab(
     override val icon: ImageVector,
     override val destination: PatientScreen,
     override val iconSize: Dp = PATIENT_ICON_SIZE,
+    override val isPatient: Boolean = true,
     override val id: String = "patientId_",
 ) : Tab {
   /** Patient home. */
@@ -227,13 +236,21 @@ fun BottomNavigationMenu(
                   Icon(
                       imageVector = tab.icon,
                       contentDescription = null,
-                      modifier = Modifier.size(tab.iconSize),
+                      modifier =
+                          Modifier.size(tab.iconSize)
+                              .then(
+                                  if (tab == CaregiverTab.Upload)
+                                      Modifier.rotate(UPLOAD_TAB_SEND_ICON_ROTATION_DEGREES)
+                                  else Modifier,
+                              ),
                   )
                 },
                 label = {
                   Text(
                       text = stringResource(tab.label),
                       style = MaterialTheme.typography.labelLarge,
+                      fontWeight =
+                          if (tab == selectedTab) FontWeight.SemiBold else FontWeight.Normal,
                   )
                 },
                 selected = tab == selectedTab,
@@ -245,7 +262,10 @@ fun BottomNavigationMenu(
                         selectedTextColor = MaterialTheme.colorScheme.onSurface,
                         indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // Patient text must meet 7:1 contrast; onSurfaceVariant is not allowed.
+                        unselectedTextColor =
+                            if (tab.isPatient) MaterialTheme.colorScheme.onSurface
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
             )
           }

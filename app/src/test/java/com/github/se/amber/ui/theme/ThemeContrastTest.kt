@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.theme
 
@@ -6,7 +7,9 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.luminance
+import kotlin.math.sqrt
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -144,11 +147,31 @@ class ThemeContrastTest {
     }
   }
 
+  /**
+   * Distance between two colors as the eye sees them (CIE76 ΔE): the straight-line distance in the
+   * CIELAB space, where L is lightness and a, b are the hue axes. Around 2 is barely visible.
+   */
+  private fun perceptualDistance(first: Color, second: Color): Float {
+    val a = first.convert(ColorSpaces.CieLab)
+    val b = second.convert(ColorSpaces.CieLab)
+    // In the CieLab color space, red, green and blue hold L, a and b.
+    val dL = a.red - b.red
+    val dA = a.green - b.green
+    val dB = a.blue - b.blue
+    return sqrt(dL * dL + dA * dA + dB * dB)
+  }
+
   @Test
-  fun anErrorDoesNotLookLikeATitle() {
+  fun anErrorLooksDifferentFromATitle() {
     schemes.forEach { (mode, scheme) ->
-      assertNotEquals("$mode error", scheme.primary, scheme.error)
-      assertNotEquals("$mode error", scheme.secondary, scheme.error)
+      listOf("primary" to scheme.primary, "secondary" to scheme.secondary).forEach { (role, color)
+        ->
+        val distance = perceptualDistance(scheme.error, color)
+        assertTrue(
+            "$mode error is too close to $role (ΔE = $distance, below $MIN_COLOR_DISTANCE)",
+            distance >= MIN_COLOR_DISTANCE,
+        )
+      }
     }
   }
 
@@ -194,5 +217,8 @@ class ThemeContrastTest {
 
     /** WCAG AAA for text. */
     const val ENHANCED_CONTRAST = 7f
+
+    /** Minimum CIE76 ΔE so error and title colours stay visibly distinct at a glance. */
+    const val MIN_COLOR_DISTANCE = 15f
   }
 }
