@@ -69,8 +69,8 @@ class CaregiverButtonStyleTest {
   @Test
   fun eachStyleHasItsColors() {
     showEachStyle()
-    // The main style keeps the usual filled button color.
-    assertEquals(colors.primary, colorAt(CaregiverButtonStyle.MAIN, CONTAINER_X))
+    // Everyday actions use orange (`secondary`); red is only for DESTRUCTIVE.
+    assertEquals(colors.secondary, colorAt(CaregiverButtonStyle.MAIN, CONTAINER_X))
     // An action that deletes is filled with the error color.
     assertEquals(colors.error, colorAt(CaregiverButtonStyle.DESTRUCTIVE, CONTAINER_X))
     // The outlined style has an error border and a transparent fill (backdrop shows through).

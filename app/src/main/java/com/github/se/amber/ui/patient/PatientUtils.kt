@@ -151,9 +151,10 @@ fun DisplayPatientTitle(
  * @param description content description for the icon. Only used when [icon] is not null.
  * @param enabled say if the button is clickable or not
  * @param containerColor fill of the button. Unspecified keeps the usual fill: transparent when
- *   [outlined], `primary` otherwise.
+ *   [outlined], `secondary` (orange) otherwise. Pass `error` for an irreversible action (e.g.
+ *   delete account).
  * @param contentColor color of the label and the icon. Unspecified keeps `primary` when [outlined]
- *   and `onPrimary` otherwise. It MUST be the `on` color of [containerColor].
+ *   and `onSecondary` otherwise. It MUST be the `on` color of [containerColor].
  * @param borderColor color of the outline. Unspecified keeps `primary`. Ignored when [outlined] is
  *   false.
  * @param onClick callback invoked when the button is selected.
@@ -203,10 +204,10 @@ fun DisplayPatientButton(
       else borderColor.takeIf { it != Color.Unspecified } ?: colorScheme.primary
   val resolvedContainer =
       containerColor.takeIf { it != Color.Unspecified }
-          ?: if (outlined) Color.Transparent else colorScheme.primary
+          ?: if (outlined) Color.Transparent else colorScheme.secondary
   val resolvedContent =
       contentColor.takeIf { it != Color.Unspecified }
-          ?: if (outlined) colorScheme.primary else colorScheme.onPrimary
+          ?: if (outlined) colorScheme.primary else colorScheme.onSecondary
   Button(
       onClick = onClick,
       modifier = modifier.then(sizeModifier).then(heightModifier).testTag(resolvedTestTag),
