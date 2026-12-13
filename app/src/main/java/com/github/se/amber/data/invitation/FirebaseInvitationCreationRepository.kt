@@ -4,10 +4,10 @@
 package com.github.se.amber.data.invitation
 
 import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.SignedInUser
 import com.github.se.amber.data.failure
-import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.invitations
+import com.github.se.amber.model.authentication.AuthRepository
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.validation.InputValidation.INVITATION_CODE_ALPHABET
 import com.github.se.amber.model.validation.InputValidation.INVITATION_CODE_LENGTH
 import com.google.firebase.Firebase
@@ -20,7 +20,7 @@ import kotlinx.coroutines.tasks.await
 
 /** Firebase-backed implementation that creates collision-resistant universal invitation codes. */
 class FirebaseInvitationCreationRepository(
-    private val signedInUser: SignedInUser = firebaseSignedInUser(),
+    private val authRepository: AuthRepository = AuthRepositoryProvider.repository,
     private val firestore: FirebaseFirestore = Firebase.firestore,
     private val timeProvider: () -> Long = System::currentTimeMillis,
     private val codeGenerator: () -> String = ::generateSecureCode,
@@ -32,7 +32,8 @@ class FirebaseInvitationCreationRepository(
   }
 
   override suspend fun createInvitation(selectedCircleId: String): InvitationCreationResult {
-    val creatorUid = signedInUser.uid() ?: return InvitationCreationResult.NotAuthenticated
+    val creatorUid =
+        authRepository.currentUser?.uid ?: return InvitationCreationResult.NotAuthenticated
     val createdAt = timeProvider()
     val expiresAt = calculateExpiry(createdAt) ?: return InvitationCreationResult.InvalidExpiry
 

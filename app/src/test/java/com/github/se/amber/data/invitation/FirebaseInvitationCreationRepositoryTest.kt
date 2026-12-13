@@ -3,7 +3,7 @@
 
 package com.github.se.amber.data.invitation
 
-import com.github.se.amber.data.firebaseSignedInUser
+import com.github.se.amber.data.authOf
 import com.github.se.amber.model.validation.InputValidation
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
@@ -302,7 +302,7 @@ class FirebaseInvitationCreationRepositoryTest {
       maximumCreateAttempts: Int = 5,
   ) =
       FirebaseInvitationCreationRepository(
-          signedInUser = firebaseSignedInUser(auth),
+          authRepository = authOf(auth),
           firestore = firestore,
           timeProvider = timeProvider,
           codeGenerator = codeGenerator,

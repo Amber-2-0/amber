@@ -2,11 +2,13 @@
 
 package com.github.se.amber.data.onboarding
 
-import com.google.firebase.auth.FirebaseAuth
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -18,7 +20,8 @@ class OnboardingRepositoryProviderTest {
 
   @After
   fun tearDown() {
-    unmockkStatic(FirebaseAuth::class, FirebaseFirestore::class)
+    unmockkStatic(FirebaseFirestore::class)
+    unmockkObject(AuthRepositoryProvider)
   }
 
   @Test
@@ -57,8 +60,10 @@ class OnboardingRepositoryProviderTest {
 
   @Test
   fun defaultFactoryBuildsFirebaseRepository() {
-    mockkStatic(FirebaseAuth::class, FirebaseFirestore::class)
-    every { FirebaseAuth.getInstance() } returns mockk()
+    // The app's auth repository needs Firebase: the repository only keeps it
+    mockkObject(AuthRepositoryProvider)
+    every { AuthRepositoryProvider.repository } returns mockk()
+    mockkStatic(FirebaseFirestore::class)
     every { FirebaseFirestore.getInstance() } returns mockk()
 
     val provider = OnboardingRepositoryProvider()

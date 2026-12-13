@@ -117,7 +117,7 @@ class FirebaseAppointmentRepositoryReadTest {
         FirebaseAppointmentRepository(
             monitor,
             firestore,
-            signedInUser = { null },
+            authRepository = mockk { every { currentUser } returns null },
             now = { 0L },
             phoneZone = { ZoneId.of("Europe/Zurich") },
         )

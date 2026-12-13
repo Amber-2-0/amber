@@ -7,14 +7,14 @@
 package com.github.se.amber.data.profile
 
 import com.github.se.amber.data.FirebaseFailure
-import com.github.se.amber.data.SignedInUser
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.read
 import com.github.se.amber.data.failure
-import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.data.mapFailure
 import com.github.se.amber.data.resultOf
 import com.github.se.amber.data.user
+import com.github.se.amber.model.authentication.AuthRepository
+import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -32,7 +32,7 @@ import kotlinx.coroutines.tasks.await
  */
 class FirebaseProfileRepository(
     private val connectivityMonitor: ConnectivityMonitor,
-    private val signedInUser: SignedInUser = firebaseSignedInUser(),
+    private val authRepository: AuthRepository = AuthRepositoryProvider.repository,
     private val firestore: FirebaseFirestore = Firebase.firestore,
 ) : ProfileRepository {
 
@@ -42,7 +42,9 @@ class FirebaseProfileRepository(
       return Result.failure(ProfileCreationError.InvalidPersonDetails)
     }
 
-    val uid = signedInUser.uid() ?: return Result.failure(ProfileCreationError.NotAuthenticated)
+    val uid =
+        authRepository.currentUser?.uid
+            ?: return Result.failure(ProfileCreationError.NotAuthenticated)
     val profileReference = firestore.user(uid)
     val profile =
         UserProfile(
@@ -72,7 +74,9 @@ class FirebaseProfileRepository(
       return Result.failure(ProfileUpdateError.InvalidPersonDetails)
     }
 
-    val uid = signedInUser.uid() ?: return Result.failure(ProfileUpdateError.NotAuthenticated)
+    val uid =
+        authRepository.currentUser?.uid
+            ?: return Result.failure(ProfileUpdateError.NotAuthenticated)
     val profileReference = firestore.user(uid)
 
     return resultOf {
@@ -101,7 +105,8 @@ class FirebaseProfileRepository(
   }
 
   override suspend fun getCurrentProfile(): Result<UserProfile?> {
-    val uid = signedInUser.uid() ?: return Result.failure(ProfileReadError.NotAuthenticated)
+    val uid =
+        authRepository.currentUser?.uid ?: return Result.failure(ProfileReadError.NotAuthenticated)
     return getProfile(uid)
   }
 

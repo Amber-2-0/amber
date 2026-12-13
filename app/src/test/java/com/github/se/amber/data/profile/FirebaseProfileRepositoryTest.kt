@@ -6,8 +6,8 @@
 
 package com.github.se.amber.data.profile
 
+import com.github.se.amber.data.authOf
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
-import com.github.se.amber.data.firebaseSignedInUser
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -62,7 +62,7 @@ class FirebaseProfileRepositoryTest {
     every { firestore.collection("users") } returns collection
     every { collection.document(uid) } returns document
 
-    repository = FirebaseProfileRepository(monitor, firebaseSignedInUser(auth), firestore)
+    repository = FirebaseProfileRepository(monitor, authOf(auth), firestore)
   }
 
   @Test
