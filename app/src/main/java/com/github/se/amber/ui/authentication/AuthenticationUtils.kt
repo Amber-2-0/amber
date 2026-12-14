@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication
 
@@ -7,6 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.patient.DisplayPatientButton
+import com.github.se.amber.ui.patient.PatientButtonStyle
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_MEDIUM
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 
 /**
  * Text style of the body of the authentication confirmation screens (sign out, delete account).
@@ -28,6 +33,9 @@ fun authenticationTextStyle(isPatient: Boolean = true): TextStyle =
  * @param text Label of the button.
  * @param onClick Callback invoked when the button is clicked.
  * @param enabled Whether the button can be clicked.
+ * @param isIrreversible When true for a patient, the button uses [PatientButtonStyle.DESTRUCTIVE]
+ *   (delete-account). When false (e.g. sign-out, which can be undone by signing in again), it uses
+ *   the smaller [PatientButtonStyle.NEUTRAL] style.
  * @param testTag Optional test tag. The helper's default tag is kept when null.
  */
 @Composable
@@ -36,10 +44,24 @@ fun DisplayAuthenticationButton(
     text: String = "",
     onClick: () -> Unit = {},
     enabled: Boolean = true,
+    isIrreversible: Boolean = true,
     testTag: String? = null,
 ) {
   if (isPatient) {
-    DisplayPatientButton(text = text, onClick = onClick, enabled = enabled, testTag = testTag)
+    DisplayPatientButton(
+        text = text,
+        textStyle =
+            if (isIrreversible) MaterialTheme.typography.headlineMedium
+            else MaterialTheme.typography.titleLarge,
+        buttonHeight =
+            if (isIrreversible) PATIENT_BUTTON_HEIGHT_MEDIUM else PATIENT_BUTTON_HEIGHT_SMALL,
+        buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
+        buttonStyle =
+            if (isIrreversible) PatientButtonStyle.DESTRUCTIVE else PatientButtonStyle.NEUTRAL,
+        onClick = onClick,
+        enabled = enabled,
+        testTag = testTag,
+    )
   } else if (testTag != null) {
     DisplayCaregiverButton(
         text = text,

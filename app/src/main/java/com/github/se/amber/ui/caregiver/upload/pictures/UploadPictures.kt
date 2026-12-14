@@ -222,6 +222,7 @@ fun UploadPictureScreen(
                     ),
                 onClick = onTakePictureClick,
                 iconTextSpacing = CAREGIVER_PADDING_REGULAR,
+                showChevron = false,
             )
 
             // Display the "Choose a picture from the gallery"
@@ -241,6 +242,7 @@ fun UploadPictureScreen(
                   )
                 },
                 iconTextSpacing = CAREGIVER_PADDING_REGULAR,
+                showChevron = false,
             )
           }
 

@@ -1,6 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.seeMedias
 
@@ -33,6 +34,7 @@ import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 
 object SeeMediasTestTags {
@@ -91,23 +93,26 @@ fun SeeMediasScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
           DisplayPatientButton(
+              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.seeMediasPictures),
               icon = Icons.Outlined.PhotoCamera,
-              description = stringResource(R.string.seeMediasPicturesIcon),
+              showChevron = true,
               onClick = onSeePictureClick,
               testTag = SeeMediasTestTags.PICTURES_BUTTON,
           )
           DisplayPatientButton(
+              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.seeMediasAudios),
               icon = Icons.Outlined.Mic,
-              description = stringResource(R.string.seeMediasAudiosIcon),
+              showChevron = true,
               onClick = onSeeAudioClick,
               testTag = SeeMediasTestTags.AUDIOS_BUTTON,
           )
           DisplayPatientButton(
+              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.seeMediasTexts),
               icon = Icons.Outlined.Description,
-              description = stringResource(R.string.seeMediasTextsIcon),
+              showChevron = true,
               onClick = onSeeTextClick,
               testTag = SeeMediasTestTags.TEXTS_BUTTON,
           )

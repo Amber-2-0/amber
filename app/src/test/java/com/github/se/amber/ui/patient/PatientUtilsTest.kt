@@ -3,6 +3,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
@@ -239,6 +240,44 @@ class PatientUtilsTest {
         .onNodeWithTag(PatientUtilsTestTags.BUTTON_ICON, useUnmergedTree = true)
         .assertIsDisplayed()
         .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+  }
+
+  @Test
+  fun button_showChevron_drawsNavigationRow_andHidesItWhenOff() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        Column {
+          DisplayPatientButton(
+              text = "Go",
+              icon = Icons.Default.Add,
+              showChevron = true,
+              testTag = "nav",
+          )
+          DisplayPatientButton(
+              text = "Stay",
+              icon = Icons.Default.Add,
+              showChevron = false,
+              testTag = "plain_icon",
+          )
+        }
+      }
+    }
+
+    composeTestRule.onNodeWithTag("nav").assertIsDisplayed().assertTextEquals("Go")
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BUTTON_ICON_BOX, useUnmergedTree = true)
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BUTTON_CHEVRON, useUnmergedTree = true)
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag("plain_icon").assertIsDisplayed().assertTextEquals("Stay")
+    // Only the navigation row draws a chevron and an icon circle.
+    composeTestRule
+        .onAllNodesWithTag(PatientUtilsTestTags.BUTTON_CHEVRON, useUnmergedTree = true)
+        .assertCountEquals(1)
+    composeTestRule
+        .onAllNodesWithTag(PatientUtilsTestTags.BUTTON_ICON_BOX, useUnmergedTree = true)
+        .assertCountEquals(1)
   }
 
   @Test
@@ -623,7 +662,11 @@ class PatientUtilsTest {
     var clicks = 0
     composeTestRule.setContent {
       AmberAppTheme(darkTheme = dark) {
-        DisplayPatientButton(text = "Go", outlined = true, onClick = { clicks++ })
+        DisplayPatientButton(
+            text = "Go",
+            buttonStyle = PatientButtonStyle.OUTLINED,
+            onClick = { clicks++ },
+        )
       }
     }
 

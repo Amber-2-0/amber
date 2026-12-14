@@ -3,13 +3,16 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,12 +25,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,18 +41,17 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -56,6 +59,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -68,10 +72,12 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS_PATIENT
 import com.github.se.amber.ui.theme.DIALOG_WIDTH
 import com.github.se.amber.ui.theme.DISABLED_ALPHA
+import com.github.se.amber.ui.theme.ICON_IN_BOX
 import com.github.se.amber.ui.theme.MAX_CHAR_DEFAULT
 import com.github.se.amber.ui.theme.MAX_LINE_DEFAULT
 import com.github.se.amber.ui.theme.MIN_LINE_DEFAULT
 import com.github.se.amber.ui.theme.PADDING_NULL
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_ELEVATION
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_PADDING_BETWEEN
@@ -80,7 +86,7 @@ import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
-import com.github.se.amber.ui.theme.ROUND_CORNER
+import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 
 object PatientUtilsTestTags {
@@ -88,12 +94,15 @@ object PatientUtilsTestTags {
   const val BUTTON = "PatientUtils_test_tag_button"
   const val BUTTON_WITH_ICON = "PatientUtils_test_tag_button_with_icon"
   const val BUTTON_ICON = "PatientUtils_test_tag_button_icon"
+  const val BUTTON_ICON_BOX = "PatientUtils_test_tag_button_icon_box"
+  const val BUTTON_CHEVRON = "PatientUtils_test_tag_button_chevron"
   const val ICON_BUTTON = "PatientUtils_test_tag_icon_button"
   const val TEXT_FIELD = "PatientUtils_test_tag_text_field"
   const val TEXT_FIELD_ERROR = "PatientUtils_test_tag_text_field_error"
   const val DIALOG = "PatientUtils_test_tag_dialog"
   const val DIALOG_CONFIRM = "PatientUtils_test_tag_dialog_confirm"
   const val DIALOG_DISMISS = "PatientUtils_test_tag_dialog_dismiss"
+  const val DIALOG_CLOSE = "PatientUtils_test_tag_dialog_close"
 }
 
 /**
@@ -126,18 +135,37 @@ fun DisplayPatientTitle(
   )
 }
 
+/** How a [DisplayPatientButton] is colored. */
+enum class PatientButtonStyle {
+  /** The usual filled button, in `tertiaryContainer` (peach). Red is reserved for [DESTRUCTIVE]. */
+  MAIN,
+  /** A filled button for an irreversible action, in `primary`. */
+  DESTRUCTIVE,
+  /** A button with no fill and a `primary` outline, for a secondary action. */
+  OUTLINED,
+  /** A tonal button (`secondaryContainer`) for a softer filled action, such as sign-out. */
+  NEUTRAL,
+  /**
+   * A peach tonal button (`tertiaryContainer`) for leaving without doing anything, such as Cancel.
+   */
+  PEACH,
+}
+
 /**
  * Displays a button with a label, an optional icon, and a click action.
  *
  * This button needs to be displayed in Scrollable Screens only ! (because it contains a fixed
  * height, unless [growWithText] is true)
  *
+ * When [showChevron] is true, the button is a navigation row: the icon sits in a surface circle on
+ * the left, the label takes the middle, and a chevron on the right marks that it opens another
+ * screen. That matches the caregiver [com.github.se.amber.ui.caregiver.DisplayBoxWithIconText]
+ * look, with patient sizes.
+ *
  * @param modifier modifier applied to the button
  * @param buttonHeight height of the button
  * @param buttonWidth fraction of the available width taken by the button. Ignored when [fillWidth]
  *   is false.
- * @param outlined if true, the button is transparent with a visible outline instead of the filled
- *   style. Use it for secondary actions.
  * @param fillWidth if true, the button fills the available width (scaled by [buttonWidth]) and is
  *   centered. If false, the button only wraps its content.
  * @param growWithText if true, [buttonHeight] is only a minimum: the button grows when the label
@@ -146,9 +174,13 @@ fun DisplayPatientTitle(
  * @param textStyle typography style of the button label
  * @param textCloseToButton boolean that is false if we want to keep the default padding of a button
  *   in Material3, and is true if we want a smaller padding
- * @param icon icon displayed after the label. No icon is displayed when null.
- * @param description content description for the icon. Only used when [icon] is not null.
+ * @param icon icon displayed before the label. No icon is displayed when null.
+ * @param description content description for the icon. Only used when [icon] is not null. Leave it
+ *   null when [text] already names the action, so TalkBack does not read it twice.
  * @param enabled say if the button is clickable or not
+ * @param buttonStyle how the button is colored. Defaults to [PatientButtonStyle.MAIN].
+ * @param showChevron whether a trailing chevron marks that the button opens another screen. Use it
+ *   for navigation rows together with [icon].
  * @param onClick callback invoked when the button is selected.
  * @param testTag test tag of the button. Defaults to [PatientUtilsTestTags.BUTTON_WITH_ICON] when
  *   an icon is displayed, and to [PatientUtilsTestTags.BUTTON] otherwise.
@@ -160,7 +192,6 @@ fun DisplayPatientButton(
     modifier: Modifier = Modifier,
     buttonHeight: Dp = PATIENT_BUTTON_HEIGHT_MEDIUM,
     buttonWidth: Float = PATIENT_BUTTON_WIDTH,
-    outlined: Boolean = false,
     fillWidth: Boolean = true,
     growWithText: Boolean = false,
     text: String = "",
@@ -169,6 +200,8 @@ fun DisplayPatientButton(
     icon: ImageVector? = null,
     description: String? = null,
     enabled: Boolean = true,
+    buttonStyle: PatientButtonStyle = PatientButtonStyle.MAIN,
+    showChevron: Boolean = false,
     onClick: () -> Unit = {},
     testTag: String? = null,
     iconTestTag: String = PatientUtilsTestTags.BUTTON_ICON,
@@ -186,6 +219,21 @@ fun DisplayPatientButton(
       testTag
           ?: if (icon != null) PatientUtilsTestTags.BUTTON_WITH_ICON
           else PatientUtilsTestTags.BUTTON
+  val colorScheme = MaterialTheme.colorScheme
+  val outlined = buttonStyle == PatientButtonStyle.OUTLINED
+  // A container color always goes with its `on` color.
+  val (resolvedContainer, resolvedContent) =
+      when (buttonStyle) {
+        PatientButtonStyle.MAIN -> colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
+        PatientButtonStyle.DESTRUCTIVE -> colorScheme.primary to colorScheme.onPrimary
+        PatientButtonStyle.OUTLINED -> Color.Transparent to colorScheme.primary
+        PatientButtonStyle.NEUTRAL ->
+            colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
+        PatientButtonStyle.PEACH -> colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
+      }
+  // The outline of a disabled button fades with its label, so that it does not look pressable.
+  val outlineColor =
+      if (!enabled) colorScheme.onSurface.copy(alpha = DISABLED_ALPHA) else colorScheme.primary
   Button(
       onClick = onClick,
       modifier = modifier.then(sizeModifier).then(heightModifier).testTag(resolvedTestTag),
@@ -195,44 +243,84 @@ fun DisplayPatientButton(
                 horizontal = PATIENT_BUTTON_PADDING_BETWEEN,
                 vertical = if (growWithText) PATIENT_BUTTON_PADDING_BETWEEN else PADDING_NULL,
             )
+          } else if (showChevron) {
+            // Navigation rows keep a small inset so the circle and chevron sit clear of the edge.
+            PaddingValues(PATIENT_PADDING_SMALL)
           } else {
             ButtonDefaults.ContentPadding
           },
       enabled = enabled,
-      shape = RoundedCornerShape(ROUND_CORNER),
-      border =
-          if (outlined) BorderStroke(BORDER_THICKNESS_PATIENT, MaterialTheme.colorScheme.tertiary)
-          else null,
+      shape = MaterialTheme.shapes.extraLarge,
+      border = if (outlined) BorderStroke(BORDER_THICKNESS_PATIENT, outlineColor) else null,
+      // A filled button casts a small shadow, so that it reads as something to press.
+      elevation =
+          if (outlined) null
+          else ButtonDefaults.buttonElevation(defaultElevation = PATIENT_BUTTON_ELEVATION),
       colors =
-          if (outlined) {
-            ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.tertiary,
-            )
-          } else {
-            ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.tertiary,
-                contentColor = MaterialTheme.colorScheme.onTertiary,
-            )
-          },
+          ButtonDefaults.buttonColors(
+              containerColor = resolvedContainer,
+              contentColor = resolvedContent,
+          ),
   ) {
-    Row(
-        modifier = if (fillWidth) Modifier.fillMaxSize() else Modifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-          text,
-          style = textStyle,
-          textAlign = TextAlign.Center,
-          modifier = if (fillWidth) Modifier.weight(WEIGHT_ONE) else Modifier,
-      )
-      icon?.let {
+    if (showChevron) {
+      // Navigation row: circle icon | label | chevron, same structure as caregiver action rows.
+      Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+      ) {
+        icon?.let { navigationIcon ->
+          Box(
+              modifier =
+                  Modifier.size(SURFACE_MEDIUM)
+                      .clip(CircleShape)
+                      .background(colorScheme.surface)
+                      .testTag(PatientUtilsTestTags.BUTTON_ICON_BOX),
+              contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+                imageVector = navigationIcon,
+                contentDescription = description,
+                modifier = Modifier.size(SURFACE_MEDIUM * ICON_IN_BOX).testTag(iconTestTag),
+                tint = colorScheme.primary,
+            )
+          }
+        }
+        Text(
+            text = text,
+            style = textStyle,
+            textAlign = TextAlign.Start,
+            color = colorScheme.onSurface,
+            modifier = Modifier.weight(WEIGHT_ONE),
+        )
         Icon(
-            imageVector = it,
-            contentDescription = description,
-            modifier =
-                (if (fillWidth) Modifier else Modifier.padding(start = PATIENT_PADDING_SMALL))
-                    .testTag(iconTestTag),
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            modifier = Modifier.testTag(PatientUtilsTestTags.BUTTON_CHEVRON),
+            tint = colorScheme.onSurface,
+        )
+      }
+    } else {
+      // The icon and the label are centered together, the icon first: it is what the eye finds
+      // first.
+      Row(
+          modifier = if (fillWidth) Modifier.fillMaxSize() else Modifier,
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement =
+              Arrangement.spacedBy(PATIENT_PADDING_SMALL, Alignment.CenterHorizontally),
+      ) {
+        icon?.let {
+          Icon(
+              imageVector = it,
+              contentDescription = description,
+              modifier = Modifier.size(PATIENT_ICON_SIZE).testTag(iconTestTag),
+          )
+        }
+        Text(
+            text,
+            style = textStyle,
+            textAlign = TextAlign.Center,
+            modifier = if (fillWidth) Modifier.weight(WEIGHT_ONE, fill = false) else Modifier,
         )
       }
     }
@@ -270,7 +358,7 @@ fun DisplayPatientIconButton(
     testTag: String = PatientUtilsTestTags.ICON_BUTTON,
     spinnerTestTag: String = "",
 ) {
-  val contentColor = MaterialTheme.colorScheme.onTertiary
+  val contentColor = MaterialTheme.colorScheme.onPrimary
   FilledIconButton(
       onClick = onClick,
       enabled = enabled,
@@ -282,10 +370,10 @@ fun DisplayPatientIconButton(
       shape = shape,
       colors =
           IconButtonDefaults.filledIconButtonColors(
-              containerColor = MaterialTheme.colorScheme.tertiary,
+              containerColor = MaterialTheme.colorScheme.primary,
               contentColor = contentColor,
               disabledContainerColor =
-                  MaterialTheme.colorScheme.tertiary.copy(alpha = DISABLED_ALPHA),
+                  MaterialTheme.colorScheme.primary.copy(alpha = DISABLED_ALPHA),
               disabledContentColor = contentColor.copy(alpha = DISABLED_ALPHA),
           ),
   ) {
@@ -356,54 +444,24 @@ fun DisplayPatientTextField(
     "minLines ($minLines) must not exceed maxLines ($maxLines)"
   }
 
-  var isFocused by remember { mutableStateOf(false) }
   var hasBeenFocused by rememberSaveable { mutableStateOf(false) }
 
   Column(modifier = modifier.fillMaxWidth()) {
+    // The outline, the label and their focused and error colors are Material's, from the theme.
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label =
-            label?.let {
-              {
-                Text(
-                    it,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-              }
-            },
-        placeholder =
-            placeholder?.let {
-              {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-              }
-            },
+        // No style on the label: Material shrinks it itself when it moves up to the outline
+        label = label?.let { { Text(it) } },
+        placeholder = placeholder?.let { { Text(it, style = MaterialTheme.typography.bodyLarge) } },
         leadingIcon = leadingIcon?.let { { Icon(it, contentDescription = null) } },
         trailingIcon = trailingIcon,
         modifier =
             Modifier.fillMaxWidth()
-                .border(
-                    width = BORDER_THICKNESS_PATIENT,
-                    color =
-                        if (isFocused) MaterialTheme.colorScheme.secondary
-                        else MaterialTheme.colorScheme.tertiary,
-                    shape = RoundedCornerShape(ROUND_CORNER),
-                )
-                .onFocusChanged { focus ->
-                  isFocused = focus.isFocused
-                  if (focus.isFocused) hasBeenFocused = true
-                }
+                .onFocusChanged { focus -> if (focus.isFocused) hasBeenFocused = true }
                 .testTag(testTag),
-        shape = RoundedCornerShape(ROUND_CORNER),
-        colors =
-            OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color.Transparent,
-                unfocusedBorderColor = Color.Transparent,
-            ),
+        shape = MaterialTheme.shapes.medium,
+        textStyle = MaterialTheme.typography.bodyLarge,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = if (singleLine) MIN_LINE_DEFAULT else maxLines,
@@ -509,19 +567,20 @@ internal fun DisplayPatientButtonsDarkPreview() {
 }
 
 /**
- * Displays a patient dialog: a title, a message, a main button and an outlined button to cancel.
+ * Displays a patient dialog: a title, a message, a main button and a secondary button to cancel.
  *
- * Same frame as the caregiver popup (width, corners, surface colors), with the patient title and
- * buttons, so its text stays large. Tapping outside or the system back button cancels, like the
- * outlined button.
+ * Same frame as the caregiver popup (width, corners, background), with the patient title and
+ * buttons, so its text stays large. Tapping outside, the close control, or the system back button
+ * cancels, like the secondary button.
  *
  * @param title the question asked, shown as the title.
  * @param message more detail under the title; nothing is shown when empty.
  * @param detail a smaller line under the message, such as an address to check; none when empty.
  * @param confirmText label of the main button.
- * @param dismissText label of the outlined button.
+ * @param dismissText label of the secondary peach button.
  * @param onConfirm called when the main button is pressed.
- * @param onDismiss called when the outlined button is pressed or the dialog is dismissed.
+ * @param onDismiss called when the secondary button or close control is pressed, or the dialog is
+ *   dismissed.
  * @param testTag test tag of the dialog surface.
  */
 @Composable
@@ -535,19 +594,50 @@ fun DisplayPatientDialog(
     onDismiss: () -> Unit = {},
     testTag: String = PatientUtilsTestTags.DIALOG,
 ) {
+  val colorScheme = MaterialTheme.colorScheme
   Dialog(onDismissRequest = onDismiss) {
     Surface(
         modifier = Modifier.fillMaxWidth(DIALOG_WIDTH).testTag(testTag),
-        shape = RoundedCornerShape(ROUND_CORNER),
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colorScheme.background,
+        contentColor = colorScheme.onBackground,
     ) {
       // Scrolls: the patient buttons have a fixed height, and large text may not fit
       Column(
           modifier = Modifier.verticalScroll(rememberScrollState()).padding(PATIENT_PADDING_MEDIUM),
           verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
       ) {
-        DisplayPatientTitle(title = title, titleStyle = MaterialTheme.typography.headlineMedium)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+        ) {
+          DisplayPatientTitle(
+              modifier = Modifier.weight(WEIGHT_ONE),
+              title = title,
+              titleStyle = MaterialTheme.typography.headlineMedium,
+          )
+          // Icon is decorative: the visible label names the action for TalkBack.
+          Column(
+              modifier =
+                  Modifier.clip(MaterialTheme.shapes.small)
+                      .clickable(role = Role.Button, onClick = onDismiss)
+                      .testTag(PatientUtilsTestTags.DIALOG_CLOSE),
+              horizontalAlignment = Alignment.CenterHorizontally,
+          ) {
+            Icon(
+                Icons.Default.Close,
+                contentDescription = null,
+                modifier = Modifier.size(PATIENT_ICON_SIZE),
+                tint = colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.popupDialogClose),
+                color = colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+          }
+        }
         if (message.isNotEmpty()) {
           Text(
               text = message,
@@ -561,7 +651,7 @@ fun DisplayPatientDialog(
               text = detail,
               modifier = Modifier.fillMaxWidth(),
               style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              color = colorScheme.onSurfaceVariant,
               textAlign = TextAlign.Center,
           )
         }
@@ -576,9 +666,9 @@ fun DisplayPatientDialog(
         DisplayPatientButton(
             buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
             buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-            outlined = true,
             text = dismissText,
             textStyle = MaterialTheme.typography.titleLarge,
+            buttonStyle = PatientButtonStyle.PEACH,
             onClick = onDismiss,
             testTag = PatientUtilsTestTags.DIALOG_DISMISS,
         )

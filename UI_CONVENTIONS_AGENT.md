@@ -22,13 +22,14 @@ Keywords: MUST / MUST NOT are mandatory. SHOULD is the default unless there is a
 
 | Role                                               | Light                    | Dark                   | Use for                                               |
 |----------------------------------------------------|--------------------------|------------------------|-------------------------------------------------------|
-| `background` / `onBackground`                      | warmWhite / warmBlack    | deepCyan / White       | Screen background and text on it                      |
+| `background` / `onBackground`                      | warmWhite / warmBlack    | deepCyan / White       | Screen background, dialog / popup surface, text on it |
 | `primary` / `onPrimary`                            | darkOrange / White       | cyan / deepCyan        | Main title, filled button, back arrow and its label   |
 | `primaryContainer` / `onPrimaryContainer`          | paleRust / maroon        | tealGreen / White      | Highlighted card                                      |
 | `secondary`                                        | orange                   | lightCyan              | Secondary title (large text only), played waveform    |
-| `secondaryContainer` / `onSecondaryContainer`      | backOrange / deepBrown   | backCyan / deepCyan    | Selected chip, selected tab indicator, icon circle    |
-| `surfaceContainer` / `onSurface`                   | warmSurface / warmBlack  | cyanSurface / White    | Card, list row, bottom navigation bar                 |
-| `surfaceContainerHigh` / `onSurface`               | warmSurfaceHigh / warmBlack | darkCyan / White    | Dialog, box inside a card                             |
+| `secondaryContainer` / `onSecondaryContainer`      | backOrange / deepBrown   | backCyan / deepCyan    | Selected tab indicator                                |
+| `tertiaryContainer` / `onTertiaryContainer`        | paleAmber / deepBrown    | tealGreen / White      | Selected chip, list row (`DisplayBoxWithIconText`)    |
+| `surfaceContainer` / `onSurface`                   | warmSurface / warmBlack  | cyanSurface / White    | Card, bottom navigation bar                           |
+| `surfaceContainerHigh` / `onSurface`               | warmSurfaceHigh / warmBlack | darkCyan / White    | Box inside a card                                     |
 | `onSurfaceVariant`                                 | warmGray                 | mistCyan               | Muted text, hints, unselected icon                    |
 | `outline`                                          | warmOutline              | cyanOutline            | Border that must be seen (text field)                 |
 | `outlineVariant`                                   | warmOutlineSoft          | cyanOutlineSoft        | Divider, decorative border                            |
@@ -41,7 +42,7 @@ Example: `containerColor = MaterialTheme.colorScheme.primary` goes with `content
 Separate areas with a tone (`surfaceContainer`), not with a colored border.
 
 #### Shapes
-- MUST use `MaterialTheme.shapes.<size>`: `medium` for cards, list rows and text fields, `large` for caregiver buttons, `extraLarge` for patient buttons and dialogs.
+- MUST use `MaterialTheme.shapes.<size>`: `medium` for cards, list rows, and patient text fields, `large` for caregiver buttons and caregiver text fields, `extraLarge` for patient buttons and dialogs.
 
 #### Buttons
 - All buttons of the same kind use the same container color, content color, shape and text size. Do not restyle a button locally. Use the Helper function.

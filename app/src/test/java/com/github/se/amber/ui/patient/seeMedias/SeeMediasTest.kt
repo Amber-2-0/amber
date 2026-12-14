@@ -1,12 +1,15 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.seeMedias
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
+import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -56,6 +60,11 @@ class SeeMediasScreenTest {
         .onNodeWithTag(SeeMediasTestTags.TEXTS_BUTTON)
         .performScrollTo()
         .assertIsDisplayed()
+
+    // Same navigation-row look as PatientHome: full-width buttons with a trailing chevron.
+    composeTestRule
+        .onAllNodesWithTag(PatientUtilsTestTags.BUTTON_CHEVRON, useUnmergedTree = true)
+        .assertCountEquals(3)
 
     composeTestRule
         .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)

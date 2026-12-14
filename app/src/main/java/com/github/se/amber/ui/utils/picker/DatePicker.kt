@@ -12,12 +12,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -37,10 +42,11 @@ import com.github.se.amber.R
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
+import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DATE_PICKER_WIDTH_FRACTION
-import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
-import com.github.se.amber.ui.theme.ROUND_CORNER
+import com.github.se.amber.ui.theme.PADDING_MINI
+import com.github.se.amber.ui.theme.PADDING_TINY
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.theme.YEAR_RANGE
 import java.time.LocalDate
@@ -203,7 +209,7 @@ fun DisplayScrollableDatePicker(
               PickerColumn(
                   label = stringResource(field.labelRes),
                   dialogTitle = stringResource(field.dialogTitleRes),
-                  value = field.valueIn(date)?.let { field.formatCompact(it, locale) } ?: unknown,
+                  value = field.valueIn(date)?.let { field.formatCompact(it, locale) } ?: "",
                   items = if (allowsUnknown) listOf(unknown) + choices else choices,
                   selectedIndex =
                       field.valueIn(date)?.let { it - range.first + if (allowsUnknown) 1 else 0 }
@@ -270,8 +276,8 @@ internal data class PickerColumn(
 )
 
 /**
- * Displays [columns] as a bordered row of boxes. Clicking a box opens a [ScrollablePickerDialog]
- * with its choices, and the chosen index is sent to that column.
+ * Displays [columns] as a tinted row of boxes. Clicking a box opens a [ScrollablePickerDialog] with
+ * its choices, and the chosen index is sent to that column.
  *
  * @param modifier The layout and styling applied to the row.
  * @param columns The boxes of the row, from left to right.
@@ -284,18 +290,9 @@ internal fun ScrollablePickerRow(
   var openIndex by remember { mutableStateOf<Int?>(null) }
 
   Row(
-      modifier =
-          modifier
-              .fillMaxWidth(DATE_PICKER_WIDTH_FRACTION)
-              .border(
-                  width = BORDER_THICKNESS,
-                  color = MaterialTheme.colorScheme.tertiary,
-                  shape = RoundedCornerShape(size = ROUND_CORNER),
-              )
-              .clip(shape = RoundedCornerShape(size = ROUND_CORNER))
-              .padding(CAREGIVER_PADDING_SMALL),
+      modifier = modifier.fillMaxWidth(DATE_PICKER_WIDTH_FRACTION),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.SpaceBetween,
+      horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
   ) {
     columns.forEachIndexed { index, column ->
       DateBox(
@@ -345,41 +342,58 @@ private fun DateBox(
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
-  val textColor = MaterialTheme.colorScheme.onSurface
+  val colorScheme = MaterialTheme.colorScheme
+  val shape = MaterialTheme.shapes.large
+  val isPlaceholder = value.isEmpty()
+  val labelOffset =
+      with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() / 2 }
 
-  Column(
-      modifier =
-          modifier
-              .fillMaxWidth()
-              .clip(shape = RoundedCornerShape(size = ROUND_CORNER))
-              .then(
-                  if (isPressed) Modifier.background(MaterialTheme.colorScheme.tertiary)
-                  else Modifier
-              )
-              .clickable(
-                  interactionSource = interactionSource,
-                  indication = null,
-                  onClick = onClick,
-              ),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
-  ) {
+  Box(modifier = modifier.padding(top = labelOffset)) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(shape)
+                .border(BORDER_THICKNESS, colorScheme.outline, shape)
+                .then(
+                    if (isPressed) {
+                      Modifier.background(colorScheme.surfaceContainerHighest)
+                    } else Modifier.background(colorScheme.surface)
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                )
+                .padding(
+                    horizontal = CAREGIVER_PADDING_SMALL,
+                    vertical = CAREGIVER_PADDING_SMALL,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Text(
+          modifier = Modifier.testTag(DatePickerTestTags.boxValue(tagSuffix)),
+          text = if (isPlaceholder) label else value,
+          color = if (isPlaceholder) colorScheme.onSurfaceVariant else colorScheme.onSurface,
+          style = MaterialTheme.typography.bodyMedium,
+      )
+      Icon(
+          imageVector = Icons.Default.KeyboardArrowDown,
+          contentDescription = null,
+          modifier = Modifier.padding(start = PADDING_MINI).size(CAREGIVER_ICON_SIZE),
+          tint = colorScheme.onSurfaceVariant,
+      )
+    }
+    // Label sits on the outline, like an OutlinedTextField floating label.
     Text(
         text = label,
-        color = textColor,
-        style = MaterialTheme.typography.bodyMedium,
-    )
-
-    HorizontalDivider(
-        modifier = Modifier.testTag(DatePickerTestTags.DIVIDER),
-        thickness = DIVIDER_THICKNESS,
-        color = MaterialTheme.colorScheme.tertiary,
-    )
-    Text(
-        modifier = Modifier.testTag(DatePickerTestTags.boxValue(tagSuffix)),
-        text = value,
-        color = textColor,
-        style = MaterialTheme.typography.bodyMedium,
+        modifier =
+            Modifier.align(Alignment.TopStart)
+                .offset(x = CAREGIVER_PADDING_SMALL, y = (-labelOffset))
+                .background(colorScheme.background)
+                .padding(horizontal = PADDING_TINY),
+        color = colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall,
     )
   }
 }

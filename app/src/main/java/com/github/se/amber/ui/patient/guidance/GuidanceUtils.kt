@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -72,6 +73,7 @@ import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientTextField
+import com.github.se.amber.ui.patient.PatientButtonStyle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.GUIDANCE_MAP_ZOOM
@@ -190,7 +192,7 @@ internal fun GuidanceChoosing(
         GuidanceMessage(stringResource(state.searchErrorRes), GuidanceTestTags.SEARCH_ERROR, true)
         DisplayPatientButton(
             buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
-            outlined = true,
+            buttonStyle = PatientButtonStyle.OUTLINED,
             text = stringResource(R.string.guidanceTryAgain),
             textStyle = MaterialTheme.typography.titleLarge,
             onClick = onSearch,
@@ -550,7 +552,7 @@ internal fun GuidanceProblemContent(
         testTag = GuidanceTestTags.PROBLEM_ACTION,
     )
     DisplayPatientButton(
-        outlined = true,
+        buttonStyle = PatientButtonStyle.OUTLINED,
         text = stringResource(R.string.guidanceChooseAnother),
         onClick = onChooseAnother,
         testTag = GuidanceTestTags.CHOOSE_ANOTHER,

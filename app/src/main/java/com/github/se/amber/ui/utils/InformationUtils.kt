@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.utils
 
@@ -8,7 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +30,8 @@ import com.github.se.amber.ui.theme.PADDING_MINI
 
 /**
  * Displays an information icon followed by one or more sentences of hint text, in the muted
- * `outline` color unless [color] says otherwise, shared by the screens that guide the user.
+ * `onSurfaceVariant` color unless [color] says otherwise, shared by the screens that guide the
+ * user.
  *
  * Design choice: [icon] and [contentDescription] are independent parameters, so nothing forces the
  * description to follow the icon. It is the responsibility of the caller: whoever passes a custom
@@ -37,10 +39,11 @@ import com.github.se.amber.ui.theme.PADDING_MINI
  * default "Information" description.
  *
  * @param modifier modifier applied to the whole indication, for example its test tag.
- * @param icon the icon shown before the text. Defaults to the information icon.
+ * @param icon the icon shown before the text. Defaults to the outlined information icon.
  * @param contentDescription non-null description of the information icon, for accessibility. It
  *   defaults to the description of the default information icon.
- * @param sentences the sentences of text shown one under the other, next to the icon.
+ * @param sentences the sentences of text shown one under the other, next to the icon. For a single
+ *   wrapping paragraph, pass one list item that is already a complete string resource.
  * @param textAlign how each sentence is aligned. [TextAlign.Center] also centers the shorter
  *   sentences under the longer ones.
  * @param color the color of the icon and of the text, e.g. `colorScheme.error` for an error.
@@ -48,13 +51,13 @@ import com.github.se.amber.ui.theme.PADDING_MINI
 @Composable
 fun DisplayInformation(
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Default.Info,
+    icon: ImageVector = Icons.Outlined.Info,
     contentDescription: String = stringResource(R.string.displayInformationIconDefaultDescription),
     sentences: List<String> = emptyList(),
     textAlign: TextAlign = TextAlign.Start,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     size: Dp = CAREGIVER_ICON_SIZE,
-    color: Color = MaterialTheme.colorScheme.outline,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
   Row(
       modifier = modifier,

@@ -278,6 +278,10 @@
     <string name="caregiverRemovableListRemove">Remove %1$s</string>
 
     <!-- TextField: limits under the caregiver text fields (ui/caregiver/CaregiverUtils.kt) -->
+    <plurals name="textFieldCharCount">
+        <item quantity="one">%1$d / %2$d character</item>
+        <item quantity="other">%1$d / %2$d characters</item>
+    </plurals>
     <plurals name="textFieldMaxCharReached">
         <item quantity="one">Maximum %1$d character reached</item>
         <item quantity="other">Maximum %1$d characters reached</item>

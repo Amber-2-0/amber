@@ -32,7 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
-import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
+import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags.UPLOAD_AUDIO_BUTTON
 import com.github.se.amber.ui.caregiver.upload.UploadTestTags.UPLOAD_PICTURE_BUTTON
@@ -42,7 +42,6 @@ import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.CaregiverTab.Companion.caregiverTabs
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.utils.PopupDialogForErrors
@@ -120,56 +119,56 @@ fun UploadScreen(
                     .padding(CAREGIVER_PADDING_SMALL),
             verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
         ) {
-          DisplayCaregiverButton(
+          DisplayBoxWithIconText(
               modifier = Modifier.testTag(UPLOAD_PICTURE_BUTTON),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.PhotoCamera,
               text = stringResource(R.string.uploadChoosePicture),
-              description = stringResource(R.string.uploadChoosePictureIcon),
+              contentDescription = stringResource(R.string.uploadChoosePictureIcon),
+              style = MaterialTheme.typography.labelLarge,
               onClick = { onUploadPictureClick() },
           )
 
-          DisplayCaregiverButton(
+          DisplayBoxWithIconText(
               modifier = Modifier.testTag(UPLOAD_AUDIO_BUTTON),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.Mic,
               text = stringResource(R.string.uploadChooseAudio),
-              description = stringResource(R.string.uploadChooseAudioIcon),
+              contentDescription = stringResource(R.string.uploadChooseAudioIcon),
+              style = MaterialTheme.typography.labelLarge,
               onClick = { onUploadAudioClick() },
           )
 
-          DisplayCaregiverButton(
+          DisplayBoxWithIconText(
               modifier = Modifier.testTag(UploadTestTags.UPLOAD_TEXT_BUTTON),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.Description,
               text = stringResource(R.string.uploadChooseText),
-              description = stringResource(R.string.uploadChooseTextIcon),
+              contentDescription = stringResource(R.string.uploadChooseTextIcon),
+              style = MaterialTheme.typography.labelLarge,
               onClick = { onUploadTextClick() },
           )
-          DisplayCaregiverButton(
+          DisplayBoxWithIconText(
               modifier =
                   Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
                       .testTag(UploadTestTags.SEE_PICTURE_BUTTON),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.PhotoCamera,
               text = stringResource(R.string.uploadSeePictures),
-              description = stringResource(R.string.uploadSeePicturesIcon),
+              contentDescription = stringResource(R.string.uploadSeePicturesIcon),
+              style = MaterialTheme.typography.labelLarge,
               onClick = { onSeePictureClick() },
           )
-          DisplayCaregiverButton(
+          DisplayBoxWithIconText(
               modifier = Modifier.testTag(UploadTestTags.SEE_AUDIO_BUTTON),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.Mic,
               text = stringResource(R.string.uploadSeeAudios),
-              description = stringResource(R.string.uploadSeeAudiosIcon),
+              contentDescription = stringResource(R.string.uploadSeeAudiosIcon),
+              style = MaterialTheme.typography.labelLarge,
               onClick = { onSeeAudioClick() },
           )
-          DisplayCaregiverButton(
+          DisplayBoxWithIconText(
               modifier = Modifier.testTag(UploadTestTags.SEE_TEXT_BUTTON),
-              widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
               icon = Icons.Outlined.Description,
               text = stringResource(R.string.uploadSeeTexts),
-              description = stringResource(R.string.uploadSeeTextsIcon),
+              contentDescription = stringResource(R.string.uploadSeeTextsIcon),
+              style = MaterialTheme.typography.labelLarge,
               onClick = { onSeeTextClick() },
           )
         }
@@ -178,11 +177,13 @@ fun UploadScreen(
 }
 
 /**
- * Compatibility wrapper for screens that still call [DisplayButton]. New caregiver buttons should
- * use [DisplayCaregiverButton] directly. To be removed when no more screens use it.
+ * Compatibility wrapper for screens that still call [DisplayButton]. Navigation rows should use
+ * [DisplayBoxWithIconText] (icon in a circle, trailing chevron). Decision buttons should use
+ * [com.github.se.amber.ui.caregiver.DisplayCaregiverButton] with no icon. To be removed when no
+ * more screens use it.
  *
  * @param modifier modifier applied to the button.
- * @param icon icon displayed beside the label.
+ * @param icon icon displayed in the leading circle.
  * @param text button label.
  * @param description accessibility description for [icon].
  * @param onClick callback invoked when the button is pressed.
@@ -195,14 +196,13 @@ fun DisplayButton(
     description: String = stringResource(R.string.caregiverButtonDefaultText),
     onClick: () -> Unit = {},
 ) {
-  DisplayCaregiverButton(
+  DisplayBoxWithIconText(
       modifier = modifier,
       onClick = onClick,
       icon = icon,
-      description = description,
+      contentDescription = description,
       text = text,
       style = MaterialTheme.typography.labelLarge,
-      widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
   )
 }
 

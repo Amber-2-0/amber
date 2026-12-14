@@ -141,7 +141,7 @@ fun PatientHomeScreen(
               buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.patientHomeBoardOfPeopleButton),
               icon = Icons.Outlined.PersonSearch,
-              description = stringResource(R.string.patientHomeBoardOfPeopleButtonIcon),
+              showChevron = true,
               onClick = onBoardOfPeopleClick,
               testTag = PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON,
           )
@@ -150,7 +150,7 @@ fun PatientHomeScreen(
               buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.guidanceGoSomewhere),
               icon = Icons.AutoMirrored.Outlined.DirectionsWalk,
-              description = stringResource(R.string.guidanceGoSomewhere),
+              showChevron = true,
               onClick = onGoSomewhere,
               testTag = PatientHomeTestTags.GO_SOMEWHERE,
           )

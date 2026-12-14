@@ -25,6 +25,8 @@ import com.github.se.amber.model.validation.InputValidation
 
 // ------- PADDING -------
 val PADDING_NULL = 0.dp
+/** Smallest padding: a floating outline label so its background covers the border. */
+val PADDING_TINY = 2.dp
 val PADDING_MINI = 4.dp
 
 val CAREGIVER_PADDING_SMALL = 8.dp
@@ -168,6 +170,12 @@ const val POPUP_DIALOG_MAX_HEIGHT_FRACTION = 0.8f
 
 /** A popup with this minimum height is as tall as its content, as in Figma. */
 const val POPUP_DIALOG_FIT_CONTENT = 0f
+
+/**
+ * End padding of a custom popup header, as a multiple of the close icon size, so the header stays
+ * clear of the IconButton's touch target.
+ */
+const val POPUP_HEADER_CLOSE_ICON_GAP_MULTIPLIER = 2
 
 // ------- PICTURE ZOOM -------
 /** Scale of a picture at its normal size, not zoomed. */
