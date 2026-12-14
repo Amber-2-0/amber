@@ -10,7 +10,6 @@ import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.PatientButtonStyle
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_MEDIUM
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 
 /**
@@ -35,7 +34,8 @@ fun authenticationTextStyle(isPatient: Boolean = true): TextStyle =
  * @param enabled Whether the button can be clicked.
  * @param isIrreversible When true for a patient, the button uses [PatientButtonStyle.DESTRUCTIVE]
  *   (delete-account). When false (e.g. sign-out, which can be undone by signing in again), it uses
- *   [PatientButtonStyle.MAIN]. Defaults to false so callers must opt into the destructive look.
+ *   [PatientButtonStyle.MAIN]. Size and typography stay the same either way; only the color
+ *   changes. Defaults to false so callers must opt into the destructive look.
  * @param testTag Optional test tag. The helper's default tag is kept when null.
  */
 @Composable
@@ -50,11 +50,8 @@ fun DisplayAuthenticationButton(
   if (isPatient) {
     DisplayPatientButton(
         text = text,
-        textStyle =
-            if (isIrreversible) MaterialTheme.typography.headlineMedium
-            else MaterialTheme.typography.titleLarge,
-        buttonHeight =
-            if (isIrreversible) PATIENT_BUTTON_HEIGHT_MEDIUM else PATIENT_BUTTON_HEIGHT_SMALL,
+        textStyle = MaterialTheme.typography.headlineMedium,
+        buttonHeight = PATIENT_BUTTON_HEIGHT_MEDIUM,
         buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
         buttonStyle =
             if (isIrreversible) PatientButtonStyle.DESTRUCTIVE else PatientButtonStyle.MAIN,

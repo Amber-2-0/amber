@@ -7,6 +7,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -19,6 +20,7 @@ import androidx.compose.ui.text.TextStyle
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_MEDIUM
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -193,6 +195,20 @@ class AuthenticationUtilsTest {
     setButton(isPatient = true, isIrreversible = true)
 
     assertEquals(colors.primary, containerColor(TEST_TAG))
+  }
+
+  @Test
+  fun patientReversibleButtonUsesMediumHeight() {
+    setButton(isPatient = true, isIrreversible = false)
+
+    composeTestRule.onNodeWithTag(TEST_TAG).assertHeightIsEqualTo(PATIENT_BUTTON_HEIGHT_MEDIUM)
+  }
+
+  @Test
+  fun patientIrreversibleButtonUsesMediumHeight() {
+    setButton(isPatient = true, isIrreversible = true)
+
+    composeTestRule.onNodeWithTag(TEST_TAG).assertHeightIsEqualTo(PATIENT_BUTTON_HEIGHT_MEDIUM)
   }
 
   private companion object {
