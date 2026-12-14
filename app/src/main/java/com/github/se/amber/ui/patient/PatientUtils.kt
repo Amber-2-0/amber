@@ -422,8 +422,8 @@ enum class PatientBoxWithIconTextStyle {
   /** Peach row (`tertiaryContainer`), with text and chevron in `onSurface`. */
   MAIN,
   /**
-   * Tonal row for an attention-drawing action such as delete account (`secondaryContainer` /
-   * `onSecondaryContainer`).
+   * Soft warm row for an attention-drawing action such as delete account (`surfaceContainer` /
+   * `warmSurface`, with text and chevron in `onSurface`).
    */
   ATTENTION,
 }
@@ -472,7 +472,7 @@ fun DisplayPatientBoxWithIconText(
       when (rowStyle) {
         PatientBoxWithIconTextStyle.MAIN -> colorScheme.tertiaryContainer to colorScheme.onSurface
         PatientBoxWithIconTextStyle.ATTENTION ->
-            colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
+            colorScheme.surfaceContainer to colorScheme.onSurface
       }
   Row(
       modifier =
