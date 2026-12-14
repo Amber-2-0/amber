@@ -124,28 +124,24 @@ fun PopupDialog(
           verticalArrangement = Arrangement.SpaceBetween,
       ) {
         Column(modifier = Modifier.weight(WEIGHT_ONE, fill = false)) {
-          // The close icon is above the title, so its place does not depend on the length of the
-          // title. The title is pushed down by the size of the icon.
+          // Title (or custom header) and close icon share one row so they stay vertically aligned.
           val iconSize = if (isPatient) PATIENT_ICON_SIZE else CAREGIVER_ICON_SIZE
+          val closeGap = iconSize * POPUP_HEADER_CLOSE_ICON_GAP_MULTIPLIER
           Box(modifier = Modifier.fillMaxWidth()) {
             if (header != null) {
-              // A custom header starts at the top left, beside the close icon instead of below it.
-              Box(
-                  modifier =
-                      Modifier.fillMaxWidth()
-                          .padding(end = iconSize * POPUP_HEADER_CLOSE_ICON_GAP_MULTIPLIER)
-              ) {
-                header()
-              }
+              // A custom header starts at the top left, clear of the close IconButton.
+              Box(modifier = Modifier.fillMaxWidth().padding(end = closeGap)) { header() }
             } else if (isPatient) {
+              // Symmetric end/start inset keeps the centered title clear of the close button.
               DisplayPatientTitle(
-                  modifier = Modifier.fillMaxWidth().padding(top = iconSize),
+                  modifier = Modifier.fillMaxWidth().padding(horizontal = closeGap),
                   title = title,
                   testTag = titleTestTag,
               )
             } else {
               DisplayCaregiverTitle(
-                  modifier = Modifier.fillMaxWidth().padding(top = iconSize).testTag(titleTestTag),
+                  modifier =
+                      Modifier.fillMaxWidth().padding(horizontal = closeGap).testTag(titleTestTag),
                   title = title,
               )
             }
