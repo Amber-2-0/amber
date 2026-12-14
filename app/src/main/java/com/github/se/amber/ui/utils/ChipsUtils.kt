@@ -33,7 +33,7 @@ fun SelectableChip(
       selected = selected,
       onClick = onClick,
       label = label,
-      leadingIcon = if (selected) ({ SelectableChipCheckIcon(selected = true) }) else null,
+      leadingIcon = if (selected) ({ SelectableChipCheckIcon() }) else null,
       colors = selectableChipColors(),
       border = selectableChipBorder(selected),
       modifier = modifier,
@@ -71,18 +71,12 @@ private fun selectableChipBorder(selected: Boolean) =
         selectedBorderWidth = BORDER_THICKNESS,
     )
 
-/**
- * Check mark shown on a selected chip.
- *
- * [selected] has no default because every caller must pass the selection state.
- */
+/** Check mark shown on a selected chip. */
 @Composable
-private fun SelectableChipCheckIcon(selected: Boolean) {
-  if (selected) {
-    Icon(
-        imageVector = Icons.Default.Check,
-        contentDescription = null,
-        modifier = Modifier.size(CAREGIVER_ICON_SIZE),
-    )
-  }
+private fun SelectableChipCheckIcon() {
+  Icon(
+      imageVector = Icons.Default.Check,
+      contentDescription = null,
+      modifier = Modifier.size(CAREGIVER_ICON_SIZE),
+  )
 }
