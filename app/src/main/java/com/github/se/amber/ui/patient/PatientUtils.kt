@@ -53,7 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -141,7 +140,10 @@ enum class PatientButtonStyle {
   MAIN,
   /** A filled button for an irreversible action, in `primary`. */
   DESTRUCTIVE,
-  /** A button with no fill and a `primary` outline, for a secondary action. */
+  /**
+   * A white (`surfaceContainerLowest`) button with a `primary` outline, for a secondary action such
+   * as show/hide details on a media card.
+   */
   OUTLINED,
   /** A tonal button (`secondaryContainer`) for a softer filled action, such as sign-out. */
   NEUTRAL,
@@ -226,7 +228,7 @@ fun DisplayPatientButton(
       when (buttonStyle) {
         PatientButtonStyle.MAIN -> colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
         PatientButtonStyle.DESTRUCTIVE -> colorScheme.primary to colorScheme.onPrimary
-        PatientButtonStyle.OUTLINED -> Color.Transparent to colorScheme.primary
+        PatientButtonStyle.OUTLINED -> colorScheme.surfaceContainerLowest to colorScheme.primary
         PatientButtonStyle.NEUTRAL ->
             colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
         PatientButtonStyle.PEACH -> colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer

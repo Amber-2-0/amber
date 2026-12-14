@@ -236,10 +236,11 @@ fun <T : MediaItem> SeeGeneralMedias(
             ) {
               items(uiState.items, key = { it.id }) { item ->
                 // One card per memory, so the media and its date, place and details read as one
-                // A light panel with a dark edge, so the memory is not sitting on a red box
+                // Gray panel with a black edge (not red), so the infos stay readable
                 Surface(
+                    modifier = Modifier.testTag(config.cardTag(item.id) + "_panel"),
                     shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surface,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     border = BorderStroke(BORDER_THICKNESS, MaterialTheme.colorScheme.onSurface),
                 ) {

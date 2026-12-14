@@ -157,7 +157,7 @@ fun DisplayRelatedPersonButton(
               .heightIn(min = RELATED_PERSON_BUTTON_MIN_HEIGHT)
               .testTag(testTag ?: PatientUtilsTestTags.BUTTON),
       shape = MaterialTheme.shapes.extraLarge,
-      color = colorScheme.surfaceContainerHigh,
+      color = colorScheme.surfaceContainerLowest,
       contentColor = colorScheme.onSurface,
       border = BorderStroke(BORDER_THICKNESS, colorScheme.outline),
   ) {
