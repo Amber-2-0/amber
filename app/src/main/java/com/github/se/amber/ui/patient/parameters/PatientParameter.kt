@@ -110,7 +110,7 @@ fun PatientParameterScreen(
               modifier = Modifier.testTag(PatientParameterTestTags.DELETE_BUTTON),
               icon = Icons.Outlined.Delete,
               text = stringResource(R.string.patientParameterDeleteAccount),
-              rowStyle = PatientBoxWithIconTextStyle.NEUTRAL,
+              rowStyle = PatientBoxWithIconTextStyle.ATTENTION,
               onClick = onDeleteAccountClick,
           )
         }

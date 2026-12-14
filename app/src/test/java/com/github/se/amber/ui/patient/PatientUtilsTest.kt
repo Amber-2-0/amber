@@ -757,7 +757,7 @@ class PatientUtilsTest {
     }
 
     assertEquals(colors.tertiaryContainer, containerColor(PatientBoxWithIconTextStyle.MAIN))
-    assertEquals(colors.secondaryContainer, containerColor(PatientBoxWithIconTextStyle.NEUTRAL))
+    assertEquals(colors.secondaryContainer, containerColor(PatientBoxWithIconTextStyle.ATTENTION))
   }
 
   // ---------- DisplayPatientIconButton ----------

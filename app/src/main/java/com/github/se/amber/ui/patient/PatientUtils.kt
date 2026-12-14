@@ -421,8 +421,11 @@ fun DisplayPatientIconButton(
 enum class PatientBoxWithIconTextStyle {
   /** Peach row (`tertiaryContainer`), with text and chevron in `onSurface`. */
   MAIN,
-  /** Selected-tab tonal row (`secondaryContainer` / `onSecondaryContainer`). */
-  NEUTRAL,
+  /**
+   * Tonal row for an attention-drawing action such as delete account (`secondaryContainer` /
+   * `onSecondaryContainer`).
+   */
+  ATTENTION,
 }
 
 /**
@@ -468,7 +471,7 @@ fun DisplayPatientBoxWithIconText(
   val (resolvedContainer, resolvedContent) =
       when (rowStyle) {
         PatientBoxWithIconTextStyle.MAIN -> colorScheme.tertiaryContainer to colorScheme.onSurface
-        PatientBoxWithIconTextStyle.NEUTRAL ->
+        PatientBoxWithIconTextStyle.ATTENTION ->
             colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
       }
   Row(
@@ -532,7 +535,7 @@ internal fun DisplayPatientBoxWithIconTextPreview() {
       DisplayPatientBoxWithIconText(text = "Sign out")
       DisplayPatientBoxWithIconText(
           text = "Delete account",
-          rowStyle = PatientBoxWithIconTextStyle.NEUTRAL,
+          rowStyle = PatientBoxWithIconTextStyle.ATTENTION,
       )
     }
   }
