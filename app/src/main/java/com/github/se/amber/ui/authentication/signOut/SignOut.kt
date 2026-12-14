@@ -159,8 +159,6 @@ fun SignOutScreen(
                 text = stringResource(R.string.signOutButton),
                 onClick = viewModel::signOut,
                 enabled = !uiState.signedOut && !uiState.isSigningOut,
-                // The patient button follows the navigation tab, not the delete button
-                matchesNavigation = isPatient,
                 testTag = SignOutTestTags.BUTTON,
             )
           }
