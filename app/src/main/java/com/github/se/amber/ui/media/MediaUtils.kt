@@ -1,4 +1,4 @@
-// Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
