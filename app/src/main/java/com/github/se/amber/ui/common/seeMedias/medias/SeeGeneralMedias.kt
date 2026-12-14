@@ -318,7 +318,7 @@ private fun DisplayMediaMessage(
 /** Preview of the empty and error messages of [SeeGeneralMedias]. */
 @Preview(showBackground = true)
 @Composable
-private fun DisplayMediaMessagePreview() {
+internal fun DisplayMediaMessagePreview() {
   AmberAppTheme(dynamicColor = false) {
     Column(
         modifier = Modifier.padding(PATIENT_PADDING_SMALL),

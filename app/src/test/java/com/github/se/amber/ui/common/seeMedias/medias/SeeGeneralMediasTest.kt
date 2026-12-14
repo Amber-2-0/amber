@@ -88,6 +88,12 @@ class SeeGeneralMediasTest {
     fun item(id: String) = "general_item_$id"
   }
 
+  // Fixture copy from DisplayMediaMessagePreview (preview-only, not string resources).
+  private companion object {
+    const val PREVIEW_EMPTY_MESSAGE = "There are no pictures yet."
+    const val PREVIEW_ERROR_MESSAGE = "Failed to load the media."
+  }
+
   // Existing strings are reused: the shared screen does not care which ones it gets
   private val config =
       SeeGeneralMediasConfig(
@@ -621,6 +627,15 @@ class SeeGeneralMediasTest {
 
     composeTestRule.onNodeWithTag(Tags.TITLE).assertTextEquals("Voir les audios")
     composeTestRule.onNodeWithTag(Tags.EMPTY).assertTextEquals("Il n'y a pas encore d'audios.")
+  }
+
+  @Test
+  fun media_message_preview_shows_empty_and_error_messages() {
+    // Renders DisplayMediaMessagePreview so Sonar covers the preview lines on new code.
+    composeTestRule.setContent { DisplayMediaMessagePreview() }
+
+    composeTestRule.onNodeWithText(PREVIEW_EMPTY_MESSAGE).assertIsDisplayed()
+    composeTestRule.onNodeWithText(PREVIEW_ERROR_MESSAGE).assertIsDisplayed()
   }
 
   @Test
