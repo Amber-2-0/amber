@@ -37,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.patient.DisplayPatientButton
+import com.github.se.amber.ui.patient.PatientButtonStyle
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PADDING_MINI
@@ -141,16 +142,11 @@ fun MediaCard(
     }
     // see+/- button, always under the date and at the same place in every card. It is outlined:
     // the media is what the card is about, the details are a secondary action.
-    // Gray fill, black text and a soft border: the details stay readable on the light card
-    val colorScheme = MaterialTheme.colorScheme
     DisplayPatientButton(
         buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
         buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-        outlined = true,
         icon = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-        containerColor = colorScheme.surfaceContainer,
-        contentColor = colorScheme.onSurface,
-        borderColor = colorScheme.outlineVariant,
+        buttonStyle = PatientButtonStyle.OUTLINED,
         text =
             stringResource(
                 if (expanded) R.string.mediaCardHideInfos else R.string.mediaCardShowInfos
