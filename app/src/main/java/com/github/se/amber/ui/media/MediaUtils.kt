@@ -5,12 +5,12 @@
 
 package com.github.se.amber.ui.media
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.data.media.picture.PersonPhotoRef
 import com.github.se.amber.model.location.GeoLocation
@@ -31,14 +32,12 @@ import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.PADDING_MINI
-import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
-import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.RELATED_PERSON_BUTTON_MAX_WIDTH
-import com.github.se.amber.ui.theme.RELATED_PERSON_BUTTON_MIN_HEIGHT
+import com.github.se.amber.ui.theme.SURFACE_BIG
 import java.util.Locale
 
 object MediaUtilsTestTags {
@@ -129,8 +128,8 @@ fun MediaInfoLabel(icon: ImageVector, text: String, testTag: String) {
 }
 
 /**
- * Displays a clickable chip for a person related to a media: their photo, or initial, then their
- * name.
+ * Displays a related person as on the board of people: a circular photo (or initial) with their
+ * name underneath.
  *
  * When [Person.id] is set, the photo stored for that person in the signed-in user's active circle
  * is loaded.
@@ -148,36 +147,26 @@ fun DisplayRelatedPersonButton(
 ) {
   val nameToUse = person.nickname?.takeIf { it.isNotBlank() } ?: person.firstName
   val stored = person.id.takeIf { it.isNotBlank() }?.let(::PersonPhotoRef)
-  val colorScheme = MaterialTheme.colorScheme
-  Surface(
-      onClick = { onClick(person.id) },
+  Column(
       modifier =
           modifier
               .widthIn(max = RELATED_PERSON_BUTTON_MAX_WIDTH)
-              .heightIn(min = RELATED_PERSON_BUTTON_MIN_HEIGHT)
+              .clickable { onClick(person.id) }
               .testTag(testTag ?: PatientUtilsTestTags.BUTTON),
-      shape = MaterialTheme.shapes.extraLarge,
-      color = colorScheme.surfaceContainerLowest,
-      contentColor = colorScheme.onSurface,
-      border = BorderStroke(BORDER_THICKNESS, colorScheme.outline),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
   ) {
-    Row(
-        modifier = Modifier.padding(start = PADDING_MINI, end = PATIENT_PADDING_SMALL),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
-    ) {
-      // Its own semantics node, so its initial is not read as part of the name of the button
-      PersonPhoto(
-          modifier = Modifier.size(PATIENT_ICON_SIZE).semantics(mergeDescendants = true) {},
-          model = stored,
-          name = nameToUse,
-      )
-      Text(
-          text = nameToUse,
-          style = MaterialTheme.typography.titleMedium,
-          modifier = Modifier.padding(vertical = PATIENT_PADDING_MINI),
-      )
-    }
+    // Its own semantics node, so its initial is not read as part of the name of the button
+    PersonPhoto(
+        modifier = Modifier.size(SURFACE_BIG).semantics(mergeDescendants = true) {},
+        model = stored,
+        name = nameToUse,
+    )
+    Text(
+        text = nameToUse,
+        style = MaterialTheme.typography.titleMedium,
+        textAlign = TextAlign.Center,
+    )
   }
 }
 

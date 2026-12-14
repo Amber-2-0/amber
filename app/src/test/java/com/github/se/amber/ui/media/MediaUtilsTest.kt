@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -26,6 +27,7 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.RELATED_PERSON_BUTTON_MAX_WIDTH
+import com.github.se.amber.ui.theme.SURFACE_BIG
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -149,24 +151,13 @@ class MediaUtilsTest {
   }
 
   @Test
-  fun relatedPerson_uses_white_fill_and_outline() {
-    var expectedFill: Color = Color.Unspecified
-    var expectedOutline: Color = Color.Unspecified
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        expectedFill = MaterialTheme.colorScheme.surfaceContainerLowest
-        expectedOutline = MaterialTheme.colorScheme.outline
-        DisplayRelatedPersonButton(
-            person = Person(id = "1", firstName = "Alice"),
-            testTag = testTag,
-        )
-      }
-    }
+  fun relatedPerson_usesBoardOfPeoplePhotoSize() {
+    setContent(Person(id = "1", firstName = "Alice"))
 
-    val pixels = composeTestRule.onNodeWithTag(testTag).captureToImage().toPixelMap()
-    assertEquals(expectedOutline, pixels[1, pixels.height / 2])
-    // Past the border and avatar, in the white chip body.
-    assertEquals(expectedFill, pixels[pixels.width - 8, pixels.height / 2])
+    composeTestRule
+        .onNodeWithTag(PersonPhotoTestTags.PHOTO)
+        .assertWidthIsEqualTo(SURFACE_BIG)
+        .assertHeightIsEqualTo(SURFACE_BIG)
   }
 
   // ---------- DisplayBox ----------
