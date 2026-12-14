@@ -157,7 +157,7 @@ object DisplayCaregiverButtonTestTags {
 
 /** How a [DisplayCaregiverButton] is colored. */
 enum class CaregiverButtonStyle {
-  /** The usual filled button, in `secondary` (orange). Red is reserved for [DESTRUCTIVE]. */
+  /** The usual filled button, in `tertiaryContainer` (peach). Red is reserved for [DESTRUCTIVE]. */
   MAIN,
   /** A filled button for an action that removes something, in the error color of the theme. */
   DESTRUCTIVE,
@@ -215,7 +215,8 @@ fun DisplayCaregiverButton(
   // A container color always goes with its `on` color.
   val (containerColor, contentColor) =
       when (buttonStyle) {
-        CaregiverButtonStyle.MAIN -> colorScheme.secondary to colorScheme.onSecondary
+        CaregiverButtonStyle.MAIN ->
+            colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
         CaregiverButtonStyle.DESTRUCTIVE -> colorScheme.error to colorScheme.onError
         // Transparent: the outline sits on whatever tone is behind the button (e.g. a dialog).
         CaregiverButtonStyle.OUTLINED -> Color.Transparent to colorScheme.error

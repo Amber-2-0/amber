@@ -130,7 +130,7 @@ fun DisplayPatientTitle(
 
 /** How a [DisplayPatientButton] is colored. */
 enum class PatientButtonStyle {
-  /** The usual filled button, in `secondary` (orange). Red is reserved for [DESTRUCTIVE]. */
+  /** The usual filled button, in `tertiaryContainer` (peach). Red is reserved for [DESTRUCTIVE]. */
   MAIN,
   /** A filled button for an irreversible action, in `primary`. */
   DESTRUCTIVE,
@@ -208,7 +208,7 @@ fun DisplayPatientButton(
   // A container color always goes with its `on` color.
   val (resolvedContainer, resolvedContent) =
       when (buttonStyle) {
-        PatientButtonStyle.MAIN -> colorScheme.secondary to colorScheme.onSecondary
+        PatientButtonStyle.MAIN -> colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
         PatientButtonStyle.DESTRUCTIVE -> colorScheme.primary to colorScheme.onPrimary
         PatientButtonStyle.OUTLINED -> Color.Transparent to colorScheme.primary
         PatientButtonStyle.NEUTRAL ->

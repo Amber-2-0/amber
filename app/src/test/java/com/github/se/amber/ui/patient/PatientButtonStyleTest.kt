@@ -63,8 +63,8 @@ class PatientButtonStyleTest {
   @Test
   fun eachStyleHasItsColors() {
     showEachStyle()
-    // Everyday actions use orange (`secondary`); red is only for DESTRUCTIVE.
-    assertEquals(colors.secondary, colorAt(PatientButtonStyle.MAIN, CONTAINER_X))
+    // Everyday actions use peach (`tertiaryContainer`); red is only for DESTRUCTIVE.
+    assertEquals(colors.tertiaryContainer, colorAt(PatientButtonStyle.MAIN, CONTAINER_X))
     assertEquals(colors.primary, colorAt(PatientButtonStyle.DESTRUCTIVE, CONTAINER_X))
     // The outlined style has a primary border and a transparent fill (backdrop shows through).
     assertEquals(colors.primary, colorAt(PatientButtonStyle.OUTLINED, BORDER_X))
