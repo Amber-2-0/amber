@@ -5,6 +5,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -68,6 +70,7 @@ private object PreviewPatientHomeProfileRepository : ProfileRepository {
 
 object PatientHomeTestTags {
   const val GREETINGS = "patient_home_greetings"
+  const val LOADING = "patient_home_loading"
   const val TITLE = "patient_home_title"
   const val BOARD_OF_PEOPLE_BUTTON = "patient_home_board_of_people_button"
   const val GO_SOMEWHERE = "patient_home_go_somewhere"
@@ -125,17 +128,21 @@ fun PatientHomeScreen(
                     .padding(PATIENT_PADDING_SMALL),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          val firstName = uiState.patientProfile.person.firstName
-          Text(
-              modifier = Modifier.fillMaxWidth().testTag(PatientHomeTestTags.GREETINGS),
-              text =
-                  // Until the profile loads, or if it can't, rather than "Hello !"
-                  if (firstName.isBlank()) stringResource(R.string.patientHomeGreetingNoName)
-                  else stringResource(R.string.patientHomeGreeting, firstName),
-              textAlign = TextAlign.Center,
-              color = MaterialTheme.colorScheme.onBackground,
-              style = MaterialTheme.typography.headlineMedium,
-          )
+          if (!uiState.isProfileLoaded) {
+            CircularProgressIndicator(modifier = Modifier.testTag(PatientHomeTestTags.LOADING))
+          } else {
+            val firstName = uiState.patientProfile.person.firstName
+            Text(
+                modifier = Modifier.fillMaxWidth().testTag(PatientHomeTestTags.GREETINGS),
+                text =
+                    // Only once the profile load finished: blank name keeps the no-name greeting
+                    if (firstName.isBlank()) stringResource(R.string.patientHomeGreetingNoName)
+                    else stringResource(R.string.patientHomeGreeting, firstName),
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.headlineMedium,
+            )
+          }
           DisplayPatientButton(
               modifier = Modifier.padding(top = PATIENT_PADDING_BIG),
               buttonWidth = PATIENT_BUTTON_WIDTH_BIG,

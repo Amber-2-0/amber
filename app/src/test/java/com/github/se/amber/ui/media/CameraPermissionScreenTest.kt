@@ -235,6 +235,7 @@ private fun uploadFixture(rule: ComposeContentTestRule): Fixture {
   every { viewModel.uiState } returns state
   every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
   every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
+  every { viewModel.isLoadingPeople } returns MutableStateFlow(false)
   every { viewModel.events } returns emptyFlow()
   every { viewModel.cameraRequests } returns emptyFlow()
   return Fixture(

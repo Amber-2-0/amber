@@ -3,22 +3,29 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
 import android.util.Log
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
+import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import io.mockk.unmockkObject
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,6 +95,7 @@ class CaregiverHomeViewModelTest {
     assertEquals(patient, state.patient)
     assertEquals(Role.PATIENT, state.patient.role)
     assertNull(state.errorMsgRes)
+    assertFalse(state.isLoadingCircle)
   }
 
   @Test
@@ -139,6 +147,7 @@ class CaregiverHomeViewModelTest {
 
     assertEquals(R.string.caregiverHomeErrorNoProfile, state.errorMsgRes)
     assertFalse(state.hasNoCircle)
+    assertFalse(state.isLoadingCircle)
   }
 
   @Test
@@ -149,6 +158,7 @@ class CaregiverHomeViewModelTest {
 
     assertEquals(R.string.caregiverHomeErrorLoadProfile, state.errorMsgRes)
     assertFalse(state.hasNoCircle)
+    assertFalse(state.isLoadingCircle)
   }
 
   @Test
@@ -160,6 +170,7 @@ class CaregiverHomeViewModelTest {
 
     assertTrue(state.hasNoCircle)
     assertNull(state.errorMsgRes)
+    assertFalse(state.isLoadingCircle)
   }
 
   @Test
@@ -171,6 +182,7 @@ class CaregiverHomeViewModelTest {
 
     assertEquals(R.string.caregiverHomeErrorLoadCircle, state.errorMsgRes)
     assertFalse(state.hasNoCircle)
+    assertFalse(state.isLoadingCircle)
   }
 
   @Test
@@ -206,6 +218,58 @@ class CaregiverHomeViewModelTest {
   }
 
   @Test
+  fun isLoadingCircle_staysTrueUntilTheCircleIsLoaded() {
+    val circleRead = CompletableDeferred<Result<CareCircle>>()
+    coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
+    coEvery { circleRepo.getCircle("circle1") } coAnswers { circleRead.await() }
+    coEvery { profileRepo.getProfile("p1") } returns Result.success(patient)
+    val vm = createVm()
+    assertTrue(vm.uiState.value.isLoadingCircle)
+    assertFalse(vm.uiState.value.hasNoCircle)
+
+    circleRead.complete(Result.success(circle))
+
+    assertFalse(vm.uiState.value.isLoadingCircle)
+    assertEquals(circle, vm.uiState.value.careCircle)
+  }
+
+  @Test
+  fun isLoadingCircle_endsWhenTheCircleFailsToLoad() {
+    val circleRead = CompletableDeferred<Result<CareCircle>>()
+    coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
+    coEvery { circleRepo.getCircle("circle1") } coAnswers { circleRead.await() }
+    val vm = createVm()
+    assertTrue(vm.uiState.value.isLoadingCircle)
+
+    circleRead.complete(Result.failure(Exception("offline")))
+
+    assertFalse(vm.uiState.value.isLoadingCircle)
+    assertEquals(R.string.caregiverHomeErrorLoadCircle, vm.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun isLoadingCircle_isTrueAgainWhileANewActiveCircleLoads() {
+    val caregiverWithTwoCircles = caregiver.copy(circleIds = listOf("circle1", "circle2"))
+    val activeCircleId = MutableStateFlow<String?>("circle1")
+    val secondCircleRead = CompletableDeferred<Result<CareCircle>>()
+    coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiverWithTwoCircles)
+    every {
+      activeCircleRepository.activeCircleId("cg1", caregiverWithTwoCircles.circleIds)
+    } returns activeCircleId
+    coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
+    coEvery { circleRepo.getCircle("circle2") } coAnswers { secondCircleRead.await() }
+    coEvery { profileRepo.getProfile(any()) } returns Result.success(patient)
+    val vm = createVm()
+    assertFalse(vm.uiState.value.isLoadingCircle)
+
+    activeCircleId.value = "circle2"
+    assertTrue(vm.uiState.value.isLoadingCircle)
+
+    secondCircleRead.complete(Result.success(CareCircle(id = "circle2", patientId = "p1")))
+    assertFalse(vm.uiState.value.isLoadingCircle)
+  }
+
+  @Test
   fun clearErrorMsg_resetsError() {
     coEvery { profileRepo.getCurrentProfile() } returns Result.success(null)
     val vm = createVm()
@@ -213,5 +277,34 @@ class CaregiverHomeViewModelTest {
     vm.clearErrorMsg()
 
     assertNull(vm.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun defaultRepositoriesComeFromProviders() {
+    mockkObject(
+        ProfileRepositoryProvider.default,
+        CareCircleRepositoryProvider.default,
+        ActiveCircleRepositoryProvider.default,
+    )
+    try {
+      every { ProfileRepositoryProvider.default.repository } returns profileRepo
+      every { CareCircleRepositoryProvider.default.repository } returns circleRepo
+      every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
+      coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
+      coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
+      coEvery { profileRepo.getProfile("p1") } returns Result.success(patient)
+
+      val state = CaregiverHomeViewModel().uiState.value
+
+      assertEquals(caregiver, state.caregiver)
+      assertEquals(circle, state.careCircle)
+      assertFalse(state.isLoadingCircle)
+    } finally {
+      unmockkObject(
+          ProfileRepositoryProvider.default,
+          CareCircleRepositoryProvider.default,
+          ActiveCircleRepositoryProvider.default,
+      )
+    }
   }
 }

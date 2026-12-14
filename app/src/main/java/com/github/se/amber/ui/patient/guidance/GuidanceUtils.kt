@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -113,6 +114,7 @@ private val emptyRoute =
 object GuidanceTestTags {
   const val SCREEN = "guidance_screen"
   const val NO_DESTINATIONS = "guidance_no_destinations"
+  const val DESTINATIONS_LOADING = "guidance_destinations_loading"
   const val SEARCH_FIELD = "guidance_search_field"
   const val SEARCHING = "guidance_searching"
   const val SEARCH_ERROR = "guidance_search_error"
@@ -215,7 +217,13 @@ internal fun GuidanceChoosing(
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.padding(top = PATIENT_PADDING_SMALL),
     )
-    if (state.destinations.isEmpty()) {
+    if (state.isLoadingDestinations) {
+      CircularProgressIndicator(
+          modifier =
+              Modifier.align(Alignment.CenterHorizontally)
+                  .testTag(GuidanceTestTags.DESTINATIONS_LOADING)
+      )
+    } else if (state.destinations.isEmpty()) {
       GuidanceMessage(
           stringResource(R.string.guidanceNoDestinations),
           GuidanceTestTags.NO_DESTINATIONS,
@@ -700,6 +708,7 @@ private val previewDestinations =
 private val previewChoosing =
     GuidanceUIState(
         destinations = previewDestinations,
+        isLoadingDestinations = false,
         searchQuery = "EPFL",
         searchResults =
             listOf(

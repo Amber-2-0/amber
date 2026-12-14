@@ -3,6 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -52,6 +53,9 @@ internal class UploadCircle(
   private var loadFailed = false
   /** uid -> Person of each circle member whose profile was read; null while the profiles load */
   val members: StateFlow<Map<String, Person>?> = _members.asStateFlow()
+  private val _isLoading = MutableStateFlow(true)
+  /** true until the circle and its members' profiles are loaded, or the circle failed to load */
+  val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
   /**
    * Loads the care circle of the signed-in user's active circle, and follows it when the user picks
@@ -80,6 +84,7 @@ internal class UploadCircle(
       activeCircleRepo.activeCircleId(uid, profile.circleIds).collectLatest { circleId ->
         _circle.value = null // Prevents an upload to the previous circle while the new one loads
         _members.value = null // Stop members choices appearing during that load
+        _isLoading.value = true
         if (circleId == null) {
           failCircleLoad(MediaViewModelErrorMessage.NOT_SET_CARE_CIRCLE.messageRes)
           return@collectLatest
@@ -130,6 +135,7 @@ internal class UploadCircle(
   private fun failCircleLoad(@StringRes errorMsgRes: Int) {
     loadFailed = true
     pendingPeople.clear()
+    _isLoading.value = false
     onLoadFailed(errorMsgRes)
   }
 
@@ -150,6 +156,7 @@ internal class UploadCircle(
           .filterNotNull()
           .toMap()
     }
+    _isLoading.value = false
   }
 
   private companion object {

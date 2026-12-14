@@ -3,6 +3,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.createInvitation
 
@@ -52,6 +53,9 @@ private const val TAG = "CreateInvitationViewModel"
  * @property isCreating whether an invitation is being created.
  * @property isLoadingCircle whether the selected circle's name (and related info) is still loading;
  *   creation is disabled meanwhile.
+ * @property isLoadingInvitations whether the selected circle's invitations are still loading for
+ *   the first time; "no active code" waits for them. Not set again when they are refreshed after a
+ *   creation, so the list stays on screen.
  * @property codeToCopy the invitation code to place on the clipboard, or null when none is pending.
  * @property copiedMessageRes the message to show after that code is copied, or null when none is
  *   pending.
@@ -64,14 +68,20 @@ data class CreateInvitationUIState(
     val circleName: String? = null,
     val isCreating: Boolean = false,
     val isLoadingCircle: Boolean = false,
+    val isLoadingInvitations: Boolean = false,
     val codeToCopy: String? = null,
     @param:StringRes val copiedMessageRes: Int? = null,
-)
+) {
+  /** Whether the screen still waits for the circle or its first invitations. */
+  val isLoading: Boolean
+    get() = isLoadingCircle || isLoadingInvitations
+}
 
 /**
  * Loads the active care circle and creates invitation codes for it.
  *
- * A supplied [initialState] is used only by tests and skips automatic loading.
+ * A supplied [initialState] is used only by tests and skips automatic loading. Otherwise the screen
+ * starts loading the circle.
  *
  * @param initialState Optional test state.
  * @param profileRepository the signed-in caregiver's profile.
@@ -96,7 +106,8 @@ class CreateInvitationViewModel(
     private val connectivityMonitor: ConnectivityMonitor =
         ConnectivityMonitorProvider.default.monitor,
 ) : ViewModel() {
-  private val _uiState = MutableStateFlow(initialState ?: CreateInvitationUIState())
+  private val _uiState =
+      MutableStateFlow(initialState ?: CreateInvitationUIState(isLoadingCircle = true))
   val uiState: StateFlow<CreateInvitationUIState> = _uiState.asStateFlow()
   private var observeJob: Job? = null
 
@@ -194,6 +205,7 @@ class CreateInvitationViewModel(
                 codeToCopy = null,
                 copiedMessageRes = null,
                 isLoadingCircle = false,
+                isLoadingInvitations = false,
                 errorMsgRes = R.string.createInvitationErrorNoCircle,
             )
           }
@@ -218,6 +230,7 @@ class CreateInvitationViewModel(
             codeToCopy = null,
             copiedMessageRes = null,
             isLoadingCircle = false,
+            isLoadingInvitations = false,
             errorMsgRes = R.string.createInvitationErrorNoCircle,
         )
       }
@@ -261,9 +274,10 @@ class CreateInvitationViewModel(
             copiedMessageRes = null,
             errorMsgRes = null,
             isLoadingCircle = true,
+            isLoadingInvitations = true,
         )
       } else {
-        state.copy(isLoadingCircle = true)
+        state.copy(isLoadingCircle = true, isLoadingInvitations = true)
       }
     }
 
@@ -316,6 +330,7 @@ class CreateInvitationViewModel(
               state.copy(
                   invitations = invitations.filter { it.status != InvitationStatus.USED },
                   errorMsgRes = if (state.circleName == null) state.errorMsgRes else null,
+                  isLoadingInvitations = false,
               )
             }
           }
@@ -326,7 +341,7 @@ class CreateInvitationViewModel(
             if (state.selectedCircleId != circleId) {
               state
             } else {
-              state.copy(errorMsgRes = errorMsgRes)
+              state.copy(errorMsgRes = errorMsgRes, isLoadingInvitations = false)
             }
           }
         }
@@ -336,18 +351,23 @@ class CreateInvitationViewModel(
     val profile =
         profileRepository.getCurrentProfile().getOrElse { error ->
           Log.e(TAG, "Failed to load profile", error)
-          _uiState.update { it.copy(errorMsgRes = R.string.createInvitationErrorLoadProfile) }
+          stopLoading(R.string.createInvitationErrorLoadProfile)
           return null
         }
     if (profile == null) {
-      _uiState.update { it.copy(errorMsgRes = R.string.createInvitationErrorProfileNotFound) }
+      stopLoading(R.string.createInvitationErrorProfileNotFound)
       return null
     }
     if (profile.circleIds.none { it.isNotBlank() }) {
-      _uiState.update { it.copy(errorMsgRes = R.string.createInvitationErrorNoCircle) }
+      stopLoading(R.string.createInvitationErrorNoCircle)
       return null
     }
     return profile
+  }
+
+  /** Ends the loading with [errorMsgRes]: no circle will load. */
+  private fun stopLoading(@StringRes errorMsgRes: Int) {
+    _uiState.update { it.copy(errorMsgRes = errorMsgRes, isLoadingCircle = false) }
   }
 
   @StringRes

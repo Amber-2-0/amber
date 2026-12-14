@@ -3,6 +3,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
@@ -89,11 +90,19 @@ fun SeeMediasSpecificPersonScreen(
   val playbackStates by viewModel.playbackStates.collectAsStateWithLifecycle()
   // The ViewModel outlives the screen while it is in the back stack: pause the audio here
   LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onScreenHidden() } }
-  val name by viewModel.personName.collectAsStateWithLifecycle()
-  val personName = name ?: stringResource(R.string.seeMediasSpecificPersonUnknownName)
+  val nameState by viewModel.personName.collectAsStateWithLifecycle()
+  val personName =
+      (nameState as? PersonNameState.Loaded)?.name
+          ?: stringResource(R.string.seeMediasSpecificPersonUnknownName)
+  // The title and the empty message hold the name: they wait for it. A blocking error never loads
+  // it, so it shows the fallback
+  val shownState =
+      if (nameState == PersonNameState.Loading && uiState !is SeeGeneralMediasUIState.BlockingError)
+          SeeGeneralMediasUIState.Loading
+      else uiState
 
   SeeGeneralMedias(
-      uiState = uiState,
+      uiState = shownState,
       config = specificPersonScreenConfig,
       onRetry = viewModel::retry,
       onErrorDismissed = viewModel::clearErrorMsg,

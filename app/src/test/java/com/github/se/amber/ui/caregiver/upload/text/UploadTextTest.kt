@@ -2,6 +2,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -339,6 +340,36 @@ class UploadTextScreenTest {
   }
 
   @Test
+  fun whileThePeopleLoad_onlyTheTitleAndTheIndicatorShowForWhoIsInvolved() {
+    val isLoadingPeople = MutableStateFlow(true)
+    val viewModel = viewModel()
+    every { viewModel.isLoadingPeople } returns isLoadingPeople
+    showScreen(viewModel)
+
+    composeTestRule.onNodeWithText(string(R.string.personInvolvedTitle)).performScrollTo()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.LOADING)
+        .performScrollTo()
+        .assertIsDisplayed()
+    // "No one" could be wrong, and a person can only be added to a loaded circle
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.NO_PERSON_INVOLVED)
+        .assertDoesNotExist()
+    composeTestRule.onNodeWithText(string(R.string.personInvolvedEmpty)).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertDoesNotExist()
+
+    isLoadingPeople.value = false
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.LOADING).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.NO_PERSON_INVOLVED)
+        .performScrollTo()
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertIsDisplayed()
+  }
+
+  @Test
   fun darkPreviewShowsTheUploadTextScreen() {
     composeTestRule.setContent { UploadTextScreenDarkPreview(viewModel()) }
 
@@ -364,6 +395,7 @@ class UploadTextScreenTest {
     every { viewModel.events } returns emptyFlow()
     every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
+    every { viewModel.isLoadingPeople } returns MutableStateFlow(false)
     return viewModel
   }
 

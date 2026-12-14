@@ -131,6 +131,7 @@ class UploadPicturesTest {
     every { viewModel.careCircle } returns careCircleFlow
     every { viewModel.involvedOptions } returns involvedOptionsFlow
     every { viewModel.placeOptions } returns placeOptionsFlow
+    every { viewModel.isLoadingPeople } returns MutableStateFlow(false)
 
     uploadCallbackCount = 0
     goBackCallbackCount = 0

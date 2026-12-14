@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.createIntivation
 
@@ -132,10 +133,44 @@ class CreateInvitationScreenTest {
   }
 
   @Test
-  fun disablesCreateWhileLoadingCircle() {
-    setScreen(viewModel(CreateInvitationUIState(isLoadingCircle = true)))
+  fun whileTheCircleOrItsInvitationsLoad_onlyTheBarsAndTheIndicatorShow() {
+    val state = MutableStateFlow(CreateInvitationUIState(isLoadingCircle = true))
+    setScreen(viewModel = mockk(relaxed = true) { every { uiState } returns state })
 
-    composeTestRule.onNodeWithTag(CreateInvitationTestTags.CREATE_CARD).assertIsNotEnabled()
+    fun assertOnlyTheLoaderShows() {
+      composeTestRule.onNodeWithTag(CreateInvitationTestTags.LOADING).assertIsDisplayed()
+      composeTestRule
+          .onNodeWithTag(CreateInvitationTestTags.TITLE)
+          .assertTextEquals(string(R.string.createInvitationTitle))
+      composeTestRule
+          .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
+          .assertIsDisplayed()
+      // Neither the fallback title nor "no active code", which the loaded data could replace
+      composeTestRule.onNodeWithTag(CreateInvitationTestTags.CIRCLE_NAME).assertDoesNotExist()
+      composeTestRule
+          .onNodeWithText(string(R.string.createInvitationHeroTitle))
+          .assertDoesNotExist()
+      composeTestRule.onNodeWithTag(CreateInvitationTestTags.EMPTY_LIST).assertDoesNotExist()
+      composeTestRule.onNodeWithTag(CreateInvitationTestTags.CREATE_CARD).assertDoesNotExist()
+    }
+    assertOnlyTheLoaderShows()
+
+    // The name is known, but the list is not yet
+    state.value =
+        CreateInvitationUIState(circleName = "Grandma's circle", isLoadingInvitations = true)
+    composeTestRule.waitForIdle()
+    assertOnlyTheLoaderShows()
+
+    state.value = state.value.copy(isLoadingInvitations = false)
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(CreateInvitationTestTags.LOADING).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(CreateInvitationTestTags.CIRCLE_NAME)
+        .assertTextEquals(string(R.string.createInvitationForCircle, "Grandma's circle"))
+    composeTestRule
+        .onNodeWithTag(CreateInvitationTestTags.EMPTY_LIST)
+        .assertTextEquals(string(R.string.createInvitationListEmpty))
+    composeTestRule.onNodeWithTag(CreateInvitationTestTags.CREATE_CARD).assertIsEnabled()
   }
 
   @Test

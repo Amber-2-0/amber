@@ -6,6 +6,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -122,6 +123,7 @@ fun UploadAudioScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
+  val isLoadingPeople by viewModel.isLoadingPeople.collectAsStateWithLifecycle()
   val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
   val context = LocalContext.current
   // Configuration-aware resources
@@ -285,6 +287,7 @@ fun UploadAudioScreen(
               shownIds = uiState.common.shownIds,
               toggleShownId = viewModel::toggleShownId,
               onAddPerson = viewModel::onAddPerson,
+              isLoading = isLoadingPeople,
           )
 
           DisplayLocation(

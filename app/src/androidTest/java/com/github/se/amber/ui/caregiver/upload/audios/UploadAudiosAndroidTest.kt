@@ -113,6 +113,7 @@ class UploadAudiosAndroidTest {
     every { viewModel.uiState } returns uiStateFlow
     every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
+    every { viewModel.isLoadingPeople } returns MutableStateFlow(false)
     every { viewModel.events } returns emptyFlow()
   }
 

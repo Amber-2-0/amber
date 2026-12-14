@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -82,6 +84,7 @@ object CreateInvitationTestTags {
   const val CODE_LIST = "create_invitation_code_list"
   const val EMPTY_LIST = "create_invitation_empty_list"
   const val ERROR_MESSAGE = "create_invitation_error_message"
+  const val LOADING = "create_invitation_loading"
 
   // one per invitation: its code, its creation time, then its status
   fun codeRow(code: String) = "create_invitation_code_row_$code"
@@ -132,42 +135,51 @@ fun CreateInvitationScreen(
         )
       },
       content = { paddingValues ->
-        Column(
-            modifier =
-                Modifier.fillMaxSize()
-                    .padding(paddingValues)
-                    .verticalScroll(rememberScrollState())
-                    .padding(CAREGIVER_PADDING_BIG),
-            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
-        ) {
-          InvitationCodeCard(
-              circleName = uiState.circleName,
-              generatedCode = uiState.generatedCode,
-              isCreating = uiState.isCreating,
-              isLoadingCircle = uiState.isLoadingCircle,
-              onCreate = viewModel::createInvitation,
-              onCopy = viewModel::copyCode,
-          )
-          uiState.errorMsgRes?.let { errorMsgRes ->
+        if (uiState.isLoading) {
+          Box(
+              modifier = Modifier.fillMaxSize().padding(paddingValues),
+              contentAlignment = Alignment.Center,
+          ) {
+            CircularProgressIndicator(modifier = Modifier.testTag(CreateInvitationTestTags.LOADING))
+          }
+        } else {
+          Column(
+              modifier =
+                  Modifier.fillMaxSize()
+                      .padding(paddingValues)
+                      .verticalScroll(rememberScrollState())
+                      .padding(CAREGIVER_PADDING_BIG),
+              verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
+          ) {
+            InvitationCodeCard(
+                circleName = uiState.circleName,
+                generatedCode = uiState.generatedCode,
+                isCreating = uiState.isCreating,
+                onCreate = viewModel::createInvitation,
+                onCopy = viewModel::copyCode,
+            )
+            uiState.errorMsgRes?.let { errorMsgRes ->
+              Text(
+                  text = stringResource(errorMsgRes),
+                  modifier =
+                      Modifier.fillMaxWidth().testTag(CreateInvitationTestTags.ERROR_MESSAGE),
+                  color = MaterialTheme.colorScheme.error,
+                  style = MaterialTheme.typography.bodySmall,
+                  textAlign = TextAlign.Center,
+              )
+            }
             Text(
-                text = stringResource(errorMsgRes),
-                modifier = Modifier.fillMaxWidth().testTag(CreateInvitationTestTags.ERROR_MESSAGE),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
+                text = stringResource(R.string.createInvitationListHeader),
+                modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            InvitationList(
+                invitations = uiState.invitations,
+                locale = locale,
+                onCopy = viewModel::copyCode,
             )
           }
-          Text(
-              text = stringResource(R.string.createInvitationListHeader),
-              modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL),
-              color = MaterialTheme.colorScheme.primary,
-              style = MaterialTheme.typography.titleMedium,
-          )
-          InvitationList(
-              invitations = uiState.invitations,
-              locale = locale,
-              onCopy = viewModel::copyCode,
-          )
         }
       },
   )
@@ -178,11 +190,10 @@ fun CreateInvitationScreen(
  * created last with a copy button. The button comes first because that is the action, and the code
  * is what appears afterwards.
  *
- * @param circleName the active care circle this invitation is for, or null before it is known.
+ * @param circleName the active care circle this invitation is for, or null when its name could not
+ *   be loaded.
  * @param generatedCode the code created last, or null to show the placeholder.
  * @param isCreating whether a code is being created; the create button is disabled meanwhile.
- * @param isLoadingCircle whether the selected circle is still loading; the create button is
- *   disabled meanwhile.
  * @param onCreate called when the caregiver asks for a new code.
  * @param onCopy called with [generatedCode] when its copy button is tapped.
  */
@@ -191,7 +202,6 @@ private fun InvitationCodeCard(
     circleName: String? = null,
     generatedCode: String? = null,
     isCreating: Boolean = false,
-    isLoadingCircle: Boolean = false,
     onCreate: () -> Unit = {},
     onCopy: (String) -> Unit = {},
 ) {
@@ -221,7 +231,7 @@ private fun InvitationCodeCard(
       )
       DisplayCaregiverButton(
           onClick = onCreate,
-          enabled = !isCreating && !isLoadingCircle,
+          enabled = !isCreating,
           text = stringResource(R.string.createInvitationButton),
           style = MaterialTheme.typography.titleMedium,
           height = CAREGIVER_BUTTON_HEIGHT_MEDIUM,

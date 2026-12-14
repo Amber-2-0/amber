@@ -74,6 +74,7 @@ class UploadTranslationTest {
     every { viewModel.careCircle } returns MutableStateFlow(null)
     every { viewModel.involvedOptions } returns MutableStateFlow(options)
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
+    every { viewModel.isLoadingPeople } returns MutableStateFlow(false)
     every { viewModel.personCaptureRequests } returns emptyFlow()
     composeTestRule.setContent { UploadPictureScreen(viewModel = viewModel) }
     composeTestRule.waitForIdle()
