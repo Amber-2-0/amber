@@ -64,7 +64,7 @@ class DisplayCaregiverIconButtonTest {
         }
       }
     }
-    assertEquals(colors.primary, colorAt(CaregiverIconButtonStyle.MAIN))
+    assertEquals(colors.tertiary, colorAt(CaregiverIconButtonStyle.MAIN))
     assertEquals(colors.tertiaryContainer, colorAt(CaregiverIconButtonStyle.PEACH))
   }
 

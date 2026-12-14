@@ -345,7 +345,7 @@ fun DisplayCaregiverIconButton(
   val colorScheme = MaterialTheme.colorScheme
   val (resolvedContainer, resolvedContent) =
       when (buttonStyle) {
-        CaregiverIconButtonStyle.MAIN -> colorScheme.primary to colorScheme.onPrimary
+        CaregiverIconButtonStyle.MAIN -> colorScheme.tertiary to colorScheme.onTertiary
         CaregiverIconButtonStyle.PEACH ->
             colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
       }
