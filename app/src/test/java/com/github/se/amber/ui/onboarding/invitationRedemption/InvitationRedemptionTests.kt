@@ -31,7 +31,6 @@ import com.github.se.amber.data.invitation.InvitationRedemptionResult
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
-import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.onboarding.invitationRedemption.InvitationRedemptionPreview
 import com.github.se.amber.ui.onboarding.invitationRedemption.InvitationRedemptionScreen
@@ -178,7 +177,10 @@ class InvitationRedemptionUITests {
     setScreen()
 
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed().performClick()
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON)
+        .assertIsDisplayed()
+        .performClick()
     composeTestRule.waitForIdle()
 
     assertEquals(1, backCount)
