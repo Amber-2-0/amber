@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -212,6 +213,7 @@ fun AppointmentDetailsPopup(
       uiState.repeatRhythm?.let { rhythm ->
         val until = uiState.repeatUntil
         AppointmentDetailsLine(
+            isPatient = isPatient,
             icon = Icons.Outlined.Repeat,
             contentDescriptionRes = R.string.appointmentDetailsRepeatIcon,
             sentences =

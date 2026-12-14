@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -134,6 +135,13 @@ class AppointmentDetailsTest {
   private fun dateIcon(): SemanticsNodeInteraction =
       composeTestRule.onNodeWithContentDescription(
           resources.getString(R.string.appointmentDetailsDateIcon),
+          useUnmergedTree = true,
+      )
+
+  /** The repeat icon of the popup, whose size tells whether the patient or caregiver one is used. */
+  private fun repeatIcon(): SemanticsNodeInteraction =
+      composeTestRule.onNodeWithContentDescription(
+          resources.getString(R.string.appointmentDetailsRepeatIcon),
           useUnmergedTree = true,
       )
 
@@ -275,6 +283,16 @@ class AppointmentDetailsTest {
             resources.getString(R.string.appointmentDetailsRepeats, rhythm.asString(resources)),
         )
         .assertIsDisplayed()
+    repeatIcon().assertWidthIsEqualTo(PATIENT_ICON_SIZE)
+  }
+
+  @Test
+  fun caregiverRepeatLineUsesCaregiverIconSize() {
+    setPopup(
+        filledState.copy(repeatRhythm = recurrenceRhythm(RecurrenceUnit.WEEK, 2)),
+        isPatient = false,
+    )
+    repeatIcon().assertWidthIsEqualTo(CAREGIVER_ICON_SIZE)
   }
 
   @Test
