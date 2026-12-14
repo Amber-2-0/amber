@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.boardOfPeople
 
@@ -7,13 +8,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -59,8 +58,6 @@ fun DisplayBoardOfPeoplePerson(
       modifier =
           modifier
               .fillMaxWidth()
-              // Clipping before clickable makes the click flash round.
-              .clip(CircleShape)
               .clickable { onClick(person.id) }
               .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier),
       horizontalAlignment = Alignment.CenterHorizontally,
