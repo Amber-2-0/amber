@@ -138,7 +138,9 @@ class AppointmentDetailsTest {
           useUnmergedTree = true,
       )
 
-  /** The repeat icon of the popup, whose size tells whether the patient or caregiver one is used. */
+  /**
+   * The repeat icon of the popup, whose size tells whether the patient or caregiver one is used.
+   */
   private fun repeatIcon(): SemanticsNodeInteraction =
       composeTestRule.onNodeWithContentDescription(
           resources.getString(R.string.appointmentDetailsRepeatIcon),
