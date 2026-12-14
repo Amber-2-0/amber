@@ -8,6 +8,7 @@ import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,6 +88,7 @@ class LocationFieldTest {
     val field = newField()
 
     field.setQuery(" " + "L".repeat(MIN_PLACE_QUERY_LENGTH - 1) + " ")
+    field.searchNow()
     advanceUntilIdle()
 
     assertTrue(search.queries.isEmpty())
@@ -157,7 +159,30 @@ class LocationFieldTest {
   }
 
   @Test
-  fun searchNowSkipsTheWait() {
+  fun shorteningTheQueryCancelsThePositionWaitEvenIfItReturnsALatePoint() {
+    val gate = CompletableDeferred<GeoLocation?>()
+    var cancelled = false
+    val field = newField {
+      try {
+        gate.await()
+      } catch (_: CancellationException) {
+        cancelled = true
+        nearPoint
+      }
+    }
+    field.setQuery("Lausanne")
+    advanceUntilIdle()
+
+    field.setQuery("La")
+    runCurrent()
+
+    assertTrue(cancelled)
+    assertTrue(search.queries.isEmpty())
+    assertEquals(LocationUIState(query = "La"), field.state.value)
+  }
+
+  @Test
+  fun searchNowSkipsTheWaitAndReplacesThePendingSearch() {
     search.answer = { _, _ -> Result.success(listOf(FoundPlace(lausanne))) }
     val field = newField()
 
@@ -170,6 +195,20 @@ class LocationFieldTest {
 
     assertEquals(listOf("Lausanne" to null), search.queries)
     assertEquals(listOf(FoundPlace(lausanne)), field.state.value.suggestions)
+    advanceUntilIdle()
+    assertEquals(1, search.queries.size)
+  }
+
+  @Test
+  fun pickingAPlaceCancelsThePauseAndTheKeyboardDoesNotSearchItsName() {
+    val field = newField()
+    field.setQuery("Lau")
+    field.select(lausanne)
+    field.searchNow()
+    advanceUntilIdle()
+
+    assertTrue(search.queries.isEmpty())
+    assertEquals(lausanne, field.state.value.pickedPlace)
   }
 
   @Test

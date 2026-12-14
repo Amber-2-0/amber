@@ -800,8 +800,7 @@ class MediaMapViewModelTest {
     scheduler.runCurrent()
 
     viewModel.updateSearchQuery("Geneva")
-    // The old search is cancelled once the new query is sent, well before its own result is due
-    scheduler.advanceTimeBy(LocationField.SEARCH_DEBOUNCE.inWholeMilliseconds)
+    // Editing cancels the old request before the new typing pause ends.
     scheduler.runCurrent()
 
     check(lateResultReturned) { "The old search didn't return after being cancelled" }

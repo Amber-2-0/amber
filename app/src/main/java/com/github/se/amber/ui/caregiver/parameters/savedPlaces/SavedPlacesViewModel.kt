@@ -1,5 +1,4 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
@@ -167,9 +166,6 @@ internal const val HERE_MAX_ACCURACY_METERS = 50.0
 /** How long "I'm here now" waits for a precise position. */
 internal const val HERE_TIMEOUT_MILLIS = 30_000L
 
-/** How long the caregiver must pause typing before an address search is sent. */
-internal val PLACE_SEARCH_DEBOUNCE = LocationField.SEARCH_DEBOUNCE
-
 /**
  * Lets a caregiver keep the saved places of their active care circle: the live list, adding a place
  * found by address or where they stand, renaming and deleting one. Switching the active circle
@@ -196,7 +192,7 @@ class SavedPlacesViewModel(
     placeSearchRepository: PlaceSearchRepository? = null,
     locationUpdatesRepository: LocationUpdatesRepository? = null,
     connectivityMonitor: ConnectivityMonitor? = null,
-    placeSearchDebounce: Duration = PLACE_SEARCH_DEBOUNCE,
+    placeSearchDebounce: Duration = LocationField.SEARCH_DEBOUNCE,
     private val savedState: SavedStateHandle? = null,
 ) : ViewModel() {
 
@@ -210,7 +206,6 @@ class SavedPlacesViewModel(
   private val placesRepositoryOverride = placesRepository
   private val profileRepositoryOverride = profileRepository
   private val activeCircleRepositoryOverride = activeCircleRepository
-  private val placeSearchRepositoryOverride = placeSearchRepository
   private val locationUpdatesRepositoryOverride = locationUpdatesRepository
   private val connectivityMonitorOverride = connectivityMonitor
 
@@ -223,9 +218,6 @@ class SavedPlacesViewModel(
   }
   private val activeCircleRepository: ActiveCircleRepository by lazy {
     activeCircleRepositoryOverride ?: ActiveCircleRepositoryProvider.default.repository
-  }
-  private val placeSearchRepository: PlaceSearchRepository by lazy {
-    placeSearchRepositoryOverride ?: PlaceSearchRepositoryProvider.default.repository
   }
   private val locationUpdatesRepository: LocationUpdatesRepository by lazy {
     locationUpdatesRepositoryOverride ?: LocationUpdatesRepositoryProvider.default.repository
@@ -295,19 +287,15 @@ class SavedPlacesViewModel(
   private var loadJob: Job? = null
   private var hereJob: Job? = null
 
-  /**
-   * The address search, looking around the circle's saved places first. The repository is read at
-   * each search, so preview/test ViewModels with only [initialState] never touch Firebase.
-   */
-  private val locationField =
-      LocationField(
-          { query, near ->
-            this@SavedPlacesViewModel.placeSearchRepository.searchNear(query, near)
-          },
-          viewModelScope,
-          near = { (loaded.value as? Loaded.Places)?.places?.map { it.location }?.centerOrNull() },
-          debounce = placeSearchDebounce,
-      )
+  /** Previews with a fixed state do not need the search repository. */
+  private val locationField by lazy {
+    LocationField(
+        placeRepo = placeSearchRepository ?: PlaceSearchRepositoryProvider.default.repository,
+        scope = viewModelScope,
+        near = { (loaded.value as? Loaded.Places)?.places?.map { it.location }?.centerOrNull() },
+        debounce = placeSearchDebounce,
+    )
+  }
 
   init {
     if (initialState == null) {

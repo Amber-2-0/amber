@@ -1,6 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -36,6 +36,7 @@ import com.github.se.amber.model.location.toGeoLocation
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
+import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.clearMocks
 import io.mockk.coEvery
@@ -578,6 +579,23 @@ class SavedPlacesViewModelTest {
         assertTrue(viewModel.content.isSearching)
         viewModel.closeForm()
         assertFalse(viewModel.content.isSearching)
+      }
+
+  @Test
+  fun addressSearch_showsAnAlreadyAvailableAnswerAfterTheTypingPause() =
+      runTest(dispatcher) {
+        val expected = listOf(FoundPlace(LAUSANNE, LAUSANNE_ADDRESS))
+        search.answers["Lausanne"] = CompletableDeferred(Result.success(expected))
+        val viewModel = createViewModel(placeSearchDebounce = LocationField.SEARCH_DEBOUNCE)
+
+        viewModel.setAddressQuery("Lausanne")
+        assertTrue(viewModel.content.isSearching)
+        assertTrue(search.near.isEmpty())
+        advanceUntilIdle()
+
+        assertEquals(expected, viewModel.content.searchResults)
+        assertFalse(viewModel.content.isSearching)
+        assertNull(viewModel.content.searchErrorRes)
       }
 
   @Test

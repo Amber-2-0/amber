@@ -15,20 +15,14 @@ import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * Represents a place field: the place the user searches for, and the place picked.
@@ -82,7 +76,7 @@ fun CareCircle.pickablePlaces(): Map<String, Place> = places.filterValues {
  */
 class LocationField(
     private val placeRepo: PlaceSearchRepository,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     initial: LocationUIState = LocationUIState(),
     private val near: suspend () -> GeoLocation? = { null },
     private val debounce: Duration = SEARCH_DEBOUNCE,
@@ -90,23 +84,7 @@ class LocationField(
   private val _state = MutableStateFlow(initial)
   val state: StateFlow<LocationUIState> = _state.asStateFlow()
 
-  /**
-   * What the user types, searched once they stop typing. Not a StateFlow: a retry sends the same
-   * text again, and a StateFlow would drop it as unchanged.
-   */
-  private val queries =
-      MutableSharedFlow<String>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-
-  /** Searches that must run now, without waiting for [debounce] (retry, keyboard search). */
-  private val immediateQueries =
-      MutableSharedFlow<String>(
-          extraBufferCapacity = 1,
-          onBufferOverflow = BufferOverflow.DROP_OLDEST,
-      )
-
-  init {
-    searchAsTyped(scope)
-  }
+  private var searchJob: Job? = null
 
   /**
    * Updates the text typed by the user; it is looked up once they stop typing. Any place picked
@@ -119,15 +97,7 @@ class LocationField(
     // Nothing changed: no new search will come, so it mustn't look like one is running. A picked
     // place is still dropped, even when its name is the same text (or empty)
     if (cleaned == _state.value.query && _state.value.pickedPlace == null) return
-    _state.update {
-      val next = LocationUIState(query = cleaned, suggestions = it.suggestions)
-      val willSearch = next.isLongEnoughToSearch
-      next.copy(
-          isSearching = willSearch,
-          suggestions = if (willSearch) next.suggestions else emptyList(),
-      )
-    }
-    queries.tryEmit(cleaned)
+    search(cleaned, debounce)
   }
 
   /**
@@ -136,9 +106,7 @@ class LocationField(
    */
   fun retry() {
     val current = _state.value
-    if (!current.searchFailed) return
-    _state.update { it.copy(isSearching = true, searchFailed = false) }
-    queries.tryEmit(current.query)
+    if (current.searchFailed) search(current.query, debounce)
   }
 
   /**
@@ -146,10 +114,8 @@ class LocationField(
    * keyboard's search key. A short query is ignored.
    */
   fun searchNow() {
-    val query = _state.value.query
-    if (!isPlaceQueryLongEnough(query)) return
-    _state.update { it.copy(isSearching = true, searchFailed = false) }
-    immediateQueries.tryEmit(query)
+    val current = _state.value
+    if (current.pickedPlace == null) search(current.query, Duration.ZERO)
   }
 
   /**
@@ -160,6 +126,7 @@ class LocationField(
    */
   fun select(place: GeoLocation, displayQuery: String = place.placeName.orEmpty()) {
     if (place.lat == null || place.lng == null) return // not a point on the map
+    searchJob?.cancel()
     _state.value = LocationUIState(query = displayQuery, pickedPlace = place)
   }
 
@@ -179,39 +146,30 @@ class LocationField(
   }
 
   /**
-   * Looks up real places matching what the user types. Typed text waits for [debounce]; [searchNow]
-   * and a failed [retry] that re-emits can also run at once via [immediateQueries]. A newer query
-   * cancels the search still running for an older one, including a [near] that is still waiting for
-   * a position.
+   * Replaces the whole search, including the typing pause and the wait for a position. This also
+   * lets the keyboard's search key replace a pending search for the same text.
    */
-  @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-  private fun searchAsTyped(scope: CoroutineScope) {
-    merge(queries.debounce(debounce), immediateQueries)
-        .filter { isPlaceQueryLongEnough(it) }
-        .mapLatest { query -> query to placeRepo.searchNear(query, near = near()) }
-        .onEach { (query, result) -> showResult(query, result) }
-        .launchIn(scope)
-  }
-
-  /**
-   * Shows the places found for [query], unless the user has typed something else or picked a place
-   * since.
-   *
-   * @param query The text that was searched.
-   * @param result The places found, or why the search failed.
-   */
-  private fun showResult(query: String, result: Result<List<FoundPlace>>) {
-    val current = _state.value
-    if (current.query != query || current.pickedPlace != null) return
-    result
-        .onSuccess { places ->
-          _state.update { it.copy(suggestions = places, isSearching = false) }
-        }
-        .onFailure {
-          _state.update {
-            it.copy(suggestions = emptyList(), isSearching = false, searchFailed = true)
-          }
-        }
+  private fun search(query: String, wait: Duration) {
+    searchJob?.cancel()
+    val field = LocationUIState(query = query)
+    if (!field.isLongEnoughToSearch) {
+      _state.value = field
+      return
+    }
+    _state.value = field.copy(isSearching = true, suggestions = _state.value.suggestions)
+    searchJob = scope.launch {
+      delay(wait)
+      val point = near()
+      ensureActive()
+      val result = placeRepo.searchNear(query, near = point)
+      // Some sources can still return an answer after cancellation.
+      ensureActive()
+      _state.value =
+          field.copy(
+              suggestions = result.getOrNull().orEmpty(),
+              searchFailed = result.isFailure,
+          )
+    }
   }
 
   internal companion object {
