@@ -23,9 +23,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 
 /**
@@ -180,17 +182,14 @@ class LocationField(
    * Looks up real places matching what the user types. Typed text waits for [debounce]; [searchNow]
    * and a failed [retry] that re-emits can also run at once via [immediateQueries]. A newer query
    * cancels the search still running for an older one, including a [near] that is still waiting for
-   * a position. [Duration.ZERO] skips [debounce] so tests search without needing a dispatcher tick.
-   * A short query also goes through here so [mapLatest] cancels the previous search.
+   * a position.
    */
   @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
   private fun searchAsTyped(scope: CoroutineScope) {
-    val typedQueries = if (debounce <= Duration.ZERO) queries else queries.debounce(debounce)
-    merge(typedQueries, immediateQueries)
-        .mapLatest { query ->
-          if (!isPlaceQueryLongEnough(query)) return@mapLatest
-          showResult(query, placeRepo.searchNear(query, near = near()))
-        }
+    merge(queries.debounce(debounce), immediateQueries)
+        .filter { isPlaceQueryLongEnough(it) }
+        .mapLatest { query -> query to placeRepo.searchNear(query, near = near()) }
+        .onEach { (query, result) -> showResult(query, result) }
         .launchIn(scope)
   }
 
