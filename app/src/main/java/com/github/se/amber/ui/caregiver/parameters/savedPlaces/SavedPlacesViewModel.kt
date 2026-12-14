@@ -357,6 +357,8 @@ class SavedPlacesViewModel(
   fun setAddressQuery(query: String) {
     clearHere()
     locationField.setQuery(query)
+    // Mirror at once: short/blank clears must show before any in-flight search settles.
+    showAddressSearch(locationField.state.value)
   }
 
   /**
@@ -378,6 +380,7 @@ class SavedPlacesViewModel(
    */
   fun clearAddressSearch() {
     locationField.setQuery("")
+    showAddressSearch(locationField.state.value)
   }
 
   /**
