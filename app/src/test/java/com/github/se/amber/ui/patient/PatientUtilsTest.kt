@@ -18,11 +18,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -36,6 +40,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -75,6 +80,8 @@ class PatientUtilsTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private val context: Context = ApplicationProvider.getApplicationContext()
+
+  private lateinit var iconButtonColors: ColorScheme
 
   // ---------- DisplayPatientTitle ----------
 
@@ -766,6 +773,28 @@ class PatientUtilsTest {
     composeTestRule.onNodeWithTag("custom_icon_button").assertIsDisplayed()
   }
 
+  @Test
+  fun iconButton_eachStyleHasItsColors() {
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        iconButtonColors = MaterialTheme.colorScheme
+        Column {
+          PatientIconButtonStyle.entries.forEach {
+            DisplayPatientIconButton(testTag = it.name, buttonStyle = it)
+          }
+        }
+      }
+    }
+
+    assertEquals(iconButtonColors.primary, iconButtonColorAt(PatientIconButtonStyle.PRIMARY))
+    assertEquals(iconButtonColors.tertiary, iconButtonColorAt(PatientIconButtonStyle.MAIN))
+  }
+
+  private fun iconButtonColorAt(style: PatientIconButtonStyle): Color {
+    val pixels = composeTestRule.onNodeWithTag(style.name).captureToImage().toPixelMap()
+    return pixels[ICON_BUTTON_CONTAINER_X, pixels.height / 2]
+  }
+
   // ---------- DisplayPatientTextField ----------
 
   @Test
@@ -1082,5 +1111,8 @@ class PatientUtilsTest {
     const val DIALOG_DETAIL = "Details"
     const val DIALOG_CONFIRM_TEXT = "Stop"
     const val DIALOG_DISMISS_TEXT = "Keep going"
+
+    /** Inside the icon button fill, away from the edge. */
+    const val ICON_BUTTON_CONTAINER_X = 8
   }
 }

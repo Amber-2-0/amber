@@ -5,6 +5,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
@@ -72,6 +73,7 @@ import com.github.se.amber.ui.media.rememberPictureZoomState
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientIconButton
 import com.github.se.amber.ui.patient.DisplayPatientTextField
+import com.github.se.amber.ui.patient.PatientIconButtonStyle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
@@ -497,6 +499,7 @@ internal fun MapRecenterButton(modifier: Modifier = Modifier, onRecenter: () -> 
       shape = MaterialTheme.shapes.medium,
       onClick = onRecenter,
       testTag = MapTestTags.RECENTER,
+      buttonStyle = PatientIconButtonStyle.MAIN,
   )
 }
 

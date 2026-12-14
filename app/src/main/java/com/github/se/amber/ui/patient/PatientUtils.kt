@@ -327,6 +327,14 @@ fun DisplayPatientButton(
   }
 }
 
+/** How a [DisplayPatientIconButton] is colored. */
+enum class PatientIconButtonStyle {
+  /** Dark rust (`primary` / `onPrimary`), the previous default for existing call sites. */
+  PRIMARY,
+  /** Warm orange (`tertiary` / `onTertiary`), matching the caregiver MAIN icon button. */
+  MAIN,
+}
+
 /**
  * Displays a patient button holding an icon, or a loading spinner. It is round unless [shape] says
  * otherwise, such as the rounded square of a map control.
@@ -344,6 +352,7 @@ fun DisplayPatientButton(
  * @param onClick callback invoked when the button is selected
  * @param testTag test tag of the button
  * @param spinnerTestTag test tag of the spinner. No tag is set when empty.
+ * @param buttonStyle how the button is colored. Defaults to [PatientIconButtonStyle.PRIMARY].
  */
 @NonRestartableComposable
 @Composable
@@ -357,8 +366,14 @@ fun DisplayPatientIconButton(
     onClick: () -> Unit = {},
     testTag: String = PatientUtilsTestTags.ICON_BUTTON,
     spinnerTestTag: String = "",
+    buttonStyle: PatientIconButtonStyle = PatientIconButtonStyle.PRIMARY,
 ) {
-  val contentColor = MaterialTheme.colorScheme.onPrimary
+  val colorScheme = MaterialTheme.colorScheme
+  val (resolvedContainer, resolvedContent) =
+      when (buttonStyle) {
+        PatientIconButtonStyle.PRIMARY -> colorScheme.primary to colorScheme.onPrimary
+        PatientIconButtonStyle.MAIN -> colorScheme.tertiary to colorScheme.onTertiary
+      }
   FilledIconButton(
       onClick = onClick,
       enabled = enabled,
@@ -370,11 +385,10 @@ fun DisplayPatientIconButton(
       shape = shape,
       colors =
           IconButtonDefaults.filledIconButtonColors(
-              containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = contentColor,
-              disabledContainerColor =
-                  MaterialTheme.colorScheme.primary.copy(alpha = DISABLED_ALPHA),
-              disabledContentColor = contentColor.copy(alpha = DISABLED_ALPHA),
+              containerColor = resolvedContainer,
+              contentColor = resolvedContent,
+              disabledContainerColor = resolvedContainer.copy(alpha = DISABLED_ALPHA),
+              disabledContentColor = resolvedContent.copy(alpha = DISABLED_ALPHA),
           ),
   ) {
     if (showSpinner) {
