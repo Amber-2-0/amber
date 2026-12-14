@@ -42,7 +42,7 @@ Example: `containerColor = MaterialTheme.colorScheme.primary` goes with `content
 Separate areas with a tone (`surfaceContainer`), not with a colored border.
 
 #### Shapes
-- MUST use `MaterialTheme.shapes.<size>`: `medium` for cards and list rows, `large` for caregiver buttons and text fields, `extraLarge` for patient buttons and dialogs.
+- MUST use `MaterialTheme.shapes.<size>`: `medium` for cards, list rows, and patient text fields, `large` for caregiver buttons and caregiver text fields, `extraLarge` for patient buttons and dialogs.
 
 #### Buttons
 - All buttons of the same kind use the same container color, content color, shape and text size. Do not restyle a button locally. Use the Helper function.
