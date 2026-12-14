@@ -241,9 +241,6 @@ const val CALENDAR_WIDTH_FRACTION = 1f
 /** A day cell of the calendar is a square. */
 const val CALENDAR_CELL_ASPECT_RATIO = 1f
 
-/** Thickness of the circle drawn around a day of the calendar that has an appointment. */
-val CALENDAR_CIRCLE_THICKNESS = 2.dp
-
 // ------- BOARD OF PEOPLE -------
 /**
  * Narrowest a person cell of the board of people gets. The grid fits as many columns as it can with

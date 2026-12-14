@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
@@ -370,7 +371,7 @@ class PatientHomeScreenTest {
     composeTestRule
         .onNodeWithTag(PatientHomeTestTags.CALENDAR_TITLE)
         .assertTextEquals("Tous les événements")
-    composeTestRule.onNodeWithText("Un jour entouré a un événement.").assertExists()
+    composeTestRule.onNodeWithText("Un cercle indique un événement.").assertExists()
     composeTestRule.onNodeWithText("Cliquez sur un jour pour voir ses événements.").assertExists()
   }
 
@@ -378,7 +379,10 @@ class PatientHomeScreenTest {
   private fun monthTitleFontSize(): TextUnit = fontSizeOf(CalendarTestTags.MONTH_TITLE)
 
   /** Font size of the text tagged [tag], as it is drawn. */
-  private fun fontSizeOf(tag: String): TextUnit {
+  private fun fontSizeOf(tag: String): TextUnit = textStyleOf(tag).fontSize
+
+  /** Style of the text tagged [tag], as it is drawn. */
+  private fun textStyleOf(tag: String): TextStyle {
     val results = mutableListOf<TextLayoutResult>()
     composeTestRule
         .onNodeWithTag(tag)
@@ -386,7 +390,7 @@ class PatientHomeScreenTest {
         .config[SemanticsActions.GetTextLayoutResult]
         .action
         ?.invoke(results)
-    return results.first().layoutInput.style.fontSize
+    return results.first().layoutInput.style
   }
 
   // The test renders the screen once, then checks that the calendar is displayed with the sizes of
@@ -408,6 +412,11 @@ class PatientHomeScreenTest {
     assertEquals(
         Typography().headlineMedium.fontSize,
         fontSizeOf(PatientHomeTestTags.CALENDAR_TITLE),
+    )
+    // Written like the greeting at the top of the screen.
+    assertEquals(
+        textStyleOf(PatientHomeTestTags.GREETINGS).color,
+        textStyleOf(PatientHomeTestTags.CALENDAR_TITLE).color,
     )
     val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()
     assertTrue(title.getBoundsInRoot().bottom <= calendar.top)

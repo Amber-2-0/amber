@@ -793,7 +793,7 @@
     <string name="calendarNextMonth">Mois suivant</string>
     <string name="calendarErrorLoadAppointments">Impossible de charger les rendez-vous</string>
     <string name="calendarTitle">Tous les événements</string>
-    <string name="calendarHintCircle">Un jour entouré a un événement.</string>
+    <string name="calendarHintCircle">Un cercle indique un événement.</string>
     <string name="calendarHintClickPatient">Cliquez sur un jour pour voir ses événements.</string>
     <string name="calendarHintClickCaregiver">Cliquez sur un jour pour voir ses événements ou en ajouter un.</string>
 

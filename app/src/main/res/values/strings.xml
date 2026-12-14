@@ -772,7 +772,7 @@
     <string name="calendarNextMonth">Next month</string>
     <string name="calendarErrorLoadAppointments">Could not load the appointments</string>
     <string name="calendarTitle">All events</string>
-    <string name="calendarHintCircle">A circled day has an event.</string>
+    <string name="calendarHintCircle">A circle marks an event.</string>
     <string name="calendarHintClickPatient">Tap a day to see its events.</string>
     <string name="calendarHintClickCaregiver">Tap a day to see its events or to add one.</string>
 

@@ -2,18 +2,34 @@
 
 package com.github.se.amber.ui.calendar
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import com.github.se.amber.R
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.occurrencesIn
 import com.github.se.amber.model.calendar.dayWindow
 import com.github.se.amber.model.calendar.toLocalDate
+import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS_PATIENT
+import com.github.se.amber.ui.theme.PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import java.time.DayOfWeek
@@ -23,6 +39,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import com.github.se.amber.ui.utils.DisplayInformation
 import java.util.Locale
 
 /**
@@ -48,6 +65,67 @@ internal fun calendarTitleTextStyle(isPatient: Boolean = true): TextStyle =
 @Composable
 internal fun calendarBodyTextStyle(isPatient: Boolean = true): TextStyle =
     if (isPatient) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium
+
+/**
+ * Text style of the current date: the size of the other day numbers, in a title style (bolder than
+ * body text), so today stands out by its weight and not only by its color.
+ *
+ * @param isPatient Boolean indicating if the user viewing the calendar is a Patient.
+ * @return the typography style to apply to the number of the current date.
+ */
+@Composable
+internal fun calendarTodayTextStyle(isPatient: Boolean = true): TextStyle =
+    if (isPatient) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall
+
+/**
+ * The hint under the calendar. First a filled circle, the same as on a day with an appointment,
+ * then "A circle marks an event". Under it, with the information icon, what a click on a day does:
+ * a caregiver can also add an event, a patient can only see them.
+ *
+ * @param modifier modifier applied to the whole hint, for example its test tag.
+ * @param isPatient Boolean indicating if the user viewing the calendar is a Patient. A patient
+ *   gets larger text and a larger circle and icon, and the sentence without adding an event.
+ */
+@Composable
+fun CalendarHint(modifier: Modifier = Modifier, isPatient: Boolean = true) {
+  val style = calendarBodyTextStyle(isPatient)
+  val size = calendarIconSize(isPatient)
+  val color = MaterialTheme.colorScheme.onSurfaceVariant
+  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(PADDING_MINI)) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(PADDING_MINI),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      // Decorative: the sentence next to it says what it means.
+      Box(
+          modifier =
+              Modifier.size(size)
+                  .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
+                  .testTag(CalendarTestTags.HINT_CIRCLE)
+      )
+      Text(text = stringResource(R.string.calendarHintCircle), style = style, color = color)
+    }
+    DisplayInformation(
+        sentences =
+            listOf(
+                stringResource(
+                    if (isPatient) R.string.calendarHintClickPatient
+                    else R.string.calendarHintClickCaregiver
+                )
+            ),
+        style = style,
+        size = size,
+        color = color,
+    )
+  }
+}
+
+/** Preview of [CalendarHint] for a caregiver. */
+@Preview(showBackground = true)
+@Composable
+internal fun CalendarHintPreview() {
+  AmberAppTheme { CalendarHint(isPatient = false) }
+}
 
 /**
  * Size of the month arrows of the calendar, and of the icons of the appointment details popup.
