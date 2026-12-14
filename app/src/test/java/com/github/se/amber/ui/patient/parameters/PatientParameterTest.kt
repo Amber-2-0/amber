@@ -19,9 +19,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
-import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.Tab
+import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -95,7 +95,7 @@ class PatientParameterScreenTest {
 
     // An icon alone is not enough for a patient: each one comes with the name of its action
     composeTestRule
-        .onAllNodesWithTag(DisplayBoxWithIconTextTestTags.ICON, useUnmergedTree = true)
+        .onAllNodesWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_ICON, useUnmergedTree = true)
         .assertCountEquals(2)
     composeTestRule
         .onNodeWithTag(PatientParameterTestTags.SIGN_OUT_BUTTON)

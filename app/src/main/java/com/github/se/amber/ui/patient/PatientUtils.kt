@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,6 +87,7 @@ import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.theme.SURFACE_BIG
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 
@@ -97,6 +99,10 @@ object PatientUtilsTestTags {
   const val BUTTON_ICON_BOX = "PatientUtils_test_tag_button_icon_box"
   const val BUTTON_CHEVRON = "PatientUtils_test_tag_button_chevron"
   const val ICON_BUTTON = "PatientUtils_test_tag_icon_button"
+  const val BOX_WITH_ICON_TEXT_ICON = "PatientUtils_test_tag_box_with_icon_text_icon"
+  const val BOX_WITH_ICON_TEXT_TEXT = "PatientUtils_test_tag_box_with_icon_text_text"
+  const val BOX_WITH_ICON_TEXT_BOX = "PatientUtils_test_tag_box_with_icon_text_box"
+  const val BOX_WITH_ICON_TEXT_CHEVRON = "PatientUtils_test_tag_box_with_icon_text_chevron"
   const val TEXT_FIELD = "PatientUtils_test_tag_text_field"
   const val TEXT_FIELD_ERROR = "PatientUtils_test_tag_text_field_error"
   const val DIALOG = "PatientUtils_test_tag_dialog"
@@ -406,6 +412,127 @@ fun DisplayPatientIconButton(
           imageVector = icon,
           contentDescription = null,
           modifier = Modifier.size(PATIENT_ICON_SIZE),
+      )
+    }
+  }
+}
+
+/** How a [DisplayPatientBoxWithIconText] row is colored. */
+enum class PatientBoxWithIconTextStyle {
+  /** Peach row (`tertiaryContainer`), with text and chevron in `onSurface`. */
+  MAIN,
+  /** Selected-tab tonal row (`secondaryContainer` / `onSecondaryContainer`). */
+  NEUTRAL,
+}
+
+/**
+ * Displays a tinted, fully clickable patient row with a circular icon and a label. Use it for one
+ * entry in a list of actions on a patient screen.
+ *
+ * Patient defaults: [MaterialTheme.typography.headlineSmall], [SURFACE_BIG], and
+ * [PATIENT_PADDING_SMALL]. The icon circle stays white with a primary icon unless the caller
+ * overrides [iconContainerColor] / [iconColor].
+ *
+ * @param modifier The modifier applied to the action container.
+ * @param icon The icon shown inside the circle.
+ * @param contentDescription The accessibility description of the icon. Leave it empty when [text]
+ *   already names the action, so that it is not read twice.
+ * @param text The text displayed next to the icon.
+ * @param style The typography style of [text].
+ * @param rowStyle How the row background and text/chevron colors are paired.
+ * @param iconContainerColor The color of the circle behind the icon.
+ * @param iconColor The color of the icon; it MUST be the `on` color of [iconContainerColor].
+ * @param iconTextSpacing The space between the icon and the text.
+ * @param iconBoxSize The size of the circle behind the icon.
+ * @param contentPadding The padding inside the row.
+ * @param showChevron whether a trailing chevron marks that the row opens another screen.
+ * @param onClick The callback invoked when the row is pressed.
+ */
+@Composable
+fun DisplayPatientBoxWithIconText(
+    modifier: Modifier = Modifier,
+    icon: ImageVector = Icons.Outlined.BlurOn,
+    contentDescription: String = "",
+    text: String = "",
+    style: TextStyle = MaterialTheme.typography.headlineSmall,
+    rowStyle: PatientBoxWithIconTextStyle = PatientBoxWithIconTextStyle.MAIN,
+    iconContainerColor: Color = MaterialTheme.colorScheme.surface,
+    iconColor: Color = MaterialTheme.colorScheme.primary,
+    iconTextSpacing: Dp = PATIENT_PADDING_MEDIUM,
+    iconBoxSize: Dp = SURFACE_BIG,
+    contentPadding: Dp = PATIENT_PADDING_SMALL,
+    showChevron: Boolean = true,
+    onClick: () -> Unit = {},
+) {
+  val colorScheme = MaterialTheme.colorScheme
+  val (resolvedContainer, resolvedContent) =
+      when (rowStyle) {
+        PatientBoxWithIconTextStyle.MAIN -> colorScheme.tertiaryContainer to colorScheme.onSurface
+        PatientBoxWithIconTextStyle.NEUTRAL ->
+            colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
+      }
+  Row(
+      modifier =
+          modifier
+              .fillMaxWidth()
+              .clip(MaterialTheme.shapes.medium)
+              .background(resolvedContainer)
+              .clickable(role = Role.Button, onClick = onClick)
+              .padding(contentPadding)
+              .semantics(mergeDescendants = true) {},
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(iconTextSpacing),
+  ) {
+    Box(
+        modifier =
+            Modifier.size(iconBoxSize)
+                .clip(CircleShape)
+                .background(iconContainerColor)
+                .testTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_BOX),
+        contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+          modifier =
+              Modifier.size(iconBoxSize * ICON_IN_BOX)
+                  .testTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_ICON),
+          imageVector = icon,
+          // Without a description the icon is decorative: TalkBack reads the text of the row
+          contentDescription = contentDescription.ifEmpty { null },
+          tint = iconColor,
+      )
+    }
+
+    Text(
+        modifier =
+            Modifier.weight(WEIGHT_ONE).testTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_TEXT),
+        text = text,
+        color = resolvedContent,
+        style = style,
+    )
+    if (showChevron) {
+      Icon(
+          modifier = Modifier.testTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_CHEVRON),
+          imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+          contentDescription = null,
+          tint = resolvedContent,
+      )
+    }
+  }
+}
+
+/** Preview of [DisplayPatientBoxWithIconText] using the Amber application theme. */
+@Preview(showBackground = true, name = "Patient box with icon text")
+@Composable
+internal fun DisplayPatientBoxWithIconTextPreview() {
+  AmberAppTheme(dynamicColor = false) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(PATIENT_PADDING_SMALL),
+        verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+    ) {
+      DisplayPatientBoxWithIconText(text = "Sign out")
+      DisplayPatientBoxWithIconText(
+          text = "Delete account",
+          rowStyle = PatientBoxWithIconTextStyle.NEUTRAL,
       )
     }
   }

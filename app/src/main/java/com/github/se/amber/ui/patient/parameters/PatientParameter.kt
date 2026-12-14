@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,17 +27,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
-import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
+import com.github.se.amber.ui.patient.DisplayPatientBoxWithIconText
 import com.github.se.amber.ui.patient.DisplayPatientTitle
+import com.github.se.amber.ui.patient.PatientBoxWithIconTextStyle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
-import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
-import com.github.se.amber.ui.theme.SURFACE_BIG
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /** Test tags of [PatientParameterScreen]. */
@@ -102,26 +100,17 @@ fun PatientParameterScreen(
             verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MEDIUM),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          // The caregiver rows, larger: a circle with the icon, then the name, across the width.
-          val colorScheme = MaterialTheme.colorScheme
-          DisplayBoxWithIconText(
+          DisplayPatientBoxWithIconText(
               modifier = Modifier.testTag(PatientParameterTestTags.SIGN_OUT_BUTTON),
               icon = Icons.AutoMirrored.Outlined.Logout,
               text = stringResource(R.string.patientParameterSignOut),
-              style = MaterialTheme.typography.headlineSmall,
-              iconBoxSize = SURFACE_BIG,
-              contentPadding = PATIENT_PADDING_SMALL,
               onClick = onSignOutClick,
           )
-          DisplayBoxWithIconText(
+          DisplayPatientBoxWithIconText(
               modifier = Modifier.testTag(PatientParameterTestTags.DELETE_BUTTON),
               icon = Icons.Outlined.Delete,
               text = stringResource(R.string.patientParameterDeleteAccount),
-              style = MaterialTheme.typography.headlineSmall,
-              iconContainerColor = colorScheme.errorContainer,
-              iconColor = colorScheme.onErrorContainer,
-              iconBoxSize = SURFACE_BIG,
-              contentPadding = PATIENT_PADDING_SMALL,
+              rowStyle = PatientBoxWithIconTextStyle.NEUTRAL,
               onClick = onDeleteAccountClick,
           )
         }

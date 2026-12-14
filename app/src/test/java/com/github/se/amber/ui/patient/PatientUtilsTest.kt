@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -689,6 +690,76 @@ class PatientUtilsTest {
 
   @Test fun outlinedButton_dark_isDisplayedAndClickable() = assertOutlinedButtonWorks(dark = true)
 
+  // ---------- DisplayPatientBoxWithIconText ----------
+
+  @Test
+  fun boxWithIconText_showsIconLabelAndChevron_andClickInvokesCallback() {
+    var clicks = 0
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayPatientBoxWithIconText(
+            modifier = Modifier.testTag("patient_box_row"),
+            text = "Sign out",
+            onClick = { clicks++ },
+        )
+      }
+    }
+
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_BOX, useUnmergedTree = true)
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_ICON, useUnmergedTree = true)
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_TEXT, useUnmergedTree = true)
+        .assertTextEquals("Sign out")
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_CHEVRON, useUnmergedTree = true)
+        .assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("patient_box_row").performClick()
+    assertEquals(1, clicks)
+  }
+
+  @Test
+  fun boxWithIconText_hidesChevronWhenAsked() {
+    composeTestRule.setContent {
+      AmberAppTheme { DisplayPatientBoxWithIconText(text = "Sign out", showChevron = false) }
+    }
+
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_CHEVRON, useUnmergedTree = true)
+        .assertDoesNotExist()
+  }
+
+  @Test
+  fun boxWithIconText_eachStyleUsesItsContainerColor() {
+    lateinit var colors: ColorScheme
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        colors = MaterialTheme.colorScheme
+        Column {
+          PatientBoxWithIconTextStyle.entries.forEach {
+            DisplayPatientBoxWithIconText(
+                modifier = Modifier.testTag(it.name),
+                text = "Go",
+                rowStyle = it,
+            )
+          }
+        }
+      }
+    }
+
+    fun containerColor(style: PatientBoxWithIconTextStyle): Color {
+      val pixels = composeTestRule.onNodeWithTag(style.name).captureToImage().toPixelMap()
+      return pixels[2, pixels.height / 2]
+    }
+
+    assertEquals(colors.tertiaryContainer, containerColor(PatientBoxWithIconTextStyle.MAIN))
+    assertEquals(colors.secondaryContainer, containerColor(PatientBoxWithIconTextStyle.NEUTRAL))
+  }
+
   // ---------- DisplayPatientIconButton ----------
 
   @Test
@@ -999,6 +1070,7 @@ class PatientUtilsTest {
       Column {
         DisplayPatientTextFieldPreview()
         DisplayPatientButtonsPreview()
+        DisplayPatientBoxWithIconTextPreview()
       }
     }
 
@@ -1012,6 +1084,9 @@ class PatientUtilsTest {
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertExists()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON_WITH_ICON).assertExists()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON).assertExists()
+    composeTestRule
+        .onAllNodesWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_TEXT, useUnmergedTree = true)
+        .assertCountEquals(2)
   }
 
   @Test
