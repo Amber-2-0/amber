@@ -1,6 +1,7 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -34,15 +35,15 @@ import com.github.se.amber.model.location.centerOrNull
 import com.github.se.amber.model.location.isPreciseWithin
 import com.github.se.amber.model.location.toGeoLocation
 import com.github.se.amber.model.validation.InputValidation
-import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
+import com.github.se.amber.ui.common.location.LocationField
+import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
+import com.github.se.amber.ui.utils.networkErrorMessage
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,7 +59,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -167,7 +168,7 @@ internal const val HERE_MAX_ACCURACY_METERS = 50.0
 internal const val HERE_TIMEOUT_MILLIS = 30_000L
 
 /** How long the caregiver must pause typing before an address search is sent. */
-internal val PLACE_SEARCH_DEBOUNCE = 300.milliseconds
+internal val PLACE_SEARCH_DEBOUNCE = LocationField.SEARCH_DEBOUNCE
 
 /**
  * Lets a caregiver keep the saved places of their active care circle: the live list, adding a place
@@ -195,7 +196,7 @@ class SavedPlacesViewModel(
     placeSearchRepository: PlaceSearchRepository? = null,
     locationUpdatesRepository: LocationUpdatesRepository? = null,
     connectivityMonitor: ConnectivityMonitor? = null,
-    private val placeSearchDebounce: Duration = PLACE_SEARCH_DEBOUNCE,
+    placeSearchDebounce: Duration = PLACE_SEARCH_DEBOUNCE,
     private val savedState: SavedStateHandle? = null,
 ) : ViewModel() {
 
@@ -292,15 +293,26 @@ class SavedPlacesViewModel(
               .stateIn(viewModelScope, SharingStarted.Eagerly, SavedPlacesUIState.Loading)
 
   private var loadJob: Job? = null
-  private var searchJob: Job? = null
   private var hereJob: Job? = null
 
-  /** Latest address field text; a search result is kept only if it still matches this. */
-  private var addressQuery: String = ""
+  /**
+   * The address search, looking around the circle's saved places first. The repository is read at
+   * each search, so preview/test ViewModels with only [initialState] never touch Firebase.
+   */
+  private val locationField =
+      LocationField(
+          { query, near ->
+            this@SavedPlacesViewModel.placeSearchRepository.searchNear(query, near)
+          },
+          viewModelScope,
+          near = { (loaded.value as? Loaded.Places)?.places?.map { it.location }?.centerOrNull() },
+          debounce = placeSearchDebounce,
+      )
 
   init {
     if (initialState == null) {
       viewModelScope.launch { form.collect { savedState?.set(ADD_NAME_KEY, it.addName) } }
+      viewModelScope.launch { locationField.state.collect(::showAddressSearch) }
       load()
       viewModelScope.launch {
         // Qualify with this so we use the lazy property, not the nullable constructor param.
@@ -344,9 +356,7 @@ class SavedPlacesViewModel(
    */
   fun setAddressQuery(query: String) {
     clearHere()
-    val cleaned = InputValidation.PLACE_QUERY.clean(query)
-    form.value = form.value.copy(addQuery = cleaned, pickedLocation = null)
-    searchAddress(cleaned)
+    locationField.setQuery(query)
   }
 
   /**
@@ -356,12 +366,10 @@ class SavedPlacesViewModel(
    */
   fun pickSuggestion(place: FoundPlace) {
     clearHere()
-    form.value =
-        form.value.copy(
-            addQuery = place.location.placeName.orEmpty(),
-            pickedLocation = place.withAddressAsName(),
-        )
-    searchAddress("")
+    locationField.select(
+        place.withAddressAsName(),
+        displayQuery = place.location.placeName.orEmpty(),
+    )
   }
 
   /**
@@ -369,45 +377,27 @@ class SavedPlacesViewModel(
    * now" instead. "I'm here now" itself is left as it is.
    */
   fun clearAddressSearch() {
-    form.value = form.value.copy(addQuery = "", pickedLocation = null)
-    searchAddress("")
+    locationField.setQuery("")
   }
 
   /**
-   * Looks up [query] as an address once typing pauses for [PLACE_SEARCH_DEBOUNCE]. A newer query
-   * cancels the previous wait/search. A short or blank query clears the results at once. A result
-   * (or its [SavedPlacesUIState.Content.searchErrorRes]) is applied only if [query] is still the
-   * text in the field, so a slow older search cannot replace a newer one. It looks around the
-   * circle's saved places first.
+   * Copies the address search into the form. A failed search says whether the phone is offline or
+   * the search service refused it, shown where its results go rather than as "no results".
    */
-  fun searchAddress(query: String) {
-    searchJob?.cancel()
-    addressQuery = query
-    if (!isPlaceQueryLongEnough(query)) {
-      form.value =
-          form.value.copy(searchResults = emptyList(), isSearching = false, searchErrorRes = null)
-      return
-    }
-    form.value = form.value.copy(isSearching = true, searchErrorRes = null)
-    // Cancelled by a newer search or by closeForm
-    searchJob = viewModelScope.launch {
-      delay(placeSearchDebounce)
-      if (!isActive || addressQuery != query) return@launch
-      val near = (loaded.value as? Loaded.Places)?.places?.map { it.location }?.centerOrNull()
-      val result = placeSearchRepository.searchNear(query, near)
-      if (!isActive || addressQuery != query) return@launch
-      result.onFailure { e -> Log.e(TAG, "Error searching an address", e) }
-      form.value =
-          form.value.copy(
-              searchResults = result.getOrDefault(emptyList()),
-              isSearching = false,
-              searchErrorRes =
-                  when {
-                    result.isSuccess -> null
-                    connectivityMonitor.isOnline.value -> R.string.savedPlacesErrorSearchFailed
-                    else -> R.string.savedPlacesErrorSearch
-                  },
-          )
+  private fun showAddressSearch(location: LocationUIState) {
+    form.update {
+      it.copy(
+          addQuery = location.query,
+          searchResults = location.suggestions,
+          isSearching = location.isSearching,
+          searchErrorRes =
+              if (location.searchFailed) {
+                connectivityMonitor.networkErrorMessage(
+                    onlineRes = R.string.savedPlacesErrorSearchFailed
+                )
+              } else null,
+          pickedLocation = location.pickedPlace,
+      )
     }
   }
 
@@ -452,9 +442,8 @@ class SavedPlacesViewModel(
 
   /** Forgets the address search, "I'm here now", and the add name, when the add form closes. */
   fun closeForm() {
-    searchJob?.cancel()
     hereJob?.cancel()
-    addressQuery = ""
+    locationField.setQuery("")
     form.value = Form(renameName = form.value.renameName)
   }
 

@@ -3,25 +3,21 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.location
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,13 +26,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.github.se.amber.R
-import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
@@ -51,6 +46,8 @@ object LocationFieldTestTags {
   const val SEARCH_FIELD = "location_field_search_field"
   const val SUGGESTION_LIST = "location_field_suggestion_list"
   const val SUGGESTION = "location_field_suggestion"
+  const val SUGGESTION_NAME = "location_field_suggestion_name"
+  const val SUGGESTION_ADDRESS = "location_field_suggestion_address"
   const val SEARCHING = "location_field_searching"
   const val NO_RESULT = "location_field_no_result"
   const val TOO_SHORT = "location_field_too_short"
@@ -69,7 +66,7 @@ object LocationFieldTestTags {
  * @param state The search, its suggestions and the picked place.
  * @param onSavedPlaceClick The callback used to pick or drop a saved place.
  * @param onQueryChange The callback invoked when the searched text changes.
- * @param onSuggestionClick The callback used to pick a suggested place.
+ * @param onSuggestionClick The callback used to pick a suggested place (name + address).
  * @param onRetrySearch The callback used to search the typed place again after its search failed.
  * @param searchFailedText The line shown when the search failed. Upload wording by default.
  * @param noPlaceFoundText The line shown when the search found no place. Upload wording by default.
@@ -81,7 +78,7 @@ internal fun DisplayLocation(
     state: LocationUIState = LocationUIState(),
     onSavedPlaceClick: (String) -> Unit = {},
     onQueryChange: (String) -> Unit = {},
-    onSuggestionClick: (GeoLocation) -> Unit = {},
+    onSuggestionClick: (FoundPlace) -> Unit = {},
     onRetrySearch: () -> Unit = {},
     searchFailedText: String = stringResource(R.string.locationSearchFailed),
     noPlaceFoundText: String = stringResource(R.string.locationNoPlaceFound),
@@ -228,7 +225,7 @@ private fun searchStatusText(
 @Composable
 private fun DisplaySearchResults(
     state: LocationUIState,
-    onSuggestionClick: (GeoLocation) -> Unit,
+    onSuggestionClick: (FoundPlace) -> Unit,
     onRetrySearch: () -> Unit,
     searchFailedText: String,
     noPlaceFoundText: String,
@@ -239,7 +236,15 @@ private fun DisplaySearchResults(
     Column {
       state.suggestions.forEachIndexed { index, place ->
         if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
-        DisplayPlaceSuggestion(place = place, onClick = { onSuggestionClick(place) })
+        FoundPlaceRow(
+            place = place,
+            nameTag = LocationFieldTestTags.SUGGESTION_NAME,
+            addressTag = LocationFieldTestTags.SUGGESTION_ADDRESS,
+            padding = CAREGIVER_PADDING_SMALL,
+            spacing = CAREGIVER_PADDING_SMALL,
+            modifier = Modifier.testTag(LocationFieldTestTags.SUGGESTION),
+            onClick = { onSuggestionClick(place) },
+        )
       }
     }
   } else {
@@ -254,36 +259,6 @@ private fun DisplaySearchResults(
         }
       }
     }
-  }
-}
-
-/**
- * Displays one place suggested by the search, to tap to pick it.
- *
- * @param place The suggested place.
- * @param onClick The callback used to pick this place.
- */
-@Composable
-internal fun DisplayPlaceSuggestion(place: GeoLocation = GeoLocation(), onClick: () -> Unit = {}) {
-  Row(
-      modifier =
-          Modifier.fillMaxWidth()
-              .clickable(onClick = onClick)
-              .padding(CAREGIVER_PADDING_SMALL)
-              .testTag(LocationFieldTestTags.SUGGESTION),
-      horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Icon(
-        imageVector = Icons.Outlined.Place,
-        contentDescription = null, // the place name next to it says it all
-        tint = MaterialTheme.colorScheme.onSurface,
-    )
-    Text(
-        text = place.placeName.orEmpty(),
-        color = MaterialTheme.colorScheme.onSurface,
-        style = MaterialTheme.typography.bodyMedium,
-    )
   }
 }
 

@@ -4,6 +4,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -34,7 +35,7 @@ import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.displayNameOf
 import com.github.se.amber.model.circle.taggableIds
-import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
@@ -432,12 +433,13 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   }
 
   /**
-   * Picks one of the suggested real places as where the media was made.
+   * Picks one of the suggested real places as where the media was made. The media stores the
+   * address as the place name, so [FoundPlace.withAddressAsName] is applied here.
    *
    * @param place One of [MediaLocationUIState.suggestions].
    */
-  fun selectPlace(place: GeoLocation) {
-    locationField.select(place)
+  fun selectPlace(place: FoundPlace) {
+    locationField.select(place.withAddressAsName())
   }
 
   /**

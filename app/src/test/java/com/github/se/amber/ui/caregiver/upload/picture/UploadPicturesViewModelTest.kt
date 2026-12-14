@@ -5,6 +5,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.picture
 
@@ -23,6 +24,7 @@ import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MediaStatus
@@ -531,7 +533,7 @@ class UploadPictureViewModelTest {
     before.setDescription("At the lake")
     before.setDate(MEMORY_DATE)
     before.toggleShownId("user2")
-    before.selectPlace(lausanne)
+    before.selectPlace(FoundPlace(lausanne))
     before.onPictureCaptured(CAPTURE_URI)
 
     // a new process only gets what was saved

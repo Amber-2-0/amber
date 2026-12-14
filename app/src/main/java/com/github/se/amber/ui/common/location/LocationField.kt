@@ -1,6 +1,7 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Moved by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.location
 
@@ -11,6 +12,7 @@ import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 
@@ -31,7 +34,8 @@ import kotlinx.coroutines.flow.update
  * Represents a place field: the place the user searches for, and the place picked.
  *
  * @param query What the user typed to search for a place.
- * @param suggestions Real places matching [query], to pick from.
+ * @param suggestions Real places matching [query], to pick from: each keeps its own name and its
+ *   address under it.
  * @param isSearching Whether a search for [query] is waiting or running, so the screen can tell
  *   "searching" from "no places found".
  * @param searchFailed Whether the last search for [query] failed, so the screen can tell "the
@@ -43,7 +47,7 @@ import kotlinx.coroutines.flow.update
  */
 data class LocationUIState(
     val query: String = "",
-    val suggestions: List<GeoLocation> = emptyList(),
+    val suggestions: List<FoundPlace> = emptyList(),
     val isSearching: Boolean = false,
     val searchFailed: Boolean = false,
     val pickedPlace: GeoLocation? = null,
@@ -71,11 +75,17 @@ fun CareCircle.pickablePlaces(): Map<String, Place> = places.filterValues {
  * @param scope Where the searches run, usually the holder's `viewModelScope`.
  * @param initial The state the field starts with, e.g. one restored after Android killed the app.
  *   Its text is not searched until the user types or retries.
+ * @param near Where to look first, read at each search. A newer query cancels a search that is
+ *   still waiting for a position. Defaults to nowhere in particular.
+ * @param debounce How long the user must stop typing before a search is sent. Tests can pass
+ *   [Duration.ZERO] to search at once.
  */
 class LocationField(
     private val placeRepo: PlaceSearchRepository,
     scope: CoroutineScope,
     initial: LocationUIState = LocationUIState(),
+    private val near: suspend () -> GeoLocation? = { null },
+    private val debounce: Duration = SEARCH_DEBOUNCE,
 ) {
   private val _state = MutableStateFlow(initial)
   val state: StateFlow<LocationUIState> = _state.asStateFlow()
@@ -86,6 +96,13 @@ class LocationField(
    */
   private val queries =
       MutableSharedFlow<String>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+  /** Searches that must run now, without waiting for [debounce] (retry, keyboard search). */
+  private val immediateQueries =
+      MutableSharedFlow<String>(
+          extraBufferCapacity = 1,
+          onBufferOverflow = BufferOverflow.DROP_OLDEST,
+      )
 
   init {
     searchAsTyped(scope)
@@ -99,8 +116,9 @@ class LocationField(
    */
   fun setQuery(query: String) {
     val cleaned = InputValidation.PLACE_QUERY.clean(query)
-    // Nothing changed: no new search will come, so it mustn't look like one is running
-    if (cleaned == _state.value.query) return
+    // Nothing changed: no new search will come, so it mustn't look like one is running. A picked
+    // place is still dropped, even when its name is the same text (or empty)
+    if (cleaned == _state.value.query && _state.value.pickedPlace == null) return
     _state.update {
       val next = LocationUIState(query = cleaned, suggestions = it.suggestions)
       val willSearch = next.isLongEnoughToSearch
@@ -124,13 +142,25 @@ class LocationField(
   }
 
   /**
+   * Searches the typed text now, without waiting for [debounce]. The screen calls it for the
+   * keyboard's search key. A short query is ignored.
+   */
+  fun searchNow() {
+    val query = _state.value.query
+    if (!isPlaceQueryLongEnough(query)) return
+    _state.update { it.copy(isSearching = true, searchFailed = false) }
+    immediateQueries.tryEmit(query)
+  }
+
+  /**
    * Picks a real place.
    *
-   * @param place One of [LocationUIState.suggestions], or a saved place.
+   * @param place One of [LocationUIState.suggestions]' locations after naming, or a saved place.
+   * @param displayQuery What to show in the field; defaults to [GeoLocation.placeName].
    */
-  fun select(place: GeoLocation) {
+  fun select(place: GeoLocation, displayQuery: String = place.placeName.orEmpty()) {
     if (place.lat == null || place.lng == null) return // not a point on the map
-    _state.value = LocationUIState(query = place.placeName.orEmpty(), pickedPlace = place)
+    _state.value = LocationUIState(query = displayQuery, pickedPlace = place)
   }
 
   /**
@@ -149,19 +179,16 @@ class LocationField(
   }
 
   /**
-   * Looks up real places matching what the user types, once they stop typing: the search goes over
-   * the network, so not on every key. A newer query cancels the search still running for an older
-   * one. Each place is named by its address, since the list shows one line per place.
+   * Looks up real places matching what the user types. Typed text waits for [debounce]; [searchNow]
+   * and a failed [retry] that re-emits can also run at once via [immediateQueries]. A newer query
+   * cancels the search still running for an older one, including a [near] that is still waiting for
+   * a position.
    */
   @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
   private fun searchAsTyped(scope: CoroutineScope) {
-    queries
-        .debounce(SEARCH_DEBOUNCE)
+    merge(queries.debounce(debounce), immediateQueries)
         .filter { isPlaceQueryLongEnough(it) }
-        .mapLatest { query ->
-          query to
-              placeRepo.searchNear(query, near = null).map { it.map(FoundPlace::withAddressAsName) }
-        }
+        .mapLatest { query -> query to placeRepo.searchNear(query, near = near()) }
         .onEach { (query, result) -> showResult(query, result) }
         .launchIn(scope)
   }
@@ -173,7 +200,7 @@ class LocationField(
    * @param query The text that was searched.
    * @param result The places found, or why the search failed.
    */
-  private fun showResult(query: String, result: Result<List<GeoLocation>>) {
+  private fun showResult(query: String, result: Result<List<FoundPlace>>) {
     val current = _state.value
     if (current.query != query || current.pickedPlace != null) return
     result

@@ -3,6 +3,7 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -36,6 +37,7 @@ import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.model.calendar.dayWindow
 import com.github.se.amber.model.calendar.toEpochMillis
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
@@ -389,12 +391,13 @@ open class AddAppointmentViewModel(
   }
 
   /**
-   * Picks a real place as where the appointment takes place.
+   * Picks a real place as where the appointment takes place. The appointment stores the address as
+   * the place name, so [FoundPlace.withAddressAsName] is applied here.
    *
    * @param place One of [LocationUIState.suggestions].
    */
-  fun selectPlace(place: GeoLocation) {
-    locationField.select(place)
+  fun selectPlace(place: FoundPlace) {
+    locationField.select(place.withAddressAsName())
   }
 
   /**

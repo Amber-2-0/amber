@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
@@ -42,6 +43,7 @@ import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.common.location.LocationField
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -658,8 +660,10 @@ class MediaMapViewModelTest {
     assertEquals(listOf(place).found(), viewModel.placeSearchState.value.suggestions)
 
     viewModel.selectPlace(GeoLocation(lat = 1.0, lng = 1.0, placeName = "Other"))
+    scheduler.runCurrent()
     assertNull(viewModel.placeSearchState.value.selectedPlace)
     viewModel.selectPlace(place)
+    scheduler.runCurrent()
     assertEquals(place, viewModel.placeSearchState.value.selectedPlace)
     assertEquals("Lausanne", viewModel.placeSearchState.value.query)
     assertTrue(viewModel.placeSearchState.value.suggestions.isEmpty())
@@ -681,7 +685,7 @@ class MediaMapViewModelTest {
     locationUpdates.updates.value = LocationUpdate.Position(atLausannePin)
     scheduler.runCurrent()
     viewModel.updateSearchQuery("Migros Renens")
-    scheduler.advanceTimeBy(MAP_PLACE_SEARCH_DELAY_MILLIS)
+    scheduler.advanceTimeBy(LocationField.SEARCH_DEBOUNCE.inWholeMilliseconds)
     scheduler.runCurrent()
 
     assertEquals(
@@ -713,6 +717,7 @@ class MediaMapViewModelTest {
     assertEquals(listOf(place).found(), viewModel.placeSearchState.value.suggestions)
 
     viewModel.updateSearchQuery("")
+    scheduler.runCurrent()
     assertEquals(MapPlaceSearchState(), viewModel.placeSearchState.value)
   }
 
@@ -738,6 +743,7 @@ class MediaMapViewModelTest {
     assertFalse(viewModel.placeSearchState.value.isSearching)
 
     viewModel.selectPlace(place)
+    scheduler.runCurrent()
     assertEquals(place, viewModel.placeSearchState.value.selectedPlace)
     viewModel.updateSearchQuery("Lausanne")
     scheduler.advanceUntilIdle()
@@ -760,10 +766,12 @@ class MediaMapViewModelTest {
     viewModel.updateSearchQuery("Lausanne")
     scheduler.advanceUntilIdle()
     viewModel.selectPlace(withoutCoordinates)
+    scheduler.runCurrent()
     assertNull(viewModel.placeSearchState.value.selectedPlace)
     assertEquals(2, viewModel.placeSearchState.value.suggestions.size)
 
     viewModel.selectPlace(unnamed)
+    scheduler.runCurrent()
     assertEquals(unnamed, viewModel.placeSearchState.value.selectedPlace)
     assertEquals("", viewModel.placeSearchState.value.query)
   }
@@ -788,11 +796,12 @@ class MediaMapViewModelTest {
     }
     val viewModel = createViewModel(placeSearch = repository)
     viewModel.updateSearchQuery("Lausanne")
-    scheduler.advanceTimeBy(MAP_PLACE_SEARCH_DELAY_MILLIS)
+    scheduler.advanceTimeBy(LocationField.SEARCH_DEBOUNCE.inWholeMilliseconds)
     scheduler.runCurrent()
 
     viewModel.updateSearchQuery("Geneva")
-    // Only the cancelled search resumes: the new one is still waiting for its delay.
+    // The old search is cancelled once the new query is sent, well before its own result is due
+    scheduler.advanceTimeBy(LocationField.SEARCH_DEBOUNCE.inWholeMilliseconds)
     scheduler.runCurrent()
 
     check(lateResultReturned) { "The old search didn't return after being cancelled" }
@@ -807,7 +816,7 @@ class MediaMapViewModelTest {
     var lateResultReturned = false
     val repository = PlaceSearchRepository { query, _ ->
       if (query == "Lausanne") {
-        // Not cancellable: this lookup still returns after the user edits the query.
+        // Not cancellable: this lookup still returns after the user picks the place.
         suspendCoroutine<Unit> { continuation ->
           finishOriginalSearch = { continuation.resume(Unit) }
         }
@@ -816,12 +825,16 @@ class MediaMapViewModelTest {
       Result.success(listOf(place).found())
     }
     val viewModel = createViewModel(placeSearch = repository)
-    viewModel.updateSearchQuery("Lausanne")
-    scheduler.advanceUntilIdle()
     viewModel.updateSearchQuery("Laus")
     scheduler.advanceUntilIdle()
+    viewModel.updateSearchQuery("Lausanne")
+    scheduler.advanceUntilIdle()
+    // Picked from the suggestions still shown for "Laus": the field now reads "Lausanne" again
     viewModel.selectPlace(place)
+    scheduler.runCurrent()
     val selection = viewModel.placeSearchState.value
+    assertEquals(place, selection.selectedPlace)
+    assertEquals("Lausanne", selection.query)
 
     finishOriginalSearch()
     scheduler.advanceUntilIdle()

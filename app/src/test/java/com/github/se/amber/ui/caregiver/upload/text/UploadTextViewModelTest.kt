@@ -1,6 +1,7 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -12,6 +13,7 @@ import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MemoryDate
@@ -225,7 +227,7 @@ class UploadTextViewModelTest {
     viewModel.setTitle("Market day")
     viewModel.setText("We bought bread.")
     viewModel.setDate(MemoryDate(year = 2024))
-    viewModel.selectPlace(lausanne)
+    viewModel.selectPlace(FoundPlace(lausanne))
 
     viewModel.uploadMedia()
 
