@@ -148,8 +148,8 @@ class CreateCareCircleScreenTest {
 
   @Test
   fun cancelWhileTheFormIsIdle_callsOnBackOnceAndDoesNotCreate() {
-    composeTestRule.onNodeWithText(string(R.string.navigationCancel)).assertExists()
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    // AmberTopBar keeps Cancel as the back icon content description only.
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed().performClick()
 
     assertEquals(1, backCount)
     assertEquals(emptyList<String>(), repository.submittedNames)

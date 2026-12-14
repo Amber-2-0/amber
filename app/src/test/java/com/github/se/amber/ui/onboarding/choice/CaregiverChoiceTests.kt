@@ -82,7 +82,7 @@ class CaregiverChoiceUITests {
   fun goBack_callsOnBackOnceAndDoesNotCreateOrJoin() {
     setScreen()
 
-    composeTestRule.onNodeWithText(context.getString(R.string.navigationGoBack)).assertIsDisplayed()
+    // AmberTopBar shows the action as the back icon's content description, not as visible text.
     composeTestRule
         .onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON)
         .assertIsDisplayed()
@@ -170,7 +170,7 @@ class CaregiverChoiceUITests {
     composeTestRule.setContent { CaregiverChoicePreview() }
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithText(context.getString(R.string.navigationGoBack)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(CaregiverChoiceTestTags.WELCOME_HEADER).assertIsDisplayed()
   }
 

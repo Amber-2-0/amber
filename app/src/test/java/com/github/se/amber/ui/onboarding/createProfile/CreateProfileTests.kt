@@ -228,10 +228,9 @@ class CreateProfileUITests {
 
     composeTestRule.onNodeWithText("Create an account").assertIsDisplayed()
     composeTestRule.onNodeWithText(string(R.string.createProfileNickname)).assertIsDisplayed()
-    composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
-        .assertTextEquals(string(R.string.navigationSignOut))
+    // AmberTopBar no longer shows a Sign out label; the back icon carries that description.
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertDoesNotExist()
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput("Ada")
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput("Lovelace")

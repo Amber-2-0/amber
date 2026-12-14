@@ -177,10 +177,8 @@ class InvitationRedemptionUITests {
   fun cancelButton_showsCancelAndLeaves() {
     setScreen()
 
-    composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
-        .assertTextEquals(string(TopNavigationAction.CANCEL.label))
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
 
     assertEquals(1, backCount)
@@ -325,7 +323,7 @@ class InvitationRedemptionUITests {
     composeTestRule.setContent { InvitationRedemptionPreview() }
 
     composeTestRule.onNodeWithText(string(R.string.invitationRedemptionTitle)).assertIsDisplayed()
-    composeTestRule.onNodeWithText(string(R.string.navigationCancel)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
   }
 
   private companion object {
