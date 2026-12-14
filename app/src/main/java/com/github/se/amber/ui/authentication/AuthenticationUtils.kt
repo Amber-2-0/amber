@@ -35,7 +35,7 @@ fun authenticationTextStyle(isPatient: Boolean = true): TextStyle =
  * @param enabled Whether the button can be clicked.
  * @param isIrreversible When true for a patient, the button uses [PatientButtonStyle.DESTRUCTIVE]
  *   (delete-account). When false (e.g. sign-out, which can be undone by signing in again), it uses
- *   the smaller [PatientButtonStyle.NEUTRAL] style.
+ *   [PatientButtonStyle.MAIN]. Defaults to false so callers must opt into the destructive look.
  * @param testTag Optional test tag. The helper's default tag is kept when null.
  */
 @Composable
@@ -44,7 +44,7 @@ fun DisplayAuthenticationButton(
     text: String = "",
     onClick: () -> Unit = {},
     enabled: Boolean = true,
-    isIrreversible: Boolean = true,
+    isIrreversible: Boolean = false,
     testTag: String? = null,
 ) {
   if (isPatient) {
@@ -57,7 +57,7 @@ fun DisplayAuthenticationButton(
             if (isIrreversible) PATIENT_BUTTON_HEIGHT_MEDIUM else PATIENT_BUTTON_HEIGHT_SMALL,
         buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
         buttonStyle =
-            if (isIrreversible) PatientButtonStyle.DESTRUCTIVE else PatientButtonStyle.NEUTRAL,
+            if (isIrreversible) PatientButtonStyle.DESTRUCTIVE else PatientButtonStyle.MAIN,
         onClick = onClick,
         enabled = enabled,
         testTag = testTag,

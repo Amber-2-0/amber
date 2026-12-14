@@ -141,6 +141,7 @@ fun SignOutScreen(
                 text = stringResource(R.string.signOutButton),
                 onClick = viewModel::signOut,
                 enabled = !uiState.signedOut && !uiState.isSigningOut,
+                isIrreversible = false,
                 testTag = SignOutTestTags.BUTTON,
             )
           }
