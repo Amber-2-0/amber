@@ -801,10 +801,10 @@
     <string name="boardOfPeopleTitle">Toutes les personnes dans la communauté</string>
     <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucune communauté.</string>
     <string name="boardOfPeopleRetry">Réessayer</string>
-    <string name="boardOfPeoplePatientSection">Personnage principal&#160;:</string>
-    <string name="boardOfPeoplePatientSectionForPatient">Moi&#160;:</string>
-    <string name="boardOfPeopleCaregiversSection">Tous les proches&#160;:</string>
-    <string name="boardOfPeopleOthersSection">Autres personnes&#160;:</string>
+    <string name="boardOfPeoplePatientSection">Personnage principal</string>
+    <string name="boardOfPeoplePatientSectionForPatient">Moi</string>
+    <string name="boardOfPeopleCaregiversSection">Tous les proches</string>
+    <string name="boardOfPeopleOthersSection">Autres personnes</string>
     <string name="boardOfPeopleErrorNoProfile">Aucun profil trouvé.</string>
     <string name="boardOfPeopleErrorLoadProfile">Échec du chargement du profil.</string>
     <string name="boardOfPeopleErrorLoadCircle">Échec du chargement de la communauté.</string>
