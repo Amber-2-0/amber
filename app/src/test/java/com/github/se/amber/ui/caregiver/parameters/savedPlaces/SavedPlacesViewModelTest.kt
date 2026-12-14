@@ -117,6 +117,8 @@ class SavedPlacesViewModelTest {
   fun setUp() {
     Dispatchers.setMain(dispatcher)
     clearMocks(circles, answers = false, recordedCalls = true)
+    search.answers.clear()
+    search.near.clear()
     coEvery { profiles.getCurrentProfile() } returns Result.success(caregiver)
     circles.places.value = mapOf("circle1" to listOf(bakery, home))
   }
