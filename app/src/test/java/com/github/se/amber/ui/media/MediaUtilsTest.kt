@@ -177,11 +177,11 @@ class MediaUtilsTest {
   }
 
   @Test
-  fun displayBox_uses_surfaceContainerHigh_on_a_gray_card() {
+  fun displayBox_uses_surfaceContainerHighest_on_a_gray_card() {
     var expected: Color = Color.Unspecified
     composeTestRule.setContent {
       AmberAppTheme(dynamicColor = false) {
-        expected = MaterialTheme.colorScheme.surfaceContainerHigh
+        expected = MaterialTheme.colorScheme.surfaceContainerHighest
         DisplayBox(modifier = Modifier.testTag("box")) {
           Text("Content", modifier = Modifier.testTag("content"))
         }

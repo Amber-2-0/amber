@@ -176,6 +176,7 @@ fun MediaCard(
                 if (!description.isNullOrBlank()) {
                   Text(
                       text = description,
+                      style = MaterialTheme.typography.titleMedium,
                       modifier = Modifier.testTag(MediaCardTestTags.description(media.id)),
                   )
                 }

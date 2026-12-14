@@ -1,5 +1,5 @@
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Alaabrine, with assistance from Cursor
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 
@@ -85,7 +85,7 @@ fun geoLocationIntoString(location: GeoLocation): String? {
 
 /**
  * Displays its content in a tinted, rounded box, which sets it apart without a border. Its tone is
- * one step above a card, so it also stands out when it is placed inside one.
+ * two steps above a card, so it also stands out when it is placed inside one.
  *
  * @param modifier modifier to apply to the box
  * @param content content displayed inside the box
@@ -98,7 +98,7 @@ fun DisplayBox(
   Surface(
       modifier = modifier.fillMaxWidth(),
       shape = MaterialTheme.shapes.medium,
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      color = MaterialTheme.colorScheme.surfaceContainerHighest,
       contentColor = MaterialTheme.colorScheme.onSurface,
   ) {
     Box(Modifier.padding(PATIENT_PADDING_SMALL)) { content() }

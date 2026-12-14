@@ -8,9 +8,11 @@ package com.github.se.amber.ui.media
 
 import android.content.Context
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -19,7 +21,9 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModel
@@ -357,9 +361,22 @@ class MediaCardTest {
     composeTestRule
         .onNodeWithTag(MediaCardTestTags.description("m1"))
         .assertTextEquals("A nice day")
+    assertEquals(Typography().titleMedium.fontSize, descriptionFontSize("m1"))
     composeTestRule
         .onNodeWithTag(MediaCardTestTags.addedBy("m1"))
         .assertTextEquals(string(R.string.mediaCardAddedBy, "Alice"))
+  }
+
+  /** Font size of the description text for the media with [id]. */
+  private fun descriptionFontSize(id: String): TextUnit {
+    val layouts = mutableListOf<TextLayoutResult>()
+    composeTestRule
+        .onNodeWithTag(MediaCardTestTags.description(id), useUnmergedTree = true)
+        .fetchSemanticsNode()
+        .config[SemanticsActions.GetTextLayoutResult]
+        .action
+        ?.invoke(layouts)
+    return layouts.first().layoutInput.style.fontSize
   }
 
   @Test
