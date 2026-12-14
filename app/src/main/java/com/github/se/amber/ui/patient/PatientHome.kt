@@ -40,17 +40,16 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.Calendar
 import com.github.se.amber.ui.calendar.calendarBodyTextStyle
 import com.github.se.amber.ui.calendar.calendarIconSize
-import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
-import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 
@@ -137,27 +136,23 @@ fun PatientHomeScreen(
               color = MaterialTheme.colorScheme.onBackground,
               style = MaterialTheme.typography.headlineMedium,
           )
-          DisplayBoxWithIconText(
-              modifier =
-                  Modifier.padding(top = PATIENT_PADDING_BIG)
-                      .testTag(PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON),
-              icon = Icons.Outlined.PersonSearch,
+          DisplayPatientButton(
+              modifier = Modifier.padding(top = PATIENT_PADDING_BIG),
+              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.patientHomeBoardOfPeopleButton),
-              style = MaterialTheme.typography.headlineMedium,
-              iconBoxSize = SURFACE_MEDIUM,
-              contentPadding = PATIENT_PADDING_SMALL,
+              icon = Icons.Outlined.PersonSearch,
+              showChevron = true,
               onClick = onBoardOfPeopleClick,
+              testTag = PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON,
           )
-          DisplayBoxWithIconText(
-              modifier =
-                  Modifier.padding(top = PATIENT_PADDING_MEDIUM)
-                      .testTag(PatientHomeTestTags.GO_SOMEWHERE),
-              icon = Icons.AutoMirrored.Outlined.DirectionsWalk,
+          DisplayPatientButton(
+              modifier = Modifier.padding(top = PATIENT_PADDING_MEDIUM),
+              buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.guidanceGoSomewhere),
-              style = MaterialTheme.typography.headlineMedium,
-              iconBoxSize = SURFACE_MEDIUM,
-              contentPadding = PATIENT_PADDING_SMALL,
+              icon = Icons.AutoMirrored.Outlined.DirectionsWalk,
+              showChevron = true,
               onClick = onGoSomewhere,
+              testTag = PatientHomeTestTags.GO_SOMEWHERE,
           )
           DisplayPatientTitle(
               modifier = Modifier.padding(top = PATIENT_PADDING_MEDIUM),

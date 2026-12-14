@@ -9,8 +9,10 @@ package com.github.se.amber.ui.patient
 
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,6 +29,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
@@ -69,6 +72,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS_PATIENT
 import com.github.se.amber.ui.theme.DIALOG_WIDTH
 import com.github.se.amber.ui.theme.DISABLED_ALPHA
+import com.github.se.amber.ui.theme.ICON_IN_BOX
 import com.github.se.amber.ui.theme.MAX_CHAR_DEFAULT
 import com.github.se.amber.ui.theme.MAX_LINE_DEFAULT
 import com.github.se.amber.ui.theme.MIN_LINE_DEFAULT
@@ -82,6 +86,7 @@ import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
+import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 
 object PatientUtilsTestTags {
@@ -89,6 +94,8 @@ object PatientUtilsTestTags {
   const val BUTTON = "PatientUtils_test_tag_button"
   const val BUTTON_WITH_ICON = "PatientUtils_test_tag_button_with_icon"
   const val BUTTON_ICON = "PatientUtils_test_tag_button_icon"
+  const val BUTTON_ICON_BOX = "PatientUtils_test_tag_button_icon_box"
+  const val BUTTON_CHEVRON = "PatientUtils_test_tag_button_chevron"
   const val ICON_BUTTON = "PatientUtils_test_tag_icon_button"
   const val TEXT_FIELD = "PatientUtils_test_tag_text_field"
   const val TEXT_FIELD_ERROR = "PatientUtils_test_tag_text_field_error"
@@ -150,6 +157,11 @@ enum class PatientButtonStyle {
  * This button needs to be displayed in Scrollable Screens only ! (because it contains a fixed
  * height, unless [growWithText] is true)
  *
+ * When [showChevron] is true, the button is a navigation row: the icon sits in a surface circle on
+ * the left, the label takes the middle, and a chevron on the right marks that it opens another
+ * screen. That matches the caregiver [com.github.se.amber.ui.caregiver.DisplayBoxWithIconText]
+ * look, with patient sizes.
+ *
  * @param modifier modifier applied to the button
  * @param buttonHeight height of the button
  * @param buttonWidth fraction of the available width taken by the button. Ignored when [fillWidth]
@@ -163,9 +175,12 @@ enum class PatientButtonStyle {
  * @param textCloseToButton boolean that is false if we want to keep the default padding of a button
  *   in Material3, and is true if we want a smaller padding
  * @param icon icon displayed before the label. No icon is displayed when null.
- * @param description content description for the icon. Only used when [icon] is not null.
+ * @param description content description for the icon. Only used when [icon] is not null. Leave it
+ *   null when [text] already names the action, so TalkBack does not read it twice.
  * @param enabled say if the button is clickable or not
  * @param buttonStyle how the button is colored. Defaults to [PatientButtonStyle.MAIN].
+ * @param showChevron whether a trailing chevron marks that the button opens another screen. Use it
+ *   for navigation rows together with [icon].
  * @param onClick callback invoked when the button is selected.
  * @param testTag test tag of the button. Defaults to [PatientUtilsTestTags.BUTTON_WITH_ICON] when
  *   an icon is displayed, and to [PatientUtilsTestTags.BUTTON] otherwise.
@@ -186,6 +201,7 @@ fun DisplayPatientButton(
     description: String? = null,
     enabled: Boolean = true,
     buttonStyle: PatientButtonStyle = PatientButtonStyle.MAIN,
+    showChevron: Boolean = false,
     onClick: () -> Unit = {},
     testTag: String? = null,
     iconTestTag: String = PatientUtilsTestTags.BUTTON_ICON,
@@ -227,6 +243,9 @@ fun DisplayPatientButton(
                 horizontal = PATIENT_BUTTON_PADDING_BETWEEN,
                 vertical = if (growWithText) PATIENT_BUTTON_PADDING_BETWEEN else PADDING_NULL,
             )
+          } else if (showChevron) {
+            // Navigation rows keep a small inset so the circle and chevron sit clear of the edge.
+            PaddingValues(PATIENT_PADDING_SMALL)
           } else {
             ButtonDefaults.ContentPadding
           },
@@ -243,26 +262,67 @@ fun DisplayPatientButton(
               contentColor = resolvedContent,
           ),
   ) {
-    // The icon and the label are centered together, the icon first: it is what the eye finds first.
-    Row(
-        modifier = if (fillWidth) Modifier.fillMaxSize() else Modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement =
-            Arrangement.spacedBy(PATIENT_PADDING_SMALL, Alignment.CenterHorizontally),
-    ) {
-      icon?.let {
+    if (showChevron) {
+      // Navigation row: circle icon | label | chevron, same structure as caregiver action rows.
+      Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
+      ) {
+        icon?.let { navigationIcon ->
+          Box(
+              modifier =
+                  Modifier.size(SURFACE_MEDIUM)
+                      .clip(CircleShape)
+                      .background(colorScheme.surface)
+                      .testTag(PatientUtilsTestTags.BUTTON_ICON_BOX),
+              contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+                imageVector = navigationIcon,
+                contentDescription = description,
+                modifier = Modifier.size(SURFACE_MEDIUM * ICON_IN_BOX).testTag(iconTestTag),
+                tint = colorScheme.primary,
+            )
+          }
+        }
+        Text(
+            text = text,
+            style = textStyle,
+            textAlign = TextAlign.Start,
+            color = colorScheme.onSurface,
+            modifier = Modifier.weight(WEIGHT_ONE),
+        )
         Icon(
-            imageVector = it,
-            contentDescription = description,
-            modifier = Modifier.size(PATIENT_ICON_SIZE).testTag(iconTestTag),
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            modifier = Modifier.testTag(PatientUtilsTestTags.BUTTON_CHEVRON),
+            tint = colorScheme.onSurface,
         )
       }
-      Text(
-          text,
-          style = textStyle,
-          textAlign = TextAlign.Center,
-          modifier = if (fillWidth) Modifier.weight(WEIGHT_ONE, fill = false) else Modifier,
-      )
+    } else {
+      // The icon and the label are centered together, the icon first: it is what the eye finds
+      // first.
+      Row(
+          modifier = if (fillWidth) Modifier.fillMaxSize() else Modifier,
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement =
+              Arrangement.spacedBy(PATIENT_PADDING_SMALL, Alignment.CenterHorizontally),
+      ) {
+        icon?.let {
+          Icon(
+              imageVector = it,
+              contentDescription = description,
+              modifier = Modifier.size(PATIENT_ICON_SIZE).testTag(iconTestTag),
+          )
+        }
+        Text(
+            text,
+            style = textStyle,
+            textAlign = TextAlign.Center,
+            modifier = if (fillWidth) Modifier.weight(WEIGHT_ONE, fill = false) else Modifier,
+        )
+      }
     }
   }
 }

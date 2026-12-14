@@ -23,6 +23,7 @@ import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -150,6 +151,10 @@ class PatientHomeScreenTest {
     composeTestRule
         .onNodeWithText(string(R.string.patientHomeBoardOfPeopleButton))
         .assertIsDisplayed()
+    // Navigation rows reuse DisplayPatientButton with a trailing chevron.
+    composeTestRule
+        .onAllNodesWithTag(PatientUtilsTestTags.BUTTON_CHEVRON, useUnmergedTree = true)
+        .assertCountEquals(2)
 
     composeTestRule.onNodeWithTag(PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON).performClick()
 
