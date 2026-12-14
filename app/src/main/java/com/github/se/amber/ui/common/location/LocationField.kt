@@ -17,7 +17,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +27,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /**
  * Represents a place field: the place the user searches for, and the place picked.
@@ -82,7 +80,7 @@ fun CareCircle.pickablePlaces(): Map<String, Place> = places.filterValues {
  */
 class LocationField(
     private val placeRepo: PlaceSearchRepository,
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
     initial: LocationUIState = LocationUIState(),
     private val near: suspend () -> GeoLocation? = { null },
     private val debounce: Duration = SEARCH_DEBOUNCE,
@@ -95,24 +93,17 @@ class LocationField(
    * text again, and a StateFlow would drop it as unchanged.
    */
   private val queries =
-      MutableSharedFlow<String>(
-          replay = 1,
-          extraBufferCapacity = 16,
-          onBufferOverflow = BufferOverflow.DROP_OLDEST,
-      )
+      MutableSharedFlow<String>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
   /** Searches that must run now, without waiting for [debounce] (retry, keyboard search). */
   private val immediateQueries =
       MutableSharedFlow<String>(
-          extraBufferCapacity = 16,
+          extraBufferCapacity = 1,
           onBufferOverflow = BufferOverflow.DROP_OLDEST,
       )
 
-  /** In-flight search when [debounce] is zero; cancelled by a newer [setQuery] / [searchNow]. */
-  private var immediateSearchJob: Job? = null
-
   init {
-    searchAsTyped()
+    searchAsTyped(scope)
   }
 
   /**
@@ -134,11 +125,7 @@ class LocationField(
           suggestions = if (willSearch) next.suggestions else emptyList(),
       )
     }
-    if (debounce <= Duration.ZERO) {
-      searchImmediately(cleaned)
-    } else {
-      queries.tryEmit(cleaned)
-    }
+    queries.tryEmit(cleaned)
   }
 
   /**
@@ -149,11 +136,7 @@ class LocationField(
     val current = _state.value
     if (!current.searchFailed) return
     _state.update { it.copy(isSearching = true, searchFailed = false) }
-    if (debounce <= Duration.ZERO) {
-      searchImmediately(current.query)
-    } else {
-      queries.tryEmit(current.query)
-    }
+    queries.tryEmit(current.query)
   }
 
   /**
@@ -164,11 +147,7 @@ class LocationField(
     val query = _state.value.query
     if (!isPlaceQueryLongEnough(query)) return
     _state.update { it.copy(isSearching = true, searchFailed = false) }
-    if (debounce <= Duration.ZERO) {
-      searchImmediately(query)
-    } else {
-      immediateQueries.tryEmit(query)
-    }
+    immediateQueries.tryEmit(query)
   }
 
   /**
@@ -198,27 +177,16 @@ class LocationField(
   }
 
   /**
-   * Looks up [query] on [scope] at once. Used when [debounce] is [Duration.ZERO] so tests do not
-   * depend on SharedFlow / debounce dispatcher ticks. A newer call cancels the previous job.
-   */
-  private fun searchImmediately(query: String) {
-    immediateSearchJob?.cancel()
-    if (!isPlaceQueryLongEnough(query)) return
-    immediateSearchJob = scope.launch {
-      showResult(query, placeRepo.searchNear(query, near = near()))
-    }
-  }
-
-  /**
    * Looks up real places matching what the user types. Typed text waits for [debounce]; [searchNow]
    * and a failed [retry] that re-emits can also run at once via [immediateQueries]. A newer query
    * cancels the search still running for an older one, including a [near] that is still waiting for
-   * a position. When [debounce] is [Duration.ZERO], [setQuery] uses [searchImmediately] instead.
+   * a position. [Duration.ZERO] skips [debounce] so tests search without needing a dispatcher tick.
+   * A short query also goes through here so [mapLatest] cancels the previous search.
    */
   @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-  private fun searchAsTyped() {
-    if (debounce <= Duration.ZERO) return
-    merge(queries.debounce(debounce), immediateQueries)
+  private fun searchAsTyped(scope: CoroutineScope) {
+    val typedQueries = if (debounce <= Duration.ZERO) queries else queries.debounce(debounce)
+    merge(typedQueries, immediateQueries)
         .mapLatest { query ->
           if (!isPlaceQueryLongEnough(query)) return@mapLatest
           showResult(query, placeRepo.searchNear(query, near = near()))
