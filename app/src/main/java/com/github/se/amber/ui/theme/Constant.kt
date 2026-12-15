@@ -121,6 +121,10 @@ val TEXT_FIELD_SMALL = 56.dp
 val TEXT_FIELD_DEFAULT = 70.dp
 val TEXT_FIELD_BIG = 200.dp
 
+// ------- PLACE SEARCH -------
+// About four places: the list of places found scrolls past that
+val PLACE_LIST_MAX_HEIGHT = 240.dp
+
 // ------- MIN -------
 const val MIN_PLACE_QUERY_LENGTH = 3 // The fewest characters a place search needs before it is sent
 

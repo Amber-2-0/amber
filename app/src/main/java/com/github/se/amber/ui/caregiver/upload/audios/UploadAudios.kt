@@ -238,11 +238,7 @@ fun UploadAudioScreen(
                 DisplayInformation(
                     modifier = Modifier.testTag(UploadAudioScreenTestTags.RECORDING_INFO),
                     contentDescription = stringResource(R.string.uploadAudioInfoIcon),
-                    sentences =
-                        listOf(
-                            stringResource(R.string.uploadAudioRecordingInfoFirst),
-                            stringResource(R.string.uploadAudioRecordingInfoSecond),
-                        ),
+                    sentences = listOf(stringResource(R.string.uploadAudioRecordingInfoFirst)),
                 )
             // If the recording ended by itself, what happened replaces the "recorded" message
             AudioRecordingState.RECORDED -> {

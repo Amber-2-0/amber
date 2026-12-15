@@ -373,7 +373,6 @@
     <string name="uploadAudioErrorMaxLength">Maximum recording length reached. The app was forced to cut your audio, but it has been kept.</string>
     <string name="uploadAudioInfoIcon">Information</string>
     <string name="uploadAudioRecordingInfoFirst">Your audio is being recorded</string>
-    <string name="uploadAudioRecordingInfoSecond">Tap the square to stop recording</string>
     <string name="uploadAudioRecordedInfo">Your audio is recorded!</string>
 
     <!-- UploadText -->

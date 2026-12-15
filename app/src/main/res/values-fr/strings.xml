@@ -375,7 +375,6 @@
     <string name="uploadAudioErrorMaxLength">Durée maximale d\'enregistrement atteinte. L\'app a été forcée de couper votre audio, mais il est conservé</string>
     <string name="uploadAudioInfoIcon">Information</string>
     <string name="uploadAudioRecordingInfoFirst">Votre audio est en cours d\'enregistrement</string>
-    <string name="uploadAudioRecordingInfoSecond">Appuyez sur le carré pour terminer l\'enregistrement</string>
     <string name="uploadAudioRecordedInfo">Votre audio est enregistré&#160;!</string>
 
     <!-- UploadText -->

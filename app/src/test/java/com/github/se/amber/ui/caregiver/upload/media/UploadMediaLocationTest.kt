@@ -40,17 +40,20 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import com.github.se.amber.R
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
+import com.github.se.amber.ui.theme.PLACE_LIST_MAX_HEIGHT
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -330,6 +333,36 @@ class UploadMediaLocationTest {
     )
   }
 
+  @Test
+  fun aLongListOfPlacesStaysAboveTheFieldAndScrollsToTheLastPlace() {
+    val places =
+        List(MANY_PLACES) { GeoLocation(lat = it.toDouble(), lng = 6.63, placeName = "Place $it") }
+    val picked = mutableListOf<GeoLocation>()
+    composeTestRule.setContent {
+      Column {
+        Spacer(Modifier.height(ROOM_ABOVE_FIELD))
+        DisplayLocation(
+            state = MediaLocationUIState(query = "Pla", suggestions = places),
+            onSuggestionClick = { picked += it },
+        )
+      }
+    }
+
+    val list = composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST)
+    assertTrue(list.getUnclippedBoundsInRoot().height <= PLACE_LIST_MAX_HEIGHT)
+    // Capped, the list still fits above the field
+    val listBottom = list.fetchSemanticsNode().let { it.positionOnScreen.y + it.size.height }
+    assertEquals(fieldBlockTop(), listBottom)
+
+    composeTestRule
+        .onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION)[MANY_PLACES - 1]
+        .performScrollTo()
+        .assertIsDisplayed()
+        .performClick()
+
+    assertEquals(listOf(places.last()), picked)
+  }
+
   /** The top of the search field, with its label, on the screen. */
   private fun fieldBlockTop(): Float =
       composeTestRule
@@ -426,6 +459,8 @@ class UploadMediaLocationTest {
     const val BELOW_TEXT = "Rest of the form"
     /** Enough room above the field for the list of places found. */
     val ROOM_ABOVE_FIELD = 400.dp
+    /** More places than fit in the list at once. */
+    const val MANY_PLACES = 10
     // Left of and above the list's popup window, so the tap lands outside it.
     const val OUTSIDE_THE_LIST = -1f
   }

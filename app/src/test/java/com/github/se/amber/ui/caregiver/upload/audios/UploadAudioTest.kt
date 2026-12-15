@@ -75,9 +75,6 @@ class UploadAudioTest {
     composeTestRule
         .onNodeWithText(composeTestRule.activity.getString(R.string.uploadAudioRecordingInfoFirst))
         .assertIsDisplayed()
-    composeTestRule
-        .onNodeWithText(composeTestRule.activity.getString(R.string.uploadAudioRecordingInfoSecond))
-        .assertIsDisplayed()
 
     composeTestRule.onNodeWithTag(UploadAudioScreenTestTags.RECORDED_INFO).assertDoesNotExist()
   }

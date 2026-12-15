@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,6 +59,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
+import com.github.se.amber.ui.theme.PLACE_LIST_MAX_HEIGHT
 import com.github.se.amber.ui.utils.SelectableChip
 
 /** Test tags used by the "Location - optional" section of the upload screens. */
@@ -173,19 +177,23 @@ internal fun DisplayLocation(
           Surface(
               modifier =
                   Modifier.width(with(LocalDensity.current) { fieldWidthPx.toDp() })
+                      // Small enough to fit above the field; a longer list scrolls
+                      .heightIn(max = PLACE_LIST_MAX_HEIGHT)
                       .testTag(UploadMediaLocationTestTags.SUGGESTION_LIST),
               shape = MenuDefaults.shape,
               color = MenuDefaults.containerColor,
               tonalElevation = MenuDefaults.TonalElevation,
               shadowElevation = MenuDefaults.ShadowElevation,
           ) {
-            DisplaySearchResults(
-                state = state,
-                onSuggestionClick = onSuggestionClick,
-                onRetrySearch = onRetrySearch,
-                searchFailedText = searchFailedText,
-                noPlaceFoundText = noPlaceFoundText,
-            )
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+              DisplaySearchResults(
+                  state = state,
+                  onSuggestionClick = onSuggestionClick,
+                  onRetrySearch = onRetrySearch,
+                  searchFailedText = searchFailedText,
+                  noPlaceFoundText = noPlaceFoundText,
+              )
+            }
           }
         }
       }
