@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -12,12 +13,19 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import com.github.se.amber.ui.common.people.DisplayPeoplePicker
+import com.github.se.amber.ui.common.people.DisplayWhoIsInvolved
+import com.github.se.amber.ui.common.people.DisplayWhoIsInvolvedPreview
+import com.github.se.amber.ui.common.people.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** Compose tests for [DisplayWhoIsInvolved], which is state-hoisted: no ViewModel is needed. */
+/**
+ * Connected Compose tests for the upload alias of the shared people picker. Full shared coverage
+ * lives in [com.github.se.amber.ui.common.people.DisplayPeoplePickerTest].
+ */
 class PersonInvolvedTest {
 
   @get:Rule val composeTestRule = createComposeRule()
@@ -79,6 +87,16 @@ class PersonInvolvedTest {
     composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).performClick()
     assertEquals(1, addPersonCount)
+  }
+
+  @Test
+  fun sharedPickerWithoutAddPersonHidesThePlusChip() {
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        DisplayPeoplePicker(options = options, selectedIds = emptySet(), onAddPerson = null)
+      }
+    }
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertDoesNotExist()
   }
 
   // ---------- people in the care circle ----------
