@@ -4,6 +4,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -42,8 +43,11 @@ import com.github.se.amber.ui.caregiver.DisplayCaregiverRemovableListTestTags
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.common.location.LocationFieldTestTags
 import com.github.se.amber.ui.common.location.LocationUIState
+import com.github.se.amber.ui.common.people.AddPersonDialogTestTags
+import com.github.se.amber.ui.common.people.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
+import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DateField
 import com.github.se.amber.ui.utils.picker.DatePickerTestTags
@@ -603,6 +607,59 @@ class AddAppointmentScreenTest {
         .performScrollTo()
         .assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON).assertIsDisplayed()
+  }
+
+  // ---------- Attendees ----------
+
+  @Test
+  fun attendeesPickerShowsMemberChipsWithoutAddPersonChipOrDialog() {
+    showScreen(
+        viewModel(
+            AddAppointmentUIState(
+                attendeeOptions =
+                    mapOf(
+                        "user1" to UiText.Dynamic("Marie"),
+                        "user2" to UiText.Dynamic("Ada"),
+                    ),
+                selectedAttendeeIds = setOf("user1"),
+            )
+        )
+    )
+    composeTestRule
+        .onNodeWithTag(AddAppointmentTestTags.ATTENDEES)
+        .performScrollTo()
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(string(R.string.addAppointmentAttendeesTitle))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.personInvolved("user1"))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.personInvolved("user2"))
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  fun tappingAnAttendeeSendsToggleToTheViewModel() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(
+                attendeeOptions = mapOf("user1" to UiText.Dynamic("Marie")),
+                selectedAttendeeIds = setOf("user1"),
+            )
+        )
+    showScreen(viewModel)
+    composeTestRule
+        .onNodeWithTag(AddAppointmentTestTags.ATTENDEES)
+        .performScrollTo()
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.personInvolved("user1"))
+        .performClick()
+    verify { viewModel.toggleAttendee("user1") }
   }
 
   @Test

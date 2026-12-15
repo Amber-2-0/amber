@@ -36,6 +36,7 @@ import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
 import com.github.se.amber.model.calendar.dayWindow
 import com.github.se.amber.model.calendar.toEpochMillis
+import com.github.se.amber.model.circle.displayNameOf
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
@@ -46,6 +47,7 @@ import com.github.se.amber.ui.calendar.repeat.MIN_RECURRENCE_EVERY
 import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.common.location.pickablePlaces
+import com.github.se.amber.ui.utils.UiText
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -144,6 +146,9 @@ data class AppointmentRepeatUIState(
  * @property location where the appointment takes place: the place typed, searched, and picked.
  * @property savedPlaceNamesById the active circle's saved places that can be picked, by id, shown
  *   by name. Empty until they are loaded, or if they can't be.
+ * @property attendeeOptions circle members who can come along (excluding the patient), keyed by uid
+ *   and labelled for the people picker. Empty until loaded, or if they can't be.
+ * @property selectedAttendeeIds the members currently checked as coming along.
  */
 data class AddAppointmentUIState(
     val title: String = "",
@@ -156,6 +161,8 @@ data class AddAppointmentUIState(
     @param:StringRes val errorMsgRes: Int? = null,
     val location: LocationUIState = LocationUIState(),
     val savedPlaceNamesById: Map<String, String> = emptyMap(),
+    val attendeeOptions: Map<String, UiText> = emptyMap(),
+    val selectedAttendeeIds: Set<String> = emptySet(),
 ) {
   /** The whole hours of [durationMinutes], shown in the duration picker. */
   val durationHourPart: Int
@@ -184,12 +191,12 @@ sealed interface AddAppointmentEvent {
 /**
  * Holds the add appointment screen state.
  *
- * The screen asks for a title, a note, a start time, a duration, a place and how the appointment
- * repeats. This class also holds the reminders of the appointment and the state of the "Add a
- * reminder" popup. Until the screen asks for the rest, the other fields of the [Appointment] take
- * the defaults below: no attendee, and an empty [GeoLocation] when no place was picked. The day
- * comes from the calendar tap passed to [addAppointment]. Leaving the screen stays in the
- * composable: this class does not navigate.
+ * The screen asks for a title, a note, a start time, a duration, a place, who is coming, and how
+ * the appointment repeats. This class also holds the reminders of the appointment and the state of
+ * the "Add a reminder" popup. Attendees are circle members only (the patient is always linked and
+ * not listed). The signed-in user starts checked when they are a listed member. An empty
+ * [GeoLocation] is used when no place was picked. The day comes from the calendar tap passed to
+ * [addAppointment]. Leaving the screen stays in the composable: this class does not navigate.
  *
  * @param appointmentRepo The repository used to save the appointment.
  * @param authRepo The repository used to access the currently authenticated user.
@@ -229,7 +236,7 @@ open class AddAppointmentViewModel(
     viewModelScope.launch {
       locationField.state.collect { location -> _uiState.update { it.copy(location = location) } }
     }
-    loadSavedPlaces()
+    loadCirclePlacesAndAttendees()
   }
 
   /** Stores [title] as the title of the appointment. */
@@ -240,6 +247,21 @@ open class AddAppointmentViewModel(
   /** Stores [note] as the note of the appointment. */
   fun setNote(note: String) {
     _uiState.update { it.copy(note = note) }
+  }
+
+  /**
+   * Selects or deselects the circle member with [id] as coming along. Unknown ids are ignored.
+   *
+   * @param id One of the keys of [AddAppointmentUIState.attendeeOptions].
+   */
+  fun toggleAttendee(id: String) {
+    _uiState.update { state ->
+      if (id !in state.attendeeOptions) return@update state
+      val selected =
+          if (id in state.selectedAttendeeIds) state.selectedAttendeeIds - id
+          else state.selectedAttendeeIds + id
+      state.copy(selectedAttendeeIds = selected)
+    }
   }
 
   /** Stores [hour]:[minute] as the start time of the appointment. */
@@ -409,23 +431,43 @@ open class AddAppointmentViewModel(
   }
 
   /**
-   * Loads the active circle's saved places to show as chips. A failure only leaves the chips empty:
-   * the place can still be searched, and the add reports its own errors.
+   * Loads the active circle's saved places and the members who can come along (everyone in
+   * [com.github.se.amber.model.circle.CareCircle.memberIds] except the patient). A failure only
+   * leaves those sections empty: the place can still be searched, and the add reports its own
+   * errors. The signed-in user starts checked when they are among the options.
    */
-  private fun loadSavedPlaces() {
+  private fun loadCirclePlacesAndAttendees() {
     viewModelScope.launch {
       try {
         val circleId =
             findActiveCircleId(authRepo, profileRepo, activeCircleRepo).getOrNull() ?: return@launch
         val circle = careCircleRepo.getCircle(circleId).getOrNull() ?: return@launch
         savedPlaces = circle.pickablePlaces()
+        val viewerUid = authRepo.currentUser?.uid
+        val candidateIds = circle.memberIds.filter { it != circle.patientId }
+        val members = loadMemberPeople(profileRepo, candidateIds)
+        var unknownCount = 0
+        val options = candidateIds.associateWith { id ->
+          circle.displayNameOf(id, viewerUid, members)?.let { UiText.Dynamic(it) }
+              ?: UiText.Resource(R.string.unknownMember, listOf(++unknownCount))
+        }
         _uiState.update { state ->
-          state.copy(savedPlaceNamesById = savedPlaces.mapValues { it.value.name })
+          val selected =
+              if (viewerUid != null && viewerUid in options) {
+                state.selectedAttendeeIds + viewerUid
+              } else {
+                state.selectedAttendeeIds
+              }
+          state.copy(
+              savedPlaceNamesById = savedPlaces.mapValues { it.value.name },
+              attendeeOptions = options,
+              selectedAttendeeIds = selected,
+          )
         }
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
-        Log.e(TAG, "Loading the saved places failed", e)
+        Log.e(TAG, "Loading the saved places or attendees failed", e)
       }
     }
   }
@@ -461,7 +503,7 @@ open class AddAppointmentViewModel(
             durationMinutes = state.durationMinutes,
             recurrence = state.repeat.toRecurrence(zone),
             location = state.location.pickedPlace ?: GeoLocation(),
-            attendeeIds = emptyList(),
+            attendeeIds = state.selectedAttendeeIds.filter { it in state.attendeeOptions }.toList(),
             reminderMinutesBefore = state.reminders.minutesBefore,
         )
 

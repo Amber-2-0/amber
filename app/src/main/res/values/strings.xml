@@ -645,6 +645,7 @@
     <string name="addAppointmentDurationLabel">Duration</string>
     <string name="addAppointmentNoteLabel">Note - Optional</string>
     <string name="addAppointmentNotePlaceholder">Enter a note for yourself or the main character</string>
+    <string name="addAppointmentAttendeesTitle">Who is coming - optional</string>
     <string name="addAppointmentAddButton">Add event</string>
     <string name="addAppointmentSuccess">Event saved</string>
     <string name="addAppointmentErrorTitleEmpty">The title cannot be empty</string>

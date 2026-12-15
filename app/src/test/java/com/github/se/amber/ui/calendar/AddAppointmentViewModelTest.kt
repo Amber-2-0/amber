@@ -34,6 +34,7 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
+import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.REMINDER_MINUTE_STEP
@@ -41,6 +42,7 @@ import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import com.github.se.amber.ui.calendar.repeat.DEFAULT_RECURRENCE_END_YEARS
 import com.github.se.amber.ui.calendar.repeat.MAX_RECURRENCE_EVERY
 import com.github.se.amber.ui.common.location.LocationUIState
+import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -281,9 +283,76 @@ class AddAppointmentViewModelTest {
   }
 
   @Test
-  fun savedAppointmentHasNoAttendee() {
+  fun savedAppointmentHasNoAttendeeWhenTheCircleHasNoMembers() {
     addWithTitle(TITLE)
     assertTrue(saved().attendeeIds.isEmpty())
+  }
+
+  // ---- Attendees ----
+
+  @Test
+  fun attendeeOptionsAreCircleMembersWithoutThePatient() {
+    val viewModel = viewModelWithMembers()
+    assertEquals(setOf(UID, OTHER), viewModel.uiState.value.attendeeOptions.keys)
+    assertFalse(PATIENT in viewModel.uiState.value.attendeeOptions)
+  }
+
+  @Test
+  fun attendeeOptionsUseMemberFirstNames() {
+    val viewModel = viewModelWithMembers()
+    assertEquals(
+        mapOf(
+            UID to UiText.Dynamic(USER_FIRST),
+            OTHER to UiText.Dynamic(OTHER_FIRST),
+        ),
+        viewModel.uiState.value.attendeeOptions,
+    )
+  }
+
+  @Test
+  fun currentUserStartsCheckedWhenTheyAreAListedMember() {
+    val viewModel = viewModelWithMembers()
+    assertEquals(setOf(UID), viewModel.uiState.value.selectedAttendeeIds)
+  }
+
+  @Test
+  fun currentUserCanUncheckThemselves() {
+    val viewModel = viewModelWithMembers()
+    viewModel.toggleAttendee(UID)
+    assertTrue(viewModel.uiState.value.selectedAttendeeIds.isEmpty())
+  }
+
+  @Test
+  fun toggleAttendeeSelectsAnotherMember() {
+    val viewModel = viewModelWithMembers()
+    viewModel.toggleAttendee(OTHER)
+    assertEquals(setOf(UID, OTHER), viewModel.uiState.value.selectedAttendeeIds)
+  }
+
+  @Test
+  fun unknownAttendeeIdIsIgnored() {
+    val viewModel = viewModelWithMembers()
+    viewModel.toggleAttendee("not-a-member")
+    assertEquals(setOf(UID), viewModel.uiState.value.selectedAttendeeIds)
+  }
+
+  @Test
+  fun savedAppointmentIncludesTheSelectedAttendeeIds() {
+    val viewModel = viewModelWithMembers()
+    viewModel.toggleAttendee(OTHER)
+    viewModel.setTitle(TITLE)
+    viewModel.addAppointment(day)
+    assertEquals(listOf(UID, OTHER), saved().attendeeIds)
+  }
+
+  @Test
+  fun savedAppointmentKeepsOnlySelectedAttendeesAfterUncheckingTheCreator() {
+    val viewModel = viewModelWithMembers()
+    viewModel.toggleAttendee(UID)
+    viewModel.toggleAttendee(OTHER)
+    viewModel.setTitle(TITLE)
+    viewModel.addAppointment(day)
+    assertEquals(listOf(OTHER), saved().attendeeIds)
   }
 
   @Test
@@ -935,6 +1004,34 @@ class AddAppointmentViewModelTest {
   private fun dayOf(epochMillis: Long): LocalDate =
       Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate()
 
+  /**
+   * A view model whose active circle lists the signed-in user, another caregiver, and the patient.
+   * Profiles for the two caregivers are stubbed so the picker can show their names.
+   */
+  private fun viewModelWithMembers(): AddAppointmentViewModel {
+    val members =
+        circle.copy(
+            memberIds = listOf(UID, OTHER, PATIENT),
+        )
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(members)
+    coEvery { profileRepo.getProfile(OTHER) } returns
+        Result.success(
+            UserProfile(
+                uid = OTHER,
+                person = Person(id = OTHER, firstName = OTHER_FIRST),
+            )
+        )
+    coEvery { profileRepo.getProfile(UID) } returns
+        Result.success(
+            UserProfile(
+                uid = UID,
+                circleIds = listOf(CIRCLE),
+                person = Person(id = UID, firstName = USER_FIRST),
+            )
+        )
+    return viewModel()
+  }
+
   private fun viewModel(
       appointmentRepo: AppointmentRepository = appointments
   ): AddAppointmentViewModel =
@@ -951,8 +1048,11 @@ class AddAppointmentViewModelTest {
 
   private companion object {
     const val UID = "user1"
+    const val OTHER = "user2"
     const val CIRCLE = "circle1"
     const val PATIENT = "patient1"
     const val TITLE = "Dr. Martin"
+    const val USER_FIRST = "Ada"
+    const val OTHER_FIRST = "Marie"
   }
 }

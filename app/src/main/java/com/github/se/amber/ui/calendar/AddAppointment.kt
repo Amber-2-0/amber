@@ -45,6 +45,7 @@ import com.github.se.amber.ui.calendar.repeat.DisplayAppointmentRepeat
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.common.location.DisplayLocation
+import com.github.se.amber.ui.common.people.DisplayPeoplePicker
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
@@ -57,6 +58,7 @@ import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.TEXT_FIELD_DEFAULT
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.PopupDialogForErrors
+import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DisplayScrollableHourMinutePicker
 import com.github.se.amber.ui.utils.picker.HourMinutePickerMode
 import java.time.LocalDate
@@ -68,13 +70,15 @@ object AddAppointmentTestTags {
   const val TIME_FIELD = "add_appointment_time_field"
   const val DURATION_FIELD = "add_appointment_duration_field"
   const val NOTE_FIELD = "add_appointment_note_field"
+  const val ATTENDEES = "add_appointment_attendees"
   const val ADD_BUTTON = "add_appointment_add_button"
 }
 
 /**
  * Displays the add appointment screen, with a title, start time, duration, note, an optional place,
- * the reminders and how the appointment repeats. A reminder is added through a popup
- * ([AppointmentReminderPopup]).
+ * who is coming (circle members only, via [DisplayPeoplePicker]), the reminders and how the
+ * appointment repeats. A reminder is added through a popup ([AppointmentReminderPopup]). There is
+ * no "+" chip and no add-person dialog on this screen.
  *
  * What is typed or chosen is sent to [viewModel], and the add button asks it to add the event.
  *
@@ -199,6 +203,17 @@ fun AddAppointmentScreen(
               searchFailedText = stringResource(R.string.addAppointmentLocationSearchFailed),
               noPlaceFoundText = stringResource(R.string.addAppointmentLocationNoPlaceFound),
           )
+
+          Column(Modifier.testTag(AddAppointmentTestTags.ATTENDEES)) {
+            DisplayPeoplePicker(
+                options =
+                    uiState.attendeeOptions.mapValues { (_, label) -> label.asString(resources) },
+                selectedIds = uiState.selectedAttendeeIds,
+                onToggle = viewModel::toggleAttendee,
+                onAddPerson = null,
+                title = stringResource(R.string.addAppointmentAttendeesTitle),
+            )
+          }
 
           DisplayAppointmentReminders(
               reminderMinutesBefore = uiState.reminders.minutesBefore,
