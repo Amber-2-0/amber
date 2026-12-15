@@ -21,7 +21,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Checks the styles of [DisplayPatientButton]: the color of each [PatientButtonStyle], and the
- * outline of [PatientButtonStyle.OUTLINED].
+ * white fill plus outline of [PatientButtonStyle.OUTLINED].
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,7 +39,7 @@ class PatientButtonStyleTest {
     composeTestRule.setContent {
       AmberAppTheme(dynamicColor = false, darkTheme = darkTheme) {
         colors = MaterialTheme.colorScheme
-        // Known backdrop so a transparent OUTLINED fill is measurable in the screenshot.
+        // Known backdrop behind the buttons when capturing their colors.
         Surface(color = colors.background) {
           Column {
             PatientButtonStyle.entries.forEach {
@@ -66,9 +66,9 @@ class PatientButtonStyleTest {
     // Everyday actions use peach (`tertiaryContainer`); red is only for DESTRUCTIVE.
     assertEquals(colors.tertiaryContainer, colorAt(PatientButtonStyle.MAIN, CONTAINER_X))
     assertEquals(colors.primary, colorAt(PatientButtonStyle.DESTRUCTIVE, CONTAINER_X))
-    // The outlined style has a primary border and a transparent fill (backdrop shows through).
+    // The outlined style has a primary border and a white fill.
     assertEquals(colors.primary, colorAt(PatientButtonStyle.OUTLINED, BORDER_X))
-    assertEquals(colors.background, colorAt(PatientButtonStyle.OUTLINED, CONTAINER_X))
+    assertEquals(colors.surfaceContainerLowest, colorAt(PatientButtonStyle.OUTLINED, CONTAINER_X))
     assertEquals(colors.secondaryContainer, colorAt(PatientButtonStyle.NEUTRAL, CONTAINER_X))
     assertEquals(colors.tertiaryContainer, colorAt(PatientButtonStyle.PEACH, CONTAINER_X))
   }
@@ -78,7 +78,7 @@ class PatientButtonStyleTest {
     showEachStyle(darkTheme = true)
     assertEquals(colors.primary, colorAt(PatientButtonStyle.DESTRUCTIVE, CONTAINER_X))
     assertEquals(colors.primary, colorAt(PatientButtonStyle.OUTLINED, BORDER_X))
-    assertEquals(colors.background, colorAt(PatientButtonStyle.OUTLINED, CONTAINER_X))
+    assertEquals(colors.surfaceContainerLowest, colorAt(PatientButtonStyle.OUTLINED, CONTAINER_X))
     assertEquals(colors.tertiaryContainer, colorAt(PatientButtonStyle.PEACH, CONTAINER_X))
   }
 

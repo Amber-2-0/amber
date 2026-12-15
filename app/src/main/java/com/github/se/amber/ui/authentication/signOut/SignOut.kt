@@ -159,7 +159,7 @@ fun SignOutScreen(
                 text = stringResource(R.string.signOutButton),
                 onClick = viewModel::signOut,
                 enabled = !uiState.signedOut && !uiState.isSigningOut,
-                // Signing in again undoes it, so a patient gets the neutral style, not the red one
+                // Signing in again undoes it, so a patient gets the main style, not the red one
                 isIrreversible = false,
                 testTag = SignOutTestTags.BUTTON,
             )

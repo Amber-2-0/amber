@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -184,7 +185,7 @@ fun AppointmentDetailsPopup(
       HorizontalDivider(
           modifier = Modifier.testTag(AppointmentDetailsTestTags.DIVIDER),
           thickness = appointmentDetailsDividerThickness(isPatient),
-          color = MaterialTheme.colorScheme.tertiary,
+          color = MaterialTheme.colorScheme.outlineVariant,
       )
       AppointmentDetailsLine(
           isPatient = isPatient,
@@ -212,6 +213,7 @@ fun AppointmentDetailsPopup(
       uiState.repeatRhythm?.let { rhythm ->
         val until = uiState.repeatUntil
         AppointmentDetailsLine(
+            isPatient = isPatient,
             icon = Icons.Outlined.Repeat,
             contentDescriptionRes = R.string.appointmentDetailsRepeatIcon,
             sentences =
@@ -304,7 +306,8 @@ internal fun AppointmentDetailsLine(
       style = style,
       size = calendarIconSize(isPatient),
       color =
-          if (isMissing) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+          if (isMissing) MaterialTheme.colorScheme.onSurfaceVariant
+          else MaterialTheme.colorScheme.onSurface,
   )
 }
 

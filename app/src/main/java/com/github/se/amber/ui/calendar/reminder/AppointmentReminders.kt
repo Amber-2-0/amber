@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar.reminder
 
@@ -88,16 +89,16 @@ fun DisplayAppointmentReminders(
         widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
         buttonTestTag = AppointmentRemindersTestTags.ADD_BUTTON,
     )
-    Text(
+    DisplayInformation(
         modifier = Modifier.testTag(AppointmentRemindersTestTags.HINT),
-        text =
-            pluralStringResource(
-                R.plurals.addAppointmentReminderHint,
-                MAX_REMINDERS,
-                MAX_REMINDERS,
+        sentences =
+            listOf(
+                pluralStringResource(
+                    R.plurals.addAppointmentReminderHint,
+                    MAX_REMINDERS,
+                    MAX_REMINDERS,
+                )
             ),
-        color = MaterialTheme.colorScheme.outline,
-        style = MaterialTheme.typography.bodySmall,
     )
     if (notificationsOff) {
       DisplayInformation(

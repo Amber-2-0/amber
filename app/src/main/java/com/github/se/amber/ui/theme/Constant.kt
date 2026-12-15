@@ -241,9 +241,6 @@ const val CALENDAR_WIDTH_FRACTION = 1f
 /** A day cell of the calendar is a square. */
 const val CALENDAR_CELL_ASPECT_RATIO = 1f
 
-/** Thickness of the circle drawn around a day of the calendar that has an appointment. */
-val CALENDAR_CIRCLE_THICKNESS = 2.dp
-
 // ------- BOARD OF PEOPLE -------
 /**
  * Narrowest a person cell of the board of people gets. The grid fits as many columns as it can with
@@ -255,9 +252,6 @@ val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp
 
 /** Maximum width of the button of a related person: the name wraps beyond it. */
 val RELATED_PERSON_BUTTON_MAX_WIDTH = 160.dp
-
-/** Minimum height of the button of a related person: Material's smallest touch target. */
-val RELATED_PERSON_BUTTON_MIN_HEIGHT = 48.dp
 
 // ------- GUIDANCE -------
 /** Zoom of the route map: a few streets around the patient, so the turns can be seen. */

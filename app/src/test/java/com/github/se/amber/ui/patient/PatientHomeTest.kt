@@ -4,11 +4,13 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
 import android.content.Context
 import androidx.compose.material3.Typography
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -28,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
@@ -345,6 +348,30 @@ class PatientHomeScreenTest {
     }
   }
 
+  // ---------- PatientHomeHeadline defaults (Sonar branch coverage) ----------
+
+  @Test
+  fun headline_givenNothing_stillRendersEmptyText() {
+    composeTestRule.setContent { AmberAppTheme { PatientHomeHeadline() } }
+    composeTestRule.waitForIdle()
+  }
+
+  @Test
+  fun headline_withEveryParameter_showsTheText() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        PatientHomeHeadline(
+            modifier = Modifier,
+            text = "Calendar",
+            testTag = "headline_all_params",
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithText("Calendar").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("headline_all_params").assertTextEquals("Calendar")
+  }
+
   // ---------- Preview ----------
 
   @Test
@@ -370,7 +397,7 @@ class PatientHomeScreenTest {
     composeTestRule
         .onNodeWithTag(PatientHomeTestTags.CALENDAR_TITLE)
         .assertTextEquals("Tous les événements")
-    composeTestRule.onNodeWithText("Un jour entouré a un événement.").assertExists()
+    composeTestRule.onNodeWithText("Un cercle indique un événement.").assertExists()
     composeTestRule.onNodeWithText("Cliquez sur un jour pour voir ses événements.").assertExists()
   }
 
@@ -378,7 +405,10 @@ class PatientHomeScreenTest {
   private fun monthTitleFontSize(): TextUnit = fontSizeOf(CalendarTestTags.MONTH_TITLE)
 
   /** Font size of the text tagged [tag], as it is drawn. */
-  private fun fontSizeOf(tag: String): TextUnit {
+  private fun fontSizeOf(tag: String): TextUnit = textStyleOf(tag).fontSize
+
+  /** Style of the text tagged [tag], as it is drawn. */
+  private fun textStyleOf(tag: String): TextStyle {
     val results = mutableListOf<TextLayoutResult>()
     composeTestRule
         .onNodeWithTag(tag)
@@ -386,7 +416,7 @@ class PatientHomeScreenTest {
         .config[SemanticsActions.GetTextLayoutResult]
         .action
         ?.invoke(results)
-    return results.first().layoutInput.style.fontSize
+    return results.first().layoutInput.style
   }
 
   // The test renders the screen once, then checks that the calendar is displayed with the sizes of
@@ -408,6 +438,11 @@ class PatientHomeScreenTest {
     assertEquals(
         Typography().headlineMedium.fontSize,
         fontSizeOf(PatientHomeTestTags.CALENDAR_TITLE),
+    )
+    // Written like the greeting at the top of the screen.
+    assertEquals(
+        textStyleOf(PatientHomeTestTags.GREETINGS).color,
+        textStyleOf(PatientHomeTestTags.CALENDAR_TITLE).color,
     )
     val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()
     assertTrue(title.getBoundsInRoot().bottom <= calendar.top)

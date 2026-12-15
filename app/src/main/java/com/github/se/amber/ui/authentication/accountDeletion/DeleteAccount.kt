@@ -188,6 +188,7 @@ fun DeleteAccountScreen(
                             stringResource(R.string.deleteAccountCleanupLabel)
                         else stringResource(R.string.deleteAccountTitle),
                     onClick = { viewModel.deleteAccount(context, credentialManager) },
+                    isIrreversible = true,
                     testTag = DeleteAccountTestTags.BUTTON,
                 )
               }

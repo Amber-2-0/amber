@@ -11,9 +11,14 @@ package com.github.se.amber.ui.authentication.accountDeletion
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
-import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -23,7 +28,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.every
@@ -37,6 +41,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Pixel inside a button, past its border and before its text, as in `AuthenticationUtilsTest`. */
+private const val CONTAINER_X = 24
 
 @RunWith(RobolectricTestRunner::class)
 class DeleteAccountScreenTest {
@@ -48,6 +56,7 @@ class DeleteAccountScreenTest {
   private val credentialManager = mockk<CredentialManager>()
   private lateinit var viewModel: DeleteAccountViewModel
   private lateinit var stateFlow: MutableStateFlow<DeleteAccountUIState>
+  private lateinit var colors: ColorScheme
   private var backCount = 0
 
   @Before
@@ -61,6 +70,7 @@ class DeleteAccountScreenTest {
   private fun setScreen(isPatient: Boolean = false) {
     composeTestRule.setContent {
       AmberAppTheme {
+        colors = MaterialTheme.colorScheme
         DeleteAccountScreen(
             isPatient = isPatient,
             viewModel = viewModel,
@@ -249,14 +259,24 @@ class DeleteAccountScreenTest {
   }
 
   @Test
-  fun patientRetryButtonUsesTheNeutralSize() {
+  @GraphicsMode(GraphicsMode.Mode.NATIVE) // captureToImage needs real drawing
+  fun patientRetryButtonUsesTheMainStyle() {
     stateFlow.value = DeleteAccountUIState(isLoading = false)
     setScreen(isPatient = true)
 
-    // Retrying deletes nothing: the button is the smaller neutral one, not the red delete one
-    composeTestRule
-        .onNodeWithText(string(R.string.deleteAccountRetryLabel))
-        .assertHeightIsEqualTo(PATIENT_BUTTON_HEIGHT_SMALL)
+    // Retrying deletes nothing: the button has the main style, not the red delete one
+    assertEquals(
+        colors.tertiaryContainer,
+        composeTestRule.onNodeWithText(string(R.string.deleteAccountRetryLabel)).containerColor(),
+    )
+  }
+
+  /**
+   * Color inside the button, past its border and before its text, like `AuthenticationUtilsTest`.
+   */
+  private fun SemanticsNodeInteraction.containerColor(): Color {
+    val pixels = captureToImage().toPixelMap()
+    return pixels[CONTAINER_X, pixels.height / 2]
   }
 
   @Test

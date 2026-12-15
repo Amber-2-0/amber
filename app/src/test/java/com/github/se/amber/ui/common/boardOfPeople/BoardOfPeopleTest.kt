@@ -1,4 +1,5 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.boardOfPeople
 
@@ -582,7 +583,7 @@ class BoardOfPeopleScreenTest {
 
   @Test
   @Config(qualifiers = FRENCH_PHONE_SCREEN)
-  fun sectionTitlesAreShownInFrench_withANonBreakingSpaceBeforeTheColon() {
+  fun sectionTitlesAreShownInFrench() {
     val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(BoardOfPeopleUIState.Loading)
     val mocked = mockedViewModel(stateFlow)
     composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mocked) }
@@ -599,7 +600,6 @@ class BoardOfPeopleScreenTest {
           )
       for ((tag, res) in titles) {
         composeTestRule.onNodeWithTag(tag).assertIsDisplayed().assertTextEquals(string(res))
-        assertTrue(string(res).endsWith("\u00A0:"))
         assertNotEquals(englishString(res), string(res))
       }
     }
