@@ -1,9 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -261,9 +261,10 @@ private sealed interface UploadCheck {
 /**
  * The date a new media starts with: the current year, without a month or a day.
  *
- * @param clock gives the current year.
+ * @param clock gives the current year. Defaults to the phone's.
  */
-internal fun currentYearDate(clock: Clock): MemoryDate = MemoryDate(LocalDate.now(clock).year)
+internal fun currentYearDate(clock: Clock = Clock.systemDefaultZone()): MemoryDate =
+    MemoryDate(LocalDate.now(clock).year)
 
 /**
  * Manages the state and user actions common to every upload screen (text, picture, audio): loading

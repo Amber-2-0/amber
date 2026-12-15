@@ -10,8 +10,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 
-/** The date a stubbed upload screen falls back to when its state has none. */
-val STUB_DEFAULT_DATE = MemoryDate(2026)
+/**
+ * The date a stubbed upload screen falls back to when its state has none. It isn't the current
+ * year, so a test fails if the screen shows the current year instead of this date.
+ */
+val STUB_DEFAULT_DATE = MemoryDate(1995)
 
 /**
  * Stubs what every upload screen reads from its [MediaViewModel], on a relaxed mock.

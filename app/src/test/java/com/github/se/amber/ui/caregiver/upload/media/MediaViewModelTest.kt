@@ -1,8 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -45,6 +45,7 @@ import java.io.File
 import java.io.IOException
 import java.time.Clock
 import java.time.Month
+import java.time.Year
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -134,6 +135,19 @@ class MediaViewModelTest {
   @Test
   fun defaultDateIsTheYearOfTheClockInItsZone() {
     assertEquals(NEW_YEAR, createViewModel(clock = NEW_YEARS_EVE_CLOCK).defaultDate)
+  }
+
+  // Without a clock, the date is the current year of the phone. The year is read before and after,
+  // so the test also passes when it runs at midnight on New Year's Eve.
+  @Test
+  fun currentYearDateDefaultsToThePhoneClock() {
+    val yearBefore = Year.now().value
+    val date = currentYearDate()
+    val yearAfter = Year.now().value
+
+    assertTrue(date.year in yearBefore..yearAfter)
+    assertNull(date.month)
+    assertNull(date.day)
   }
 
   // ---------- helpers ----------
