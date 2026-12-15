@@ -1,5 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.medias
 
@@ -7,6 +8,7 @@ import android.util.Log
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.media.MediaRepository
@@ -62,15 +64,15 @@ sealed interface SeeGeneralMediasUIState<out T : MediaItem> {
 }
 
 /**
- * The blocking / non-blocking error messages of a "See medias" screen, as string resources. Each
- * kind of media passes its own, so existing strings (and translations) stay as they are.
+ * The blocking / non-blocking error messages of a "See medias" screen, as string resources. Every
+ * kind of media shows the same messages, so each field defaults to the shared string.
  */
 data class SeeGeneralMediasErrors(
-    @param:StringRes val loadProfile: Int,
-    @param:StringRes val noProfile: Int,
-    @param:StringRes val noCircle: Int,
-    @param:StringRes val loadCircle: Int,
-    @param:StringRes val loadMedia: Int,
+    @param:StringRes val loadProfile: Int = R.string.seeMediasErrorLoadProfile,
+    @param:StringRes val noProfile: Int = R.string.seeMediasErrorNoProfile,
+    @param:StringRes val noCircle: Int = R.string.seeMediasErrorNoCircle,
+    @param:StringRes val loadCircle: Int = R.string.seeMediasErrorLoadCircle,
+    @param:StringRes val loadMedia: Int = R.string.seeMediasErrorLoadMedia,
 )
 
 /**
@@ -86,14 +88,14 @@ data class SeeGeneralMediasErrors(
  * @param circleRepository loads the active care circle of the user.
  * @param profileRepository loads the profile of the current user.
  * @param activeCircleRepository tells which care circle of the user is currently active.
- * @param errors the error messages of this kind of media.
+ * @param errors the error messages of this kind of media, the shared ones by default
  */
 abstract class SeeGeneralMediasViewModel<T : MediaItem>(
     protected val mediaRepository: MediaRepository,
     private val circleRepository: CareCircleRepository,
     private val profileRepository: ProfileRepository,
     private val activeCircleRepository: ActiveCircleRepository,
-    private val errors: SeeGeneralMediasErrors,
+    private val errors: SeeGeneralMediasErrors = SeeGeneralMediasErrors(),
 ) : ViewModel() {
 
   private val _uiState =

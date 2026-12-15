@@ -1,6 +1,6 @@
 // Written by Yuhan YANG, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.texts
 
@@ -164,13 +164,13 @@ class SeeTextsViewModelTest {
   fun blockingErrorsUseTextSpecificResources() {
     coEvery { profileRepository.getCurrentProfile() } returns Result.success(null)
     assertEquals(
-        R.string.seeTextsErrorNoProfile,
+        R.string.seeMediasErrorNoProfile,
         (createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
     )
 
     coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("boom"))
     assertEquals(
-        R.string.seeTextsErrorLoadProfile,
+        R.string.seeMediasErrorLoadProfile,
         (createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
     )
 
@@ -179,7 +179,7 @@ class SeeTextsViewModelTest {
         Result.success(profile.copy(circleIds = emptyList()))
     every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(null)
     assertEquals(
-        R.string.seeTextsErrorNoCircle,
+        R.string.seeMediasErrorNoCircle,
         (createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
     )
 
@@ -188,7 +188,7 @@ class SeeTextsViewModelTest {
     coEvery { circleRepository.getCircle("circle1") } returns
         Result.failure(Exception("circle error"))
     assertEquals(
-        R.string.seeTextsErrorLoadCircle,
+        R.string.seeMediasErrorLoadCircle,
         (createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
     )
 
@@ -196,7 +196,7 @@ class SeeTextsViewModelTest {
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flow { throw RuntimeException("media error") }
     assertEquals(
-        R.string.seeTextsErrorLoadMedia,
+        R.string.seeMediasErrorLoadMedia,
         (createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
     )
   }
@@ -211,7 +211,7 @@ class SeeTextsViewModelTest {
     val viewModel = createViewModel()
     val withError = viewModel.uiState.value as SeeGeneralMediasUIState.Content
     assertEquals(listOf(text1), withError.items)
-    assertEquals(R.string.seeTextsErrorLoadMedia, withError.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadMedia, withError.errorMsgRes)
 
     viewModel.clearErrorMsg()
     assertNull((viewModel.uiState.value as SeeGeneralMediasUIState.Content).errorMsgRes)

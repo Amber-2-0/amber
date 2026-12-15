@@ -1,7 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.medias
 
@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
@@ -51,28 +52,29 @@ import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /**
  * What differs between two "See medias" screens apart from how one item is drawn: texts and test
- * tags. No parameter has a default value on purpose: each one belongs to a given screen, so a
- * default would let a new screen silently show another screen's text or reuse its test tags. The
- * compiler makes every screen provide all of them.
+ * tags. The title, empty message and test tags have no default value on purpose: each one belongs
+ * to a given screen, so a default would let a new screen silently show another screen's text or
+ * reuse its test tags. The Retry text is the same on every screen, so it defaults to the shared
+ * [R.string.seeMediasRetry].
  *
  * @param titleRes title of the screen.
- * @param retryRes text of the Retry button of the blocking error.
  * @param emptyRes message shown when there is no media of this kind.
  * @param titleTag test tag of the title.
  * @param errorTag test tag of the blocking error message.
  * @param emptyTag test tag of the empty message.
  * @param loadingTag test tag of the loading indicator.
  * @param cardTag test tag of the [MediaCard] below the item with the given media ID.
+ * @param retryRes text of the Retry button of the blocking error.
  */
 data class SeeGeneralMediasConfig(
     @param:StringRes val titleRes: Int,
-    @param:StringRes val retryRes: Int,
     @param:StringRes val emptyRes: Int,
     val titleTag: String,
     val errorTag: String,
     val emptyTag: String,
     val loadingTag: String,
     val cardTag: (String) -> String,
+    @param:StringRes val retryRes: Int = R.string.seeMediasRetry,
 )
 
 /**

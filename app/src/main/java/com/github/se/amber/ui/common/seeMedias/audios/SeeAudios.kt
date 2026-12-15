@@ -1,7 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
@@ -34,7 +34,6 @@ object SeeAudiosTestTags {
 private val audiosScreenConfig =
     SeeGeneralMediasConfig(
         titleRes = R.string.seeAudiosTitle,
-        retryRes = R.string.seeAudiosRetry,
         emptyRes = R.string.seeAudiosEmpty,
         titleTag = SeeAudiosTestTags.TITLE,
         errorTag = SeeAudiosTestTags.ERROR,

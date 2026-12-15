@@ -478,47 +478,29 @@
     <string name="seeMediasAudiosIcon">Audio</string>
     <string name="seeMediasTexts">Voir les textes</string>
     <string name="seeMediasTextsIcon">Texte</string>
+    <string name="seeMediasRetry">Réessayer</string>
+    <string name="seeMediasErrorNoProfile">Aucun profil trouvé.</string>
+    <string name="seeMediasErrorLoadProfile">Impossible de charger le profil.</string>
+    <string name="seeMediasErrorNoCircle">Vous ne faites pas encore partie d\'une communauté.</string>
+    <string name="seeMediasErrorLoadCircle">Impossible de charger la communauté.</string>
+    <string name="seeMediasErrorLoadMedia">Impossible de charger les médias.</string>
 
     <!-- SeePictures -->
     <string name="seePicturesTitle">Voir les photos</string>
     <string name="seePicturesEmpty">Il n\'y a pas encore de photos.</string>
-    <string name="seePicturesRetry">Réessayer</string>
-    <string name="seePicturesErrorNoProfile">Aucun profil trouvé.</string>
-    <string name="seePicturesErrorLoadProfile">Impossible de charger le profil.</string>
-    <string name="seePicturesErrorNoCircle">Aucune communauté trouvée pour ce personnage principal.</string>
-    <string name="seePicturesErrorLoadCircle">Impossible de charger la communauté.</string>
-    <string name="seePicturesErrorLoadMedia">Impossible de charger les médias.</string>
 
     <!-- SeeAudios -->
     <string name="seeAudiosTitle">Voir les audios</string>
     <string name="seeAudiosEmpty">Il n\'y a pas encore d\'audios.</string>
-    <string name="seeAudiosRetry">Réessayer</string>
-    <string name="seeAudiosErrorNoProfile">Aucun profil trouvé.</string>
-    <string name="seeAudiosErrorLoadProfile">Impossible de charger le profil.</string>
-    <string name="seeAudiosErrorNoCircle">Vous ne faites pas encore partie d\'une communauté.</string>
-    <string name="seeAudiosErrorLoadCircle">Impossible de charger la communauté.</string>
-    <string name="seeAudiosErrorLoadMedia">Impossible de charger les médias.</string>
 
     <!-- SeeTexts -->
     <string name="seeTextsTitle">Voir les textes</string>
     <string name="seeTextsEmpty">Il n\'y a pas encore de textes.</string>
-    <string name="seeTextsRetry">Réessayer</string>
-    <string name="seeTextsErrorNoProfile">Aucun profil trouvé.</string>
-    <string name="seeTextsErrorLoadProfile">Impossible de charger le profil.</string>
-    <string name="seeTextsErrorNoCircle">Aucune communauté trouvée pour ce personnage principal.</string>
-    <string name="seeTextsErrorLoadCircle">Impossible de charger la communauté.</string>
-    <string name="seeTextsErrorLoadMedia">Impossible de charger les médias.</string>
 
     <!-- SeeMediasSpecificPerson -->
     <string name="seeMediasSpecificPersonTitle">Voir les médias avec %1$s</string>
     <string name="seeMediasSpecificPersonEmpty">Il n\'y a pas encore de médias avec %1$s.</string>
     <string name="seeMediasSpecificPersonUnknownName">cette personne</string>
-    <string name="seeMediasSpecificPersonRetry">Réessayer</string>
-    <string name="seeMediasSpecificPersonErrorNoProfile">Aucun profil trouvé.</string>
-    <string name="seeMediasSpecificPersonErrorLoadProfile">Échec du chargement du profil.</string>
-    <string name="seeMediasSpecificPersonErrorNoCircle">Vous ne faites pas encore partie d\'une communauté.</string>
-    <string name="seeMediasSpecificPersonErrorLoadCircle">Échec du chargement de la communauté.</string>
-    <string name="seeMediasSpecificPersonErrorLoadMedia">Échec du chargement des médias.</string>
 
     <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
     <string name="textStoryShowMore">Voir plus</string>

@@ -1,12 +1,11 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
 import androidx.lifecycle.viewModelScope
-import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
@@ -18,21 +17,10 @@ import com.github.se.amber.data.media.audio.AudioPlayerProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasErrors
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasViewModel
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
 import kotlinx.coroutines.flow.StateFlow
-
-/** Error message resources used by the audio ViewModel, passed to [SeeGeneralMediasViewModel]. */
-private val audiosErrors =
-    SeeGeneralMediasErrors(
-        loadProfile = R.string.seeAudiosErrorLoadProfile,
-        noProfile = R.string.seeAudiosErrorNoProfile,
-        noCircle = R.string.seeAudiosErrorNoCircle,
-        loadCircle = R.string.seeAudiosErrorLoadCircle,
-        loadMedia = R.string.seeAudiosErrorLoadMedia,
-    )
 
 /**
  * Loads the patient's approved audio memories (loading logic in [SeeGeneralMediasViewModel]). The
@@ -58,7 +46,6 @@ class SeeAudiosViewModel(
         circleRepository = circleRepository,
         profileRepository = profileRepository,
         activeCircleRepository = activeCircleRepository,
-        errors = audiosErrors,
     ) {
 
   // Declared before the init block: the load started there may call onItemsChanged

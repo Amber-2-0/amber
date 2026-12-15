@@ -1,6 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
@@ -456,7 +457,7 @@ class SeeMediasSpecificPersonViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seeMediasSpecificPersonErrorLoadProfile, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadProfile, state.errorMsgRes)
     assertNull(viewModel.personName.value)
   }
 
@@ -466,7 +467,7 @@ class SeeMediasSpecificPersonViewModelTest {
 
     val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
 
-    assertEquals(R.string.seeMediasSpecificPersonErrorNoProfile, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorNoProfile, state.errorMsgRes)
   }
 
   @Test
@@ -477,7 +478,7 @@ class SeeMediasSpecificPersonViewModelTest {
 
     val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
 
-    assertEquals(R.string.seeMediasSpecificPersonErrorNoCircle, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorNoCircle, state.errorMsgRes)
   }
 
   @Test
@@ -486,7 +487,7 @@ class SeeMediasSpecificPersonViewModelTest {
 
     val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
 
-    assertEquals(R.string.seeMediasSpecificPersonErrorLoadCircle, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadCircle, state.errorMsgRes)
   }
 
   @Test
@@ -496,7 +497,7 @@ class SeeMediasSpecificPersonViewModelTest {
 
     val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
 
-    assertEquals(R.string.seeMediasSpecificPersonErrorLoadMedia, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadMedia, state.errorMsgRes)
   }
 
   @Test

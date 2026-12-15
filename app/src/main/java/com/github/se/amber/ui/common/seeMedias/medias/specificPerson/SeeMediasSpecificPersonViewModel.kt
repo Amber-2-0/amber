@@ -1,11 +1,11 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
 import androidx.lifecycle.viewModelScope
-import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
@@ -19,7 +19,6 @@ import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.common.seeMedias.audios.AudioPlaybackController
-import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasErrors
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasViewModel
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
@@ -29,15 +28,6 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-
-private val specificPersonErrors =
-    SeeGeneralMediasErrors(
-        loadProfile = R.string.seeMediasSpecificPersonErrorLoadProfile,
-        noProfile = R.string.seeMediasSpecificPersonErrorNoProfile,
-        noCircle = R.string.seeMediasSpecificPersonErrorNoCircle,
-        loadCircle = R.string.seeMediasSpecificPersonErrorLoadCircle,
-        loadMedia = R.string.seeMediasSpecificPersonErrorLoadMedia,
-    )
 
 /**
  * Loads the approved medias (pictures, audios...) in which the person [personId] is credited.
@@ -63,7 +53,6 @@ class SeeMediasSpecificPersonViewModel(
         circleRepository = circleRepository,
         profileRepository = profileRepository,
         activeCircleRepository = activeCircleRepository,
-        errors = specificPersonErrors,
     ) {
 
   // Declared before the init block: the load started there may call onItemsChanged

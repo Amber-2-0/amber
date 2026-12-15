@@ -30,7 +30,6 @@ object SeeTextsTestTags {
 private val textsScreenConfig =
     SeeGeneralMediasConfig(
         titleRes = R.string.seeTextsTitle,
-        retryRes = R.string.seeTextsRetry,
         emptyRes = R.string.seeTextsEmpty,
         titleTag = SeeTextsTestTags.TITLE,
         errorTag = SeeTextsTestTags.ERROR,

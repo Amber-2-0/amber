@@ -1,8 +1,8 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
@@ -263,11 +263,11 @@ class SeeAudiosScreenTest {
   @Test
   fun blocking_error_shows_message_and_retry_calls_view_model() {
     val viewModel =
-        setContent(state = SeeGeneralMediasUIState.BlockingError(R.string.seeAudiosErrorLoadMedia))
+        setContent(state = SeeGeneralMediasUIState.BlockingError(R.string.seeMediasErrorLoadMedia))
 
     composeTestRule
         .onNodeWithTag(SeeAudiosTestTags.ERROR)
-        .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
+        .assertTextEquals(string(R.string.seeMediasErrorLoadMedia))
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.NO_AUDIOS).assertDoesNotExist()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
     verify(exactly = 1) { viewModel.retry() }
@@ -277,13 +277,13 @@ class SeeAudiosScreenTest {
   fun empty_and_content_errors_show_popup_without_hiding_the_screen_and_closing_it_clears_the_error() {
     val uiState =
         MutableStateFlow<SeeGeneralMediasUIState<MediaItem.Audio>>(
-            empty(errorMsgRes = R.string.seeAudiosErrorLoadMedia)
+            empty(errorMsgRes = R.string.seeMediasErrorLoadMedia)
         )
     val viewModel = setContent(uiState = uiState)
 
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
+        .assertTextEquals(string(R.string.seeMediasErrorLoadMedia))
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.NO_AUDIOS).assertIsDisplayed()
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     verify(exactly = 1) { viewModel.clearErrorMsg() }
@@ -293,12 +293,12 @@ class SeeAudiosScreenTest {
     composeTestRule.runOnIdle { uiState.value = empty() }
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     composeTestRule.runOnIdle {
-      uiState.value = content(audio, errorMsgRes = R.string.seeAudiosErrorLoadMedia)
+      uiState.value = content(audio, errorMsgRes = R.string.seeMediasErrorLoadMedia)
     }
 
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
+        .assertTextEquals(string(R.string.seeMediasErrorLoadMedia))
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.audio(audio.id)).assertIsDisplayed()
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     verify(exactly = 2) { viewModel.clearErrorMsg() }
@@ -392,7 +392,7 @@ class SeeAudiosScreenTest {
     composeTestRule.runOnIdle { preview = 1 }
     composeTestRule
         .onNodeWithTag(SeeAudiosTestTags.ERROR)
-        .assertTextEquals(string(R.string.seeAudiosErrorLoadProfile))
+        .assertTextEquals(string(R.string.seeMediasErrorLoadProfile))
     composeTestRule.onNodeWithTag(SeeAudiosTestTags.LOADING).assertDoesNotExist()
 
     composeTestRule.runOnIdle { preview = 2 }
@@ -453,7 +453,7 @@ class SeeAudiosScreenTest {
 
     composeTestRule
         .onNodeWithTag(SeeAudiosTestTags.ERROR)
-        .assertTextEquals(string(R.string.seeAudiosErrorLoadProfile))
+        .assertTextEquals(string(R.string.seeMediasErrorLoadProfile))
   }
 
   @Test

@@ -1,6 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.pictures
 
@@ -225,7 +226,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seePicturesErrorNoProfile, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorNoProfile, state.errorMsgRes)
   }
 
   @Test
@@ -235,7 +236,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seePicturesErrorLoadProfile, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadProfile, state.errorMsgRes)
   }
 
   @Test
@@ -247,7 +248,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seePicturesErrorNoCircle, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorNoCircle, state.errorMsgRes)
     coVerify(exactly = 0) { circleRepository.getCircle(any()) }
     coVerify(exactly = 0) { mediaRepository.observeApprovedMedia(any()) }
   }
@@ -259,7 +260,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seePicturesErrorNoCircle, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorNoCircle, state.errorMsgRes)
     coVerify(exactly = 0) { circleRepository.getCircle(any()) }
   }
 
@@ -271,7 +272,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seePicturesErrorLoadCircle, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadCircle, state.errorMsgRes)
     coVerify(exactly = 0) { mediaRepository.observeApprovedMedia(any()) }
   }
 
@@ -283,7 +284,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seePicturesErrorLoadMedia, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadMedia, state.errorMsgRes)
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -302,7 +303,7 @@ class SeePicturesViewModelTest {
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
     assertEquals(listOf(picture1), state.items)
-    assertEquals(R.string.seePicturesErrorLoadMedia, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadMedia, state.errorMsgRes)
   }
 
   @Test
@@ -316,7 +317,7 @@ class SeePicturesViewModelTest {
     val viewModel = createViewModel()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Empty
-    assertEquals(R.string.seePicturesErrorLoadMedia, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadMedia, state.errorMsgRes)
   }
 
   @Test
@@ -328,7 +329,7 @@ class SeePicturesViewModelTest {
         }
     val viewModel = createViewModel()
     assertEquals(
-        R.string.seePicturesErrorLoadMedia,
+        R.string.seeMediasErrorLoadMedia,
         (viewModel.uiState.value as SeeGeneralMediasUIState.Content).errorMsgRes,
     )
 
@@ -348,7 +349,7 @@ class SeePicturesViewModelTest {
         }
     val viewModel = createViewModel()
     assertEquals(
-        R.string.seePicturesErrorLoadMedia,
+        R.string.seeMediasErrorLoadMedia,
         (viewModel.uiState.value as SeeGeneralMediasUIState.Empty).errorMsgRes,
     )
 
@@ -365,7 +366,7 @@ class SeePicturesViewModelTest {
     viewModel.clearErrorMsg()
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seePicturesErrorNoProfile, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorNoProfile, state.errorMsgRes)
   }
 
   // ---------------------------------------------------------------------------------------------
