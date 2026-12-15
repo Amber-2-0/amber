@@ -253,7 +253,7 @@
 
     <!-- CaregiverHome -->
     <string name="caregiverHomeTitle">Home</string>
-    <string name="caregiverHomeWelcomePatient">Here is what\'s planned for %1$s.</string>
+    <string name="caregiverHomeWelcomePatient">Welcome, you are with %1$s!</string>
     <string name="caregiverHomeWelcomeNoPatient">Welcome! There is no main character linked to this community yet.</string>
     <string name="caregiverHomeWelcomeNoCareCircle">Welcome! You don\'t belong to any community. Create a new community or join an existing one by entering an invitation code.</string>
     <string name="caregiverHomeCalendarTitle">All events in %1$s</string>
@@ -375,7 +375,6 @@
     <string name="uploadAudioRecordingInfoFirst">Your audio is being recorded</string>
     <string name="uploadAudioRecordingInfoSecond">Tap the square to stop recording</string>
     <string name="uploadAudioRecordedInfo">Your audio is recorded!</string>
-    <string name="uploadAudioRecordedInfoSecond">Tap the bin to record it again.</string>
 
     <!-- UploadText -->
     <string name="uploadTextTitle">Upload Text</string>

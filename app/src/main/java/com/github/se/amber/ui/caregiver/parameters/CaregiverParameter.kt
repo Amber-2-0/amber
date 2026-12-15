@@ -8,6 +8,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters
 
@@ -224,7 +225,7 @@ fun CaregiverParameterScreen(
  * @param onClick called when the row is pressed.
  */
 @Composable
-private fun ParameterRow(
+internal fun ParameterRow(
     testTag: String = "",
     icon: ImageVector = Icons.Outlined.Add,
     text: String = "",
@@ -240,8 +241,9 @@ private fun ParameterRow(
       containerColor =
           if (isDestructive) colorScheme.errorContainer else colorScheme.tertiaryContainer,
       contentColor = if (isDestructive) colorScheme.onErrorContainer else colorScheme.onSurface,
-      iconContainerColor = if (isDestructive) colorScheme.error else colorScheme.secondaryContainer,
-      iconColor = if (isDestructive) colorScheme.onError else colorScheme.onSecondaryContainer,
+      // Like the Upload rows, so the circle stands out from the row
+      iconContainerColor = if (isDestructive) colorScheme.error else colorScheme.surface,
+      iconColor = if (isDestructive) colorScheme.onError else colorScheme.primary,
       onClick = onClick,
   )
 }

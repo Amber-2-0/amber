@@ -4,6 +4,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -257,11 +258,7 @@ fun UploadAudioScreen(
                 DisplayInformation(
                     modifier = Modifier.testTag(UploadAudioScreenTestTags.RECORDED_INFO),
                     contentDescription = stringResource(R.string.uploadAudioInfoIcon),
-                    sentences =
-                        listOf(
-                            stringResource(R.string.uploadAudioRecordedInfo),
-                            stringResource(R.string.uploadAudioRecordedInfoSecond),
-                        ),
+                    sentences = listOf(stringResource(R.string.uploadAudioRecordedInfo)),
                 )
               }
             }

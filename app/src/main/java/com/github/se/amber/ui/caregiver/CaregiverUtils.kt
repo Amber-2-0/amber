@@ -7,6 +7,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -152,14 +153,16 @@ fun DisplayCaregiverSectionTitle(modifier: Modifier = Modifier, title: String = 
  * Displays a group of caregiver actions under a [DisplayCaregiverSectionTitle]. The actions stay
  * close together; the caller sets the space between groups.
  *
- * @param title Localized title of the group.
- * @param titleTestTag Test tag of the title.
+ * @param title Localized title of the group. It has no default value: no title would be correct for
+ *   every group, so each caller gives its own.
+ * @param titleTestTag Test tag of the title. It has no default value: no tag would be correct for
+ *   every group, so each caller gives its own.
  * @param content The actions of the group, such as [DisplayBoxWithIconText] rows.
  */
 @Composable
 fun DisplayCaregiverSection(
-    title: String = "",
-    titleTestTag: String = "",
+    title: String,
+    titleTestTag: String,
     content: @Composable () -> Unit = {},
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) {

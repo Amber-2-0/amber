@@ -3,6 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,18 +24,31 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import com.github.se.amber.R
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.caregiver.DisplayTextField
@@ -60,8 +75,9 @@ object UploadMediaLocationTestTags {
 /**
  * Displays where the media was captured: chips for the circle's saved places, and a field to search
  * any other real place. The places found and the search status open in a list floating over the
- * rest of the form, so they never push the form down: under the field, or above it when there is
- * more room there (e.g. with the keyboard open).
+ * rest of the form, so they never push the form down. The list opens above the field, so the
+ * keyboard under the field never hides it. It opens under the field only when there is no room
+ * above.
  *
  * @param savedPlaceNamesById The circle's saved places: each saved place's ID mapped to its display
  *   name ([com.github.se.amber.model.location.Place.name]).
@@ -91,6 +107,8 @@ internal fun DisplayLocation(
   var isClosed by rememberSaveable(state.query, state.isSearching) { mutableStateOf(false) }
   // Only open while a typed place is still to be picked and the user hasn't closed it.
   val isListOpen = state.pickedPlace == null && state.query.isNotBlank() && !isClosed
+  // The list is as wide as the field
+  var fieldWidthPx by remember { mutableIntStateOf(0) }
 
   Column(
       modifier = Modifier.fillMaxWidth().testTag(UploadMediaLocationTestTags.SECTION),
@@ -121,7 +139,7 @@ internal fun DisplayLocation(
         modifier = Modifier.testTag(UploadMediaLocationTestTags.SEARCH_FIELD),
     ) {
       // The box stacks its children, so the field's messages need a column to stay under it.
-      Column {
+      Column(modifier = Modifier.onSizeChanged { fieldWidthPx = it.width }) {
         DisplayTextField(
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
             value = state.query,
@@ -145,20 +163,49 @@ internal fun DisplayLocation(
                 },
         )
       }
-      ExposedDropdownMenu(
-          expanded = isListOpen,
-          onDismissRequest = { isClosed = true },
-          modifier = Modifier.testTag(UploadMediaLocationTestTags.SUGGESTION_LIST),
-      ) {
-        DisplaySearchResults(
-            state = state,
-            onSuggestionClick = onSuggestionClick,
-            onRetrySearch = onRetrySearch,
-            searchFailedText = searchFailedText,
-            noPlaceFoundText = noPlaceFoundText,
-        )
+      if (isListOpen) {
+        // Not focusable, so the keyboard stays open while the list shows
+        Popup(
+            popupPositionProvider = AboveFieldPositionProvider,
+            onDismissRequest = { isClosed = true },
+            properties = PopupProperties(focusable = false),
+        ) {
+          Surface(
+              modifier =
+                  Modifier.width(with(LocalDensity.current) { fieldWidthPx.toDp() })
+                      .testTag(UploadMediaLocationTestTags.SUGGESTION_LIST),
+              shape = MenuDefaults.shape,
+              color = MenuDefaults.containerColor,
+              tonalElevation = MenuDefaults.TonalElevation,
+              shadowElevation = MenuDefaults.ShadowElevation,
+          ) {
+            DisplaySearchResults(
+                state = state,
+                onSuggestionClick = onSuggestionClick,
+                onRetrySearch = onRetrySearch,
+                searchFailedText = searchFailedText,
+                noPlaceFoundText = noPlaceFoundText,
+            )
+          }
+        }
       }
     }
+  }
+}
+
+/**
+ * Places the list of places found right above the field, where the keyboard can't hide it. When
+ * there is no room above, the list goes right under the field instead.
+ */
+private object AboveFieldPositionProvider : PopupPositionProvider {
+  override fun calculatePosition(
+      anchorBounds: IntRect,
+      windowSize: IntSize,
+      layoutDirection: LayoutDirection,
+      popupContentSize: IntSize,
+  ): IntOffset {
+    val aboveTop = anchorBounds.top - popupContentSize.height
+    return IntOffset(anchorBounds.left, if (aboveTop >= 0) aboveTop else anchorBounds.bottom)
   }
 }
 

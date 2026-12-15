@@ -97,10 +97,6 @@ class UploadAudioTest {
     composeTestRule
         .onNodeWithText(composeTestRule.activity.getString(R.string.uploadAudioRecordedInfo))
         .assertIsDisplayed()
-    // Says how to record again
-    composeTestRule
-        .onNodeWithText(composeTestRule.activity.getString(R.string.uploadAudioRecordedInfoSecond))
-        .assertIsDisplayed()
     composeTestRule.onNodeWithTag(UploadAudioScreenTestTags.RECORDING_INFO).assertDoesNotExist()
   }
 
