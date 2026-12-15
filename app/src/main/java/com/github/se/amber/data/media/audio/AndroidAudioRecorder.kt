@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.audio
 
@@ -8,7 +9,8 @@ import android.content.pm.PackageManager
 import android.media.MediaRecorder
 import android.os.Build
 import android.os.SystemClock
-import android.util.Log
+import com.github.se.amber.data.helpers.deleteOrWarn
+import com.github.se.amber.data.media.AUDIO_EXTENSION
 import com.github.se.amber.data.media.MAX_FILE_BYTES
 import java.io.File
 import java.io.IOException
@@ -135,7 +137,7 @@ class AndroidAudioRecorder(
       val recorder = openingMicrophone { createMediaRecorder() }
       val output =
           try {
-            File.createTempFile("recorded_", ".m4a", directory)
+            File.createTempFile("recorded_", ".$AUDIO_EXTENSION", directory)
           } catch (e: IOException) {
             recorder.release()
             throw e
@@ -148,7 +150,7 @@ class AndroidAudioRecorder(
         }
       } catch (e: Exception) {
         recorder.release()
-        deleteOrWarn(output)
+        output.deleteOrWarn(TAG, leftoverMessage(output))
         throw e
       }
       mediaRecorder = recorder
@@ -173,7 +175,7 @@ class AndroidAudioRecorder(
     try {
       return withContext(ioDispatcher) { stopNow().also { audio = it } }
     } catch (e: CancellationException) {
-      audio?.file?.let(::deleteOrWarn)
+      audio?.file?.let { it.deleteOrWarn(TAG, leftoverMessage(it)) }
       throw e
     }
   }
@@ -197,14 +199,14 @@ class AndroidAudioRecorder(
           // after a limit, the recorder may have stopped by itself already, and the file is
           // complete; otherwise, nothing was recorded
           if (!reachedLimit) {
-            deleteOrWarn(output)
+            output.deleteOrWarn(TAG, leftoverMessage(output))
             throw IllegalStateException("The recording is empty or too short to be kept", e)
           }
         } finally {
           recorder.release()
         }
         if (output.length() == 0L) {
-          deleteOrWarn(output)
+          output.deleteOrWarn(TAG, leftoverMessage(output))
           throw IllegalStateException("The recording is empty")
         }
         LocalAudio(output, durationMs, waveform)
@@ -235,7 +237,7 @@ class AndroidAudioRecorder(
     } finally {
       recorder.release()
     }
-    deleteOrWarn(output)
+    output.deleteOrWarn(TAG, leftoverMessage(output))
   }
 
   /**
@@ -327,21 +329,18 @@ class AndroidAudioRecorder(
    */
   private fun deleteLeftovers() {
     if (!leftoversDeleted) {
-      directory.listFiles()?.forEach(::deleteOrWarn)
+      directory.listFiles()?.forEach { it.deleteOrWarn(TAG, leftoverMessage(it)) }
       leftoversDeleted = true
     }
     directory.mkdirs()
   }
 
   /**
-   * Deletes [file], and logs a warning if it is still there. A file left behind only wastes space,
-   * and the first [start] after the next launch of the app deletes it.
+   * What [deleteOrWarn] logs when [file] is still there. A file left behind only wastes space, and
+   * the first [start] after the next launch of the app deletes it.
    */
-  private fun deleteOrWarn(file: File) {
-    if (!file.delete() && file.exists()) {
-      Log.w(TAG, "Couldn't delete ${file.name}; it is deleted at the next launch")
-    }
-  }
+  private fun leftoverMessage(file: File) =
+      "Couldn't delete ${file.name}; it is deleted at the next launch"
 
   internal companion object {
     const val TAG = "AndroidAudioRecorder"

@@ -1,10 +1,13 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.audio
 
 import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
+import io.mockk.mockk
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -20,6 +23,8 @@ import org.robolectric.RuntimeEnvironment
  */
 @RunWith(RobolectricTestRunner::class)
 class SelectedAudioReaderProviderTest {
+
+  private val provider = SelectedAudioReaderProvider()
 
   private val context: Context = RuntimeEnvironment.getApplication()
 
@@ -39,9 +44,20 @@ class SelectedAudioReaderProviderTest {
 
   @Test
   fun readerIsASingleAndroidInstance() {
-    val reader = SelectedAudioReaderProvider.reader
+    val reader = provider.reader
 
     assertTrue(reader is AndroidSelectedAudioReader)
-    assertSame(reader, SelectedAudioReaderProvider.reader)
+    assertSame(reader, provider.reader)
+  }
+
+  @Test
+  fun readerIsBuiltOnceByTheFactoryGiven() {
+    val fake = mockk<SelectedAudioReader>()
+    var builds = 0
+    val provider = SelectedAudioReaderProvider(factory = { fake.also { builds++ } })
+
+    assertSame(fake, provider.reader)
+    assertSame(fake, provider.reader)
+    assertEquals(1, builds)
   }
 }

@@ -1,10 +1,12 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.e2e
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import com.github.se.amber.data.storage.bucketUrl
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
@@ -123,7 +125,7 @@ object FirebaseEmulator {
    * @param bucket the name of the bucket, without `gs://`, as stored in `CareCircle.storageBucket`
    */
   fun useStorageFor(bucket: String) {
-    FirebaseStorage.getInstance("gs://$bucket").useEmulator(HOST, STORAGE_PORT)
+    FirebaseStorage.getInstance(bucketUrl(bucket)).useEmulator(HOST, STORAGE_PORT)
   }
 
   /**

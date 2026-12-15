@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -8,12 +9,14 @@ import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
 import com.github.se.amber.data.appointment.FakeAppointmentRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.MAX_CANCELLED_STARTS
 import com.github.se.amber.model.appointment.Recurrence
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.ui.calendar.SignedInCircle.Companion.CIRCLE
 import com.github.se.amber.ui.calendar.SignedInCircle.Companion.UID
@@ -61,6 +64,7 @@ class AppointmentDetailsDeleteViewModelTest {
   private val viewModels = mutableListOf<AppointmentDetailsViewModel>()
   private val signedIn = SignedInCircle()
   private val appointments = FakeAppointmentRepository()
+  private val connectivity = FakeConnectivityMonitor()
 
   /** How many times the view model asked for its appointment repository. */
   private var repoBuilt = 0
@@ -345,6 +349,23 @@ class AppointmentDetailsDeleteViewModelTest {
   }
 
   @Test
+  fun anUnreachableProfileSaysOfflineOnlyWhileThePhoneIs() {
+    signedIn.loseConnection()
+    connectivity.isOnline.value = false
+    val viewModel = showing(secondOccurrence)
+    viewModel.cancelOccurrence()
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMsgRes)
+    assertFalse(viewModel.uiState.value.isDeleting)
+    assertEquals(series, stored(SERIES))
+
+    connectivity.isOnline.value = true
+    viewModel.deleteAppointment()
+    assertEquals(R.string.errorServerUnreachable, viewModel.uiState.value.errorMsgRes)
+    assertFalse(viewModel.uiState.value.isDeleting)
+    assertEquals(series, stored(SERIES))
+  }
+
+  @Test
   fun noCircleShowsTheNoCircleMessage() {
     signedIn.signOut()
     val viewModel = showing(oneOff)
@@ -429,9 +450,37 @@ class AppointmentDetailsDeleteViewModelTest {
 
   @Test
   fun byDefaultTheAppsRepositoriesAreUsed() {
-    // The app-wide providers are replaced, so nothing here opens Firebase.
+    useAppProviders()
+
+    val viewModel = AppointmentDetailsViewModel(clock = utcClock).also { viewModels += it }
+    viewModel.showAppointment(oneOff)
+    viewModel.deleteAppointment()
+
+    assertNull(stored(ONE_OFF))
+  }
+
+  @Test
+  fun byDefaultTheAppsConnectivityMonitorSaysOffline() {
+    useAppProviders()
+    mockkObject(ConnectivityMonitorProvider)
+    every { ConnectivityMonitorProvider.default.monitor } returns
+        FakeConnectivityMonitor(online = false)
+    signedIn.loseConnection()
+
+    val viewModel = AppointmentDetailsViewModel(clock = utcClock).also { viewModels += it }
+    viewModel.showAppointment(oneOff)
+    viewModel.deleteAppointment()
+
+    assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMsgRes)
+    assertEquals(oneOff, stored(ONE_OFF))
+  }
+
+  // ---------- Helpers ----------
+
+  /** Replaces the app-wide providers with this test's fakes, so nothing here opens Firebase. */
+  private fun useAppProviders() {
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns signedIn.authRepo
+    every { AuthRepositoryProvider.default.repository } returns signedIn.authRepo
     mockkObject(ProfileRepositoryProvider.Companion)
     every { ProfileRepositoryProvider.default } returns
         ProfileRepositoryProvider { signedIn.profileRepo }
@@ -441,15 +490,7 @@ class AppointmentDetailsDeleteViewModelTest {
     mockkObject(AppointmentRepositoryProvider.Companion)
     every { AppointmentRepositoryProvider.default } returns
         AppointmentRepositoryProvider { appointments }
-
-    val viewModel = AppointmentDetailsViewModel(clock = utcClock).also { viewModels += it }
-    viewModel.showAppointment(oneOff)
-    viewModel.deleteAppointment()
-
-    assertNull(stored(ONE_OFF))
   }
-
-  // ---------- Helpers ----------
 
   private fun stored(id: String): Appointment? =
       appointments.appointmentsOf(CIRCLE).firstOrNull { it.id == id }?.copy(patientId = "")
@@ -503,6 +544,7 @@ class AppointmentDetailsDeleteViewModelTest {
               profileRepo = { signedIn.profileRepo },
               activeCircleRepo = { signedIn.activeCircleRepo },
               clock = utcClock,
+              connectivityMonitor = { connectivity },
           )
           .also { viewModels += it }
 

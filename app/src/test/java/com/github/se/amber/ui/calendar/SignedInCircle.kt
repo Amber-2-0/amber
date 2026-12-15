@@ -1,11 +1,13 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.UserProfile
 import io.mockk.coEvery
@@ -52,6 +54,11 @@ internal class SignedInCircle {
   /** The profile can't be read: the lookup fails. */
   fun failProfile() {
     coEvery { profileRepo.getProfile(UID) } returns Result.failure(RuntimeException("offline"))
+  }
+
+  /** The profile can't be read because the server can't be reached. */
+  fun loseConnection() {
+    coEvery { profileRepo.getProfile(UID) } returns Result.failure(ProfileReadError.Network)
   }
 
   /** Reading the profile throws [error]. */

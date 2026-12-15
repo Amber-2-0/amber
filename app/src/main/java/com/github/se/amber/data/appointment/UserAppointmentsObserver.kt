@@ -1,15 +1,16 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.appointment
 
 import android.util.Log
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -48,7 +49,7 @@ open class UserAppointmentsObserver(
     private val appointmentRepo: () -> AppointmentRepository = {
       AppointmentRepositoryProvider.default.repository
     },
-    private val authRepo: () -> AuthRepository = { AuthRepositoryProvider.repository },
+    private val authRepo: () -> AuthRepository = { AuthRepositoryProvider.default.repository },
     private val profileRepo: () -> ProfileRepository = {
       ProfileRepositoryProvider.default.repository
     },

@@ -1,8 +1,8 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.directions
 
-import android.util.Log
 import com.github.se.amber.data.directions.RouteJsonKeys.DESTINATION
 import com.github.se.amber.data.directions.RouteJsonKeys.DISTANCE
 import com.github.se.amber.data.directions.RouteJsonKeys.DURATION
@@ -13,15 +13,14 @@ import com.github.se.amber.data.directions.RouteJsonKeys.MANEUVER
 import com.github.se.amber.data.directions.RouteJsonKeys.POINTS
 import com.github.se.amber.data.directions.RouteJsonKeys.START
 import com.github.se.amber.data.directions.RouteJsonKeys.STEPS
+import com.github.se.amber.data.helpers.TEMPORARY_SUFFIX
+import com.github.se.amber.data.helpers.writeAtomically
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
 import com.github.se.amber.model.directions.RouteStep
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption.ATOMIC_MOVE
-import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -59,16 +58,8 @@ class RouteFile(
   override suspend fun save(route: Route): Unit = saving.withLock {
     withContext(ioDispatcher) {
       // A unique name: a temporary file left by a killed app is never written into
-      val temporary = File.createTempFile(file.name, LAST_ROUTE_TEMPORARY_SUFFIX, file.parentFile)
-      try {
-        temporary.writeText(route.toJson().toString())
-        // In one step, replacing the kept route on every platform, unlike File.renameTo
-        Files.move(temporary.toPath(), file.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
-      } finally {
-        // Nothing to delete once moved
-        if (!temporary.delete() && temporary.exists()) {
-          Log.w(TAG, "Couldn't delete ${temporary.name}")
-        }
+      file.writeAtomically(file.name, LAST_ROUTE_TEMPORARY_SUFFIX, TAG) {
+        it.writeText(route.toJson().toString())
       }
     }
   }
@@ -147,4 +138,4 @@ const val LAST_ROUTE_FILE_NAME = "last_route.json"
  * is [LAST_ROUTE_FILE_NAME], a unique number, then this. One is left only when the app is killed
  * mid-save. It holds a route too, so sign-out deletes it with the kept one (see DeviceLocalPhone).
  */
-const val LAST_ROUTE_TEMPORARY_SUFFIX = ".tmp"
+const val LAST_ROUTE_TEMPORARY_SUFFIX = TEMPORARY_SUFFIX
