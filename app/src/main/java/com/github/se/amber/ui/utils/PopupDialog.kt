@@ -3,6 +3,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.utils
 
@@ -36,9 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.github.se.amber.R
-import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverTitle
-import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -160,25 +159,16 @@ fun PopupDialog(
 
         // The bottom action stays visible below the scrollable content.
         if (actionText.isNotBlank()) {
-          val actionModifier =
-              Modifier.align(Alignment.CenterHorizontally).padding(top = CAREGIVER_PADDING_MEDIUM)
-          if (isPatient) {
-            DisplayPatientButton(
-                modifier = actionModifier,
-                onClick = onAction,
-                enabled = actionEnabled,
-                text = actionText,
-                testTag = actionTestTag,
-            )
-          } else {
-            DisplayCaregiverButton(
-                modifier = actionModifier,
-                onClick = onAction,
-                enabled = actionEnabled,
-                text = actionText,
-                buttonTestTag = actionTestTag,
-            )
-          }
+          DisplayRoleButton(
+              modifier =
+                  Modifier.align(Alignment.CenterHorizontally)
+                      .padding(top = CAREGIVER_PADDING_MEDIUM),
+              isPatient = isPatient,
+              onClick = onAction,
+              enabled = actionEnabled,
+              text = actionText,
+              testTag = actionTestTag,
+          )
         }
       }
     }
