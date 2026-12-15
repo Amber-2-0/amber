@@ -1844,7 +1844,12 @@ class MediaViewModelTest {
     vm.addPerson()
     testDispatcher.scheduler.advanceUntilIdle()
 
+    coVerify(exactly = 1) {
+      circleRepo.addPerson("circle1", Person(firstName = saved.firstName, nickname = ""))
+    }
     assertEquals(listOf("setPhoto circle1:person1"), photos.calls)
+    // The photo sent is the one chosen before going offline
+    assertSame(file, photos.files.values.single())
     assertTrue("person1" in vm.uiState.value.common.shownIds)
     assertFalse(vm.uiState.value.common.isAddPersonOpen)
   }
