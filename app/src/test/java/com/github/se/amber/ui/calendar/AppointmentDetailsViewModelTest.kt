@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -8,9 +9,16 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.calendar.toEpochMillis
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.user.Person
+import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.calendar.SignedInCircle.Companion.CIRCLE
+import com.github.se.amber.ui.calendar.SignedInCircle.Companion.PATIENT
+import com.github.se.amber.ui.calendar.SignedInCircle.Companion.UID
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.utils.UiText
+import io.mockk.coEvery
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -18,11 +26,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -56,6 +67,7 @@ class AppointmentDetailsViewModelTest {
               authRepo = { signedIn.authRepo },
               profileRepo = { signedIn.profileRepo },
               activeCircleRepo = { signedIn.activeCircleRepo },
+              careCircleRepo = { signedIn.careCircleRepo },
           )
           .also { viewModels += it }
 
@@ -178,6 +190,50 @@ class AppointmentDetailsViewModelTest {
   @Test
   fun aBlankNoteGivesNoText() {
     assertEquals(null, stateOf(appointment.copy(notes = "  ")).notes)
+  }
+
+  @Test
+  fun showAppointmentLoadsAttendeeNames() = runTest {
+    val other = "caregiver2"
+    coEvery { signedIn.careCircleRepo.getCircle(CIRCLE) } returns
+        Result.success(
+            CareCircle(id = CIRCLE, patientId = PATIENT, memberIds = listOf(UID, PATIENT, other))
+        )
+    coEvery { signedIn.profileRepo.getProfile(UID) } returns
+        Result.success(
+            UserProfile(
+                uid = UID,
+                circleIds = listOf(CIRCLE),
+                person = Person(id = UID, firstName = "Alex"),
+            )
+        )
+    coEvery { signedIn.profileRepo.getProfile(other) } returns
+        Result.success(
+            UserProfile(
+                uid = other,
+                circleIds = listOf(CIRCLE),
+                person = Person(id = other, firstName = "Blake"),
+            )
+        )
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(
+        appointment.copy(id = "a1", attendeeIds = listOf(UID, other)),
+        zone,
+    )
+    advanceUntilIdle()
+
+    assertEquals(
+        listOf(UiText.Dynamic("Alex"), UiText.Dynamic("Blake")),
+        viewModel.uiState.value.attendeeNames,
+    )
+  }
+
+  @Test
+  fun showAppointmentLeavesAttendeeNamesEmptyWhenThereAreNone() = runTest {
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(appointment.copy(attendeeIds = emptyList()), zone)
+    advanceUntilIdle()
+    assertTrue(viewModel.uiState.value.attendeeNames.isEmpty())
   }
 
   @Test

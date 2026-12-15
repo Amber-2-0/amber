@@ -1,11 +1,13 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
 import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
@@ -25,6 +27,7 @@ internal class SignedInCircle {
   val authRepo = mockk<AuthRepository>()
   val profileRepo = mockk<ProfileRepository>()
   val activeCircleRepo = mockk<ActiveCircleRepository>()
+  val careCircleRepo = mockk<CareCircleRepository>()
 
   /** The active circle, with a patient so that an appointment can be added to it. */
   val circle = CareCircle(id = CIRCLE, patientId = PATIENT)
@@ -33,6 +36,7 @@ internal class SignedInCircle {
     signIn()
     readProfile()
     every { activeCircleRepo.activeCircleId(UID, listOf(CIRCLE)) } returns flowOf(CIRCLE)
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(circle)
   }
 
   /** [UID] is signed in. */

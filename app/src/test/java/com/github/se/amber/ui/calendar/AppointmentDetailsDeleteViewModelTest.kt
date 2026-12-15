@@ -543,6 +543,7 @@ class AppointmentDetailsDeleteViewModelTest {
               authRepo = { signedIn.authRepo },
               profileRepo = { signedIn.profileRepo },
               activeCircleRepo = { signedIn.activeCircleRepo },
+              careCircleRepo = { signedIn.careCircleRepo },
               connectivityMonitor = { connectivity },
           )
           .also { viewModels += it }

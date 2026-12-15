@@ -1,6 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -16,6 +17,8 @@ import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
+import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.circle.findActiveCircleId
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
@@ -29,7 +32,9 @@ import com.github.se.amber.model.appointment.zoneOrNull
 import com.github.se.amber.model.calendar.endDateTime
 import com.github.se.amber.model.calendar.startDateTime
 import com.github.se.amber.model.calendar.toLocalDate
+import com.github.se.amber.model.circle.displayNameOf
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
+import com.github.se.amber.ui.common.people.unknownMemberLabel
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.networkErrorMessage
 import java.time.LocalDate
@@ -39,7 +44,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,6 +75,8 @@ import kotlinx.coroutines.launch
  *   or when the appointment happens once.
  * @property location the name of the place, or null when there is none.
  * @property notes the note of the appointment, or null when there is none.
+ * @property attendeeNames the attendees' names as the signed-in user should see them, in the order
+ *   of [Appointment.attendeeIds]. Empty when there are none, or while names are still loading.
  * @property reminderMinutesBefore when the reminders come, in minutes before the start, the
  *   earliest first. It is empty when there is none.
  * @property isDeleting whether a cancellation or a deletion is being saved, so it isn't sent twice.
@@ -82,6 +91,7 @@ data class AppointmentDetailsUIState(
     val repeatUntil: LocalDate? = null,
     val location: UiText? = null,
     val notes: UiText? = null,
+    val attendeeNames: List<UiText> = emptyList(),
     val reminderMinutesBefore: List<Int> = emptyList(),
     val isDeleting: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
@@ -115,8 +125,10 @@ sealed interface AppointmentDetailsEvent {
  *   previews and the tests. Defaults to an empty state.
  * @param appointmentRepo gives the repository used to cancel and delete the appointment.
  * @param authRepo gives the repository used to access the currently authenticated user.
- * @param profileRepo gives the repository used to load the authenticated user's profile.
+ * @param profileRepo gives the repository used to load the authenticated user's profile and
+ *   attendees' names.
  * @param activeCircleRepo gives the repository used to find the care circle the user works in.
+ * @param careCircleRepo gives the repository used to load that circle for attendee names.
  * @param connectivityMonitor gives the monitor that tells an offline phone from a server that
  *   doesn't answer, when the care circle can't be read.
  */
@@ -131,6 +143,9 @@ class AppointmentDetailsViewModel(
     },
     private val activeCircleRepo: () -> ActiveCircleRepository = {
       ActiveCircleRepositoryProvider.default.repository
+    },
+    private val careCircleRepo: () -> CareCircleRepository = {
+      CareCircleRepositoryProvider.default.repository
     },
     private val connectivityMonitor: () -> ConnectivityMonitor = {
       ConnectivityMonitorProvider.default.monitor
@@ -157,11 +172,15 @@ class AppointmentDetailsViewModel(
   /** The cancellation or deletion running for [shown], if any. */
   private var writeJob: Job? = null
 
+  /** Resolves attendee names for [shown]; cancelled when another appointment is shown. */
+  private var attendeeNamesJob: Job? = null
+
   /**
    * Makes the popup show [appointment], replacing what it showed before.
    *
    * A cancellation or deletion still running for the previous appointment stops being followed: its
-   * result doesn't show on [appointment]. The write may still reach the repository.
+   * result doesn't show on [appointment]. The write may still reach the repository. Attendee names
+   * load in the background and fill [AppointmentDetailsUIState.attendeeNames] when ready.
    *
    * @param appointment the appointment to show. For a series, it is the occurrence that was picked,
    *   so that this very occurrence can be cancelled.
@@ -173,9 +192,46 @@ class AppointmentDetailsViewModel(
   ) {
     shown = appointment
     writeJob?.cancel()
+    attendeeNamesJob?.cancel()
     _uiState.value = appointmentDetailsState(appointment, zone)
     shownCircleId?.cancel()
     shownCircleId = newCircleLookup()
+    attendeeNamesJob = viewModelScope.launch { loadAttendeeNames(appointment) }
+  }
+
+  /**
+   * Fills [AppointmentDetailsUIState.attendeeNames] for [appointment]. Failures leave the list
+   * empty so the popup keeps saying there are no attendees.
+   */
+  private suspend fun loadAttendeeNames(appointment: Appointment) {
+    val ids = appointment.attendeeIds.filter { it.isNotBlank() }
+    if (ids.isEmpty()) return
+    try {
+      val circleId = shownCircleId?.await()?.getOrNull() ?: return
+      val circle = careCircleRepo().getCircle(circleId).getOrNull() ?: return
+      val members = coroutineScope {
+        ids.filter { it in circle.memberIds }
+            .map { uid ->
+              async { profileRepo().getProfile(uid).getOrNull()?.let { uid to it.person } }
+            }
+            .awaitAll()
+            .filterNotNull()
+            .toMap()
+      }
+      val viewerUid = authRepo().currentUser?.uid
+      var unknownCount = 0
+      val names = ids.map { id ->
+        circle.displayNameOf(id, viewerUid, members)?.let { UiText.Dynamic(it) }
+            ?: unknownMemberLabel(++unknownCount)
+      }
+      if (shown?.id == appointment.id) {
+        _uiState.update { it.copy(attendeeNames = names) }
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.e(TAG, "Loading attendee names failed", e)
+    }
   }
 
   /**

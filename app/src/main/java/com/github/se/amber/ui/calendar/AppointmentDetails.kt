@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
@@ -62,6 +64,7 @@ internal object AppointmentDetailsTestTags {
   const val DIVIDER = "appointment_details_divider"
   const val LOCATION = "appointment_details_location"
   const val NOTES = "appointment_details_notes"
+  const val ATTENDEES = "appointment_details_attendees"
   const val REMINDERS = "appointment_details_reminders"
   const val REPEATS = "appointment_details_repeats"
   const val DELETE_BUTTON = "appointment_details_delete_button"
@@ -73,9 +76,8 @@ internal object AppointmentDetailsTestTags {
  * repeats. Each information starts with an icon.
  *
  * The date and the times follow the app language. A blank title is replaced by "Event". A missing
- * date, time, location, note or reminder is said in a muted color, so that it isn't read as real
- * information. The repeat line is only shown for a repeating appointment. The attendees aren't
- * shown yet.
+ * date, time, location, note, attendee or reminder is said in a muted color, so that it isn't read
+ * as real information. The repeat line is only shown for a repeating appointment.
  *
  * A caregiver also gets a Delete button. It asks first ([AppointmentDeletePopup]): for a series, it
  * offers to cancel only the occurrence shown, or to delete the whole series. The popup closes once
@@ -197,6 +199,17 @@ fun AppointmentDetailsPopup(
               ),
           isMissing = uiState.notes == null,
           testTag = AppointmentDetailsTestTags.NOTES,
+      )
+      AppointmentDetailsLine(
+          isPatient = isPatient,
+          icon = Icons.Outlined.People,
+          contentDescriptionRes = R.string.appointmentDetailsAttendeesIcon,
+          sentences =
+              uiState.attendeeNames
+                  .map { it.asString(resources) }
+                  .ifEmpty { listOf(stringResource(R.string.appointmentDetailsNoAttendees)) },
+          isMissing = uiState.attendeeNames.isEmpty(),
+          testTag = AppointmentDetailsTestTags.ATTENDEES,
       )
       AppointmentDetailsLine(
           isPatient = isPatient,

@@ -645,6 +645,8 @@
     <string name="addAppointmentDurationLabel">Duration</string>
     <string name="addAppointmentNoteLabel">Note - Optional</string>
     <string name="addAppointmentNotePlaceholder">Enter a note for yourself or the main character</string>
+    <string name="addAppointmentAttendeesTitle">Who is coming - optional</string>
+    <string name="addAppointmentAttendeesEmpty">No other members in the community</string>
     <string name="addAppointmentAddButton">Add event</string>
     <string name="addAppointmentSuccess">Event saved</string>
     <string name="addAppointmentErrorTitleEmpty">The title cannot be empty</string>
@@ -804,6 +806,8 @@
     <string name="appointmentDetailsNoLocation">No location given</string>
     <string name="appointmentDetailsNotesIcon">Note</string>
     <string name="appointmentDetailsNoNote">No note</string>
+    <string name="appointmentDetailsAttendeesIcon">Attendees</string>
+    <string name="appointmentDetailsNoAttendees">No attendees</string>
     <string name="appointmentDetailsRemindersIcon">Reminders</string>
     <string name="appointmentDetailsNoReminder">No reminder</string>
     <string name="appointmentDetailsRepeatIcon">Repeats</string>

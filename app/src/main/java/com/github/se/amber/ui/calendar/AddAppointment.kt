@@ -3,6 +3,7 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -44,6 +45,7 @@ import com.github.se.amber.ui.calendar.reminder.rememberReminderNotificationsAll
 import com.github.se.amber.ui.calendar.repeat.DisplayAppointmentRepeat
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
+import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.common.location.DisplayLocation
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -57,6 +59,7 @@ import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.TEXT_FIELD_DEFAULT
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.PopupDialogForErrors
+import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DisplayScrollableHourMinutePicker
 import com.github.se.amber.ui.utils.picker.HourMinutePickerMode
 import java.time.LocalDate
@@ -198,6 +201,15 @@ fun AddAppointmentScreen(
               onRetrySearch = viewModel::retryPlaceSearch,
               searchFailedText = stringResource(R.string.addAppointmentLocationSearchFailed),
               noPlaceFoundText = stringResource(R.string.addAppointmentLocationNoPlaceFound),
+          )
+
+          DisplayWhoIsInvolved(
+              options = uiState.attendeeOptions.mapValues { it.value.asString(resources) },
+              shownIds = uiState.attendeeIds,
+              toggleShownId = viewModel::toggleAttendee,
+              allowAddPerson = false,
+              titleRes = R.string.addAppointmentAttendeesTitle,
+              emptyRes = R.string.addAppointmentAttendeesEmpty,
           )
 
           DisplayAppointmentReminders(

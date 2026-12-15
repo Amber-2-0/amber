@@ -126,6 +126,7 @@ class CalendarTest {
         authRepo = { signedIn.authRepo },
         profileRepo = { signedIn.profileRepo },
         activeCircleRepo = { signedIn.activeCircleRepo },
+        careCircleRepo = { signedIn.careCircleRepo },
     )
   }
 
@@ -450,6 +451,7 @@ class CalendarTest {
             authRepo = { signedIn.authRepo },
             profileRepo = { signedIn.profileRepo },
             activeCircleRepo = { signedIn.activeCircleRepo },
+            careCircleRepo = { signedIn.careCircleRepo },
         )
     launch(
         dayAppointments = listOf(dentist),

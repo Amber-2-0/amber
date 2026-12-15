@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -34,6 +35,7 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
+import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.REMINDER_MINUTE_STEP
@@ -281,9 +283,55 @@ class AddAppointmentViewModelTest {
   }
 
   @Test
-  fun savedAppointmentHasNoAttendee() {
+  fun savedAppointmentHasNoAttendeeWhenTheCircleHasNoMembers() {
     addWithTitle(TITLE)
     assertTrue(saved().attendeeIds.isEmpty())
+  }
+
+  @Test
+  fun attendeeOptionsOmitThePatientAndListOnlyMembers() = runTest {
+    val other = "caregiver2"
+    stubCircleWithMembers(UID, PATIENT, other)
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(setOf(UID, other), viewModel.uiState.value.attendeeOptions.keys)
+    assertFalse(PATIENT in viewModel.uiState.value.attendeeOptions)
+  }
+
+  @Test
+  fun currentUserStartsCheckedAsAnAttendee() = runTest {
+    stubCircleWithMembers(UID, PATIENT, "caregiver2")
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(setOf(UID), viewModel.uiState.value.attendeeIds)
+  }
+
+  @Test
+  fun toggleAttendeeAddsAndRemovesAMember() = runTest {
+    val other = "caregiver2"
+    stubCircleWithMembers(UID, PATIENT, other)
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    viewModel.toggleAttendee(other)
+    assertEquals(setOf(UID, other), viewModel.uiState.value.attendeeIds)
+    viewModel.toggleAttendee(UID)
+    assertEquals(setOf(other), viewModel.uiState.value.attendeeIds)
+  }
+
+  @Test
+  fun savedAppointmentKeepsTheSelectedAttendees() = runTest {
+    val other = "caregiver2"
+    stubCircleWithMembers(UID, PATIENT, other)
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+    viewModel.toggleAttendee(other)
+    viewModel.setTitle(TITLE)
+    viewModel.addAppointment(day)
+
+    assertEquals(setOf(UID, other), saved().attendeeIds.toSet())
   }
 
   @Test
@@ -948,6 +996,24 @@ class AddAppointmentViewModelTest {
                   PlaceSearchRepository { query, near -> placeSearch.searchNear(query, near) },
           )
           .also { viewModels += it }
+
+  /** Circle with [memberIds] and a profile name for each non-patient member. */
+  private fun stubCircleWithMembers(vararg memberIds: String) {
+    val withMembers = circle.copy(memberIds = memberIds.toList())
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(withMembers)
+    memberIds
+        .filter { it != PATIENT }
+        .forEach { uid ->
+          coEvery { profileRepo.getProfile(uid) } returns
+              Result.success(
+                  UserProfile(
+                      uid = uid,
+                      circleIds = listOf(CIRCLE),
+                      person = Person(id = uid, firstName = uid),
+                  )
+              )
+        }
+  }
 
   private companion object {
     const val UID = "user1"
