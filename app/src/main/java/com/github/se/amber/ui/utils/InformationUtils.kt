@@ -89,12 +89,16 @@ internal fun DisplayInformationPreview() {
   AmberAppTheme(dynamicColor = false) {
     Column {
       DisplayInformation(
-          contentDescription = "Information",
-          sentences = listOf("First line of the hint.", "Second line of the hint."),
+          contentDescription = stringResource(R.string.displayInformationIconDefaultDescription),
+          sentences =
+              listOf(
+                  stringResource(R.string.previewInformationFirstLine),
+                  stringResource(R.string.previewInformationSecondLine),
+              ),
       )
       DisplayInformation(
-          contentDescription = "Error",
-          sentences = listOf("An error message."),
+          contentDescription = stringResource(R.string.popupDialogErrorTitle),
+          sentences = listOf(stringResource(R.string.previewInformationErrorMessage)),
           color = MaterialTheme.colorScheme.error,
       )
     }
