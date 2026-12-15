@@ -63,6 +63,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.MAX_CHAR_DESCRIPTION
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
+import com.github.se.amber.ui.theme.UPLOAD_FORM_SPACING
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
@@ -191,7 +192,7 @@ fun UploadAudioScreen(
                     .padding(CAREGIVER_PADDING_MEDIUM)
                     .verticalScroll(rememberScrollState())
                     .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
+            verticalArrangement = Arrangement.spacedBy(UPLOAD_FORM_SPACING),
         ) {
           // One state at a time: idle, recording, recorded, or listening to the recording
           when (uiState.recordingState) {
@@ -256,7 +257,11 @@ fun UploadAudioScreen(
                 DisplayInformation(
                     modifier = Modifier.testTag(UploadAudioScreenTestTags.RECORDED_INFO),
                     contentDescription = stringResource(R.string.uploadAudioInfoIcon),
-                    sentences = listOf(stringResource(R.string.uploadAudioRecordedInfo)),
+                    sentences =
+                        listOf(
+                            stringResource(R.string.uploadAudioRecordedInfo),
+                            stringResource(R.string.uploadAudioRecordedInfoSecond),
+                        ),
                 )
               }
             }

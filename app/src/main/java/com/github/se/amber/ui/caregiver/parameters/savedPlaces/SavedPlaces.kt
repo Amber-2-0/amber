@@ -4,6 +4,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -68,6 +69,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
+import com.github.se.amber.ui.theme.POPUP_DIALOG_FIT_CONTENT
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.utils.DisplayInformation
@@ -450,6 +452,8 @@ private fun AddSavedPlaceDialog(
       isPatient = false,
       title = stringResource(R.string.savedPlacesAddTitle),
       onDismiss = onDismiss,
+      // Fits its fields, so no empty space is left above the save button
+      minHeightFraction = POPUP_DIALOG_FIT_CONTENT,
       actionText = stringResource(R.string.savedPlacesSave),
       onAction = onSave,
       actionEnabled = canSave,

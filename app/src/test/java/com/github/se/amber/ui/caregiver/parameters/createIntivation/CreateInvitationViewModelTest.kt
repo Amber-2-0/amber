@@ -291,7 +291,7 @@ class CreateInvitationViewModelTest {
       }
 
   @Test
-  fun usedInvitationsAreLeftOutOfTheList() =
+  fun usedAndExpiredInvitationsAreLeftOutOfTheList() =
       runTest(dispatcher) {
         lookup.results =
             mapOf(
@@ -308,22 +308,22 @@ class CreateInvitationViewModelTest {
         val viewModel = viewModel()
         advanceUntilIdle()
 
-        assertEquals(
-            listOf(
-                invitation("STILL123"),
-                invitation("EXP12345", InvitationStatus.EXPIRED),
-            ),
-            viewModel.uiState.value.invitations,
-        )
+        assertEquals(listOf(invitation("STILL123")), viewModel.uiState.value.invitations)
 
         lookup.results =
             mapOf(
-                "circle-1" to Result.success(listOf(invitation("ONLYUSED", InvitationStatus.USED))),
+                "circle-1" to
+                    Result.success(
+                        listOf(
+                            invitation("ONLYUSED", InvitationStatus.USED),
+                            invitation("ONLYEXP1", InvitationStatus.EXPIRED),
+                        ),
+                    ),
             )
-        val onlyUsed = viewModel()
+        val noneActive = viewModel()
         advanceUntilIdle()
 
-        assertEquals(emptyList<InvitationSummary>(), onlyUsed.uiState.value.invitations)
+        assertEquals(emptyList<InvitationSummary>(), noneActive.uiState.value.invitations)
       }
 
   @Test

@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +41,7 @@ import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
@@ -125,11 +127,9 @@ fun CaregiverHomeScreen(
                         horizontal = CAREGIVER_PADDING_MEDIUM,
                         vertical = CAREGIVER_PADDING_SMALL,
                     ),
-            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          // Just the sentence, with no card around it: the calendar below is what the screen is
-          // about
           Text(
               text =
                   when {
@@ -166,18 +166,23 @@ fun CaregiverHomeScreen(
                 onClick = onEnterInvitationClick,
             )
           } else {
-            DisplayCaregiverTitle(
-                modifier =
-                    Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
-                        .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
-                title =
+            // A heading for the calendar, not a second screen title
+            Text(
+                text =
                     if (uiState.careCircle.name.isNotBlank()) {
                       stringResource(R.string.caregiverHomeCalendarTitle, uiState.careCircle.name)
                     } else {
                       // Until the care circle has loaded, its name is unknown.
                       stringResource(R.string.calendarTitle)
                     },
-                titleStyle = MaterialTheme.typography.titleLarge,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(top = CAREGIVER_PADDING_BIG)
+                        .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Normal,
+                textAlign = TextAlign.Start,
             )
             Calendar(
                 onAddAppointmentClick = onAddAppointmentClick,

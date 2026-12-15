@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.createIntivation
 
@@ -41,7 +42,6 @@ import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvita
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationTestTags
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationUIState
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationViewModel
-import com.github.se.amber.ui.caregiver.parameters.createInvitation.labelRes
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.Tab
@@ -154,11 +154,6 @@ class CreateInvitationScreenTest {
         .assertTextEquals(string(R.string.createInvitationForCircle, "Arthur's family"))
   }
 
-  @Test
-  fun usedStatusKeepsItsLabelThoughTheListLeavesItOut() {
-    assertEquals(R.string.createInvitationStatusUsed, InvitationStatus.USED.labelRes())
-  }
-
   /**
    * Runs [CreateInvitationDefaultsPreview] only.
    *
@@ -254,30 +249,6 @@ class CreateInvitationScreenTest {
             "ACTIV123",
             string(R.string.createInvitationCreatedAt, createdAtText(Locale.FRENCH)),
         )
-  }
-
-  @Test
-  @Config(qualifiers = "+en-rUS")
-  fun expiredInvitationIsNotListed() {
-    setScreen(
-        viewModel(
-            CreateInvitationUIState(
-                invitations =
-                    listOf(
-                        invitation(
-                            "EXP12345",
-                            InvitationStatus.EXPIRED,
-                            expiresAt = CREATED_AT_MS,
-                        ),
-                    ),
-            ),
-        ),
-    )
-
-    composeTestRule.onNodeWithTag(CreateInvitationTestTags.codeRow("EXP12345")).assertDoesNotExist()
-    composeTestRule
-        .onNodeWithTag(CreateInvitationTestTags.EMPTY_LIST)
-        .assertTextEquals(string(R.string.createInvitationListEmpty))
   }
 
   @Test

@@ -75,6 +75,7 @@ import com.github.se.amber.ui.theme.HALF
 import com.github.se.amber.ui.theme.MAX_CHAR_DESCRIPTION
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
+import com.github.se.amber.ui.theme.UPLOAD_FORM_SPACING
 import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
@@ -190,7 +191,7 @@ fun UploadPictureScreen(
                     .padding(CAREGIVER_PADDING_MEDIUM)
                     .verticalScroll(rememberScrollState())
                     .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
+            verticalArrangement = Arrangement.spacedBy(UPLOAD_FORM_SPACING),
         ) {
           // The picture buttons fill the width until a picture is picked, then share it with the
           // picture so the user sees which one will be uploaded

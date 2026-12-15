@@ -10,7 +10,6 @@ package com.github.se.amber.ui.caregiver.parameters.createInvitation
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -222,7 +221,6 @@ private fun InvitationCodeCard(
           widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
           buttonTestTag = CreateInvitationTestTags.CREATE_CARD,
       )
-      // The code created last stands out from the card in the selected-chip tint
       Row(
           modifier =
               Modifier.fillMaxWidth()
@@ -263,9 +261,10 @@ private fun InvitationCodeCard(
 }
 
 /**
- * The circle's invitations in one card, one row each, or a short message when there are none.
+ * The circle's invitations, each in its own card, or a short message when there are none.
  *
- * @param invitations the invitations to list, in the order shown. Used codes are already left out.
+ * @param invitations the invitations to list, in the order shown. Only codes that can still be used
+ *   are given: the view model leaves out the used and expired ones.
  * @param locale the app locale, used to format the creation times.
  * @param onCopy called with the code of the row whose copy button is tapped.
  */
@@ -275,9 +274,7 @@ private fun InvitationList(
     locale: Locale = Locale.ROOT,
     onCopy: (String) -> Unit = {},
 ) {
-  // Only codes that can still be used. Each one is its own panel.
-  val active = invitations.filter { it.status == InvitationStatus.ACTIVE }
-  if (active.isEmpty()) {
+  if (invitations.isEmpty()) {
     InvitationCard {
       Text(
           text = stringResource(R.string.createInvitationListEmpty),
@@ -295,7 +292,7 @@ private fun InvitationList(
         modifier = Modifier.fillMaxWidth().testTag(CreateInvitationTestTags.CODE_LIST),
         verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
     ) {
-      active.forEach { invitation ->
+      invitations.forEach { invitation ->
         InvitationCard { InvitationRow(invitation = invitation, locale = locale, onCopy = onCopy) }
       }
     }
@@ -389,15 +386,6 @@ private fun InvitationCard(
 internal fun formatCreatedAt(createdAtMillis: Long, locale: Locale): String =
     DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale)
         .format(Date(createdAtMillis))
-
-/** The status shown in the invitation list, in the app language. */
-@StringRes
-internal fun InvitationStatus.labelRes(): Int =
-    when (this) {
-      InvitationStatus.ACTIVE -> R.string.createInvitationStatusActive
-      InvitationStatus.EXPIRED -> R.string.createInvitationStatusExpired
-      InvitationStatus.USED -> R.string.createInvitationStatusUsed
-    }
 
 /** Preview of [CreateInvitationScreen] using the Amber application theme. */
 @Preview(showBackground = true)

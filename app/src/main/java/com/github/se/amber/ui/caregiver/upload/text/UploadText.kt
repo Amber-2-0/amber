@@ -2,6 +2,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -49,6 +50,7 @@ import com.github.se.amber.ui.theme.MAX_CHAR_TEXT
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.TEXT_FIELD_DEFAULT
+import com.github.se.amber.ui.theme.UPLOAD_FORM_SPACING
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
@@ -122,7 +124,7 @@ fun UploadTextScreen(
                     .padding(CAREGIVER_PADDING_MEDIUM)
                     .verticalScroll(rememberScrollState())
                     .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
+            verticalArrangement = Arrangement.spacedBy(UPLOAD_FORM_SPACING),
         ) {
           Column(Modifier.testTag(UploadTextTestTags.STORY_TITLE)) {
             DisplayTextField(

@@ -43,6 +43,7 @@ import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DATE_PICKER_WIDTH_FRACTION
 import com.github.se.amber.ui.theme.PADDING_MINI
@@ -64,6 +65,7 @@ internal object DatePickerTestTags {
   const val CANCEL_BUTTON = "date_picker_cancel_button"
   const val DISMISS_BUTTON = CANCEL_BUTTON
   const val MONTH_REQUIRED_ERROR = "date_picker_month_required_error"
+  const val TITLE = "date_picker_title"
 
   const val HOUR = "HOUR"
   const val MINUTE = "MINUTE"
@@ -178,7 +180,7 @@ private fun MemoryDate.withValidDay(): MemoryDate =
     else copy(day = day?.coerceAtMost(YearMonth.of(year, month).lengthOfMonth()))
 
 /**
- * Displays a picker for a memory date. Month and day may be unknown.
+ * Displays a picker for a memory date, under a "Date" heading. Month and day may be unknown.
  *
  * @param modifier The layout and styling applied to the picker.
  * @param initialDate The date shown before the user makes a selection.
@@ -200,6 +202,15 @@ fun DisplayScrollableDatePicker(
 
   // Displays the date field (c.f year, month, and day)
   Column(modifier = modifier) {
+    // Same heading as the other sections of the upload forms. Its padding leaves room for the box
+    // labels, which sit on the top outline of the boxes.
+    Text(
+        text = stringResource(R.string.datePickerTitle),
+        modifier =
+            Modifier.padding(bottom = CAREGIVER_PADDING_MEDIUM).testTag(DatePickerTestTags.TITLE),
+        color = MaterialTheme.colorScheme.onBackground,
+        style = MaterialTheme.typography.bodyLarge,
+    )
     ScrollablePickerRow(
         columns =
             DateField.entries.map { field ->
