@@ -42,6 +42,7 @@ enum class MediaViewModelErrorMessage(@param:StringRes val messageRes: Int) {
   COULD_NOT_ADD_PERSON(R.string.uploadMediaErrorAddPerson),
   PERSON_WITHOUT_ID(R.string.uploadMediaErrorPersonWithoutId),
   CANNOT_TAG_PERSON(R.string.uploadMediaErrorCannotTagPerson),
+  PERSON_PHOTO_OFFLINE(R.string.uploadMediaErrorPersonPhotoOffline),
 }
 
 /**
