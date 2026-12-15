@@ -3,6 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assitance from OpenAI Codex.
 
 package com.github.se.amber.ui.common.location
 
@@ -43,6 +44,15 @@ import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import com.github.se.amber.ui.utils.selectableChipColors
+
+/** The shared, translated hint for a place query that is too short to search. */
+@Composable
+fun placeQueryTooShortText(): String =
+    pluralStringResource(
+        R.plurals.locationQueryTooShort,
+        MIN_PLACE_QUERY_LENGTH,
+        MIN_PLACE_QUERY_LENGTH,
+    )
 
 /** Test tags of the "Location - optional" section, shared by the upload and appointment screens. */
 object LocationFieldTestTags {
@@ -205,12 +215,7 @@ private fun searchStatusText(
 ): String =
     when (status) {
       SearchStatus.SEARCHING -> stringResource(R.string.locationSearching)
-      SearchStatus.TOO_SHORT ->
-          pluralStringResource(
-              R.plurals.locationQueryTooShort,
-              MIN_PLACE_QUERY_LENGTH,
-              MIN_PLACE_QUERY_LENGTH,
-          )
+      SearchStatus.TOO_SHORT -> placeQueryTooShortText()
       SearchStatus.FAILED -> searchFailedText
       SearchStatus.NO_RESULT -> noPlaceFoundText
       SearchStatus.RESULTS -> stringResource(R.string.locationErrorPickPlace)
