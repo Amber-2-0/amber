@@ -1,11 +1,12 @@
 // Written by Alaabrine with the aid of AI coding agent
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.choice
 
 import android.content.Context
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -85,6 +86,7 @@ class CaregiverChoiceUITests {
     composeTestRule
         .onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON)
         .assertIsDisplayed()
+        .assertContentDescriptionEquals(context.getString(R.string.navigationGoBack))
         .performClick()
     composeTestRule.waitForIdle()
 

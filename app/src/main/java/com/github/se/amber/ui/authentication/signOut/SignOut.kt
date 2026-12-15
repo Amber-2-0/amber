@@ -1,12 +1,12 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.signOut
 
@@ -159,6 +159,8 @@ fun SignOutScreen(
                 text = stringResource(R.string.signOutButton),
                 onClick = viewModel::signOut,
                 enabled = !uiState.signedOut && !uiState.isSigningOut,
+                // Signing in again undoes it, so a patient gets the neutral style, not the red one
+                isIrreversible = false,
                 testTag = SignOutTestTags.BUTTON,
             )
           }

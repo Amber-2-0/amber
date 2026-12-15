@@ -1,13 +1,14 @@
 // Written by Alaabrine, with assistance from Cursor.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.signOut
 
 import android.content.Context
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -20,6 +21,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
@@ -124,6 +126,16 @@ class SignOutScreenTest {
     composeTestRule.onNodeWithTag(SignOutTestTags.UNSENT_WARNING).assertDoesNotExist()
     // A patient adds nothing that could be unsent
     verify(exactly = 0) { viewModel.checkUnsentChanges() }
+  }
+
+  @Test
+  fun patientSignOutButtonUsesTheNeutralSize() {
+    setScreen(isPatient = true)
+
+    // Signing out can be undone: the button is the smaller neutral one, not the red delete one
+    composeTestRule
+        .onNodeWithTag(SignOutTestTags.BUTTON)
+        .assertHeightIsEqualTo(PATIENT_BUTTON_HEIGHT_SMALL)
   }
 
   @Test

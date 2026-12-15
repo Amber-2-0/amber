@@ -1,8 +1,8 @@
 // Written by Alaabrine with the aid of AI coding agent
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.invitationRedemption
 
@@ -106,13 +106,6 @@ fun InvitationRedemptionScreen(
           color = MaterialTheme.colorScheme.primary,
       )
 
-      // The same explanation as on the screen that creates the code
-      DisplayInformation(
-          modifier = Modifier.fillMaxWidth(),
-          sentences = stringResource(R.string.createInvitationUsage).split("\n"),
-          textAlign = TextAlign.Center,
-      )
-
       OnboardingOutlinedTextField(
           value = uiState.inviteCode,
           onValueChange = viewModel::onInviteCodeChange,
@@ -130,6 +123,13 @@ fun InvitationRedemptionScreen(
                   autoCorrectEnabled = false,
                   keyboardType = KeyboardType.Ascii,
               ),
+      )
+
+      // A note about the code, under the field: the same as on the screen that creates it
+      DisplayInformation(
+          modifier = Modifier.fillMaxWidth(),
+          sentences = stringResource(R.string.createInvitationUsage).split("\n"),
+          textAlign = TextAlign.Center,
       )
 
       DisplayCaregiverButton(

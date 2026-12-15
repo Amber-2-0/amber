@@ -1,11 +1,14 @@
 // Written by Alaabrine, with assistance from Cursor.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.navigation
 
 import android.content.Context
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -40,6 +43,13 @@ class TopNavigationMenuRobolectricTest {
         .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.navigationCancel))
+  }
+
+  @Test
+  fun signOutHasItsOwnIconAndTheOtherActionsAnArrow() {
+    assertEquals(Icons.AutoMirrored.Outlined.Logout, TopNavigationAction.SIGN_OUT.icon)
+    assertEquals(Icons.AutoMirrored.Outlined.ArrowBack, TopNavigationAction.CANCEL.icon)
+    assertEquals(Icons.AutoMirrored.Outlined.ArrowBack, TopNavigationAction.GO_BACK.icon)
   }
 
   @Test

@@ -151,7 +151,8 @@ fun ProfilePhotoPicker(
     Text(
         stringResource(R.string.createProfileAddPhotoOptional),
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        // A patient reads this screen too: the text keeps the enhanced contrast
+        color = MaterialTheme.colorScheme.onBackground,
     )
   }
 }

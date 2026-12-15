@@ -4,6 +4,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -37,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +47,7 @@ import com.github.se.amber.R
 import com.github.se.amber.ui.authentication.DisplayAuthenticationButton
 import com.github.se.amber.ui.authentication.authenticationTextStyle
 import com.github.se.amber.ui.navigation.CancelTopBar
+import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
@@ -200,6 +203,8 @@ fun DeleteAccountScreen(
                     isPatient = isPatient,
                     text = stringResource(R.string.deleteAccountRetryLabel),
                     onClick = viewModel::loadWarnings,
+                    // Retrying only reloads the warnings: it deletes nothing
+                    isIrreversible = false,
                 )
               }
             }
@@ -213,17 +218,18 @@ fun DeleteAccountScreen(
  * The consequences of the deletion, on one error card with a warning icon: a warning is never told
  * by its color alone.
  *
+ * @param padding Padding inside the card, larger for a patient. It has no default on purpose: it
+ *   depends on the role, which the screen always knows, so a default would only hide a wrong size.
  * @param modifier Modifier applied to the card.
  * @param warnings The warnings, already translated, one per line.
  * @param textStyle Style of the warnings, larger for a patient.
- * @param padding Padding inside the card, larger for a patient.
  */
 @Composable
 private fun DeleteAccountWarnings(
+    padding: Dp,
     modifier: Modifier = Modifier,
     warnings: List<String> = emptyList(),
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
-    padding: Dp,
 ) {
   Surface(
       modifier = modifier.fillMaxWidth(),
@@ -248,5 +254,26 @@ private fun DeleteAccountWarnings(
         warnings.forEach { warning -> Text(text = warning, style = textStyle) }
       }
     }
+  }
+}
+
+/**
+ * Preview of [DeleteAccountWarnings] with a caregiver's padding, using the Amber application theme.
+ * It is internal so that a test renders it, which also covers the card's default values.
+ */
+@Preview(showBackground = true)
+@Composable
+internal fun DeleteAccountWarningsPreview() {
+  AmberAppTheme(dynamicColor = false) {
+    DeleteAccountWarnings(
+        padding = CAREGIVER_PADDING_BIG,
+        warnings =
+            listOf(
+                stringResource(
+                    R.string.deleteAccountLastCaregiverWarning,
+                    stringResource(R.string.title_activity_main),
+                )
+            ),
+    )
   }
 }

@@ -4,12 +4,14 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -21,6 +23,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.every
@@ -246,6 +249,17 @@ class DeleteAccountScreenTest {
   }
 
   @Test
+  fun patientRetryButtonUsesTheNeutralSize() {
+    stateFlow.value = DeleteAccountUIState(isLoading = false)
+    setScreen(isPatient = true)
+
+    // Retrying deletes nothing: the button is the smaller neutral one, not the red delete one
+    composeTestRule
+        .onNodeWithText(string(R.string.deleteAccountRetryLabel))
+        .assertHeightIsEqualTo(PATIENT_BUTTON_HEIGHT_SMALL)
+  }
+
+  @Test
   fun patientCancelCallsBackBeforeDeletion() {
     setScreen(isPatient = true)
 
@@ -284,6 +298,17 @@ class DeleteAccountScreenTest {
 
     composeTestRule.onNodeWithTag(DeleteAccountTestTags.TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DeleteAccountTestTags.BUTTON).assertIsDisplayed()
+  }
+
+  @Test
+  fun warningsPreviewShowsTheWarningOnItsCard() {
+    composeTestRule.setContent { DeleteAccountWarningsPreview() }
+
+    composeTestRule
+        .onNodeWithText(
+            string(R.string.deleteAccountLastCaregiverWarning, string(R.string.title_activity_main))
+        )
+        .assertIsDisplayed()
   }
 
   @Test

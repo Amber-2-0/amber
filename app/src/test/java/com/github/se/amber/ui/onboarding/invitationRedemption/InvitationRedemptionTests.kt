@@ -1,8 +1,8 @@
 // Written by Alaabrine with the aid of AI coding agent.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.invitationRedemption
 
@@ -10,6 +10,7 @@ import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -180,6 +181,7 @@ class InvitationRedemptionUITests {
     composeTestRule
         .onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON)
         .assertIsDisplayed()
+        .assertContentDescriptionEquals(string(R.string.navigationCancel))
         .performClick()
     composeTestRule.waitForIdle()
 

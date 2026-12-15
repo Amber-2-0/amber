@@ -1,14 +1,15 @@
 // Written by MeiliV, with assistance from OpenAI Codex
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createCareCircle
 
 import android.content.Context
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -152,6 +153,7 @@ class CreateCareCircleScreenTest {
     composeTestRule
         .onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON)
         .assertIsDisplayed()
+        .assertContentDescriptionEquals(string(R.string.navigationCancel))
         .performClick()
 
     assertEquals(1, backCount)
