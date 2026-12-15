@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -28,6 +29,7 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.calendar.toEpochMillis
+import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.ATTENDEES
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.CLOSE_BUTTON
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DATE
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DELETE_BUTTON
@@ -111,6 +113,7 @@ class AppointmentDetailsTest {
           DATE,
           TIME,
           LOCATION,
+          ATTENDEES,
           DIVIDER,
           NOTES,
           REMINDERS,
@@ -220,12 +223,29 @@ class AppointmentDetailsTest {
             DATE to R.string.appointmentDetailsNoDate,
             TIME to R.string.appointmentDetailsNoTime,
             LOCATION to R.string.appointmentDetailsNoLocation,
+            ATTENDEES to R.string.appointmentDetailsNoAttendee,
             NOTES to R.string.appointmentDetailsNoNote,
             REMINDERS to R.string.appointmentDetailsNoReminder,
         )
         .forEach { (lineTag, textRes) ->
           textInLine(lineTag, resources.getString(textRes)).assertIsDisplayed()
         }
+  }
+
+  @Test
+  fun attendeeNamesAreShownFromUiText() {
+    val named = UiText.Dynamic("Marie")
+    val unknown = UiText.Resource(R.string.unknownMember, listOf(1))
+    setPopup(
+        filledState.copy(
+            hasAttendees = true,
+            attendeeNames = listOf(named, unknown),
+        )
+    )
+    textInLine(ATTENDEES, named.asString(resources)).assertIsDisplayed()
+    textInLine(ATTENDEES, unknown.asString(resources)).assertIsDisplayed()
+    textInLine(ATTENDEES, resources.getString(R.string.appointmentDetailsNoAttendee))
+        .assertDoesNotExist()
   }
 
   @Test
@@ -460,6 +480,18 @@ class AppointmentDetailsTest {
     assertNotEquals(
         englishResources().getString(R.string.appointmentDetailsNoLocation),
         resources.getString(R.string.appointmentDetailsNoLocation),
+    )
+  }
+
+  @Test
+  @Config(qualifiers = "fr")
+  fun attendeeUnknownLabelIsWrittenInFrench() {
+    val unknown = UiText.Resource(R.string.unknownMember, listOf(1))
+    setPopup(filledState.copy(hasAttendees = true, attendeeNames = listOf(unknown)))
+    textInLine(ATTENDEES, unknown.asString(resources)).assertIsDisplayed()
+    assertNotEquals(
+        englishResources().getString(R.string.unknownMember, 1),
+        resources.getString(R.string.unknownMember, 1),
     )
   }
 

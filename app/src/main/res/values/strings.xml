@@ -803,6 +803,8 @@
     <string name="appointmentDetailsNoTime">No time given</string>
     <string name="appointmentDetailsLocationIcon">Location</string>
     <string name="appointmentDetailsNoLocation">No location given</string>
+    <string name="appointmentDetailsAttendeesIcon">Who is coming</string>
+    <string name="appointmentDetailsNoAttendee">No attendee</string>
     <string name="appointmentDetailsNotesIcon">Note</string>
     <string name="appointmentDetailsNoNote">No note</string>
     <string name="appointmentDetailsRemindersIcon">Reminders</string>

@@ -823,6 +823,8 @@
     <string name="appointmentDetailsNoTime">Aucune heure indiquée</string>
     <string name="appointmentDetailsLocationIcon">Lieu</string>
     <string name="appointmentDetailsNoLocation">Aucun lieu indiqué</string>
+    <string name="appointmentDetailsAttendeesIcon">Qui vient</string>
+    <string name="appointmentDetailsNoAttendee">Aucun participant</string>
     <string name="appointmentDetailsNotesIcon">Note</string>
     <string name="appointmentDetailsNoNote">Aucune note</string>
     <string name="appointmentDetailsRemindersIcon">Rappels</string>

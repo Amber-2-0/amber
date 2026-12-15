@@ -1,16 +1,27 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
 import androidx.lifecycle.viewModelScope
+import com.github.se.amber.R
+import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.calendar.toEpochMillis
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.user.Person
+import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.calendar.SignedInCircle.Companion.CIRCLE
+import com.github.se.amber.ui.calendar.SignedInCircle.Companion.PATIENT
+import com.github.se.amber.ui.calendar.SignedInCircle.Companion.UID
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.utils.UiText
+import io.mockk.coEvery
+import io.mockk.mockk
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -22,7 +33,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -35,11 +48,19 @@ class AppointmentDetailsViewModelTest {
 
   // Showing an appointment reads its care circle in the background.
   private val signedIn = SignedInCircle()
+  private val careCircleRepo = mockk<CareCircleRepository>()
   private val viewModels = mutableListOf<AppointmentDetailsViewModel>()
+  private val circleWithMembers =
+      CareCircle(
+          id = CIRCLE,
+          patientId = PATIENT,
+          memberIds = listOf(UID, OTHER, PATIENT),
+      )
 
   @Before
   fun setUp() {
     Dispatchers.setMain(UnconfinedTestDispatcher())
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(circleWithMembers)
   }
 
   @After
@@ -56,8 +77,20 @@ class AppointmentDetailsViewModelTest {
               authRepo = { signedIn.authRepo },
               profileRepo = { signedIn.profileRepo },
               activeCircleRepo = { signedIn.activeCircleRepo },
+              careCircleRepo = { careCircleRepo },
           )
           .also { viewModels += it }
+
+  private fun stubMember(uid: String, firstName: String) {
+    coEvery { signedIn.profileRepo.getProfile(uid) } returns
+        Result.success(
+            UserProfile(
+                uid = uid,
+                circleIds = listOf(CIRCLE),
+                person = Person(id = uid, firstName = firstName),
+            )
+        )
+  }
 
   private val start = LocalDateTime.of(2026, 11, 30, 10, 0)
 
@@ -249,5 +282,74 @@ class AppointmentDetailsViewModelTest {
     val broken = appointment.copy(recurrence = Recurrence(every = 0, untilAt = 1L))
     assertNull(stateOf(broken).repeatRhythm)
     assertNull(stateOf(broken).repeatUntil)
+  }
+
+  // ---------- Attendees ----------
+
+  @Test
+  fun noAttendeesMeansHasAttendeesIsFalseAndNamesStayEmpty() {
+    val state = stateOf(appointment)
+    assertFalse(state.hasAttendees)
+    assertTrue(state.attendeeNames.isEmpty())
+  }
+
+  @Test
+  fun attendeeIdsMakeHasAttendeesTrueBeforeNamesLoad() {
+    val withAttendees = appointment.copy(attendeeIds = listOf(UID, OTHER))
+    val state = stateOf(withAttendees)
+    assertTrue(state.hasAttendees)
+    assertTrue(state.attendeeNames.isEmpty())
+  }
+
+  @Test
+  fun showAppointmentFillsAttendeeNamesInOrder() {
+    stubMember(UID, USER_FIRST)
+    stubMember(OTHER, OTHER_FIRST)
+    val withAttendees = appointment.copy(attendeeIds = listOf(OTHER, UID))
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(withAttendees, zone)
+    assertEquals(
+        listOf(UiText.Dynamic(OTHER_FIRST), UiText.Dynamic(USER_FIRST)),
+        viewModel.uiState.value.attendeeNames,
+    )
+  }
+
+  @Test
+  fun unreadableAttendeeGetsTheUnknownMemberLabel() {
+    stubMember(UID, USER_FIRST)
+    coEvery { signedIn.profileRepo.getProfile(OTHER) } returns
+        Result.failure(RuntimeException("offline"))
+    val withAttendees = appointment.copy(attendeeIds = listOf(UID, OTHER))
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(withAttendees, zone)
+    assertEquals(
+        listOf(
+            UiText.Dynamic(USER_FIRST),
+            UiText.Resource(R.string.unknownMember, listOf(1)),
+        ),
+        viewModel.uiState.value.attendeeNames,
+    )
+  }
+
+  @Test
+  fun attendeeNameLoadFailureFillsUnknownLabels() {
+    coEvery { careCircleRepo.getCircle(CIRCLE) } throws RuntimeException("circle unavailable")
+    val withAttendees = appointment.copy(attendeeIds = listOf(UID, OTHER))
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(withAttendees, zone)
+    assertTrue(viewModel.uiState.value.hasAttendees)
+    assertEquals(
+        listOf(
+            UiText.Resource(R.string.unknownMember, listOf(1)),
+            UiText.Resource(R.string.unknownMember, listOf(2)),
+        ),
+        viewModel.uiState.value.attendeeNames,
+    )
+  }
+
+  private companion object {
+    const val OTHER = "user2"
+    const val USER_FIRST = "Ada"
+    const val OTHER_FIRST = "Marie"
   }
 }

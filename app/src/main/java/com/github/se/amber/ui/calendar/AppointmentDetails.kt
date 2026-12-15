@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
@@ -61,6 +63,7 @@ internal object AppointmentDetailsTestTags {
   const val TIME = "appointment_details_time"
   const val DIVIDER = "appointment_details_divider"
   const val LOCATION = "appointment_details_location"
+  const val ATTENDEES = "appointment_details_attendees"
   const val NOTES = "appointment_details_notes"
   const val REMINDERS = "appointment_details_reminders"
   const val REPEATS = "appointment_details_repeats"
@@ -69,13 +72,12 @@ internal object AppointmentDetailsTestTags {
 
 /**
  * A popup showing all the information of an appointment, as held by [viewModel]: its title at the
- * top, then the date, the time and the location, a line, then the note, the reminders and how it
- * repeats. Each information starts with an icon.
+ * top, then the date, the time, the location and who is coming, a line, then the note, the
+ * reminders and how it repeats. Each information starts with an icon.
  *
  * The date and the times follow the app language. A blank title is replaced by "Event". A missing
- * date, time, location, note or reminder is said in a muted color, so that it isn't read as real
- * information. The repeat line is only shown for a repeating appointment. The attendees aren't
- * shown yet.
+ * date, time, location, attendee, note or reminder is said in a muted color, so that it isn't read
+ * as real information. The repeat line is only shown for a repeating appointment.
  *
  * A caregiver also gets a Delete button. It asks first ([AppointmentDeletePopup]): for a series, it
  * offers to cancel only the occurrence shown, or to delete the whole series. The popup closes once
@@ -180,7 +182,22 @@ fun AppointmentDetailsPopup(
           isMissing = uiState.location == null,
           testTag = AppointmentDetailsTestTags.LOCATION,
       )
-      // Sets the time and location apart from the rest of the information.
+      AppointmentDetailsLine(
+          isPatient = isPatient,
+          icon = Icons.Outlined.Person,
+          contentDescriptionRes = R.string.appointmentDetailsAttendeesIcon,
+          sentences =
+              when {
+                uiState.attendeeNames.isNotEmpty() ->
+                    uiState.attendeeNames.map { it.asString(resources) }
+                // Names still loading; failures fill unknownMember labels in the ViewModel.
+                uiState.hasAttendees -> emptyList()
+                else -> listOf(stringResource(R.string.appointmentDetailsNoAttendee))
+              },
+          isMissing = !uiState.hasAttendees,
+          testTag = AppointmentDetailsTestTags.ATTENDEES,
+      )
+      // Sets the time, location and attendees apart from the rest of the information.
       HorizontalDivider(
           modifier = Modifier.testTag(AppointmentDetailsTestTags.DIVIDER),
           thickness = appointmentDetailsDividerThickness(isPatient),
@@ -320,6 +337,8 @@ private fun rememberPreviewViewModel(): AppointmentDetailsViewModel {
                 start = start,
                 end = start.plusMinutes(45),
                 location = UiText.Dynamic("Rue du Lac 3, Lausanne"),
+                hasAttendees = true,
+                attendeeNames = listOf(UiText.Dynamic("Marie"), UiText.Dynamic("Paul")),
                 repeatRhythm = recurrenceRhythm(RecurrenceUnit.WEEK, 2),
                 repeatUntil = start.toLocalDate().plusMonths(3),
                 notes = UiText.Dynamic("Bring the X-rays"),
