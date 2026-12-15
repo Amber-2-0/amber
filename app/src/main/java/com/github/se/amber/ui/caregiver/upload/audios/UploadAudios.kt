@@ -4,6 +4,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -25,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -61,10 +61,10 @@ import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
-import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_CHAR_DESCRIPTION
 import com.github.se.amber.ui.theme.MAX_LINE_DESCRIPTION
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
+import com.github.se.amber.ui.theme.UPLOAD_FORM_SPACING
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
@@ -111,7 +111,6 @@ object UploadAudioScreenTestTags {
  *   taken back as far as possible. It is best effort: once the audio is saved, or its send has
  *   begun, it may still be sent.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UploadAudioScreen(
     viewModel: UploadAudioViewModel = viewModel(),
@@ -194,7 +193,7 @@ fun UploadAudioScreen(
                     .padding(CAREGIVER_PADDING_MEDIUM)
                     .verticalScroll(rememberScrollState())
                     .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
+            verticalArrangement = Arrangement.spacedBy(UPLOAD_FORM_SPACING),
         ) {
           // One state at a time: idle, recording, recorded, or listening to the recording
           when (uiState.recordingState) {
@@ -239,11 +238,7 @@ fun UploadAudioScreen(
                 DisplayInformation(
                     modifier = Modifier.testTag(UploadAudioScreenTestTags.RECORDING_INFO),
                     contentDescription = stringResource(R.string.uploadAudioInfoIcon),
-                    sentences =
-                        listOf(
-                            stringResource(R.string.uploadAudioRecordingInfoFirst),
-                            stringResource(R.string.uploadAudioRecordingInfoSecond),
-                        ),
+                    sentences = listOf(stringResource(R.string.uploadAudioRecordingInfoFirst)),
                 )
             // If the recording ended by itself, what happened replaces the "recorded" message
             AudioRecordingState.RECORDED -> {

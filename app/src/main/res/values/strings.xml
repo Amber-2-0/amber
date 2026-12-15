@@ -189,8 +189,8 @@
     <string name="caregiverParameterCreateCareCircle">Create a new community</string>
     <string name="caregiverParameterSwitchCareCircle">Switch community</string>
     <string name="caregiverParameterSavedPlaces">Saved places</string>
-    <string name="caregiverParameterCreateInvitation">Create Invitation</string>
-    <string name="caregiverParameterEnterInvitation">Enter Invitation</string>
+    <string name="caregiverParameterCreateInvitation">Create invitation</string>
+    <string name="caregiverParameterEnterInvitation">Enter invitation</string>
     <string name="caregiverParameterSignOut">Sign out</string>
     <string name="caregiverParameterDeleteAccount">Delete account</string>
 
@@ -232,14 +232,11 @@
     <string name="createInvitationPlaceholder">Your new code will appear here</string>
     <string name="createInvitationUsage">This code can only be used once.\nIt\'s active 30 days after its creation.</string>
     <string name="createInvitationListHeader">Your invitations</string>
-    <string name="createInvitationListEmpty">No invitation yet</string>
+    <string name="createInvitationListEmpty">No active code</string>
     <string name="createInvitationCreatedAt">Created %1$s</string>
     <string name="createInvitationCopyCode">Copy code %1$s</string>
     <string name="createInvitationClipboardLabel">Invitation code</string>
     <string name="createInvitationCodeCopied">Code copied</string>
-    <string name="createInvitationStatusActive">Active</string>
-    <string name="createInvitationStatusExpired">Expired</string>
-    <string name="createInvitationStatusUsed">Used</string>
     <string name="createInvitationCreated">Invitation created</string>
     <string name="createInvitationErrorNotAuthenticated">Sign in to create an invitation</string>
     <string name="createInvitationErrorPermissionDenied">You do not have permission to create an invitation</string>
@@ -256,7 +253,7 @@
 
     <!-- CaregiverHome -->
     <string name="caregiverHomeTitle">Home</string>
-    <string name="caregiverHomeWelcomePatient">Welcome! You are with %1$s!</string>
+    <string name="caregiverHomeWelcomePatient">Welcome, you are with %1$s!</string>
     <string name="caregiverHomeWelcomeNoPatient">Welcome! There is no main character linked to this community yet.</string>
     <string name="caregiverHomeWelcomeNoCareCircle">Welcome! You don\'t belong to any community. Create a new community or join an existing one by entering an invitation code.</string>
     <string name="caregiverHomeCalendarTitle">All events in %1$s</string>
@@ -310,28 +307,30 @@
 
     <!-- Upload -->
     <string name="uploadTitle">Upload and see memories</string>
+    <string name="uploadSectionAdd">Add a memory</string>
+    <string name="uploadSectionSee">See all memories of this community</string>
     <string name="uploadChoosePicture">Upload a photo</string>
     <string name="uploadChoosePictureIcon">Photo</string>
     <string name="uploadChooseAudio">Record an audio</string>
     <string name="uploadChooseAudioIcon">Audio</string>
-    <string name="uploadChooseText">Upload Text</string>
+    <string name="uploadChooseText">Write a text</string>
     <string name="uploadChooseTextIcon">Text</string>
     <string name="uploadSeePictures">See photos</string>
     <string name="uploadSeePicturesIcon">Photos</string>
     <string name="uploadSeeAudios">Listen to recordings</string>
     <string name="uploadSeeAudiosIcon">Recordings</string>
-    <string name="uploadSeeTexts">See Texts</string>
+    <string name="uploadSeeTexts">Read texts</string>
     <string name="uploadSeeTextsIcon">Texts</string>
 
     <!-- UploadPicture -->
     <string name="uploadPictureTitle">Upload a photo</string>
     <string name="uploadPictureIcon">Photo</string>
     <string name="uploadPictureTake">Take a photo</string>
-    <string name="uploadPictureTakeAnother">Take another photo</string>
+    <string name="uploadPictureTakeAnother">Take another</string>
     <string name="uploadPictureChoose">Choose an existing photo</string>
-    <string name="uploadPictureChooseAnother">Choose another photo</string>
+    <string name="uploadPictureChooseAnother">Choose another</string>
     <string name="uploadPictureSelected">Photo selected</string>
-    <string name="uploadPictureReplaceInfo">Taking or choosing another photo will replace this one.</string>
+    <string name="uploadPictureReplaceInfo">Taking or choosing another photo replaces this one.</string>
     <string name="uploadPictureDescriptionLabel">Description</string>
     <string name="uploadPictureDescriptionPlaceholder">Enter a description of the photo</string>
     <string name="uploadPictureDescriptionEmpty">Description cannot be empty</string>
@@ -356,7 +355,7 @@
     <string name="uploadAudioRecordIcon">Microphone</string>
     <string name="uploadAudioRecord">Tap to record an audio</string>
     <string name="uploadAudioDescriptionLabel">Description</string>
-    <string name="uploadAudioDescriptionPlaceholder">Enter a description of the Audio</string>
+    <string name="uploadAudioDescriptionPlaceholder">Enter a description of the audio</string>
     <string name="uploadAudioDescriptionEmpty">Description cannot be empty</string>
     <string name="uploadAudioUploading">Uploading…</string>
     <string name="uploadAudioUpload">Save the recording</string>
@@ -374,7 +373,6 @@
     <string name="uploadAudioErrorMaxLength">Maximum recording length reached. The app was forced to cut your audio, but it has been kept.</string>
     <string name="uploadAudioInfoIcon">Information</string>
     <string name="uploadAudioRecordingInfoFirst">Your audio is being recorded</string>
-    <string name="uploadAudioRecordingInfoSecond">Tap the square to stop recording</string>
     <string name="uploadAudioRecordedInfo">Your audio is recorded!</string>
 
     <!-- UploadText -->
@@ -424,6 +422,7 @@
     <string name="locationNoPlaceFound">No places found. Try another search, or clear the field to upload without a location.</string>
 
     <!-- DatePicker -->
+    <string name="datePickerTitle">Date</string>
     <string name="datePickerYear">Year</string>
     <string name="datePickerMonth">Month</string>
     <string name="datePickerDay">Day</string>

@@ -7,6 +7,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -145,6 +146,28 @@ fun DisplayCaregiverSectionTitle(modifier: Modifier = Modifier, title: String = 
         modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL),
         color = MaterialTheme.colorScheme.outlineVariant,
     )
+  }
+}
+
+/**
+ * Displays a group of caregiver actions under a [DisplayCaregiverSectionTitle]. The actions stay
+ * close together; the caller sets the space between groups.
+ *
+ * @param title Localized title of the group. It has no default value: no title would be correct for
+ *   every group, so each caller gives its own.
+ * @param titleTestTag Test tag of the title. It has no default value: no tag would be correct for
+ *   every group, so each caller gives its own.
+ * @param content The actions of the group, such as [DisplayBoxWithIconText] rows.
+ */
+@Composable
+fun DisplayCaregiverSection(
+    title: String,
+    titleTestTag: String,
+    content: @Composable () -> Unit = {},
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL)) {
+    DisplayCaregiverSectionTitle(modifier = Modifier.testTag(titleTestTag), title = title)
+    content()
   }
 }
 
@@ -563,8 +586,12 @@ object DisplayBoxWithIconTextTestTags {
  *   already names the action, so that it is not read twice.
  * @param text The text displayed next to the button.
  * @param style The typography style of [text].
- * @param iconContainerColor The color of the circle behind the icon. Give `errorContainer` for an
- *   action that cannot be undone.
+ * @param containerColor The color of the row. Give `errorContainer` for an action that cannot be
+ *   undone.
+ * @param contentColor The color of [text] and of the chevron; it MUST be the `on` color of
+ *   [containerColor].
+ * @param iconContainerColor The color of the circle behind the icon. Give `error` for an action
+ *   that cannot be undone.
  * @param iconColor The color of the icon; it MUST be the `on` color of [iconContainerColor].
  * @param iconTextSpacing The space between the icon and the text.
  * @param iconBoxSize The size of the circle behind the icon. Patient rows pass a larger one.
@@ -579,6 +606,8 @@ fun DisplayBoxWithIconText(
     contentDescription: String = "",
     text: String = "",
     style: TextStyle = MaterialTheme.typography.titleSmall,
+    containerColor: Color = MaterialTheme.colorScheme.tertiaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
     iconContainerColor: Color = MaterialTheme.colorScheme.surface,
     iconColor: Color = MaterialTheme.colorScheme.primary,
     iconTextSpacing: Dp = CAREGIVER_PADDING_MEDIUM,
@@ -592,7 +621,7 @@ fun DisplayBoxWithIconText(
           modifier
               .fillMaxWidth()
               .clip(MaterialTheme.shapes.medium)
-              .background(MaterialTheme.colorScheme.tertiaryContainer)
+              .background(containerColor)
               .clickable(role = Role.Button, onClick = onClick)
               .padding(contentPadding)
               .semantics(mergeDescendants = true) {},
@@ -619,7 +648,7 @@ fun DisplayBoxWithIconText(
     Text(
         modifier = Modifier.weight(WEIGHT_ONE).testTag(DisplayBoxWithIconTextTestTags.TEXT),
         text = text,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = contentColor,
         style = style,
     )
     if (showChevron) {
@@ -627,7 +656,7 @@ fun DisplayBoxWithIconText(
           modifier = Modifier.testTag(DisplayBoxWithIconTextTestTags.CHEVRON),
           imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
           contentDescription = null,
-          tint = MaterialTheme.colorScheme.onSurface,
+          tint = contentColor,
       )
     }
   }

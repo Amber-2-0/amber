@@ -5,6 +5,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.theme
 
@@ -120,6 +121,10 @@ val TEXT_FIELD_SMALL = 56.dp
 val TEXT_FIELD_DEFAULT = 70.dp
 val TEXT_FIELD_BIG = 200.dp
 
+// ------- PLACE SEARCH -------
+// About four places: the list of places found scrolls past that
+val PLACE_LIST_MAX_HEIGHT = 240.dp
+
 // ------- MIN -------
 const val MIN_PLACE_QUERY_LENGTH = 3 // The fewest characters a place search needs before it is sent
 
@@ -186,6 +191,10 @@ const val PICTURE_MAX_ZOOM = 4f
 
 /** How far a double tap zooms a picture. */
 const val PICTURE_DOUBLE_TAP_ZOOM = 2f
+
+// ------- UPLOAD FORMS -------
+/** Space between the fields of the picture, audio and text upload forms. */
+val UPLOAD_FORM_SPACING = CAREGIVER_PADDING_MEDIUM
 
 // ------- UPLOAD PICTURE -------
 /** Smallest height of the picture shown beside the upload picture buttons once one is picked. */

@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -73,9 +74,6 @@ class UploadAudioTest {
     composeTestRule.onNodeWithTag(UploadAudioScreenTestTags.RECORDING_INFO).assertIsDisplayed()
     composeTestRule
         .onNodeWithText(composeTestRule.activity.getString(R.string.uploadAudioRecordingInfoFirst))
-        .assertIsDisplayed()
-    composeTestRule
-        .onNodeWithText(composeTestRule.activity.getString(R.string.uploadAudioRecordingInfoSecond))
         .assertIsDisplayed()
 
     composeTestRule.onNodeWithTag(UploadAudioScreenTestTags.RECORDED_INFO).assertDoesNotExist()
