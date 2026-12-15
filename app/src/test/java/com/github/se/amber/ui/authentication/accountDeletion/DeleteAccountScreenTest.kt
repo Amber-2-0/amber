@@ -3,14 +3,22 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -33,6 +41,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Pixel inside a button, past its border and before its text, as in `AuthenticationUtilsTest`. */
+private const val CONTAINER_X = 24
 
 @RunWith(RobolectricTestRunner::class)
 class DeleteAccountScreenTest {
@@ -44,6 +56,7 @@ class DeleteAccountScreenTest {
   private val credentialManager = mockk<CredentialManager>()
   private lateinit var viewModel: DeleteAccountViewModel
   private lateinit var stateFlow: MutableStateFlow<DeleteAccountUIState>
+  private lateinit var colors: ColorScheme
   private var backCount = 0
 
   @Before
@@ -57,6 +70,7 @@ class DeleteAccountScreenTest {
   private fun setScreen(isPatient: Boolean = false) {
     composeTestRule.setContent {
       AmberAppTheme {
+        colors = MaterialTheme.colorScheme
         DeleteAccountScreen(
             isPatient = isPatient,
             viewModel = viewModel,
@@ -104,6 +118,16 @@ class DeleteAccountScreenTest {
     composeTestRule
         .onNodeWithText(string(R.string.deleteAccountLastCaregiverWarning, "Arthur's family"))
         .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DeleteAccountTestTags.WARNINGS).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DeleteAccountTestTags.BUTTON).assertIsDisplayed()
+  }
+
+  @Test
+  fun noWarningShowsNoWarningCard() {
+    stateFlow.value = DeleteAccountUIState(warningsLoaded = true, isLoading = false)
+    setScreen()
+
+    composeTestRule.onNodeWithTag(DeleteAccountTestTags.WARNINGS).assertDoesNotExist()
     composeTestRule.onNodeWithTag(DeleteAccountTestTags.BUTTON).assertIsDisplayed()
   }
 
@@ -235,6 +259,27 @@ class DeleteAccountScreenTest {
   }
 
   @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE) // captureToImage needs real drawing
+  fun patientRetryButtonUsesTheMainStyle() {
+    stateFlow.value = DeleteAccountUIState(isLoading = false)
+    setScreen(isPatient = true)
+
+    // Retrying deletes nothing: the button has the main style, not the red delete one
+    assertEquals(
+        colors.tertiaryContainer,
+        composeTestRule.onNodeWithText(string(R.string.deleteAccountRetryLabel)).containerColor(),
+    )
+  }
+
+  /**
+   * Color inside the button, past its border and before its text, like `AuthenticationUtilsTest`.
+   */
+  private fun SemanticsNodeInteraction.containerColor(): Color {
+    val pixels = captureToImage().toPixelMap()
+    return pixels[CONTAINER_X, pixels.height / 2]
+  }
+
+  @Test
   fun patientCancelCallsBackBeforeDeletion() {
     setScreen(isPatient = true)
 
@@ -273,6 +318,17 @@ class DeleteAccountScreenTest {
 
     composeTestRule.onNodeWithTag(DeleteAccountTestTags.TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(DeleteAccountTestTags.BUTTON).assertIsDisplayed()
+  }
+
+  @Test
+  fun warningsPreviewShowsTheWarningOnItsCard() {
+    composeTestRule.setContent { DeleteAccountWarningsPreview() }
+
+    composeTestRule
+        .onNodeWithText(
+            string(R.string.deleteAccountLastCaregiverWarning, string(R.string.title_activity_main))
+        )
+        .assertIsDisplayed()
   }
 
   @Test

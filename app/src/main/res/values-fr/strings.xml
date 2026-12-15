@@ -208,7 +208,7 @@
     <!-- DeleteAccount -->
     <string name="deleteAccountTitle">Supprimer son compte</string>
     <string name="deleteAccountCaregiverExplanation">La suppression est définitive.\nVos contenus importés et vos souvenirs sont supprimés pour toute la communauté, y compris des souvenirs des autres personnes. Les photos de vous importées par d\'autres personnes restent, même si vous y figurez. Vous êtes également retiré des rendez-vous.</string>
-    <string name="deleteAccountPatientExplanation">La suppression est définitive. Vous ne pourrez pas récupérer votre compte.\nTout ce que vous avez ajouté sera supprimé.</string>
+    <string name="deleteAccountPatientExplanation">La suppression est définitive. Vous ne pourrez pas récupérer votre compte.</string>
     <string name="deleteAccountProgress">Suppression de votre compte en cours. Cela peut prendre quelques minutes.</string>
     <string name="deleteAccountCleanupLabel">Terminer la suppression</string>
     <string name="deleteAccountCheckingLabel">Vérification de vos communautés…</string>

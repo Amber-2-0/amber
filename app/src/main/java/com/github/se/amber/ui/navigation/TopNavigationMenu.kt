@@ -1,7 +1,7 @@
 // Written by Lou-Anne Maier.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.navigation
 
@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -51,15 +53,18 @@ object TopNavigationMenuTestTags {
 }
 
 /**
- * Label shown in [TopNavigationMenu]. The click itself is [TopNavigationMenu]'s `onBackClick`; this
- * enum only chooses the words.
+ * Label and icon of the back control in [TopNavigationMenu] and [AmberTopBar]. The click itself is
+ * the bar's `onBackClick`; this enum only chooses the words and the icon.
  *
- * @property label Text shown in the bar, as a string resource.
+ * @property label Text of the action, as a string resource: shown in [TopNavigationMenu], and the
+ *   icon's content description in [AmberTopBar].
+ * @property icon Icon drawn by [AmberTopBar]. Signing out has its own icon, so it doesn't look like
+ *   a plain "go back".
  */
-enum class TopNavigationAction(@param:StringRes val label: Int) {
-  CANCEL(R.string.navigationCancel),
-  GO_BACK(R.string.navigationGoBack),
-  SIGN_OUT(R.string.navigationSignOut),
+enum class TopNavigationAction(@param:StringRes val label: Int, val icon: ImageVector) {
+  CANCEL(R.string.navigationCancel, Icons.AutoMirrored.Outlined.ArrowBack),
+  GO_BACK(R.string.navigationGoBack, Icons.AutoMirrored.Outlined.ArrowBack),
+  SIGN_OUT(R.string.navigationSignOut, Icons.AutoMirrored.Outlined.Logout),
 }
 
 /**
@@ -122,16 +127,17 @@ object AmberTopBarTestTags {
 }
 
 /**
- * Top bar of every screen: a centered title, with an optional back arrow on the same row at the
- * left. The arrow keeps a content description for TalkBack; there is no "Cancel" / "Go back" label
- * beside it.
+ * Top bar of every screen: a centered title, with an optional back control on the same row at the
+ * left. It shows the icon of its [TopNavigationAction] (an arrow, or a sign-out icon) and keeps the
+ * action's label as a content description for TalkBack; there is no visible label beside it.
  *
  * It is as tall as its content, so a long or large title is never cut, and it clears the status
  * bar.
  *
  * @param modifier Modifier applied to the bar.
- * @param action When non-null, shows the back arrow. Null on a top-level destination.
- * @param onBackClick Called when the back arrow is tapped.
+ * @param action When non-null, shows the back control with the action's icon. Null on a top-level
+ *   destination.
+ * @param onBackClick Called when the back control is tapped.
  * @param title The screen title, usually `DisplayCaregiverTitle` or `DisplayPatientTitle`.
  */
 @Composable
@@ -160,7 +166,7 @@ fun AmberTopBar(
               modifier = Modifier.testTag(TopNavigationMenuTestTags.BACK_BUTTON),
           ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                imageVector = action.icon,
                 contentDescription = stringResource(action.label),
                 tint = MaterialTheme.colorScheme.primary,
             )
