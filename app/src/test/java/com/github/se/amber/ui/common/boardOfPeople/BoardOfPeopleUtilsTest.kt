@@ -1,8 +1,12 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.boardOfPeople
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * Covers [DisplayBoardOfPeoplePerson] and [boardOfPeopleNameTextStyle] branches that the board
- * screen never hits alone (defaults, blank nickname/id, empty test tag, preview).
+ * screen never hits alone (defaults, blank nickname/id, empty test tag, preview, recomposition).
  */
 @RunWith(RobolectricTestRunner::class)
 class BoardOfPeopleUtilsTest {
@@ -51,6 +55,42 @@ class BoardOfPeopleUtilsTest {
     composeTestRule.setContent { AmberAppTheme { DisplayBoardOfPeoplePerson() } }
 
     composeTestRule.waitForIdle()
+  }
+
+  @Test
+  fun personCell_defaultOnClick_stillHandlesPress() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayBoardOfPeoplePerson(
+            person = Person(firstName = "Pat"),
+            testTag = CELL_TAG,
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithTag(CELL_TAG).assertIsDisplayed().performClick()
+  }
+
+  @Test
+  fun personCell_recomposesWhenThePersonChanges() {
+    var person by mutableStateOf(Person(id = "1", firstName = "Ann"))
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayBoardOfPeoplePerson(
+            person = person,
+            testTag = CELL_TAG,
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithText("Ann").assertIsDisplayed()
+    person = Person(id = "1", firstName = "Ann", nickname = "Annie")
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithText("Annie").assertIsDisplayed()
+    // Same values again so Compose can take the skip path on the next frame.
+    person = Person(id = "1", firstName = "Ann", nickname = "Annie")
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithText("Annie").assertIsDisplayed()
   }
 
   @Test

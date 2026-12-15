@@ -804,6 +804,47 @@ class PatientUtilsTest {
     assertEquals(1, clicks)
   }
 
+  // Forces the Compose restart/skip branches on DisplayPatientBoxWithIconText that Sonar still
+  // counts as uncovered after the no-arg and all-params calls above.
+  @Test
+  fun boxWithIconText_recomposesWhenLabelAndStyleChange() {
+    var label by mutableStateOf("Sign out")
+    var rowStyle by mutableStateOf(PatientBoxWithIconTextStyle.MAIN)
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayPatientBoxWithIconText(
+            modifier = Modifier.testTag("patient_box_recompose"),
+            text = label,
+            rowStyle = rowStyle,
+            showChevron = rowStyle == PatientBoxWithIconTextStyle.MAIN,
+        )
+      }
+    }
+
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_TEXT, useUnmergedTree = true)
+        .assertTextEquals("Sign out")
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_CHEVRON, useUnmergedTree = true)
+        .assertIsDisplayed()
+
+    label = "Delete account"
+    rowStyle = PatientBoxWithIconTextStyle.ATTENTION
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_TEXT, useUnmergedTree = true)
+        .assertTextEquals("Delete account")
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_CHEVRON, useUnmergedTree = true)
+        .assertDoesNotExist()
+
+    // Identical values again so the next frame can take the Compose skip path.
+    label = "Delete account"
+    rowStyle = PatientBoxWithIconTextStyle.ATTENTION
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("patient_box_recompose").assertIsDisplayed()
+  }
+
   // ---------- DisplayPatientIconButton ----------
 
   @Test

@@ -176,7 +176,7 @@ fun PatientHomeScreen(
  * @param testTag the test tag of the headline.
  */
 @Composable
-private fun PatientHomeHeadline(
+internal fun PatientHomeHeadline(
     modifier: Modifier = Modifier,
     text: String = "",
     testTag: String = "",

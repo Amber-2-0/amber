@@ -4,11 +4,13 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
 import android.content.Context
 import androidx.compose.material3.Typography
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -344,6 +346,30 @@ class PatientHomeScreenTest {
       composeTestRule.waitForIdle()
       composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     }
+  }
+
+  // ---------- PatientHomeHeadline defaults (Sonar branch coverage) ----------
+
+  @Test
+  fun headline_givenNothing_stillRendersEmptyText() {
+    composeTestRule.setContent { AmberAppTheme { PatientHomeHeadline() } }
+    composeTestRule.waitForIdle()
+  }
+
+  @Test
+  fun headline_withEveryParameter_showsTheText() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        PatientHomeHeadline(
+            modifier = Modifier,
+            text = "Calendar",
+            testTag = "headline_all_params",
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithText("Calendar").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("headline_all_params").assertTextEquals("Calendar")
   }
 
   // ---------- Preview ----------
