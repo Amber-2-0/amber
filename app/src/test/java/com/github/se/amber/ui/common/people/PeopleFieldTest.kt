@@ -4,6 +4,11 @@ package com.github.se.amber.ui.common.people
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
+import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
+import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
+import com.github.se.amber.data.media.picture.PickedImage
+import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.validation.InputValidation
@@ -27,7 +32,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /**
  * Unit tests for [PeopleField] and [PeopleUIState]: selection, add-person open/dismiss/save, and
@@ -35,6 +42,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PeopleFieldTest {
+  @get:Rule val folder = TemporaryFolder()
+
   private val testDispatcher = UnconfinedTestDispatcher()
   private lateinit var circleRepo: CareCircleRepository
   private lateinit var circle: CareCircle
@@ -57,6 +66,12 @@ class PeopleFieldTest {
 
   private fun createField(
       getCircle: () -> CareCircle? = { circle },
+      photoRepository: FakePersonPhotoRepository = FakePersonPhotoRepository(),
+      pictureReader: SelectedPictureReader = SelectedPictureReader {
+        error("No gallery picture in PeopleFieldTest")
+      },
+      capturedPictureSource: FakeCapturedPictureSource = FakeCapturedPictureSource(),
+      connectivityOnline: Boolean = true,
       initial: PeopleUIState = PeopleUIState(),
       stillLoadingErrorRes: Int = R.string.uploadMediaErrorStillLoading,
   ): PeopleField {
@@ -67,6 +82,12 @@ class PeopleFieldTest {
         getCircle = getCircle,
         onPersonSaved = { savedPeople += it },
         onError = { errors += it },
+        photoRepository = photoRepository,
+        pictureReader = pictureReader,
+        capturedPictureSource = capturedPictureSource,
+        cleanupScope = CoroutineScope(SupervisorJob() + testDispatcher),
+        ioDispatcher = testDispatcher,
+        connectivityMonitor = FakeConnectivityMonitor(online = connectivityOnline),
         initial = initial,
         stillLoadingErrorRes = stillLoadingErrorRes,
     )
@@ -280,5 +301,128 @@ class PeopleFieldTest {
     coVerify(exactly = 1) { circleRepo.addPerson(any(), any()) }
 
     reply.complete(Result.success(Person(id = "person1", firstName = "Anne")))
+  }
+
+  @Test
+  fun offlinePersonWithPhotoIsNotSavedAndKeepsDraft() {
+    val photos = FakePersonPhotoRepository()
+    val file = folder.newFile("offline-draft.jpg")
+    val reader = SelectedPictureReader { PickedImage(file, 4, 6) }
+    val field =
+        createField(
+            photoRepository = photos,
+            pictureReader = reader,
+            connectivityOnline = false,
+        )
+    field.openAddPerson()
+    field.setPersonFirstName("Anne")
+    assertTrue(field.onOpenPersonGallery())
+    field.onPersonGalleryResult("content://gallery/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    field.addPerson()
+
+    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
+    assertEquals(listOf(R.string.uploadMediaErrorPersonPhotoOffline), errors)
+    assertTrue(field.state.value.isAddPersonOpen)
+    assertEquals(file.path, field.state.value.personPhotoPreviewPath)
+  }
+
+  @Test
+  fun offlinePersonWithoutPhotoIsStillSaved() {
+    val saved = Person(id = "person1", firstName = "Anne")
+    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
+    val field = createField(connectivityOnline = false)
+    field.openAddPerson()
+    field.setPersonFirstName("Anne")
+
+    field.addPerson()
+
+    assertTrue("person1" in field.state.value.selectedIds)
+    assertFalse(field.state.value.isAddPersonOpen)
+  }
+
+  // ---------- photo draft (shared paths) ----------
+
+  @Test
+  fun galleryDraftShowsPreviewAndClearsBusy() {
+    val file = folder.newFile("gallery-draft.jpg")
+    val reader = SelectedPictureReader { PickedImage(file, 4, 6) }
+    val field = createField(pictureReader = reader)
+    field.openAddPerson()
+
+    assertTrue(field.onOpenPersonGallery())
+    assertTrue(field.state.value.isPersonPhotoBusy)
+    field.onPersonGalleryResult("content://gallery/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(file.path, field.state.value.personPhotoPreviewPath)
+    assertFalse(field.state.value.isPersonPhotoBusy)
+  }
+
+  @Test
+  fun dismissedGalleryClearsBusyWithoutAPreview() {
+    val field = createField()
+    field.openAddPerson()
+    assertTrue(field.onOpenPersonGallery())
+
+    field.onPersonGalleryResult(null)
+
+    assertFalse(field.state.value.isPersonPhotoBusy)
+    assertNull(field.state.value.personPhotoPreviewPath)
+  }
+
+  @Test
+  fun dismissAddPersonClearsPhotoDraftPreview() {
+    val file = folder.newFile("dismiss-draft.jpg")
+    val reader = SelectedPictureReader { PickedImage(file, 4, 6) }
+    val field = createField(pictureReader = reader)
+    field.openAddPerson()
+    assertTrue(field.onOpenPersonGallery())
+    field.onPersonGalleryResult("content://gallery/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    field.dismissAddPerson()
+
+    assertNull(field.state.value.personPhotoPreviewPath)
+    assertFalse(field.state.value.isAddPersonOpen)
+  }
+
+  @Test
+  fun addPersonWithDraftUploadsPhotoThenClearsPreview() {
+    val photos = FakePersonPhotoRepository()
+    val file = folder.newFile("upload-draft.jpg")
+    val reader = SelectedPictureReader { PickedImage(file, 4, 6) }
+    val saved = Person(id = "person1", firstName = "Anne")
+    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
+    val field = createField(photoRepository = photos, pictureReader = reader)
+    field.openAddPerson()
+    field.setPersonFirstName("Anne")
+    assertTrue(field.onOpenPersonGallery())
+    field.onPersonGalleryResult("content://gallery/1")
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    field.addPerson()
+
+    assertTrue(photos.calls.any { it.startsWith("setPhoto circle1:person1") })
+    assertNull(field.state.value.personPhotoPreviewPath)
+    assertTrue("person1" in field.state.value.selectedIds)
+  }
+
+  @Test
+  fun photoBusyGuardsIgnoreGalleryWhileClosed() {
+    val field = createField()
+    assertFalse(field.onOpenPersonGallery())
+    assertFalse(field.state.value.isPersonPhotoBusy)
+  }
+
+  @Test
+  fun clearPersonPhotoErrorMsgClearsTheToastResource() {
+    val field =
+        createField(
+            initial = PeopleUIState(personPhotoErrorMsgRes = R.string.createProfileErrorPhoto),
+        )
+    field.clearPersonPhotoErrorMsg()
+    assertNull(field.state.value.personPhotoErrorMsgRes)
   }
 }
