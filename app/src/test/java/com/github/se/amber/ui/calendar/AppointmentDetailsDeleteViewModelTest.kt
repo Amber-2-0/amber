@@ -373,6 +373,9 @@ class AppointmentDetailsDeleteViewModelTest {
     val viewModel = showing(secondOccurrence)
     viewModel.cancelOccurrence()
     assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMsgRes)
+    assertFalse(viewModel.uiState.value.isDeleting)
+    assertEquals(series, stored(SERIES))
+
     connectivity.isOnline.value = true
     viewModel.deleteAppointment()
     assertEquals(R.string.errorServerUnreachable, viewModel.uiState.value.errorMsgRes)
