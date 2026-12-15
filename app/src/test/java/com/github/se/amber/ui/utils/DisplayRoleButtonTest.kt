@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Grok Build.
 
 package com.github.se.amber.ui.utils
 
@@ -74,6 +75,17 @@ class DisplayRoleButtonTest {
     setButton(isPatient = true, testTag = null)
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertIsDisplayed()
+  }
+
+  @Test
+  fun omittedArgumentsUseThePatientButtonWithEmptyText() {
+    composeTestRule.setContent { AmberAppTheme { DisplayRoleButton() } }
+
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BUTTON)
+        .assertIsDisplayed()
+        .assertTextEquals("")
+        .assertIsEnabled()
   }
 
   @Test
