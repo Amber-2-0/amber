@@ -32,6 +32,7 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestT
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModelErrorMessage
+import com.github.se.amber.ui.common.people.PeopleUIState
 import com.github.se.amber.ui.utils.FrenchTranslationAssertions
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
@@ -196,10 +197,13 @@ class UploadTranslationTest {
         UploadPictureUIState(
             common =
                 CommonMediaUIState(
-                    isAddPersonOpen = true,
-                    personFirstName = "Anne",
-                    personNickname = "Nana2",
-                )
+                    people =
+                        PeopleUIState(
+                            isAddPersonOpen = true,
+                            personFirstName = "Anne",
+                            personNickname = "Nana2",
+                        ),
+                ),
         )
     )
 

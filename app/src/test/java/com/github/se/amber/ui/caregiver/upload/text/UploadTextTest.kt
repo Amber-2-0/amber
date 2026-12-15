@@ -173,7 +173,12 @@ class UploadTextScreenTest {
     every { viewModel.toggleShownId("patient") } answers
         {
           state.value =
-              state.value.copy(common = state.value.common.copy(shownIds = setOf("patient")))
+              state.value.copy(
+                  common =
+                      state.value.common.copy(
+                          people = state.value.common.people.copy(selectedIds = setOf("patient")),
+                      ),
+              )
         }
     every { viewModel.selectPlace(suggestedPlace) } answers
         {

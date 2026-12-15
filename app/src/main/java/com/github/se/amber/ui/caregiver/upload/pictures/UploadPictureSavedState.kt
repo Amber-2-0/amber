@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.pictures
 
@@ -36,7 +37,7 @@ internal fun SavedStateHandle.saveForm(state: UploadPictureUIState) {
   set(DATE_YEAR, common.date?.year)
   set(DATE_MONTH, common.date?.month?.value)
   set(DATE_DAY, common.date?.day)
-  set(SHOWN_IDS, ArrayList(common.shownIds))
+  set(SHOWN_IDS, ArrayList(common.people.selectedIds))
   set(PICTURE_PATH, state.pictureFile?.path)
   set(PICTURE_WIDTH, state.pictureWidth)
   set(PICTURE_HEIGHT, state.pictureHeight)
@@ -69,7 +70,10 @@ internal fun SavedStateHandle.restoreForm(initial: UploadPictureUIState): Upload
                   get<Int>(DATE_YEAR)?.let { year ->
                     MemoryDate(year, get<Int>(DATE_MONTH)?.let(Month::of), get(DATE_DAY))
                   },
-              shownIds = get<ArrayList<String>>(SHOWN_IDS).orEmpty().toSet(),
+              people =
+                  initial.common.people.copy(
+                      selectedIds = get<ArrayList<String>>(SHOWN_IDS).orEmpty().toSet(),
+                  ),
               location =
                   initial.common.location.copy(
                       query = get(PLACE_QUERY) ?: "",

@@ -41,6 +41,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
+import com.github.se.amber.ui.common.people.PeopleUIState
 import com.github.se.amber.ui.media.audio.AudioRecorderTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -355,14 +356,18 @@ class UploadAudiosAndroidTest {
 
   @Test
   fun theAddPersonDialogShowsTheErrorOfEachNameAndSavesOnlyValidNames() {
-    val open = CommonMediaUIState(isAddPersonOpen = true)
+    val open = CommonMediaUIState(people = PeopleUIState(isAddPersonOpen = true))
     launchScreen(UploadAudioUIState(common = open))
     tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
 
     // an unfinished first name, once submitted, has an error and can't be saved
     setState(
         UploadAudioUIState(
-            common = open.copy(personFirstName = "Anne-", isAddPersonSubmitted = true)
+            common =
+                open.copy(
+                    people =
+                        open.people.copy(personFirstName = "Anne-", isAddPersonSubmitted = true)
+                )
         )
     )
     tagged(AddPersonDialogTestTags.FIRST_NAME).assert(hasError)
@@ -373,10 +378,13 @@ class UploadAudiosAndroidTest {
         UploadAudioUIState(
             common =
                 open.copy(
-                    personFirstName = "Lea",
-                    personLastName = "Smith-",
-                    personNickname = "Nan-",
-                    isAddPersonSubmitted = true,
+                    people =
+                        open.people.copy(
+                            personFirstName = "Lea",
+                            personLastName = "Smith-",
+                            personNickname = "Nan-",
+                            isAddPersonSubmitted = true,
+                        )
                 )
         )
     )
@@ -386,7 +394,9 @@ class UploadAudiosAndroidTest {
     composeTestRule.onAllNodes(hasText(nameFormatError)).assertCountEquals(2)
     tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
 
-    setState(UploadAudioUIState(common = open.copy(personFirstName = "Lea")))
+    setState(
+        UploadAudioUIState(common = open.copy(people = open.people.copy(personFirstName = "Lea")))
+    )
     tagged(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
     verify(exactly = 1) { viewModel.addPerson() }
   }
@@ -435,9 +445,9 @@ class UploadAudiosAndroidTest {
     tagged(AddPersonDialogTestTags.SAVE).performClick()
 
     composeTestRule.waitUntil(WAIT_MILLIS) {
-      realViewModel.uiState.value.common.shownIds.isNotEmpty()
+      realViewModel.uiState.value.common.people.selectedIds.isNotEmpty()
     }
-    val savedId = realViewModel.uiState.value.common.shownIds.single()
+    val savedId = realViewModel.uiState.value.common.people.selectedIds.single()
     assertEquals(NEW_PERSON_ID, savedId)
     assertEquals("Anne", circleRepo.circle.people[savedId]?.firstName)
     composeTestRule.onNode(hasText("Anne") and hasClickAction()).assertIsSelected()

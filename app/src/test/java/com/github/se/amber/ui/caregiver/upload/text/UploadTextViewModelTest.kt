@@ -199,7 +199,10 @@ class UploadTextViewModelTest {
                     common =
                         CommonMediaUIState(
                             location = MediaLocationUIState(pickedPlace = lausanne),
-                            shownIds = setOf("person1"),
+                            people =
+                                com.github.se.amber.ui.common.people.PeopleUIState(
+                                    selectedIds = setOf("person1"),
+                                ),
                         ),
                 ),
             authorId = "user1",

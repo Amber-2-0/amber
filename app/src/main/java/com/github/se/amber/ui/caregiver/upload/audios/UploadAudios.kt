@@ -282,7 +282,7 @@ fun UploadAudioScreen(
 
           DisplayWhoIsInvolved(
               options = options.mapValues { (_, label) -> label.asString(resources) },
-              shownIds = uiState.common.shownIds,
+              shownIds = uiState.common.people.selectedIds,
               toggleShownId = viewModel::toggleShownId,
               onAddPerson = viewModel::onAddPerson,
           )

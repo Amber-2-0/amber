@@ -78,6 +78,7 @@ import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTag
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
 import com.github.se.amber.ui.common.location.LocationFieldTestTags
+import com.github.se.amber.ui.common.people.PeopleUIState
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -525,9 +526,13 @@ class UploadPicturesTest {
           uiStateFlow.value =
               uiStateFlow.value.let { state ->
                 val shownIds =
-                    if (id in state.common.shownIds) state.common.shownIds - id
-                    else state.common.shownIds + id
-                state.withCommon(state.common.copy(shownIds = shownIds))
+                    if (id in state.common.people.selectedIds) state.common.people.selectedIds - id
+                    else state.common.people.selectedIds + id
+                state.withCommon(
+                    state.common.copy(
+                        people = state.common.people.copy(selectedIds = shownIds),
+                    ),
+                )
               }
         }
   }
@@ -556,12 +561,16 @@ class UploadPicturesTest {
     composeTestRule.onNodeWithText("Anne").performScrollTo().assertIsDisplayed().performClick()
     composeTestRule.onNodeWithText("Anne").assertIsSelected()
     composeTestRule.onNodeWithText("Marie").assertIsNotSelected()
-    composeTestRule.runOnIdle { assertTrue("p1" in viewModel.uiState.value.common.shownIds) }
+    composeTestRule.runOnIdle {
+      assertTrue("p1" in viewModel.uiState.value.common.people.selectedIds)
+    }
     verify(exactly = 0) { viewModel.toggleShownId("uid123") }
 
     composeTestRule.onNodeWithText("Anne").performClick()
     composeTestRule.onNodeWithText("Anne").assertIsNotSelected()
-    composeTestRule.runOnIdle { assertTrue(viewModel.uiState.value.common.shownIds.isEmpty()) }
+    composeTestRule.runOnIdle {
+      assertTrue(viewModel.uiState.value.common.people.selectedIds.isEmpty())
+    }
   }
 
   // ---------- location ----------
@@ -720,10 +729,13 @@ class UploadPicturesTest {
         UploadPictureUIState(
             common =
                 CommonMediaUIState(
-                    isAddPersonOpen = true,
-                    personFirstName = PERSON_FIRST_NAME,
-                    personPhotoPreviewPath = PERSON_PHOTO_PATH,
-                )
+                    people =
+                        PeopleUIState(
+                            isAddPersonOpen = true,
+                            personFirstName = PERSON_FIRST_NAME,
+                            personPhotoPreviewPath = PERSON_PHOTO_PATH,
+                        ),
+                ),
         )
     // Make the mocked ViewModel answer like the real one does offline with a photo
     every { viewModel.addPerson() } answers

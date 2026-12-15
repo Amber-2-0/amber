@@ -541,7 +541,7 @@ class UploadPictureViewModelTest {
     val state = after.uiState.value
     assertEquals("At the lake", state.common.description)
     assertEquals(MEMORY_DATE, state.common.date)
-    assertEquals(setOf("user2"), state.common.shownIds)
+    assertEquals(setOf("user2"), state.common.people.selectedIds)
     assertEquals(lausanne, state.common.location.pickedPlace)
     assertEquals(realPicture, state.pictureFile)
     assertEquals(CAPTURE_WIDTH, state.pictureWidth)
