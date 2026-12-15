@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -41,6 +42,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
+import com.github.se.amber.ui.common.people.AddPersonUIState
 import com.github.se.amber.ui.media.audio.AudioRecorderTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -66,6 +68,7 @@ class UploadAudiosAndroidTest {
 
   private lateinit var viewModel: UploadAudioViewModel
   private lateinit var uiStateFlow: MutableStateFlow<UploadAudioUIState>
+  private lateinit var addPersonFlow: MutableStateFlow<AddPersonUIState>
 
   private val recording =
       UploadAudioUIState(
@@ -109,12 +112,12 @@ class UploadAudiosAndroidTest {
         android.Manifest.permission.RECORD_AUDIO,
     )
     uiStateFlow = MutableStateFlow(UploadAudioUIState())
+    addPersonFlow = MutableStateFlow(AddPersonUIState())
     viewModel = mockk(relaxed = true)
     every { viewModel.uiState } returns uiStateFlow
     every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.addPersonState } returns
-        MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
+    every { viewModel.addPersonState } returns addPersonFlow
     every { viewModel.personCaptureRequests } returns emptyFlow()
     every { viewModel.events } returns emptyFlow()
   }
@@ -129,6 +132,10 @@ class UploadAudiosAndroidTest {
 
   private fun setState(state: UploadAudioUIState) {
     composeTestRule.runOnIdle { uiStateFlow.value = state }
+  }
+
+  private fun setAddPersonState(state: AddPersonUIState) {
+    composeTestRule.runOnIdle { addPersonFlow.value = state }
   }
 
   private fun tagged(tag: String) = composeTestRule.onNodeWithTag(tag)
@@ -358,29 +365,23 @@ class UploadAudiosAndroidTest {
 
   @Test
   fun theAddPersonDialogShowsTheErrorOfEachNameAndSavesOnlyValidNames() {
-    val open = CommonMediaUIState(isAddPersonOpen = true)
-    launchScreen(UploadAudioUIState(common = open))
+    val open = AddPersonUIState(isAddPersonOpen = true)
+    addPersonFlow.value = open
+    launchScreen()
     tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
 
     // an unfinished first name, once submitted, has an error and can't be saved
-    setState(
-        UploadAudioUIState(
-            common = open.copy(personFirstName = "Anne-", isAddPersonSubmitted = true)
-        )
-    )
+    setAddPersonState(open.copy(personFirstName = "Anne-", isAddPersonSubmitted = true))
     tagged(AddPersonDialogTestTags.FIRST_NAME).assert(hasError)
     tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
 
     // a wrong last name and nickname each show the error under their own field
-    setState(
-        UploadAudioUIState(
-            common =
-                open.copy(
-                    personFirstName = "Lea",
-                    personLastName = "Smith-",
-                    personNickname = "Nan-",
-                    isAddPersonSubmitted = true,
-                )
+    setAddPersonState(
+        open.copy(
+            personFirstName = "Lea",
+            personLastName = "Smith-",
+            personNickname = "Nan-",
+            isAddPersonSubmitted = true,
         )
     )
     tagged(AddPersonDialogTestTags.FIRST_NAME).assert(hasNoError)
@@ -389,7 +390,7 @@ class UploadAudiosAndroidTest {
     composeTestRule.onAllNodes(hasText(nameFormatError)).assertCountEquals(2)
     tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
 
-    setState(UploadAudioUIState(common = open.copy(personFirstName = "Lea")))
+    setAddPersonState(open.copy(personFirstName = "Lea"))
     tagged(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
     verify(exactly = 1) { viewModel.addPerson() }
   }
