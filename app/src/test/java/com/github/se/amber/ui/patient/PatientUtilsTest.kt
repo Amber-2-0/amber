@@ -760,6 +760,50 @@ class PatientUtilsTest {
     assertEquals(colors.surfaceContainer, containerColor(PatientBoxWithIconTextStyle.ATTENTION))
   }
 
+  // Only for the coverage gate: Compose default-parameter branches need a no-arg call and a call
+  // that sets every parameter, including a non-empty contentDescription.
+  @Test
+  fun boxWithIconText_givenNothing_stillRenders() {
+    composeTestRule.setContent { AmberAppTheme { DisplayPatientBoxWithIconText() } }
+
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_BOX, useUnmergedTree = true)
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_CHEVRON, useUnmergedTree = true)
+        .assertIsDisplayed()
+  }
+
+  @Test
+  fun boxWithIconText_withEveryParameter_usesIconDescriptionAndInvokesClick() {
+    var clicks = 0
+    composeTestRule.setContent {
+      AmberAppTheme {
+        DisplayPatientBoxWithIconText(
+            modifier = Modifier.testTag("patient_box_all_params"),
+            icon = Icons.Default.Add,
+            contentDescription = "add action",
+            text = "Go",
+            style = MaterialTheme.typography.titleLarge,
+            rowStyle = PatientBoxWithIconTextStyle.MAIN,
+            iconContainerColor = MaterialTheme.colorScheme.surface,
+            iconColor = MaterialTheme.colorScheme.primary,
+            iconTextSpacing = PATIENT_BUTTON_PADDING_BETWEEN,
+            iconBoxSize = PATIENT_BUTTON_HEIGHT_SMALL,
+            contentPadding = PATIENT_BUTTON_PADDING_BETWEEN,
+            showChevron = true,
+            onClick = { clicks++ },
+        )
+      }
+    }
+
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_ICON, useUnmergedTree = true)
+        .assertContentDescriptionEquals("add action")
+    composeTestRule.onNodeWithTag("patient_box_all_params").performClick()
+    assertEquals(1, clicks)
+  }
+
   // ---------- DisplayPatientIconButton ----------
 
   @Test

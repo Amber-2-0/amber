@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -21,8 +22,11 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.filterToOne
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onChild
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -363,12 +367,14 @@ class CalendarTest {
       }
     }
 
+    // Appointment days have two children (circle + number); pick the text node.
     fun dayStyle(day: Int) =
         mutableListOf<TextLayoutResult>()
             .also { results ->
               composeTestRule
                   .onNodeWithTag(CalendarTestTags.day(day), useUnmergedTree = true)
-                  .onChild()
+                  .onChildren()
+                  .filterToOne(hasText(day.toString()))
                   .fetchSemanticsNode()
                   .config[SemanticsActions.GetTextLayoutResult]
                   .action

@@ -32,6 +32,7 @@ import com.github.se.amber.ui.theme.DIVIDER_THICKNESS_PATIENT
 import com.github.se.amber.ui.theme.PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
+import com.github.se.amber.ui.utils.DisplayInformation
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -39,7 +40,6 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import com.github.se.amber.ui.utils.DisplayInformation
 import java.util.Locale
 
 /**
@@ -83,8 +83,8 @@ internal fun calendarTodayTextStyle(isPatient: Boolean = true): TextStyle =
  * a caregiver can also add an event, a patient can only see them.
  *
  * @param modifier modifier applied to the whole hint, for example its test tag.
- * @param isPatient Boolean indicating if the user viewing the calendar is a Patient. A patient
- *   gets larger text and a larger circle and icon, and the sentence without adding an event.
+ * @param isPatient Boolean indicating if the user viewing the calendar is a Patient. A patient gets
+ *   larger text and a larger circle and icon, and the sentence without adding an event.
  */
 @Composable
 fun CalendarHint(modifier: Modifier = Modifier, isPatient: Boolean = true) {
