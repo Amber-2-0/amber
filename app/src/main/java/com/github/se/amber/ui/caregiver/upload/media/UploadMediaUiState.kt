@@ -53,11 +53,11 @@ enum class MediaViewModelErrorMessage(@param:StringRes val messageRes: Int) {
 class PersonNotTaggedException(val error: MediaViewModelErrorMessage) : Exception(error.name)
 
 /**
- * Label of the [number]-th member (from 1) whose profile could not be read, so that several of them
- * can be told apart: "Unknown member 3" in English, "Membre inconnu 3" in French.
+ * Label of an unreadable member. Delegates to the shared helper so older upload imports keep
+ * working.
  */
 fun unknownMemberLabel(number: Int): UiText =
-    UiText.Resource(R.string.unknownMember, listOf(number))
+    com.github.se.amber.ui.common.people.unknownMemberLabel(number)
 
 /** The upload screens' name for [LocationUIState], so their code keeps importing it from here. */
 typealias MediaLocationUIState = LocationUIState

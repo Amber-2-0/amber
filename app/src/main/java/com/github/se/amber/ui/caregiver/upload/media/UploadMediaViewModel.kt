@@ -34,7 +34,6 @@ import com.github.se.amber.data.media.picture.reader
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
-import com.github.se.amber.model.circle.displayNameOf
 import com.github.se.amber.model.circle.taggableIds
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MediaItem
@@ -43,6 +42,7 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.location.pickablePlaces
+import com.github.se.amber.ui.common.people.uploadPeopleOptions
 import com.github.se.amber.ui.utils.UiText
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
@@ -176,14 +176,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   val involvedOptions: StateFlow<Map<String, UiText>> =
       combine(careCircle, uploadCircle.members) { circle, members ->
             if (circle == null || members == null) emptyMap()
-            else {
-              val viewerUid = authRepo.currentUser?.uid
-              var unknownCount = 0
-              circle.taggableIds().associateWith { id ->
-                circle.displayNameOf(id, viewerUid, members)?.let { UiText.Dynamic(it) }
-                    ?: unknownMemberLabel(++unknownCount)
-              }
-            }
+            else circle.uploadPeopleOptions(members, authRepo.currentUser?.uid)
           }
           .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
