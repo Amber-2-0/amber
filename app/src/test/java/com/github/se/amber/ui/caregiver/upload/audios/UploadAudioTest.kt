@@ -51,6 +51,9 @@ class UploadAudioTest {
     every { viewModel.uiState } returns state
     every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
+    every { viewModel.addPersonState } returns
+        MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
+    every { viewModel.personCaptureRequests } returns emptyFlow()
     every { viewModel.events } returns emptyFlow()
   }
 

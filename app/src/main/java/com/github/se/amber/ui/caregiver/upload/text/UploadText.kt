@@ -194,7 +194,6 @@ fun UploadTextScreen(
   )
 
   AddPersonDialog(
-      common = uiState.common,
       viewModel = viewModel,
       resources = resources,
   )

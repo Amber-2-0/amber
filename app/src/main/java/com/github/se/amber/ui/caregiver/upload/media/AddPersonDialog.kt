@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.media.ProfilePhotoField
@@ -44,32 +46,31 @@ object AddPersonDialogTestTags {
 }
 
 /**
- * Wires [AddPersonDialog] to a [MediaViewModel] from the common fields already collected by the
- * upload screen. Keeps the three upload screens from repeating the same argument list.
+ * Wires [AddPersonDialog] to a [MediaViewModel]. Keeps the three upload screens from repeating the
+ * same argument list.
  *
- * @param common the shared upload fields that drive the dialog.
  * @param viewModel the media ViewModel that owns add-person actions and the photo draft.
  * @param resources resolves name-field error texts in the current app language.
  */
 @Composable
 fun <S : MediaUIState<S>> AddPersonDialog(
-    common: CommonMediaUIState,
     viewModel: MediaViewModel<S>,
     resources: Resources,
 ) {
+  val addPerson by viewModel.addPersonState.collectAsStateWithLifecycle()
   AddPersonDialog(
-      isOpen = common.isAddPersonOpen,
-      isAddingPerson = common.isAddingPerson,
-      canAddPerson = common.canAddPerson,
-      firstName = common.personFirstName,
-      lastName = common.personLastName,
-      nickname = common.personNickname,
-      firstNameError = common.personFirstNameError?.asString(resources),
-      lastNameError = common.personLastNameError?.asString(resources),
-      nicknameError = common.personNicknameError?.asString(resources),
-      isPersonPhotoBusy = common.isPersonPhotoBusy,
-      personPhotoPreviewPath = common.personPhotoPreviewPath,
-      personPhotoErrorMsgRes = common.personPhotoErrorMsgRes,
+      isOpen = addPerson.isAddPersonOpen,
+      isAddingPerson = addPerson.isAddingPerson,
+      canAddPerson = addPerson.canAddPerson,
+      firstName = addPerson.personFirstName,
+      lastName = addPerson.personLastName,
+      nickname = addPerson.personNickname,
+      firstNameError = addPerson.personFirstNameError?.asString(resources),
+      lastNameError = addPerson.personLastNameError?.asString(resources),
+      nicknameError = addPerson.personNicknameError?.asString(resources),
+      isPersonPhotoBusy = addPerson.isPersonPhotoBusy,
+      personPhotoPreviewPath = addPerson.personPhotoPreviewPath,
+      personPhotoErrorMsgRes = addPerson.personPhotoErrorMsgRes,
       onFirstNameChange = viewModel::setPersonFirstName,
       onLastNameChange = viewModel::setPersonLastName,
       onNicknameChange = viewModel::setPersonNickname,

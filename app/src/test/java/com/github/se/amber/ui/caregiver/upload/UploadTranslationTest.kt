@@ -32,6 +32,7 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestT
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModelErrorMessage
+import com.github.se.amber.ui.common.people.AddPersonUIState
 import com.github.se.amber.ui.utils.FrenchTranslationAssertions
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
@@ -68,12 +69,14 @@ class UploadTranslationTest {
   private fun setPictureScreen(
       state: UploadPictureUIState = UploadPictureUIState(),
       options: Map<String, UiText> = emptyMap(),
+      addPerson: AddPersonUIState = AddPersonUIState(),
   ) {
     val viewModel = mockk<UploadPictureViewModel>(relaxed = true)
     every { viewModel.uiState } returns MutableStateFlow(state)
     every { viewModel.careCircle } returns MutableStateFlow(null)
     every { viewModel.involvedOptions } returns MutableStateFlow(options)
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
+    every { viewModel.addPersonState } returns MutableStateFlow(addPerson)
     every { viewModel.personCaptureRequests } returns emptyFlow()
     composeTestRule.setContent { UploadPictureScreen(viewModel = viewModel) }
     composeTestRule.waitForIdle()
@@ -193,14 +196,12 @@ class UploadTranslationTest {
   @Test
   fun addPersonDialogAndItsNameErrorAreInFrench() {
     setPictureScreen(
-        UploadPictureUIState(
-            common =
-                CommonMediaUIState(
-                    isAddPersonOpen = true,
-                    personFirstName = "Anne",
-                    personNickname = "Nana2",
-                )
-        )
+        addPerson =
+            AddPersonUIState(
+                isAddPersonOpen = true,
+                personFirstName = "Anne",
+                personNickname = "Nana2",
+            )
     )
 
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertIsDisplayed()

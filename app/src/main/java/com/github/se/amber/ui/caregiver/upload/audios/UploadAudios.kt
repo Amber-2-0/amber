@@ -337,7 +337,6 @@ fun UploadAudioScreen(
   )
 
   AddPersonDialog(
-      common = uiState.common,
       viewModel = viewModel,
       resources = resources,
   )

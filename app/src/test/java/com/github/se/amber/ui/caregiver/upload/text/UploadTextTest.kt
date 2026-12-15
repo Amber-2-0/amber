@@ -364,6 +364,9 @@ class UploadTextScreenTest {
     every { viewModel.events } returns emptyFlow()
     every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
+    every { viewModel.addPersonState } returns
+        MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
+    every { viewModel.personCaptureRequests } returns emptyFlow()
     return viewModel
   }
 

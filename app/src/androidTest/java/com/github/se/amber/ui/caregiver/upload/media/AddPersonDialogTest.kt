@@ -37,6 +37,7 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
+import com.github.se.amber.ui.common.people.AddPersonUIState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -68,12 +69,14 @@ class AddPersonDialogTest {
 
   private lateinit var viewModel: UploadPictureViewModel
   private lateinit var uiStateFlow: MutableStateFlow<UploadPictureUIState>
+  private lateinit var addPersonFlow: MutableStateFlow<AddPersonUIState>
   private lateinit var mediaRepo: MediaRepository
   private lateinit var pictureReader: SelectedPictureReader
 
   @Before
   fun setUp() {
     uiStateFlow = MutableStateFlow(UploadPictureUIState())
+    addPersonFlow = MutableStateFlow(AddPersonUIState())
     mediaRepo = mockk(relaxed = true)
     pictureReader = mockk(relaxed = true)
     viewModel = mockk(relaxed = true)
@@ -81,6 +84,7 @@ class AddPersonDialogTest {
     every { viewModel.careCircle } returns MutableStateFlow(null)
     every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
+    every { viewModel.addPersonState } returns addPersonFlow
     every { viewModel.personCaptureRequests } returns emptyFlow()
   }
 
@@ -94,8 +98,7 @@ class AddPersonDialogTest {
   fun addPersonChipOpensDialog() {
     every { viewModel.onAddPerson() } answers
         {
-          uiStateFlow.value =
-              uiStateFlow.value.copy(common = uiStateFlow.value.common.copy(isAddPersonOpen = true))
+          addPersonFlow.value = addPersonFlow.value.copy(isAddPersonOpen = true)
         }
     launchScreen()
 
@@ -110,14 +113,10 @@ class AddPersonDialogTest {
 
   @Test
   fun closeButtonDismissesAddPersonDialog() {
-    uiStateFlow.value =
-        uiStateFlow.value.copy(common = uiStateFlow.value.common.copy(isAddPersonOpen = true))
+    addPersonFlow.value = addPersonFlow.value.copy(isAddPersonOpen = true)
     every { viewModel.dismissAddPerson() } answers
         {
-          uiStateFlow.value =
-              uiStateFlow.value.copy(
-                  common = uiStateFlow.value.common.copy(isAddPersonOpen = false)
-              )
+          addPersonFlow.value = addPersonFlow.value.copy(isAddPersonOpen = false)
         }
     launchScreen()
 
@@ -129,15 +128,12 @@ class AddPersonDialogTest {
 
   @Test
   fun addPersonSaveTrimsNames() {
-    uiStateFlow.value =
-        uiStateFlow.value.copy(
-            common =
-                uiStateFlow.value.common.copy(
-                    isAddPersonOpen = true,
-                    personFirstName = "  Anne  ",
-                    personLastName = "  Dupont  ",
-                    personNickname = "  Nana  ",
-                ),
+    addPersonFlow.value =
+        AddPersonUIState(
+            isAddPersonOpen = true,
+            personFirstName = "  Anne  ",
+            personLastName = "  Dupont  ",
+            personNickname = "  Nana  ",
         )
     launchScreen()
 
@@ -151,20 +147,18 @@ class AddPersonDialogTest {
 
   @Test
   fun addPersonButton_disabledForBlankName_enabledForUnfinishedNameUntilTapped() {
-    val blank = uiStateFlow.value.common.copy(isAddPersonOpen = true, personFirstName = "  ")
-    uiStateFlow.value = uiStateFlow.value.copy(common = blank)
+    addPersonFlow.value = AddPersonUIState(isAddPersonOpen = true, personFirstName = "  ")
     launchScreen()
 
     composeTestRule.onNode(hasText(addLabel) and hasClickAction()).assertIsNotEnabled()
 
     // "Anne-" may be on its way to "Anne-Marie": no error until Add is tapped
-    val typing = blank.copy(personFirstName = "Anne-")
-    uiStateFlow.value = uiStateFlow.value.copy(common = typing)
+    addPersonFlow.value = addPersonFlow.value.copy(personFirstName = "Anne-")
 
     composeTestRule.onNode(hasText(addLabel) and hasClickAction()).assertIsEnabled()
     composeTestRule.onNode(hasText(nameFormatError)).assertDoesNotExist()
 
-    uiStateFlow.value = uiStateFlow.value.copy(common = typing.copy(isAddPersonSubmitted = true))
+    addPersonFlow.value = addPersonFlow.value.copy(isAddPersonSubmitted = true)
 
     composeTestRule.onNode(hasText(addLabel) and hasClickAction()).assertIsNotEnabled()
     composeTestRule.onNode(hasText(nameFormatError)).assertIsDisplayed()
@@ -172,8 +166,7 @@ class AddPersonDialogTest {
 
   @Test
   fun addPersonDialogShowsOptionalPhotoCircleAndCaption() {
-    uiStateFlow.value =
-        uiStateFlow.value.copy(common = uiStateFlow.value.common.copy(isAddPersonOpen = true))
+    addPersonFlow.value = addPersonFlow.value.copy(isAddPersonOpen = true)
     launchScreen()
 
     composeTestRule
@@ -187,14 +180,7 @@ class AddPersonDialogTest {
 
   @Test
   fun addPersonStillWorksWithoutChoosingAPhoto() {
-    uiStateFlow.value =
-        uiStateFlow.value.copy(
-            common =
-                uiStateFlow.value.common.copy(
-                    isAddPersonOpen = true,
-                    personFirstName = "Anne",
-                ),
-        )
+    addPersonFlow.value = AddPersonUIState(isAddPersonOpen = true, personFirstName = "Anne")
     launchScreen()
 
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.PHOTO_PREVIEW).assertIsDisplayed()
@@ -205,8 +191,7 @@ class AddPersonDialogTest {
 
   @Test
   fun photoCircleOpensMenuAndTriggersCameraAction() {
-    uiStateFlow.value =
-        uiStateFlow.value.copy(common = uiStateFlow.value.common.copy(isAddPersonOpen = true))
+    addPersonFlow.value = addPersonFlow.value.copy(isAddPersonOpen = true)
     launchScreen()
 
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.PHOTO_PREVIEW).performClick()
@@ -223,13 +208,10 @@ class AddPersonDialogTest {
   @Test
   fun personPhotoErrorToastClearsTheMessage() {
     // Closed, as after a successful add whose photo upload failed: the toast must still show.
-    uiStateFlow.value =
-        uiStateFlow.value.copy(
-            common =
-                uiStateFlow.value.common.copy(
-                    isAddPersonOpen = false,
-                    personPhotoErrorMsgRes = R.string.createProfileErrorPhoto,
-                ),
+    addPersonFlow.value =
+        AddPersonUIState(
+            isAddPersonOpen = false,
+            personPhotoErrorMsgRes = R.string.createProfileErrorPhoto,
         )
     launchScreen()
     composeTestRule.waitForIdle()

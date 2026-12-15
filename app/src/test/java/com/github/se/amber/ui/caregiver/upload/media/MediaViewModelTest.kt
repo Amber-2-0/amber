@@ -1422,7 +1422,7 @@ class MediaViewModelTest {
 
     vm.onAddPerson()
 
-    assertTrue(vm.uiState.value.common.isAddPersonOpen)
+    assertTrue(vm.addPersonState.value.isAddPersonOpen)
   }
 
   @Test
@@ -1435,10 +1435,10 @@ class MediaViewModelTest {
 
     vm.dismissAddPerson()
 
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertEquals("", vm.uiState.value.common.personFirstName)
-    assertEquals("", vm.uiState.value.common.personLastName)
-    assertEquals("", vm.uiState.value.common.personNickname)
+    assertFalse(vm.addPersonState.value.isAddPersonOpen)
+    assertEquals("", vm.addPersonState.value.personFirstName)
+    assertEquals("", vm.addPersonState.value.personLastName)
+    assertEquals("", vm.addPersonState.value.personNickname)
   }
 
   @Test
@@ -1459,8 +1459,8 @@ class MediaViewModelTest {
     assertEquals(saved, vm.careCircle.value?.people?.get("person1"))
     assertEquals(UiText.Dynamic("Anne"), vm.involvedOptions.value["person1"])
     assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertFalse(vm.uiState.value.common.isAddingPerson)
+    assertFalse(vm.addPersonState.value.isAddPersonOpen)
+    assertFalse(vm.addPersonState.value.isAddingPerson)
   }
 
   @Test
@@ -1476,7 +1476,7 @@ class MediaViewModelTest {
         MediaViewModelErrorMessage.FIRST_NAME_REQUIRED.messageRes,
         vm.uiState.value.common.errorMsgRes,
     )
-    assertTrue(vm.uiState.value.common.isAddPersonOpen)
+    assertTrue(vm.addPersonState.value.isAddPersonOpen)
   }
 
   @Test
@@ -1487,10 +1487,10 @@ class MediaViewModelTest {
     vm.setPersonFirstName("Anne")
     vm.setPersonNickname("Nana2")
 
-    val common = vm.uiState.value.common
-    assertEquals(UiText.Resource(R.string.inputErrorNameFormat), common.personNicknameError)
-    assertNull(common.personFirstNameError)
-    assertFalse(common.canAddPerson)
+    val addPerson = vm.addPersonState.value
+    assertEquals(UiText.Resource(R.string.inputErrorNameFormat), addPerson.personNicknameError)
+    assertNull(addPerson.personFirstNameError)
+    assertFalse(addPerson.canAddPerson)
 
     vm.addPerson()
 
@@ -1509,10 +1509,10 @@ class MediaViewModelTest {
     vm.setPersonFirstName("Anne")
     vm.setPersonLastName("Smith2")
 
-    val common = vm.uiState.value.common
-    assertEquals(UiText.Resource(R.string.inputErrorNameFormat), common.personLastNameError)
-    assertFalse(common.canAddPerson)
-    assertFalse(common.arePersonNamesValid)
+    val addPerson = vm.addPersonState.value
+    assertEquals(UiText.Resource(R.string.inputErrorNameFormat), addPerson.personLastNameError)
+    assertFalse(addPerson.canAddPerson)
+    assertFalse(addPerson.arePersonNamesValid)
 
     vm.addPerson()
 
@@ -1526,22 +1526,22 @@ class MediaViewModelTest {
     vm.onAddPerson()
     vm.setPersonFirstName("Anne-")
 
-    assertNull(vm.uiState.value.common.personFirstNameError)
-    assertTrue(vm.uiState.value.common.canAddPerson)
+    assertNull(vm.addPersonState.value.personFirstNameError)
+    assertTrue(vm.addPersonState.value.canAddPerson)
 
     vm.addPerson()
 
-    val common = vm.uiState.value.common
+    val addPerson = vm.addPersonState.value
     coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
-    assertEquals(UiText.Resource(R.string.inputErrorNameFormat), common.personFirstNameError)
-    assertFalse(common.canAddPerson)
-    assertTrue(common.isAddPersonOpen)
+    assertEquals(UiText.Resource(R.string.inputErrorNameFormat), addPerson.personFirstNameError)
+    assertFalse(addPerson.canAddPerson)
+    assertTrue(addPerson.isAddPersonOpen)
 
     vm.dismissAddPerson()
     vm.onAddPerson()
     vm.setPersonFirstName("Anne-")
 
-    assertNull(vm.uiState.value.common.personFirstNameError)
+    assertNull(vm.addPersonState.value.personFirstNameError)
   }
 
   @Test
@@ -1555,7 +1555,7 @@ class MediaViewModelTest {
     val common = vm.uiState.value.common
     assertEquals(InputValidation.DESCRIPTION_MAX_LENGTH, common.description.length)
     assertEquals(InputValidation.PLACE_QUERY_MAX_LENGTH, common.location.query.length)
-    assertEquals(InputValidation.NAME_MAX_LENGTH, common.personFirstName.length)
+    assertEquals(InputValidation.NAME_MAX_LENGTH, vm.addPersonState.value.personFirstName.length)
   }
 
   @Test
@@ -1581,9 +1581,9 @@ class MediaViewModelTest {
         MediaViewModelErrorMessage.COULD_NOT_ADD_PERSON.messageRes,
         vm.uiState.value.common.errorMsgRes,
     )
-    assertEquals("Anne", vm.uiState.value.common.personFirstName)
-    assertTrue(vm.uiState.value.common.isAddPersonOpen)
-    assertFalse(vm.uiState.value.common.isAddingPerson)
+    assertEquals("Anne", vm.addPersonState.value.personFirstName)
+    assertTrue(vm.addPersonState.value.isAddPersonOpen)
+    assertFalse(vm.addPersonState.value.isAddingPerson)
   }
 
   @Test
@@ -1620,9 +1620,9 @@ class MediaViewModelTest {
           match { it.firstName == "Anne" && it.lastName == "Dupont" && it.nickname == "Nana" },
       )
     }
-    assertEquals("", vm.uiState.value.common.personFirstName)
-    assertEquals("", vm.uiState.value.common.personLastName)
-    assertEquals("", vm.uiState.value.common.personNickname)
+    assertEquals("", vm.addPersonState.value.personFirstName)
+    assertEquals("", vm.addPersonState.value.personLastName)
+    assertEquals("", vm.addPersonState.value.personNickname)
     assertTrue("person1" in vm.uiState.value.common.shownIds)
   }
 
@@ -1636,17 +1636,17 @@ class MediaViewModelTest {
     vm.setPersonFirstName("Anne")
 
     vm.addPerson()
-    assertTrue(vm.uiState.value.common.isAddingPerson)
-    assertFalse(vm.uiState.value.common.canAddPerson)
+    assertTrue(vm.addPersonState.value.isAddingPerson)
+    assertFalse(vm.addPersonState.value.canAddPerson)
     vm.dismissAddPerson()
-    assertTrue(vm.uiState.value.common.isAddPersonOpen)
-    assertEquals("Anne", vm.uiState.value.common.personFirstName)
+    assertTrue(vm.addPersonState.value.isAddPersonOpen)
+    assertEquals("Anne", vm.addPersonState.value.personFirstName)
     vm.addPerson()
     coVerify(exactly = 1) { circleRepo.addPerson(any(), any()) }
 
     personReply.complete(Result.success(Person(id = "person1", firstName = "Anne")))
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
+    assertFalse(vm.addPersonState.value.isAddingPerson)
+    assertFalse(vm.addPersonState.value.isAddPersonOpen)
   }
 
   @Test
@@ -1661,7 +1661,7 @@ class MediaViewModelTest {
         MediaViewModelErrorMessage.COULD_NOT_ADD_PERSON.messageRes,
         vm.uiState.value.common.errorMsgRes,
     )
-    assertFalse(vm.uiState.value.common.isAddingPerson)
+    assertFalse(vm.addPersonState.value.isAddingPerson)
   }
 
   @Test
@@ -1677,9 +1677,9 @@ class MediaViewModelTest {
         MediaViewModelErrorMessage.COULD_NOT_ADD_PERSON.messageRes,
         vm.uiState.value.common.errorMsgRes,
     )
-    assertEquals("Anne", vm.uiState.value.common.personFirstName)
-    assertTrue(vm.uiState.value.common.isAddPersonOpen)
-    assertFalse(vm.uiState.value.common.isAddingPerson)
+    assertEquals("Anne", vm.addPersonState.value.personFirstName)
+    assertTrue(vm.addPersonState.value.isAddPersonOpen)
+    assertFalse(vm.addPersonState.value.isAddingPerson)
   }
 
   // ---------- add-person optional photo draft ----------
@@ -1691,13 +1691,13 @@ class MediaViewModelTest {
     vm.onAddPerson()
 
     assertTrue(vm.onOpenPersonGallery())
-    assertTrue(vm.uiState.value.common.isPersonPhotoBusy)
+    assertTrue(vm.addPersonState.value.isPersonPhotoBusy)
     vm.onPersonGalleryResult("content://gallery/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(file.path, vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
   }
 
   @Test
@@ -1715,9 +1715,9 @@ class MediaViewModelTest {
     collectJob.cancel()
 
     assertEquals(listOf("content://capture/1"), requests)
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(file.path, vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
   }
 
   @Test
@@ -1736,7 +1736,7 @@ class MediaViewModelTest {
     vm.onPersonGalleryResult("content://gallery/2")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(second.path, vm.uiState.value.common.personPhotoPreviewPath)
+    assertEquals(second.path, vm.addPersonState.value.personPhotoPreviewPath)
     assertFalse(first.exists())
     assertTrue(second.exists())
   }
@@ -1746,15 +1746,15 @@ class MediaViewModelTest {
     val file = folder.newFile("dismiss-draft.jpg")
     val vm = createViewModel(pictureReader = SelectedPictureReader { pickedImage(file) })
     vm.choosePersonPhoto("content://gallery/1")
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
+    assertEquals(file.path, vm.addPersonState.value.personPhotoPreviewPath)
 
     vm.dismissAddPerson()
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertFalse(vm.addPersonState.value.isAddPersonOpen)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
     assertFalse(file.exists())
   }
 
@@ -1779,9 +1779,9 @@ class MediaViewModelTest {
     assertEquals(listOf("setPhoto circle1:person1"), photos.calls)
     assertSame(file, photos.files.values.single())
     assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertFalse(vm.addPersonState.value.isAddPersonOpen)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
     assertFalse(file.exists())
   }
 
@@ -1805,9 +1805,9 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertFalse(vm.addPersonState.value.isAddPersonOpen)
+    assertFalse(vm.addPersonState.value.isAddingPerson)
+    assertEquals(R.string.createProfileErrorPhoto, vm.addPersonState.value.personPhotoErrorMsgRes)
     assertNull(vm.uiState.value.common.errorMsgRes)
   }
 
@@ -1833,8 +1833,11 @@ class MediaViewModelTest {
 
     coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
     assertTrue(photos.calls.isEmpty())
-    val offline = vm.uiState.value.common
-    assertEquals(MediaViewModelErrorMessage.PERSON_PHOTO_OFFLINE.messageRes, offline.errorMsgRes)
+    assertEquals(
+        MediaViewModelErrorMessage.PERSON_PHOTO_OFFLINE.messageRes,
+        vm.uiState.value.common.errorMsgRes,
+    )
+    val offline = vm.addPersonState.value
     assertTrue(offline.isAddPersonOpen)
     assertFalse(offline.isAddingPerson)
     assertEquals(file.path, offline.personPhotoPreviewPath)
@@ -1851,7 +1854,7 @@ class MediaViewModelTest {
     // The photo sent is the one chosen before going offline
     assertSame(file, photos.files.values.single())
     assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
+    assertFalse(vm.addPersonState.value.isAddPersonOpen)
   }
 
   @Test
@@ -1892,7 +1895,7 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
+    assertFalse(vm.addPersonState.value.isAddPersonOpen)
     assertNull(vm.uiState.value.common.errorMsgRes)
   }
 
@@ -1911,7 +1914,7 @@ class MediaViewModelTest {
 
     assertTrue(photos.calls.isEmpty())
     assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
+    assertFalse(vm.addPersonState.value.isAddPersonOpen)
   }
 
   @Test
@@ -1934,10 +1937,10 @@ class MediaViewModelTest {
 
     assertEquals(listOf("setPhoto circle1:person1"), photos.calls)
     assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertFalse(vm.addPersonState.value.isAddPersonOpen)
+    assertFalse(vm.addPersonState.value.isAddingPerson)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertEquals(R.string.createProfileErrorPhoto, vm.addPersonState.value.personPhotoErrorMsgRes)
     assertNull(vm.uiState.value.common.errorMsgRes)
   }
 
@@ -1965,7 +1968,7 @@ class MediaViewModelTest {
     vm.onAddPerson()
     assertTrue(vm.onOpenPersonGallery())
     vm.onPersonGalleryResult("content://gallery/1")
-    assertTrue(vm.uiState.value.common.isPersonPhotoBusy)
+    assertTrue(vm.addPersonState.value.isPersonPhotoBusy)
     assertFalse(vm.onOpenPersonGallery())
     vm.onTakePersonPhoto()
     testDispatcher.scheduler.advanceUntilIdle()
@@ -1974,8 +1977,8 @@ class MediaViewModelTest {
     gate.complete(pickedImage(file))
     testDispatcher.scheduler.advanceUntilIdle()
     assertEquals(1, reads)
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertEquals(file.path, vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
   }
 
   @Test
@@ -1994,7 +1997,7 @@ class MediaViewModelTest {
     vm.onAddPerson()
     vm.setPersonFirstName("Anne")
     vm.addPerson()
-    assertTrue(vm.uiState.value.common.isAddingPerson)
+    assertTrue(vm.addPersonState.value.isAddingPerson)
 
     assertFalse(vm.onOpenPersonGallery())
     vm.onTakePersonPhoto()
@@ -2004,8 +2007,8 @@ class MediaViewModelTest {
     vm.onPersonPictureCaptured("content://capture/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
     assertTrue(camera.discarded.isEmpty())
 
     personReply.complete(Result.success(Person(id = "person1", firstName = "Anne")))
@@ -2017,12 +2020,12 @@ class MediaViewModelTest {
     val vm = createViewModel()
     vm.onAddPerson()
     assertTrue(vm.onOpenPersonGallery())
-    assertTrue(vm.uiState.value.common.isPersonPhotoBusy)
+    assertTrue(vm.addPersonState.value.isPersonPhotoBusy)
 
     vm.onPersonGalleryResult(null)
 
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
   }
 
   @Test
@@ -2033,9 +2036,9 @@ class MediaViewModelTest {
 
     vm.onPersonGalleryUnavailable()
 
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
   }
 
   @Test
@@ -2046,13 +2049,13 @@ class MediaViewModelTest {
     vm.onPersonGalleryResult("content://gallery/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertEquals(R.string.createProfileErrorPhoto, vm.addPersonState.value.personPhotoErrorMsgRes)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
 
     vm.clearPersonPhotoErrorMsg()
 
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
   }
 
   @Test
@@ -2066,9 +2069,9 @@ class MediaViewModelTest {
     vm.onPersonGalleryResult("content://gallery/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
   }
 
   @Test
@@ -2080,8 +2083,8 @@ class MediaViewModelTest {
     vm.onTakePersonPhoto()
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertEquals(R.string.createProfileErrorPhoto, vm.addPersonState.value.personPhotoErrorMsgRes)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
     assertTrue(camera.kept.isNotEmpty())
   }
 
@@ -2092,8 +2095,8 @@ class MediaViewModelTest {
     vm.capturePersonPhoto(camera, saved = false)
 
     assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
   }
 
   @Test
@@ -2107,9 +2110,9 @@ class MediaViewModelTest {
     vm.onPersonCameraUnavailable("content://capture/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(R.string.createProfileErrorCamera, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.createProfileErrorCamera, vm.addPersonState.value.personPhotoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
   }
 
   @Test
@@ -2118,10 +2121,10 @@ class MediaViewModelTest {
     val vm = createViewModel(capturedPictureSource = camera)
     vm.capturePersonPhoto(camera, saved = true)
 
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.createProfileErrorPhoto, vm.addPersonState.value.personPhotoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
   }
 
   @Test
@@ -2133,14 +2136,14 @@ class MediaViewModelTest {
     camera.files["content://capture/2"] = second
     val vm = createViewModel(capturedPictureSource = camera)
     vm.capturePersonPhoto(camera, saved = true)
-    assertEquals(first.path, vm.uiState.value.common.personPhotoPreviewPath)
+    assertEquals(first.path, vm.addPersonState.value.personPhotoPreviewPath)
 
     vm.onTakePersonPhoto()
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onPersonPictureCaptured("content://capture/2")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(second.path, vm.uiState.value.common.personPhotoPreviewPath)
+    assertEquals(second.path, vm.addPersonState.value.personPhotoPreviewPath)
     assertEquals(listOf("content://capture/1"), camera.discarded)
   }
 
@@ -2164,10 +2167,10 @@ class MediaViewModelTest {
 
     assertEquals(listOf("setPhoto circle1:person1"), photos.calls)
     assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
+    assertFalse(vm.addPersonState.value.isAddPersonOpen)
     assertEquals(
         R.string.createProfileErrorCannotPreparePhoto,
-        vm.uiState.value.common.personPhotoErrorMsgRes,
+        vm.addPersonState.value.personPhotoErrorMsgRes,
     )
     assertNull(vm.uiState.value.common.errorMsgRes)
   }
@@ -2177,7 +2180,7 @@ class MediaViewModelTest {
     val file = folder.newFile("cleared-draft.jpg")
     val vm = createViewModel(pictureReader = SelectedPictureReader { pickedImage(file) })
     vm.choosePersonPhoto("content://gallery/1")
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
+    assertEquals(file.path, vm.addPersonState.value.personPhotoPreviewPath)
 
     val store = ViewModelStore()
     ViewModelProvider(
@@ -2201,7 +2204,7 @@ class MediaViewModelTest {
     camera.files["content://capture/1"] = draft
     val vm = createViewModel(capturedPictureSource = camera)
     vm.capturePersonPhoto(camera, saved = true)
-    assertEquals(draft.path, vm.uiState.value.common.personPhotoPreviewPath)
+    assertEquals(draft.path, vm.addPersonState.value.personPhotoPreviewPath)
 
     vm.onTakePersonPhoto()
     testDispatcher.scheduler.advanceUntilIdle()
@@ -2211,8 +2214,8 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(listOf("content://capture/2", "content://capture/1"), camera.discarded)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
   }
 
   @Test
@@ -2225,8 +2228,8 @@ class MediaViewModelTest {
     vm.onPersonGalleryResult("content://gallery/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
   }
 
   @Test
@@ -2246,8 +2249,8 @@ class MediaViewModelTest {
     camera.readGate?.complete(Unit)
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
     assertEquals(listOf("content://capture/1"), camera.discarded)
   }
 
@@ -2257,15 +2260,15 @@ class MediaViewModelTest {
     val gate = CompletableDeferred<PickedImage>()
     val vm = createViewModel(pictureReader = SelectedPictureReader { gate.await() })
     vm.onAddPerson()
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
 
     vm.onPersonGalleryResult("content://gallery/1")
-    assertTrue(vm.uiState.value.common.isPersonPhotoBusy)
+    assertTrue(vm.addPersonState.value.isPersonPhotoBusy)
     gate.complete(pickedImage(file))
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertEquals(file.path, vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
   }
 
   @Test
@@ -2277,7 +2280,7 @@ class MediaViewModelTest {
     vm.onPersonGalleryResult("content://gallery/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
+    assertEquals(file.path, vm.addPersonState.value.personPhotoPreviewPath)
     assertTrue(file.exists())
   }
 
@@ -2296,8 +2299,8 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
   }
 
   @Test
@@ -2312,15 +2315,15 @@ class MediaViewModelTest {
     vm.onPersonCameraUnavailable("content://capture/other")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertTrue(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertTrue(vm.addPersonState.value.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
     assertTrue(camera.discarded.isEmpty())
     assertFalse(vm.onOpenPersonGallery())
 
     vm.onPersonCaptureCancelled("content://capture/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertTrue(vm.onOpenPersonGallery())
   }
@@ -2336,8 +2339,8 @@ class MediaViewModelTest {
     vm.onPersonPictureCaptured("content://capture/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
   }
 
   @Test
@@ -2354,8 +2357,8 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onAddPerson()
 
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
     assertFalse(file.exists())
   }
 
@@ -2379,7 +2382,7 @@ class MediaViewModelTest {
 
     assertTrue(requests.isEmpty())
     assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
   }
 
   @Test
@@ -2393,8 +2396,8 @@ class MediaViewModelTest {
     vm.addPerson()
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-    assertTrue(vm.uiState.value.common.isAddPersonOpen)
+    assertFalse(vm.addPersonState.value.isAddingPerson)
+    assertTrue(vm.addPersonState.value.isAddPersonOpen)
     coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
   }
 
@@ -2405,16 +2408,16 @@ class MediaViewModelTest {
     vm.capturePersonPhoto(camera, saved = true)
     vm.dismissAddPerson()
     testDispatcher.scheduler.advanceUntilIdle()
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
 
     vm.onAddPerson()
     camera.failCreate = CancellationException("stop")
     vm.onTakePersonPhoto()
     testDispatcher.scheduler.advanceUntilIdle()
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
 
     camera.failCreate = null
     camera.failReadWith = CancellationException("stop")
@@ -2422,9 +2425,9 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onPersonPictureCaptured("content://capture/2")
     testDispatcher.scheduler.advanceUntilIdle()
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
+    assertNull(vm.addPersonState.value.personPhotoPreviewPath)
 
     camera.failReadWith = null
     camera.failDiscard = CancellationException("stop")
@@ -2432,8 +2435,8 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onPersonCaptureCancelled("content://capture/3")
     testDispatcher.scheduler.advanceUntilIdle()
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
     assertTrue(camera.discarded.contains("content://capture/3"))
 
     camera.failDiscard = IOException("busy")
@@ -2441,8 +2444,8 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onPersonCaptureCancelled("content://capture/4")
     testDispatcher.scheduler.advanceUntilIdle()
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertFalse(vm.addPersonState.value.isPersonPhotoBusy)
+    assertNull(vm.addPersonState.value.personPhotoErrorMsgRes)
     assertTrue(camera.discarded.contains("content://capture/4"))
   }
 
@@ -2551,7 +2554,7 @@ private class FakeMediaViewModel(
 
   /** Closes the add-person dialog through the subclass's own state, skipping the draft cleanup. */
   fun closeAddPersonDialog() {
-    _uiState.update { it.copy(common = it.common.copy(isAddPersonOpen = false)) }
+    markAddPersonClosedWithoutCleanup()
   }
 
   override fun checkContent(state: FakeMediaUIState): Int? =

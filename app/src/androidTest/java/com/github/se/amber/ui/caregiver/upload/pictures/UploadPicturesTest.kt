@@ -92,6 +92,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -119,6 +120,8 @@ class UploadPicturesTest {
   private lateinit var careCircleFlow: MutableStateFlow<CareCircle?>
   private lateinit var involvedOptionsFlow: MutableStateFlow<Map<String, UiText>>
   private lateinit var placeOptionsFlow: MutableStateFlow<Map<String, String>>
+  private lateinit var addPersonFlow:
+      MutableStateFlow<com.github.se.amber.ui.common.people.AddPersonUIState>
 
   @Before
   fun setUp() {
@@ -126,12 +129,15 @@ class UploadPicturesTest {
     careCircleFlow = MutableStateFlow(null)
     involvedOptionsFlow = MutableStateFlow(emptyMap())
     placeOptionsFlow = MutableStateFlow(emptyMap())
+    addPersonFlow = MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
 
     viewModel = mockk(relaxed = true)
     every { viewModel.uiState } returns uiStateFlow
     every { viewModel.careCircle } returns careCircleFlow
     every { viewModel.involvedOptions } returns involvedOptionsFlow
     every { viewModel.placeOptions } returns placeOptionsFlow
+    every { viewModel.addPersonState } returns addPersonFlow
+    every { viewModel.personCaptureRequests } returns emptyFlow()
 
     uploadCallbackCount = 0
     goBackCallbackCount = 0
@@ -716,14 +722,11 @@ class UploadPicturesTest {
 
   @Test
   fun anOfflinePhotoErrorShowsOverTheAddPersonDialogAndLetsTheUserRetry() {
-    uiStateFlow.value =
-        UploadPictureUIState(
-            common =
-                CommonMediaUIState(
-                    isAddPersonOpen = true,
-                    personFirstName = PERSON_FIRST_NAME,
-                    personPhotoPreviewPath = PERSON_PHOTO_PATH,
-                )
+    addPersonFlow.value =
+        com.github.se.amber.ui.common.people.AddPersonUIState(
+            isAddPersonOpen = true,
+            personFirstName = PERSON_FIRST_NAME,
+            personPhotoPreviewPath = PERSON_PHOTO_PATH,
         )
     // Make the mocked ViewModel answer like the real one does offline with a photo
     every { viewModel.addPerson() } answers
