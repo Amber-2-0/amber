@@ -4,6 +4,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.location.pointOrNull
+import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
@@ -231,14 +232,12 @@ fun MapScreen(
   Scaffold(
       modifier = modifier,
       topBar = {
-        CenterAlignedTopAppBar(
-            title = {
-              DisplayPatientTitle(
-                  title = stringResource(R.string.screenTitlePatientMap),
-                  testTag = MapScreenTestTags.TITLE,
-              )
-            }
-        )
+        AmberTopBar {
+          DisplayPatientTitle(
+              title = stringResource(R.string.screenTitlePatientMap),
+              testTag = MapScreenTestTags.TITLE,
+          )
+        }
       },
       bottomBar = {
         BottomNavigationMenu(

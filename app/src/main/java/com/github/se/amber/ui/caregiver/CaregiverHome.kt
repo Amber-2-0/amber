@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.calendar.Calendar
+import com.github.se.amber.ui.calendar.CalendarHint
 import com.github.se.amber.ui.caregiver.upload.DisplayButton
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
@@ -44,7 +45,6 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
-import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import java.time.LocalDate
 
@@ -185,14 +185,9 @@ fun CaregiverHomeScreen(
                 onAddAppointmentClick = onAddAppointmentClick,
                 isPatient = false,
             )
-            // Its default text and icon sizes are the ones of the caregiver calendar.
-            DisplayInformation(
+            CalendarHint(
                 modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.CALENDAR_HINT),
-                sentences =
-                    listOf(
-                        stringResource(R.string.calendarHintCircle),
-                        stringResource(R.string.calendarHintClickCaregiver),
-                    ),
+                isPatient = false,
             )
           }
         }

@@ -2,6 +2,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -151,6 +152,7 @@ fun DeleteAccountScreen(
                             stringResource(R.string.deleteAccountCleanupLabel)
                         else stringResource(R.string.deleteAccountTitle),
                     onClick = { viewModel.deleteAccount(context, credentialManager) },
+                    isIrreversible = true,
                     testTag = DeleteAccountTestTags.BUTTON,
                 )
               }
@@ -166,6 +168,7 @@ fun DeleteAccountScreen(
                     isPatient = isPatient,
                     text = stringResource(R.string.deleteAccountRetryLabel),
                     onClick = viewModel::loadWarnings,
+                    isIrreversible = false,
                 )
               }
             }
