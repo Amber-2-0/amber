@@ -94,7 +94,9 @@ class CreateCareCircleViewModel(
   private val activeCircles: ActiveCircleRepository by lazy {
     activeCircleRepository ?: ActiveCircleRepositoryProvider.default.repository
   }
-  private val auth: AuthRepository by lazy { authRepository ?: AuthRepositoryProvider.repository }
+  private val auth: AuthRepository by lazy {
+    authRepository ?: AuthRepositoryProvider.default.repository
+  }
 
   private val _uiState = MutableStateFlow(CreateCareCircleUIState())
   val uiState = _uiState.asStateFlow()

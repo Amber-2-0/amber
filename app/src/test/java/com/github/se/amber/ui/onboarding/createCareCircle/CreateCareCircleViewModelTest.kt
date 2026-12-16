@@ -367,7 +367,7 @@ class CreateCareCircleViewModelTest {
     every { ActiveCircleRepositoryProvider.default } returns
         ActiveCircleRepositoryProvider { defaultActiveCircles }
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns FakeCurrentUser(UID)
+    every { AuthRepositoryProvider.default.repository } returns FakeCurrentUser(UID)
     return defaultActiveCircles
   }
 
