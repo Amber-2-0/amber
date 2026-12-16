@@ -173,7 +173,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * circle and its members' profiles are loaded, so no chip shows a placeholder while loading.
    *
    * A name is user data ([UiText.Dynamic]); a member whose profile can't be read is labelled with
-   * [unknownMemberLabel], which is app text.
+   * [com.github.se.amber.ui.common.people.unknownMemberLabel], which is app text.
    */
   val involvedOptions: StateFlow<Map<String, UiText>> =
       combine(careCircle, uploadCircle.members) { circle, members ->

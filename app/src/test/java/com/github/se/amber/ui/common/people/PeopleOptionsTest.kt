@@ -7,8 +7,6 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.utils.UiText
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Unit tests for shared people-option helpers used by upload and appointments. */
@@ -41,12 +39,15 @@ class PeopleOptionsTest {
             "bob" to Person(id = "bob", firstName = "Bob"),
         )
     val options = circle.uploadPeopleOptions(members, viewerUid = "alice")
-    assertTrue("alice" in options)
-    assertTrue("bob" in options)
-    assertTrue("patient" in options)
-    assertTrue("p1" in options)
-    assertEquals(UiText.Dynamic("Alice"), options["alice"])
-    assertEquals(UiText.Dynamic("Nana"), options["p1"])
+    assertEquals(
+        mapOf(
+            "patient" to unknownMemberLabel(1),
+            "alice" to UiText.Dynamic("Alice"),
+            "bob" to UiText.Dynamic("Bob"),
+            "p1" to UiText.Dynamic("Nana"),
+        ),
+        options,
+    )
   }
 
   @Test
@@ -60,6 +61,5 @@ class PeopleOptionsTest {
   @Test
   fun unknownMemberLabelIsAppText() {
     assertEquals(UiText.Resource(R.string.unknownMember, listOf(3)), unknownMemberLabel(3))
-    assertFalse(unknownMemberLabel(1) is UiText.Dynamic)
   }
 }

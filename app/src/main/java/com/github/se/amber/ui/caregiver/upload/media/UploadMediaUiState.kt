@@ -55,13 +55,6 @@ class PersonNotTaggedException(val error: MediaViewModelErrorMessage) : Exceptio
 typealias MediaLocationUIState = LocationUIState
 
 /**
- * Label of an unreadable member. Delegates to the shared helper so older upload imports keep
- * working.
- */
-fun unknownMemberLabel(number: Int): UiText =
-    com.github.se.amber.ui.common.people.unknownMemberLabel(number)
-
-/**
  * What every upload screen state (text, picture, audio) holds. A screen state keeps it in one
  * property, `common`, next to its own fields (e.g. the picture file).
  *
