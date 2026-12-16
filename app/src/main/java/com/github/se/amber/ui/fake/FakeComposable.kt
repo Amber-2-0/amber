@@ -153,7 +153,7 @@ fun WithFakeButton(fakeButton: @Composable (Modifier) -> Unit, topBar: @Composab
  * @param onClick runs on each tap.
  */
 @Composable
-private fun InvisibleButton(modifier: Modifier, testTag: String, onClick: () -> Unit) {
+internal fun InvisibleButton(modifier: Modifier, testTag: String, onClick: () -> Unit) {
   Box(
       modifier =
           // The first size wins, so a size set by the caller replaces the default
