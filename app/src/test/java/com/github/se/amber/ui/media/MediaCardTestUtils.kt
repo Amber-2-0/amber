@@ -2,13 +2,10 @@
 
 package com.github.se.amber.ui.media
 
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -25,16 +22,13 @@ const val MEDIA_CARD_LOAD_TIMEOUT_MS = 5_000L
  * clicks it.
  */
 fun ComposeContentTestRule.clickRelatedPerson(mediaId: String, index: Int = 0) {
-  onNodeWithTag(MediaCardTestTags.toggleButtonTextShow(mediaId)).performScrollTo().performClick()
+  onNodeWithTag(MediaCardTestTags.toggleButtonTextShow(mediaId)).performClick()
   waitUntil(timeoutMillis = MEDIA_CARD_LOAD_TIMEOUT_MS) {
     onAllNodesWithTag(MediaCardTestTags.relatedItem(mediaId, index))
         .fetchSemanticsNodes()
         .isNotEmpty()
   }
-  // The picture can cover the button's touch bounds while it is still loading, so the click goes
-  // through the button's own action.
-  onNodeWithTag(MediaCardTestTags.relatedItem(mediaId, index))
-      .performSemanticsAction(SemanticsActions.OnClick)
+  onNodeWithTag(MediaCardTestTags.relatedItem(mediaId, index)).performClick()
 }
 
 /** Runs every coroutine of `Dispatchers.Main` immediately, so loading never depends on timing. */

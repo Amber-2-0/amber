@@ -1,6 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.navigation
 
@@ -8,8 +7,8 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
@@ -31,9 +30,7 @@ class NavigationMenuTest {
 
     val cancel =
         ApplicationProvider.getApplicationContext<Context>().getString(R.string.navigationCancel)
-    composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
-        .assertTextEquals(cancel)
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertTextEquals(cancel)
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.DIVIDER).assertIsDisplayed()
   }
 
@@ -60,50 +57,24 @@ class NavigationMenuTest {
   }
 
   @Test
-  fun bottomMenuShowsTheNameOfEveryCaregiverTab() {
-    composeTestRule.setContent { BottomNavigationMenu() }
-
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    CaregiverTab.caregiverTabs.forEach { tab ->
-      composeTestRule
-          .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(tab))
-          .assertTextEquals(context.getString(tab.label))
-    }
-  }
-
-  @Test
-  fun bottomMenuShowsTheNameOfEveryPatientTab() {
-    composeTestRule.setContent {
-      BottomNavigationMenu(selectedTab = PatientTab.Home, tabs = PatientTab.patientTabs)
-    }
-
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    PatientTab.patientTabs.forEach { tab ->
-      composeTestRule
-          .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(tab))
-          .assertTextEquals(context.getString(tab.label))
-    }
-  }
-
-  @Test
   @Config(qualifiers = "fr")
-  fun bottomMenuTabsAreLabelledInFrench() {
+  fun bottomMenuTabsAreDescribedInFrench() {
     composeTestRule.setContent { BottomNavigationMenu() }
 
     listOf("Accueil", "Ajouter", "Paramètres").forEach { label ->
-      composeTestRule.onNodeWithText(label, useUnmergedTree = true).assertIsDisplayed()
+      composeTestRule.onNodeWithContentDescription(label, useUnmergedTree = true).assertExists()
     }
   }
 
   @Test
   @Config(qualifiers = "fr")
-  fun patientBottomMenuTabsAreLabelledInFrench() {
+  fun patientBottomMenuTabsAreDescribedInFrench() {
     composeTestRule.setContent {
       BottomNavigationMenu(selectedTab = PatientTab.Home, tabs = PatientTab.patientTabs)
     }
 
     listOf("Accueil", "Médias", "Paramètres").forEach { label ->
-      composeTestRule.onNodeWithText(label, useUnmergedTree = true).assertIsDisplayed()
+      composeTestRule.onNodeWithContentDescription(label, useUnmergedTree = true).assertExists()
     }
   }
 

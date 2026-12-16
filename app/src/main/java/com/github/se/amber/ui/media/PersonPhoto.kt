@@ -68,7 +68,7 @@ fun PersonPhoto(
       modifier
           .size(SURFACE_MEDIUM)
           .clip(CircleShape)
-          .background(MaterialTheme.colorScheme.secondaryContainer)
+          .background(MaterialTheme.colorScheme.tertiary)
           .testTag(testTag)
           .then(
               if (description != null) Modifier.semantics { this.contentDescription = description }
@@ -82,7 +82,7 @@ fun PersonPhoto(
       Text(
           name.trim().take(1).uppercase(LocalConfiguration.current.locales[0]),
           style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onSecondaryContainer,
+          color = MaterialTheme.colorScheme.onTertiary,
       )
     }
   }

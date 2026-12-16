@@ -1,9 +1,9 @@
 // Written by Alaabrine with the aid of AI coding agent
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createProfile
 
@@ -11,7 +11,6 @@ import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -229,12 +228,10 @@ class CreateProfileUITests {
 
     composeTestRule.onNodeWithText("Create an account").assertIsDisplayed()
     composeTestRule.onNodeWithText(string(R.string.createProfileNickname)).assertIsDisplayed()
-    // AmberTopBar no longer shows a Sign out label; the sign-out icon carries that description.
     composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON)
-        .assertIsDisplayed()
-        .assertContentDescriptionEquals(string(R.string.navigationSignOut))
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertDoesNotExist()
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .assertTextEquals(string(R.string.navigationSignOut))
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
 
     composeTestRule.onNodeWithTag(CreateProfileTestTags.NAME_INPUT).performTextInput("Ada")
     composeTestRule.onNodeWithTag(CreateProfileTestTags.SURNAME_INPUT).performTextInput("Lovelace")

@@ -1,8 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.location
 
@@ -12,8 +10,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,20 +36,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.height
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import com.github.se.amber.R
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
-import com.github.se.amber.ui.theme.PLACE_LIST_MAX_HEIGHT
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -288,8 +280,6 @@ class UploadMediaLocationTest {
     var state by mutableStateOf(LocationUIState())
     composeTestRule.setContent {
       Column {
-        // Room above the field for the list
-        Spacer(Modifier.height(ROOM_ABOVE_FIELD))
         DisplayLocation(state = state)
         Text(BELOW_TEXT, modifier = Modifier.testTag(BELOW_TAG))
       }
@@ -304,70 +294,13 @@ class UploadMediaLocationTest {
     list.assert(hasAnyAncestor(isPopup()))
     composeTestRule.onAllNodesWithTag(LocationFieldTestTags.SUGGESTION).assertCountEquals(2)
     assertEquals(belowTop, composeTestRule.onNodeWithTag(BELOW_TAG).getUnclippedBoundsInRoot().top)
-    // The list ends where the field starts, so the keyboard under the field can't hide it
-    val listBottom = list.fetchSemanticsNode().let { it.positionOnScreen.y + it.size.height }
-    assertEquals(fieldBlockTop(), listBottom)
-  }
-
-  @Test
-  fun placesFoundOpenUnderTheFieldWhenThereIsNoRoomAbove() {
-    composeTestRule.setContent {
-      DisplayLocation(state = LocationUIState(query = "Lau", suggestions = listOf(lausanne)))
-    }
-
-    // The field block ends with the always-visible char counter
-    val fieldBottom =
-        composeTestRule
-            .onNodeWithTag(DisplayTextFieldTestTags.CHAR_COUNTER)
-            .fetchSemanticsNode()
-            .let { it.positionOnScreen.y + it.size.height }
+    // with room below, the list opens right under the field
+    val field = composeTestRule.onNode(searchField).fetchSemanticsNode()
     assertEquals(
-        fieldBottom,
-        composeTestRule
-            .onNodeWithTag(LocationFieldTestTags.SUGGESTION_LIST)
-            .fetchSemanticsNode()
-            .positionOnScreen
-            .y,
+        field.positionOnScreen.y + field.size.height,
+        list.fetchSemanticsNode().positionOnScreen.y,
     )
   }
-
-  @Test
-  fun aLongListOfPlacesStaysAboveTheFieldAndScrollsToTheLastPlace() {
-    val places =
-        List(MANY_PLACES) { GeoLocation(lat = it.toDouble(), lng = 6.63, placeName = "Place $it") }
-    val picked = mutableListOf<GeoLocation>()
-    composeTestRule.setContent {
-      Column {
-        Spacer(Modifier.height(ROOM_ABOVE_FIELD))
-        DisplayLocation(
-            state = LocationUIState(query = "Pla", suggestions = places),
-            onSuggestionClick = { picked += it },
-        )
-      }
-    }
-
-    val list = composeTestRule.onNodeWithTag(LocationFieldTestTags.SUGGESTION_LIST)
-    assertTrue(list.getUnclippedBoundsInRoot().height <= PLACE_LIST_MAX_HEIGHT)
-    // Capped, the list still fits above the field
-    val listBottom = list.fetchSemanticsNode().let { it.positionOnScreen.y + it.size.height }
-    assertEquals(fieldBlockTop(), listBottom)
-
-    composeTestRule
-        .onAllNodesWithTag(LocationFieldTestTags.SUGGESTION)[MANY_PLACES - 1]
-        .performScrollTo()
-        .assertIsDisplayed()
-        .performClick()
-
-    assertEquals(listOf(places.last()), picked)
-  }
-
-  /** The top of the search field, with its label, on the screen. */
-  private fun fieldBlockTop(): Float =
-      composeTestRule
-          .onNodeWithTag(LocationFieldTestTags.SEARCH_FIELD)
-          .fetchSemanticsNode()
-          .positionOnScreen
-          .y
 
   @Test
   fun listClosedByBackOrATapSaysWhyAndReopensOnNewTextOrFieldTap() {
@@ -455,10 +388,6 @@ class UploadMediaLocationTest {
     const val HINT_TAG = "UploadMediaLocationTest_hint"
     const val BELOW_TAG = "UploadMediaLocationTest_below"
     const val BELOW_TEXT = "Rest of the form"
-    /** Enough room above the field for the list of places found. */
-    val ROOM_ABOVE_FIELD = 400.dp
-    /** More places than fit in the list at once. */
-    const val MANY_PLACES = 10
     // Left of and above the list's popup window, so the tap lands outside it.
     const val OUTSIDE_THE_LIST = -1f
   }

@@ -4,7 +4,6 @@
 // Moved by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 package com.github.se.amber.ui.caregiver.upload.media
 
 import androidx.compose.foundation.border
@@ -22,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +38,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
-import com.github.se.amber.ui.utils.SelectableChip
+import com.github.se.amber.ui.utils.selectableChipColors
 
 /** Tags owned by the person selector helper. */
 object DisplayWhoIsInvolvedTestTags {
@@ -114,12 +114,12 @@ fun DisplayWhoIsInvolved(
       ) {
         // Display a chip for each person associated to the media
         options.forEach { (id, label) ->
-          val selected = id in shownIds
-          SelectableChip(
-              selected = selected,
+          FilterChip(
+              selected = id in shownIds,
               onClick = { toggleShownId(id) },
               label = { Text(label, style = MaterialTheme.typography.labelMedium) },
               modifier = Modifier.testTag(DisplayWhoIsInvolvedTestTags.personInvolved(id)),
+              colors = selectableChipColors(),
           )
         }
         DisplayAddPersonChip(

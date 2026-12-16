@@ -2,7 +2,6 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.navigation
 
@@ -12,12 +11,13 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Photo
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,14 +25,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.github.se.amber.R
@@ -40,7 +38,7 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
-import com.github.se.amber.ui.theme.UPLOAD_TAB_SEND_ICON_ROTATION_DEGREES
+import com.github.se.amber.ui.theme.ROUND_CORNER
 
 /** Stable tab keys, used in test tags. They are never shown; the visible text is [Tab.label]. */
 internal const val HOME_TAB_KEY = "Home"
@@ -66,10 +64,9 @@ object BottomNavigationMenuTestTags {
  *
  * @property key Stable name of the tab, used in its test tag. It is not shown, so it is not
  *   translated.
- * @property label Name of the tab shown under its icon, as a string resource.
+ * @property label Label used as the icon content description, as a string resource.
  * @property icon Icon drawn for this tab.
  * @property iconSize Drawn size of [icon]. Caregiver and patient tabs use different sizes.
- * @property isPatient When true, uses patient contrast rules for the unselected label.
  * @property destination Screen opened when the tab is selected.
  * @property id Prefix that keeps a caregiver tag distinct from a patient tag with the same name.
  */
@@ -78,7 +75,6 @@ sealed interface Tab {
   @get:StringRes val label: Int
   val icon: ImageVector
   val iconSize: Dp
-  val isPatient: Boolean
   val destination: Screen
   val id: String
 }
@@ -87,11 +83,10 @@ sealed interface Tab {
  * Caregiver bottom navigation tabs.
  *
  * @property key Stable name of the tab, used in its test tag.
- * @property label Name of the tab shown under its icon, as a string resource.
+ * @property label Label used as the icon content description, as a string resource.
  * @property icon Icon drawn for this tab.
  * @property destination Screen opened when the tab is selected.
  * @property iconSize Drawn size of [icon]. Defaults to [CAREGIVER_ICON_SIZE].
- * @property isPatient Always false for caregiver tabs.
  * @property id Prefix shared by every caregiver tab.
  */
 sealed class CaregiverTab(
@@ -100,7 +95,6 @@ sealed class CaregiverTab(
     override val icon: ImageVector,
     override val destination: CaregiverScreen,
     override val iconSize: Dp = CAREGIVER_ICON_SIZE,
-    override val isPatient: Boolean = false,
     override val id: String = "caregiverId_",
 ) : Tab {
   /** Caregiver home. */
@@ -117,7 +111,7 @@ sealed class CaregiverTab(
       CaregiverTab(
           UPLOAD_TAB_KEY,
           R.string.navigationTabUpload,
-          Icons.AutoMirrored.Outlined.Send,
+          Icons.Outlined.PhotoCamera,
           CaregiverScreen.Upload,
       )
 
@@ -143,11 +137,10 @@ sealed class CaregiverTab(
  * Patient bottom navigation tabs.
  *
  * @property key Stable name of the tab, used in its test tag.
- * @property label Name of the tab shown under its icon, as a string resource.
+ * @property label Label used as the icon content description, as a string resource.
  * @property icon Icon drawn for this tab.
  * @property destination Screen opened when the tab is selected.
  * @property iconSize Drawn size of [icon]. Defaults to [PATIENT_ICON_SIZE].
- * @property isPatient Always true for patient tabs.
  * @property id Prefix shared by every patient tab.
  */
 sealed class PatientTab(
@@ -156,7 +149,6 @@ sealed class PatientTab(
     override val icon: ImageVector,
     override val destination: PatientScreen,
     override val iconSize: Dp = PATIENT_ICON_SIZE,
-    override val isPatient: Boolean = true,
     override val id: String = "patientId_",
 ) : Tab {
   /** Patient home. */
@@ -199,9 +191,8 @@ sealed class PatientTab(
 /**
  * Bottom bar for the tabs of one role.
  *
- * Every tab shows its icon and its name: an icon alone has to be remembered, a word can be read.
- * The selected tab is marked by a `secondaryContainer` pill behind its icon and by darker text, so
- * the selection does not rely on color alone.
+ * A selected icon uses `secondary`. An unselected icon uses `tertiary`. The selection indicator
+ * uses `surface` so it does not fall back to the theme's unset container color.
  *
  * @param modifier Modifier applied to the column that holds the divider and the bar.
  * @param selectedTab Tab that is currently selected. Ignored when it is not in [tabs].
@@ -222,50 +213,32 @@ fun BottomNavigationMenu(
     HorizontalDivider(
         modifier = Modifier.testTag(BottomNavigationMenuTestTags.DIVIDER),
         thickness = DIVIDER_THICKNESS,
-        color = MaterialTheme.colorScheme.outlineVariant,
+        color = MaterialTheme.colorScheme.outline,
     )
 
     NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        containerColor = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         content = {
           tabs.forEach { tab ->
             NavigationBarItem(
-                // The icon is decorative: the label next to it already names the tab.
                 icon = {
                   Icon(
                       imageVector = tab.icon,
-                      contentDescription = null,
-                      modifier =
-                          Modifier.size(tab.iconSize)
-                              .then(
-                                  if (tab == CaregiverTab.Upload)
-                                      Modifier.rotate(UPLOAD_TAB_SEND_ICON_ROTATION_DEGREES)
-                                  else Modifier,
-                              ),
-                  )
-                },
-                label = {
-                  Text(
-                      text = stringResource(tab.label),
-                      style = MaterialTheme.typography.labelLarge,
-                      fontWeight =
-                          if (tab == selectedTab) FontWeight.SemiBold else FontWeight.Normal,
+                      contentDescription = stringResource(tab.label),
+                      modifier = Modifier.size(tab.iconSize),
                   )
                 },
                 selected = tab == selectedTab,
                 onClick = { onTabSelected(tab) },
-                modifier = Modifier.testTag(BottomNavigationMenuTestTags.tabTag(tab)),
+                modifier =
+                    Modifier.clip(RoundedCornerShape(ROUND_CORNER))
+                        .testTag(BottomNavigationMenuTestTags.tabTag(tab)),
                 colors =
                     NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        // Patient text must meet 7:1 contrast; onSurfaceVariant is not allowed.
-                        unselectedTextColor =
-                            if (tab.isPatient) MaterialTheme.colorScheme.onSurface
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        selectedIconColor = MaterialTheme.colorScheme.secondary,
+                        unselectedIconColor = MaterialTheme.colorScheme.tertiary,
+                        indicatorColor = MaterialTheme.colorScheme.surface,
                     ),
             )
           }

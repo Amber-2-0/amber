@@ -1,5 +1,4 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication
 
@@ -8,9 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.patient.DisplayPatientButton
-import com.github.se.amber.ui.patient.PatientButtonStyle
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_MEDIUM
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 
 /**
  * Text style of the body of the authentication confirmation screens (sign out, delete account).
@@ -32,10 +28,6 @@ fun authenticationTextStyle(isPatient: Boolean = true): TextStyle =
  * @param text Label of the button.
  * @param onClick Callback invoked when the button is clicked.
  * @param enabled Whether the button can be clicked.
- * @param isIrreversible When true for a patient, the button uses [PatientButtonStyle.DESTRUCTIVE]
- *   (delete-account). When false (e.g. sign-out, which can be undone by signing in again), it uses
- *   [PatientButtonStyle.MAIN]. Size and typography stay the same either way; only the color
- *   changes. Defaults to false so callers must opt into the destructive look.
  * @param testTag Optional test tag. The helper's default tag is kept when null.
  */
 @Composable
@@ -44,21 +36,10 @@ fun DisplayAuthenticationButton(
     text: String = "",
     onClick: () -> Unit = {},
     enabled: Boolean = true,
-    isIrreversible: Boolean = false,
     testTag: String? = null,
 ) {
   if (isPatient) {
-    DisplayPatientButton(
-        text = text,
-        textStyle = MaterialTheme.typography.headlineMedium,
-        buttonHeight = PATIENT_BUTTON_HEIGHT_MEDIUM,
-        buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-        buttonStyle =
-            if (isIrreversible) PatientButtonStyle.DESTRUCTIVE else PatientButtonStyle.MAIN,
-        onClick = onClick,
-        enabled = enabled,
-        testTag = testTag,
-    )
+    DisplayPatientButton(text = text, onClick = onClick, enabled = enabled, testTag = testTag)
   } else if (testTag != null) {
     DisplayCaregiverButton(
         text = text,

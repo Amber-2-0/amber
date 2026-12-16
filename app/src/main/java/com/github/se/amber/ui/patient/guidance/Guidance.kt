@@ -44,7 +44,6 @@ import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientDialog
-import com.github.se.amber.ui.patient.PatientButtonStyle
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
@@ -135,10 +134,7 @@ fun GuidanceScreen(
               contentAlignment = alignment,
           ) {
             Column(
-                modifier =
-                    Modifier.verticalScroll(rememberScrollState())
-                        // Room for the shadow of the last card, which the scroll would clip
-                        .padding(bottom = PATIENT_PADDING_SMALL),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
                 content = content,
             )
@@ -264,7 +260,7 @@ private fun StopButton(modifier: Modifier = Modifier, onClick: () -> Unit = {}) 
   DisplayPatientButton(
       modifier = modifier,
       buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
-      buttonStyle = PatientButtonStyle.OUTLINED,
+      outlined = true,
       text = stringResource(R.string.guidanceStop),
       onClick = onClick,
       testTag = GuidanceTestTags.STOP,

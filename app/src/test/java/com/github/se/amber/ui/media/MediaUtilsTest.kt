@@ -5,17 +5,12 @@ package com.github.se.amber.ui.media
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -27,7 +22,6 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.RELATED_PERSON_BUTTON_MAX_WIDTH
-import com.github.se.amber.ui.theme.SURFACE_BIG
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -37,7 +31,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MediaUtilsTest {
 
   @get:Rule val composeTestRule = createComposeRule()
@@ -150,16 +143,6 @@ class MediaUtilsTest {
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertExists()
   }
 
-  @Test
-  fun relatedPerson_usesBoardOfPeoplePhotoSize() {
-    setContent(Person(id = "1", firstName = "Alice"))
-
-    composeTestRule
-        .onNodeWithTag(PersonPhotoTestTags.PHOTO)
-        .assertWidthIsEqualTo(SURFACE_BIG)
-        .assertHeightIsEqualTo(SURFACE_BIG)
-  }
-
   // ---------- DisplayBox ----------
 
   @Test
@@ -174,21 +157,5 @@ class MediaUtilsTest {
 
     composeTestRule.onNodeWithTag("box").assertIsDisplayed()
     composeTestRule.onNodeWithTag("content").assertTextEquals("Content")
-  }
-
-  @Test
-  fun displayBox_uses_surfaceContainerHighest_on_a_gray_card() {
-    var expected: Color = Color.Unspecified
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        expected = MaterialTheme.colorScheme.surfaceContainerHighest
-        DisplayBox(modifier = Modifier.testTag("box")) {
-          Text("Content", modifier = Modifier.testTag("content"))
-        }
-      }
-    }
-
-    val pixels = composeTestRule.onNodeWithTag("box").captureToImage().toPixelMap()
-    assertEquals(expected, pixels[pixels.width / 2, pixels.height / 2])
   }
 }

@@ -3,7 +3,6 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload
 
@@ -17,14 +16,12 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.R
-import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import org.junit.Assert.assertEquals
@@ -125,14 +122,6 @@ class UploadTest {
               .assertTextContains(string(label))
               .assertHasClickAction()
         }
-    // Each of the six navigation rows keeps a trailing chevron.
-    assertEquals(
-        6,
-        composeTestRule
-            .onAllNodesWithTag(DisplayBoxWithIconTextTestTags.CHEVRON, useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .size,
-    )
   }
 
   // ---------- Upload: callbacks ----------
@@ -183,13 +172,8 @@ class UploadTest {
     setDisplayButton()
     node(SAMPLE_BUTTON_TAG).assertIsDisplayed()
     node(SAMPLE_BUTTON_TAG).assertTextContains(SAMPLE_TEXT)
+    node(SAMPLE_BUTTON_TAG).assertContentDescriptionEquals(SAMPLE_DESCRIPTION)
     node(SAMPLE_BUTTON_TAG).assertHasClickAction()
-    composeTestRule
-        .onNodeWithTag(DisplayBoxWithIconTextTestTags.ICON, useUnmergedTree = true)
-        .assertContentDescriptionEquals(SAMPLE_DESCRIPTION)
-    composeTestRule
-        .onNodeWithTag(DisplayBoxWithIconTextTestTags.CHEVRON, useUnmergedTree = true)
-        .assertIsDisplayed()
   }
 
   private companion object {

@@ -4,8 +4,6 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.theme
 
@@ -26,8 +24,6 @@ import com.github.se.amber.model.validation.InputValidation
 
 // ------- PADDING -------
 val PADDING_NULL = 0.dp
-/** Smallest padding: a floating outline label so its background covers the border. */
-val PADDING_TINY = 2.dp
 val PADDING_MINI = 4.dp
 
 val CAREGIVER_PADDING_SMALL = 8.dp
@@ -69,8 +65,7 @@ const val CAREGIVER_BUTTON_WIDTH_MEDIUM = 0.5f
 const val CAREGIVER_BUTTON_WIDTH_ENORMOUS = 1f
 
 // ------- PATIENT BUTTON -------
-// 56.dp is the smallest target a patient is given, a little above Material's 48.dp minimum.
-val PATIENT_BUTTON_HEIGHT_SMALL = 56.dp
+val PATIENT_BUTTON_HEIGHT_SMALL = 52.dp
 val PATIENT_BUTTON_HEIGHT_MEDIUM = 96.dp
 val PATIENT_BUTTON_HEIGHT_BIG = 120.dp
 
@@ -83,25 +78,13 @@ const val PATIENT_BUTTON_WIDTH_BIG = 1f
 const val TEXT_STORY_COLLAPSED_MAX_LINES = 4
 
 // ------- BOX -------
-// Corner radii, also given to MaterialTheme.shapes (extraSmall to extraLarge) in Theme.kt.
-// Prefer MaterialTheme.shapes.<size> in new code.
-val ROUND_CORNER_MINI = 8.dp
-val ROUND_CORNER_SMALL = 12.dp
-val ROUND_CORNER = 16.dp
-val ROUND_CORNER_BIG = 24.dp
-val ROUND_CORNER_ENORMOUS = 28.dp
+val ROUND_CORNER = 12.dp
+
 val DIVIDER_THICKNESS = 1.dp
 val DIVIDER_THICKNESS_PATIENT = 2.dp
 
-// This constant will be renamed BORDER_THICKNESS_CAREGIVER when less Pr are open.
-// Currently, this would create too much conflicts.
-val BORDER_THICKNESS = 1.dp
-
-// Thicker than the caregiver border: a patient must see the edge of a control at a glance.
-val BORDER_THICKNESS_PATIENT = 2.dp
-
-/** Shadow under a filled patient button, so that it reads as something to press. */
-val PATIENT_BUTTON_ELEVATION = 2.dp
+val BORDER_THICKNESS = 3.dp
+val BORDER_THICKNESS_PATIENT = 3.dp
 
 /** The border of an outlined caregiver button, such as "Only this one" in the delete popup. */
 val CAREGIVER_BUTTON_BORDER_WIDTH = 2.dp
@@ -120,10 +103,6 @@ val ICON_IN_BOX = SURFACE_MEDIUM / SURFACE_BIG
 val TEXT_FIELD_SMALL = 56.dp
 val TEXT_FIELD_DEFAULT = 70.dp
 val TEXT_FIELD_BIG = 200.dp
-
-// ------- PLACE SEARCH -------
-// About four places: the list of places found scrolls past that
-val PLACE_LIST_MAX_HEIGHT = 240.dp
 
 // ------- MIN -------
 const val MIN_PLACE_QUERY_LENGTH = 3 // The fewest characters a place search needs before it is sent
@@ -176,12 +155,6 @@ const val POPUP_DIALOG_MAX_HEIGHT_FRACTION = 0.8f
 /** A popup with this minimum height is as tall as its content, as in Figma. */
 const val POPUP_DIALOG_FIT_CONTENT = 0f
 
-/**
- * End padding of a custom popup header, as a multiple of the close icon size, so the header stays
- * clear of the IconButton's touch target.
- */
-const val POPUP_HEADER_CLOSE_ICON_GAP_MULTIPLIER = 2
-
 // ------- PICTURE ZOOM -------
 /** Scale of a picture at its normal size, not zoomed. */
 const val PICTURE_NO_ZOOM = 1f
@@ -191,10 +164,6 @@ const val PICTURE_MAX_ZOOM = 4f
 
 /** How far a double tap zooms a picture. */
 const val PICTURE_DOUBLE_TAP_ZOOM = 2f
-
-// ------- UPLOAD FORMS -------
-/** Space between the fields of the picture, audio and text upload forms. */
-val UPLOAD_FORM_SPACING = CAREGIVER_PADDING_MEDIUM
 
 // ------- UPLOAD PICTURE -------
 /** Smallest height of the picture shown beside the upload picture buttons once one is picked. */
@@ -229,12 +198,6 @@ val CAREGIVER_ICON_SIZE = 24.dp
 /** Icon size for patient tabs. */
 val PATIENT_ICON_SIZE = 32.dp
 
-/**
- * Rotation applied to the upload tab's send icon: Material's Send points north-east, this turns it
- * straight up.
- */
-const val UPLOAD_TAB_SEND_ICON_ROTATION_DEGREES = -45f
-
 /** Large enough for the searched place to remain visible over map tiles. */
 val PATIENT_SEARCH_PIN_SIZE = 48.dp
 
@@ -250,6 +213,9 @@ const val CALENDAR_WIDTH_FRACTION = 1f
 /** A day cell of the calendar is a square. */
 const val CALENDAR_CELL_ASPECT_RATIO = 1f
 
+/** Thickness of the circle drawn around a day of the calendar that has an appointment. */
+val CALENDAR_CIRCLE_THICKNESS = 2.dp
+
 // ------- BOARD OF PEOPLE -------
 /**
  * Narrowest a person cell of the board of people gets. The grid fits as many columns as it can with
@@ -260,7 +226,7 @@ val BOARD_OF_PEOPLE_MIN_CELL_WIDTH = 100.dp
 // ------- RelatedPersonButton -------
 
 /** Maximum width of the button of a related person: the name wraps beyond it. */
-val RELATED_PERSON_BUTTON_MAX_WIDTH = 160.dp
+val RELATED_PERSON_BUTTON_MAX_WIDTH = 120.dp
 
 // ------- GUIDANCE -------
 /** Zoom of the route map: a few streets around the patient, so the turns can be seen. */

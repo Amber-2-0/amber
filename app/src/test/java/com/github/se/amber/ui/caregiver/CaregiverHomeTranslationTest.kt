@@ -98,18 +98,6 @@ class CaregiverHomeTranslationTest {
   }
 
   @Test
-  fun calendarHeadingNamesTheCareCircleInFrench() {
-    setScreen(
-        CaregiverHomeUIState(careCircle = CareCircle(id = "circle1", name = "Famille Dupont"))
-    )
-
-    composeTestRule
-        .onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
-        .assertTextEquals(context.getString(R.string.caregiverHomeCalendarTitle, "Famille Dupont"))
-    translations.assertTranslated(R.string.caregiverHomeCalendarTitle, "Famille Dupont")
-  }
-
-  @Test
   fun welcomeWithoutAPatientIsInFrench() {
     setScreen(CaregiverHomeUIState(careCircle = CareCircle(id = "circle1")))
 

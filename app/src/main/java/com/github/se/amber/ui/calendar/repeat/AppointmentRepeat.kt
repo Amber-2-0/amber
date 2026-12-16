@@ -1,5 +1,4 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar.repeat
 
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -38,9 +38,9 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
-import com.github.se.amber.ui.utils.SelectableChip
 import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DisplayScrollableBoundedDatePicker
+import com.github.se.amber.ui.utils.selectableChipColors
 import java.time.LocalDate
 
 /** Test tags owned by [DisplayAppointmentRepeat]. */
@@ -163,9 +163,10 @@ fun DisplayAppointmentRepeat(
             horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_REGULAR),
         ) {
           RecurrenceUnit.entries.forEach { option ->
-            val selected = option == unit
-            SelectableChip(
-                selected = selected,
+            FilterChip(
+                modifier =
+                    Modifier.weight(WEIGHT_ONE).testTag(AppointmentRepeatTestTags.unitChip(option)),
+                selected = option == unit,
                 onClick = { onUnitSelected(option) },
                 label = {
                   Text(
@@ -175,8 +176,7 @@ fun DisplayAppointmentRepeat(
                       textAlign = TextAlign.Center,
                   )
                 },
-                modifier =
-                    Modifier.weight(WEIGHT_ONE).testTag(AppointmentRepeatTestTags.unitChip(option)),
+                colors = selectableChipColors(),
             )
           }
         }

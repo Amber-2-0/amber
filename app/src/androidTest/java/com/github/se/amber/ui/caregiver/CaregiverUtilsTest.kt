@@ -2,7 +2,6 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -425,26 +424,6 @@ class DisplayBoxWithIconTextTest {
     composeTestRule
         .onNodeWithTag(DisplayBoxWithIconTextTestTags.TEXT, useUnmergedTree = true)
         .assertIsDisplayed()
-    composeTestRule
-        .onNodeWithTag(DisplayBoxWithIconTextTestTags.CHEVRON, useUnmergedTree = true)
-        .assertIsDisplayed()
-  }
-
-  @Test
-  fun showChevronFalse_hidesChevron() {
-    composeTestRule.setContent {
-      AmberAppTheme {
-        DisplayBoxWithIconText(
-            icon = Icons.Default.Add,
-            contentDescription = iconDescription,
-            text = label,
-            showChevron = false,
-        )
-      }
-    }
-    composeTestRule
-        .onNodeWithTag(DisplayBoxWithIconTextTestTags.CHEVRON, useUnmergedTree = true)
-        .assertDoesNotExist()
   }
 
   @Test

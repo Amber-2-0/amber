@@ -5,7 +5,6 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -19,6 +18,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -28,25 +29,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.ui.calendar.Calendar
-import com.github.se.amber.ui.calendar.CalendarHint
 import com.github.se.amber.ui.caregiver.upload.DisplayButton
-import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import java.time.LocalDate
 
@@ -80,6 +78,7 @@ object CaregiverHomeTestTags {
  * @param onEnterInvitationClick Callback invoked when the user clicks the button to enter an
  *   invitation.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CaregiverHomeScreen(
     viewModel: CaregiverHomeViewModel = viewModel(),
@@ -103,12 +102,14 @@ fun CaregiverHomeScreen(
 
   Scaffold(
       topBar = {
-        AmberTopBar {
-          DisplayCaregiverTitle(
-              title = stringResource(R.string.caregiverHomeTitle),
-              modifier = Modifier.testTag(CaregiverHomeTestTags.TITLE),
-          )
-        }
+        CenterAlignedTopAppBar(
+            title = {
+              DisplayCaregiverTitle(
+                  title = stringResource(R.string.caregiverHomeTitle),
+                  modifier = Modifier.testTag(CaregiverHomeTestTags.TITLE),
+              )
+            }
+        )
       },
       bottomBar = {
         BottomNavigationMenu(
@@ -128,7 +129,7 @@ fun CaregiverHomeScreen(
                         horizontal = CAREGIVER_PADDING_MEDIUM,
                         vertical = CAREGIVER_PADDING_SMALL,
                     ),
-            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
+            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
           Text(
@@ -167,31 +168,31 @@ fun CaregiverHomeScreen(
                 onClick = onEnterInvitationClick,
             )
           } else {
-            // A heading for the calendar, not a second screen title
-            Text(
-                text =
+            DisplayCaregiverTitle(
+                modifier =
+                    Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
+                        .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
+                title =
                     if (uiState.careCircle.name.isNotBlank()) {
                       stringResource(R.string.caregiverHomeCalendarTitle, uiState.careCircle.name)
                     } else {
                       // Until the care circle has loaded, its name is unknown.
                       stringResource(R.string.calendarTitle)
                     },
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(top = CAREGIVER_PADDING_BIG)
-                        .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Normal,
-                textAlign = TextAlign.Start,
+                titleStyle = MaterialTheme.typography.titleLarge,
             )
             Calendar(
                 onAddAppointmentClick = onAddAppointmentClick,
                 isPatient = false,
             )
-            CalendarHint(
+            // Its default text and icon sizes are the ones of the caregiver calendar.
+            DisplayInformation(
                 modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.CALENDAR_HINT),
-                isPatient = false,
+                sentences =
+                    listOf(
+                        stringResource(R.string.calendarHintCircle),
+                        stringResource(R.string.calendarHintClickCaregiver),
+                    ),
             )
           }
         }

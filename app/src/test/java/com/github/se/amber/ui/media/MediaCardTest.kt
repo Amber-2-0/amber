@@ -8,11 +8,9 @@ package com.github.se.amber.ui.media
 
 import android.content.Context
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -21,9 +19,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModel
@@ -44,6 +40,7 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -229,8 +226,8 @@ class MediaCardTest {
   private val cardWidth = 360.dp
 
   /**
-   * The toggle, the date and the location are displayed, and the toggle is under both: they are
-   * stacked, so a long location cannot push the toggle out of the card.
+   * The toggle, the date and the location are displayed, the toggle stays inside the card, and a
+   * minimum gap of [PATIENT_PADDING_SMALL] separates it from the date and the location.
    *
    * @param toggleTag the test tag of the toggle button (show or hide).
    */
@@ -245,9 +242,15 @@ class MediaCardTest {
     val locationBounds =
         composeTestRule.onNodeWithTag(MediaCardTestTags.location("m1")).getUnclippedBoundsInRoot()
     assertTrue("toggle must stay inside the card", toggleBounds.right <= cardWidth)
-    assertTrue("toggle must not overlap the date", dateBounds.bottom <= toggleBounds.top)
-    assertTrue("toggle must not overlap the location", locationBounds.bottom <= toggleBounds.top)
-    assertTrue("date must be above the location", dateBounds.bottom <= locationBounds.top)
+    // keeps a minimum gap with the date and the location, even with a large font
+    assertTrue(
+        "toggle must keep a gap with the date",
+        toggleBounds.right + PATIENT_PADDING_SMALL <= dateBounds.left,
+    )
+    assertTrue(
+        "toggle must keep a gap with the location",
+        toggleBounds.right + PATIENT_PADDING_SMALL <= locationBounds.left,
+    )
   }
 
   /** Checks the header layout both collapsed and expanded, in a narrow card with long texts. */
@@ -361,22 +364,9 @@ class MediaCardTest {
     composeTestRule
         .onNodeWithTag(MediaCardTestTags.description("m1"))
         .assertTextEquals("A nice day")
-    assertEquals(Typography().titleMedium.fontSize, descriptionFontSize("m1"))
     composeTestRule
         .onNodeWithTag(MediaCardTestTags.addedBy("m1"))
         .assertTextEquals(string(R.string.mediaCardAddedBy, "Alice"))
-  }
-
-  /** Font size of the description text for the media with [id]. */
-  private fun descriptionFontSize(id: String): TextUnit {
-    val layouts = mutableListOf<TextLayoutResult>()
-    composeTestRule
-        .onNodeWithTag(MediaCardTestTags.description(id), useUnmergedTree = true)
-        .fetchSemanticsNode()
-        .config[SemanticsActions.GetTextLayoutResult]
-        .action
-        ?.invoke(layouts)
-    return layouts.first().layoutInput.style.fontSize
   }
 
   @Test

@@ -1,23 +1,17 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.signOut
 
 import android.content.Context
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -38,11 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowToast
-
-/** Pixel inside a button, past its border and before its text, as in `AuthenticationUtilsTest`. */
-private const val CONTAINER_X = 24
 
 @RunWith(RobolectricTestRunner::class)
 class SignOutScreenTest {
@@ -50,7 +40,6 @@ class SignOutScreenTest {
 
   private lateinit var viewModel: SignOutViewModel
   private lateinit var stateFlow: MutableStateFlow<SignOutUIState>
-  private lateinit var colors: ColorScheme
 
   private var signedOutCount = 0
   private var backCount = 0
@@ -69,7 +58,6 @@ class SignOutScreenTest {
   private fun setScreen(isPatient: Boolean = false) {
     composeTestRule.setContent {
       AmberAppTheme {
-        colors = MaterialTheme.colorScheme
         SignOutScreen(
             isPatient = isPatient,
             viewModel = viewModel,
@@ -136,26 +124,6 @@ class SignOutScreenTest {
     composeTestRule.onNodeWithTag(SignOutTestTags.UNSENT_WARNING).assertDoesNotExist()
     // A patient adds nothing that could be unsent
     verify(exactly = 0) { viewModel.checkUnsentChanges() }
-  }
-
-  @Test
-  @GraphicsMode(GraphicsMode.Mode.NATIVE) // captureToImage needs real drawing
-  fun patientSignOutButtonUsesTheMainStyle() {
-    setScreen(isPatient = true)
-
-    // Signing out can be undone: the button has the main style, not the red delete one
-    assertEquals(
-        colors.tertiaryContainer,
-        composeTestRule.onNodeWithTag(SignOutTestTags.BUTTON).containerColor(),
-    )
-  }
-
-  /**
-   * Color inside the button, past its border and before its text, like `AuthenticationUtilsTest`.
-   */
-  private fun SemanticsNodeInteraction.containerColor(): Color {
-    val pixels = captureToImage().toPixelMap()
-    return pixels[CONTAINER_X, pixels.height / 2]
   }
 
   @Test

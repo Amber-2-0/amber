@@ -86,7 +86,7 @@ fun ProfilePhotoPicker(
       Box(
           Modifier.size(SURFACE_BIG)
               .clip(CircleShape)
-              .background(MaterialTheme.colorScheme.secondaryContainer)
+              .background(MaterialTheme.colorScheme.tertiary)
               .clickable(
                   enabled = canOpen,
                   onClickLabel = stringResource(R.string.createProfileAddPhoto),
@@ -116,13 +116,13 @@ fun ProfilePhotoPicker(
           Icon(
               Icons.Outlined.Person,
               contentDescription = null,
-              tint = MaterialTheme.colorScheme.onSecondaryContainer,
+              tint = MaterialTheme.colorScheme.onTertiary,
           )
         } else {
           Text(
               name.trim().take(1).uppercase(LocalConfiguration.current.locales[0]),
               style = MaterialTheme.typography.titleMedium,
-              color = MaterialTheme.colorScheme.onSecondaryContainer,
+              color = MaterialTheme.colorScheme.onTertiary,
           )
         }
       }
@@ -151,8 +151,7 @@ fun ProfilePhotoPicker(
     Text(
         stringResource(R.string.createProfileAddPhotoOptional),
         style = MaterialTheme.typography.bodyMedium,
-        // A patient reads this screen too: the text keeps the enhanced contrast
-        color = MaterialTheme.colorScheme.onBackground,
+        color = MaterialTheme.colorScheme.outline,
     )
   }
 }

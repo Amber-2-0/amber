@@ -1,5 +1,4 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar.reminder
 
@@ -95,13 +94,7 @@ class AppointmentRemindersTest {
           .assertIsDisplayed()
     }
     composeTestRule.onNodeWithTag(AppointmentRemindersTestTags.ADD_BUTTON).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(AppointmentRemindersTestTags.HINT).assertIsDisplayed()
-    composeTestRule.onNodeWithText(hint()).assertIsDisplayed()
-    composeTestRule
-        .onNodeWithContentDescription(
-            resources.getString(R.string.displayInformationIconDefaultDescription)
-        )
-        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(AppointmentRemindersTestTags.HINT).assertTextEquals(hint())
   }
 
   @Test
@@ -175,8 +168,7 @@ class AppointmentRemindersTest {
     }
     composeTestRule.onNodeWithTag(AppointmentRemindersTestTags.LIST).assertDoesNotExist()
     composeTestRule.onNodeWithTag(AppointmentRemindersTestTags.ADD_BUTTON).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(AppointmentRemindersTestTags.HINT).assertIsDisplayed()
-    composeTestRule.onNodeWithText(hint()).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(AppointmentRemindersTestTags.HINT).assertTextEquals(hint())
   }
 
   @Test

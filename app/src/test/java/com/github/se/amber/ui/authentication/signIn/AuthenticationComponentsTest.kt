@@ -1,6 +1,5 @@
 // Written by nehachak1, with assistance fromClaude Code
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication.signIn
 
@@ -123,20 +122,6 @@ class AuthenticationComponentsTest {
     }
 
     composeTestRule.onNodeWithTag(BUTTON).assertTextEquals("Sign in with Google")
-    composeTestRule
-        .onNodeWithTag(AuthenticationComponentTestTags.BUTTON_LEADING_ICON, useUnmergedTree = true)
-        .assertIsDisplayed()
-  }
-
-  @Test
-  fun buttonWithoutLeadingIconShowsNoIcon() {
-    composeTestRule.setContent {
-      AuthenticationButton(modifier = Modifier.testTag(BUTTON), text = "Continue")
-    }
-
-    composeTestRule
-        .onNodeWithTag(AuthenticationComponentTestTags.BUTTON_LEADING_ICON, useUnmergedTree = true)
-        .assertDoesNotExist()
   }
 
   @Test

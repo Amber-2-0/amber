@@ -277,10 +277,8 @@ class MapScreenTest {
 
     // Assert: the map, position card, title, and selected navigation tab are visible.
     composeTestRule.onNodeWithTag(MapScreenTestTags.GOOGLE_MAP).assertIsDisplayed()
-    // By tag: the "Map" tab label of the bottom bar has the same text as the title
     composeTestRule
-        .onNodeWithTag(MapScreenTestTags.TITLE)
-        .assertTextEquals(composeTestRule.activity.getString(R.string.screenTitlePatientMap))
+        .onNodeWithText(composeTestRule.activity.getString(R.string.screenTitlePatientMap))
         .assertIsDisplayed()
     composeTestRule.onNodeWithTag(MapTestTags.POSITION_CARD).assertIsDisplayed()
     composeTestRule

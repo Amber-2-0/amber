@@ -12,10 +12,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -49,7 +46,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -252,51 +248,14 @@ class UploadTranslationTest {
   }
 
   @Test
-  fun uploadMenuGroupsItsRowsUnderFrenchHeadings() {
-    val viewModel = UploadViewModel()
-    composeTestRule.setContent { UploadScreen(viewModel = viewModel) }
-
-    composeTestRule.onNodeWithText(context.getString(R.string.uploadSectionAdd)).assertIsDisplayed()
-    translations.assertTranslated(R.string.uploadSectionAdd)
-    composeTestRule.onNodeWithText(context.getString(R.string.uploadSectionSee)).assertExists()
-    translations.assertTranslated(R.string.uploadSectionSee)
-    composeTestRule.onNodeWithText(context.getString(R.string.uploadSeeAudios)).assertExists()
-    translations.assertTranslated(R.string.uploadSeeAudios)
-    composeTestRule.onNodeWithText(context.getString(R.string.uploadSeeTexts)).assertExists()
-    translations.assertTranslated(R.string.uploadSeeTexts)
-
-    // The upload rows are under the first heading, the rows that show media under the second
-    val addTop = topOf(UploadTestTags.ADD_SECTION)
-    val uploadPictureTop = topOf(UploadTestTags.UPLOAD_PICTURE_BUTTON)
-    val uploadTextTop = topOf(UploadTestTags.UPLOAD_TEXT_BUTTON)
-    val seeTop = topOf(UploadTestTags.SEE_SECTION)
-    val seePictureTop = topOf(UploadTestTags.SEE_PICTURE_BUTTON)
-    assertTrue(addTop < uploadPictureTop)
-    assertTrue(uploadTextTop < seeTop)
-    assertTrue(seeTop < seePictureTop)
-  }
-
-  @Test
   fun datePickerLabelsAndMonthErrorAreInFrench() {
     composeTestRule.setContent { DisplayScrollableDatePicker(initialDate = MemoryDate(2020)) }
 
-    // "Date" is the same word in both languages
-    composeTestRule
-        .onNodeWithTag(DatePickerTestTags.TITLE)
-        .assertTextEquals(context.getString(R.string.datePickerTitle))
-
     composeTestRule.onNodeWithText(context.getString(R.string.datePickerYear)).assertIsDisplayed()
     translations.assertTranslated(R.string.datePickerYear)
-    // Empty month/day show the label both on the outline and as a grey placeholder.
-    composeTestRule
-        .onAllNodesWithText(context.getString(R.string.datePickerMonth))
-        .onFirst()
-        .assertIsDisplayed()
+    composeTestRule.onNodeWithText(context.getString(R.string.datePickerMonth)).assertIsDisplayed()
     translations.assertTranslated(R.string.datePickerMonth)
-    composeTestRule
-        .onAllNodesWithText(context.getString(R.string.datePickerDay))
-        .onFirst()
-        .assertIsDisplayed()
+    composeTestRule.onNodeWithText(context.getString(R.string.datePickerDay)).assertIsDisplayed()
     translations.assertTranslated(R.string.datePickerDay)
     composeTestRule.onNodeWithTag(DatePickerTestTags.box(DateField.DAY)).performClick()
     composeTestRule
@@ -385,6 +344,4 @@ class UploadTranslationTest {
           )
         }
   }
-
-  private fun topOf(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
 }

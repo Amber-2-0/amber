@@ -1,5 +1,4 @@
 // Written by Alaabrine, with assistance from Cursor.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload
 
@@ -14,7 +13,6 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -50,7 +48,7 @@ class DisplayButtonTest {
   }
 
   @Test
-  fun displayButtonShowsLabelIconChevronAndInvokesClick() {
+  fun displayButtonShowsLabelIconAndInvokesClick() {
     var clicks = 0
     composeTestRule.setContent {
       AmberAppTheme {
@@ -68,14 +66,9 @@ class DisplayButtonTest {
         .onNodeWithTag(BUTTON_TAG)
         .assertIsDisplayed()
         .assertTextContains(SAMPLE_TEXT)
+        .assertContentDescriptionEquals(SAMPLE_DESCRIPTION)
         .assertHasClickAction()
         .performClick()
-    composeTestRule
-        .onNodeWithTag(DisplayBoxWithIconTextTestTags.ICON, useUnmergedTree = true)
-        .assertContentDescriptionEquals(SAMPLE_DESCRIPTION)
-    composeTestRule
-        .onNodeWithTag(DisplayBoxWithIconTextTestTags.CHEVRON, useUnmergedTree = true)
-        .assertIsDisplayed()
 
     assertEquals(1, clicks)
   }

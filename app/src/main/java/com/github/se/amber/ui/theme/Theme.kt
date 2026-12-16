@@ -1,16 +1,13 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.theme
 
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -25,125 +22,85 @@ import androidx.core.view.WindowCompat
 /**
  * Amber Color Scheme for dark Mode
  *
- * Every role a Material component reads is set, so none falls back to Material's purple baseline.
- * See [LightColorScheme] for what each role is used for.
+ * If an element doesn't fit inside one of the description, use the color define in [Color]
  */
-internal val DarkColorScheme =
+private val DarkColorScheme =
     darkColorScheme(
-        primary = cyan,
-        onPrimary = deepCyan,
-        primaryContainer = tealGreen,
-        onPrimaryContainer = Color.White,
-        inversePrimary = tealGreen,
-        secondary = lightCyan,
-        onSecondary = deepCyan,
-        secondaryContainer = backCyan,
-        onSecondaryContainer = deepCyan,
-        tertiary = lightGray,
-        onTertiary = darkCyan,
-        tertiaryContainer = tealGreen,
-        onTertiaryContainer = Color.White,
-        background = deepCyan,
+        background = darkCyan,
         onBackground = Color.White,
-        surface = deepCyan,
-        onSurface = Color.White,
 
-        /** Muted panel behind a text story card */
-        surfaceVariant = cyanSurfaceHighest,
-        onSurfaceVariant = mistCyan,
-        surfaceTint = cyan,
-        inverseSurface = lightGray,
-        inverseOnSurface = darkCyan,
-        error = salmon,
-        onError = maroon,
-        errorContainer = darkRed,
-        onErrorContainer = paleRust,
-        outline = cyanOutline,
-        outlineVariant = cyanOutlineSoft,
-        scrim = Color.Black,
-        surfaceBright = cyanSurfaceHighest,
-        surfaceDim = deepCyan,
-        surfaceContainerLowest = cyanSurfaceLowest,
-        surfaceContainerLow = cyanSurfaceLow,
-        surfaceContainer = cyanSurface,
-        surfaceContainerHigh = darkCyan,
-        surfaceContainerHighest = cyanSurfaceHighest,
+        /** Main Title */
+        primary = cyan,
+        onPrimary = Color.Black,
+
+        /** Secondary Title, selected icon */
+        secondary = lightGray,
+        onSecondary = darkCyan,
+
+        /** Selected Chips */
+        secondaryContainer = backCyan,
+
+        /** Button, unselected icon */
+        tertiary = lightCyan,
+        onTertiary = darkCyan,
+
+        /** Unselected Chips */
+        tertiaryContainer = lightGray,
+
+        /**
+         * Muted gray panel behind a text story card. No other role pairs lightGray (light) with
+         * darkGray (dark); tertiaryContainer stays lightGray in both themes for chips.
+         */
+        surfaceVariant = darkGray,
+
+        /** Gray text, comments */
+        outline = Color.White,
+        surface = darkCyan,
+        onSurface = Color.White,
+        error = backCyan,
+        /** Text on a button filled with the error color, like the text of the usual buttons. */
+        onError = darkCyan,
     )
 
 /**
  * Amber Color Scheme for light Mode
  *
- * A container color always goes with its `on` color: text on `primary` is `onPrimary`.
+ * If an element doesn't fit inside one of the description, use the color define in [Color]
  */
-internal val LightColorScheme =
+private val LightColorScheme =
     lightColorScheme(
-        /** Main title, filled button */
+        background = Color.White,
+        onBackground = Color.Black,
+
+        /** Main Title */
         primary = darkOrange,
-        onPrimary = Color.White,
+        onPrimary = Color.Black,
 
-        /** Highlighted card */
-        primaryContainer = paleRust,
-        onPrimaryContainer = maroon,
-        inversePrimary = salmon,
-
-        /** Secondary title */
+        /** Secondary Title, selected icon */
         secondary = orange,
         onSecondary = Color.Black,
 
-        /** Selected chip, selected tab indicator, icon circle */
+        /** Selected chips */
         secondaryContainer = backOrange,
-        onSecondaryContainer = deepBrown,
 
-        /** Accent */
+        /** Button, unselected icon */
         tertiary = lightOrange,
-        onTertiary = deepBrown,
-        tertiaryContainer = paleAmber,
-        onTertiaryContainer = deepBrown,
-        background = warmWhite,
-        onBackground = warmBlack,
-        surface = warmWhite,
-        onSurface = warmBlack,
+        onTertiary = Color.Black,
 
-        /** Muted panel behind a text story card */
-        surfaceVariant = warmSurfaceHighest,
+        /** Unselected Chips */
+        tertiaryContainer = lightGray,
 
-        /** Muted text, unselected icon */
-        onSurfaceVariant = warmGray,
-        surfaceTint = darkOrange,
-        inverseSurface = warmCharcoal,
-        inverseOnSurface = warmSurfaceLow,
-        error = red,
-        onError = Color.White,
-        errorContainer = paleRust,
-        onErrorContainer = maroon,
+        /**
+         * Muted gray panel behind a text story card. No other role pairs lightGray (light) with
+         * darkGray (dark); tertiaryContainer stays lightGray in both themes for chips.
+         */
+        surfaceVariant = lightGray,
 
-        /** Border that must be seen, e.g. around a text field */
-        outline = warmOutline,
-
-        /** Decorative border, divider */
-        outlineVariant = warmOutlineSoft,
-        scrim = Color.Black,
-        surfaceBright = warmWhite,
-        surfaceDim = warmSurfaceDim,
-        surfaceContainerLowest = Color.White,
-        surfaceContainerLow = warmSurfaceLow,
-
-        /** Card, list row, bottom navigation bar */
-        surfaceContainer = warmSurface,
-
-        /** Dialog */
-        surfaceContainerHigh = warmSurfaceHigh,
-        surfaceContainerHighest = warmSurfaceHighest,
-    )
-
-/** Corner radii of the Material components, from the smallest component to the largest. */
-private val AmberShapes =
-    Shapes(
-        extraSmall = RoundedCornerShape(ROUND_CORNER_MINI),
-        small = RoundedCornerShape(ROUND_CORNER_SMALL),
-        medium = RoundedCornerShape(ROUND_CORNER),
-        large = RoundedCornerShape(ROUND_CORNER_BIG),
-        extraLarge = RoundedCornerShape(ROUND_CORNER_ENORMOUS),
+        /** Gray text, comments */
+        outline = darkGray,
+        surface = Color.White,
+        onSurface = Color.Black,
+        error = darkOrange,
     )
 
 @Composable
@@ -169,10 +126,5 @@ fun AmberAppTheme(
     }
   }
 
-  MaterialTheme(
-      colorScheme = colorScheme,
-      shapes = AmberShapes,
-      typography = AmberTypography,
-      content = content,
-  )
+  MaterialTheme(colorScheme = colorScheme, content = content)
 }

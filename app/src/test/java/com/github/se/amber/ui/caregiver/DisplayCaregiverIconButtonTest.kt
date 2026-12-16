@@ -1,21 +1,14 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
 import android.content.Context
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -36,8 +29,6 @@ class DisplayCaregiverIconButtonTest {
 
   @get:Rule val composeTestRule = createComposeRule()
 
-  private lateinit var colors: ColorScheme
-
   /** Text of [id] in the current test language. */
   private fun string(id: Int): String =
       ApplicationProvider.getApplicationContext<Context>().getString(id)
@@ -50,27 +41,6 @@ class DisplayCaregiverIconButtonTest {
         .onNodeWithTag(DisplayCaregiverIconButtonTestTags.BUTTON)
         .assertIsDisplayed()
         .assertIsEnabled()
-  }
-
-  @Test
-  fun eachStyleHasItsColors() {
-    composeTestRule.setContent {
-      AmberAppTheme(dynamicColor = false) {
-        colors = MaterialTheme.colorScheme
-        Column {
-          CaregiverIconButtonStyle.entries.forEach {
-            DisplayCaregiverIconButton(testTag = it.name, buttonStyle = it)
-          }
-        }
-      }
-    }
-    assertEquals(colors.tertiary, colorAt(CaregiverIconButtonStyle.MAIN))
-    assertEquals(colors.tertiaryContainer, colorAt(CaregiverIconButtonStyle.PEACH))
-  }
-
-  private fun colorAt(style: CaregiverIconButtonStyle): Color {
-    val pixels = composeTestRule.onNodeWithTag(style.name).captureToImage().toPixelMap()
-    return pixels[CONTAINER_X, pixels.height / 2]
   }
 
   @Test
@@ -150,10 +120,5 @@ class DisplayCaregiverIconButtonTest {
     composeTestRule
         .onNodeWithTag(DisplayCaregiverIconButtonTestTags.BUTTON)
         .assertContentDescriptionEquals(string(R.string.caregiverIconButtonAdd))
-  }
-
-  private companion object {
-    /** Inside the circle, past the edge and before the icon. */
-    const val CONTAINER_X = 8
   }
 }

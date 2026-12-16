@@ -2,7 +2,6 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -39,7 +38,6 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.AudioRecordingState
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
-import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
@@ -140,10 +138,6 @@ class UploadAudiosAndroidTest {
     tagged(UploadAudioScreenTestTags.RECORD_AUDIO).assertIsDisplayed()
     tagged(UploadAudioScreenTestTags.RECORDING).assertDoesNotExist()
     tagged(UploadAudioScreenTestTags.AUDIO_RECORDED).assertDoesNotExist()
-    // Record stays on this screen, so no navigation chevron.
-    composeTestRule
-        .onNodeWithTag(DisplayBoxWithIconTextTestTags.CHEVRON, useUnmergedTree = true)
-        .assertDoesNotExist()
   }
 
   @Test

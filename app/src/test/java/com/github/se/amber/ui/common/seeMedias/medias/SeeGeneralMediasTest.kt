@@ -1,22 +1,17 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.seeMedias.medias
 
 import android.content.Context
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -83,15 +78,7 @@ class SeeGeneralMediasTest {
 
     fun card(id: String) = "general_card_$id"
 
-    fun panel(id: String) = "general_card_${id}_panel"
-
     fun item(id: String) = "general_item_$id"
-  }
-
-  // Fixture copy from DisplayMediaMessagePreview (preview-only, not string resources).
-  private companion object {
-    const val PREVIEW_EMPTY_MESSAGE = "There are no pictures yet."
-    const val PREVIEW_ERROR_MESSAGE = "Failed to load the media."
   }
 
   // Existing strings are reused: the shared screen does not care which ones it gets
@@ -464,29 +451,6 @@ class SeeGeneralMediasTest {
   }
 
   @Test
-  fun content_memory_panel_uses_gray_surfaceContainer_not_red() {
-    var expectedPanel: Color = Color.Unspecified
-    var expectedBorder: Color = Color.Unspecified
-    uiState.value = content(first)
-    composeTestRule.setContent {
-      CompositionLocalProvider(LocalViewModelStoreOwner provides mediaCardOwner) {
-        AmberAppTheme(dynamicColor = false) {
-          expectedPanel = MaterialTheme.colorScheme.surfaceContainer
-          expectedBorder = MaterialTheme.colorScheme.onSurface
-          SeeGeneralMedias(uiState = uiState.value, config = config) { item, _, modifier ->
-            Text(text = "item ${item.id}", modifier = modifier.testTag(Tags.item(item.id)))
-          }
-        }
-      }
-    }
-
-    val pixels = composeTestRule.onNodeWithTag(Tags.panel("a1")).captureToImage().toPixelMap()
-    // Inside the black edge, past the border and before the media content.
-    assertEquals(expectedPanel, pixels[8, pixels.height / 2])
-    assertEquals(expectedBorder, pixels[1, pixels.height / 2])
-  }
-
-  @Test
   fun item_content_receives_the_care_circle_of_the_state() {
     setContent(content(first))
 
@@ -627,15 +591,6 @@ class SeeGeneralMediasTest {
 
     composeTestRule.onNodeWithTag(Tags.TITLE).assertTextEquals("Voir les audios")
     composeTestRule.onNodeWithTag(Tags.EMPTY).assertTextEquals("Il n'y a pas encore d'audios.")
-  }
-
-  @Test
-  fun media_message_preview_shows_empty_and_error_messages() {
-    // Renders DisplayMediaMessagePreview so Sonar covers the preview lines on new code.
-    composeTestRule.setContent { DisplayMediaMessagePreview() }
-
-    composeTestRule.onNodeWithText(PREVIEW_EMPTY_MESSAGE).assertIsDisplayed()
-    composeTestRule.onNodeWithText(PREVIEW_ERROR_MESSAGE).assertIsDisplayed()
   }
 
   @Test

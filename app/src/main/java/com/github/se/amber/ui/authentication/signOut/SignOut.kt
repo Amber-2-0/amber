@@ -1,12 +1,11 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication.signOut
 
@@ -20,9 +19,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +67,7 @@ object SignOutTestTags {
  * @param onSignedOut Called once sign-out succeeds.
  * @param onBack Called when the user cancels from the top bar.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SignOutScreen(
     isPatient: Boolean = true,
@@ -101,8 +101,6 @@ fun SignOutScreen(
   }
 
   Scaffold(
-      containerColor = MaterialTheme.colorScheme.background,
-      contentColor = MaterialTheme.colorScheme.onBackground,
       topBar = {
         CancelTopBar(
             title = stringResource(R.string.signOutTitle),
@@ -122,45 +120,27 @@ fun SignOutScreen(
               verticalArrangement = Arrangement.spacedBy(padding, Alignment.CenterVertically),
               horizontalAlignment = Alignment.CenterHorizontally,
           ) {
-            // The explanation is on a calm card, so the one button below is the only action
-            // Orange, like the selected tab: signing out is ordinary, not a deletion
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ) {
+            Text(
+                text = stringResource(R.string.signOutExplanation),
+                color = MaterialTheme.colorScheme.onBackground,
+                style = textStyle,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().testTag(SignOutTestTags.EXPLANATION),
+            )
+            if (!isPatient && uiState.hasUnsentChanges) {
               Text(
-                  text = stringResource(R.string.signOutExplanation),
+                  text = stringResource(R.string.signOutUnsentWarning),
+                  color = MaterialTheme.colorScheme.error,
                   style = textStyle,
                   textAlign = TextAlign.Center,
-                  modifier =
-                      Modifier.fillMaxWidth().padding(padding).testTag(SignOutTestTags.EXPLANATION),
+                  modifier = Modifier.fillMaxWidth().testTag(SignOutTestTags.UNSENT_WARNING),
               )
-            }
-            if (!isPatient && uiState.hasUnsentChanges) {
-              Surface(
-                  shape = MaterialTheme.shapes.large,
-                  color = MaterialTheme.colorScheme.errorContainer,
-                  contentColor = MaterialTheme.colorScheme.onErrorContainer,
-              ) {
-                Text(
-                    text = stringResource(R.string.signOutUnsentWarning),
-                    style = textStyle,
-                    textAlign = TextAlign.Center,
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .padding(padding)
-                            .testTag(SignOutTestTags.UNSENT_WARNING),
-                )
-              }
             }
             DisplayAuthenticationButton(
                 isPatient = isPatient,
                 text = stringResource(R.string.signOutButton),
                 onClick = viewModel::signOut,
                 enabled = !uiState.signedOut && !uiState.isSigningOut,
-                // Signing in again undoes it, so a patient gets the main style, not the red one
-                isIrreversible = false,
                 testTag = SignOutTestTags.BUTTON,
             )
           }
