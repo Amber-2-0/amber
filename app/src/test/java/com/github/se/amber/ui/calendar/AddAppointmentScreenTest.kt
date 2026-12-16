@@ -1,9 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -615,6 +614,7 @@ class AddAppointmentScreenTest {
                 attendeeOptions =
                     mapOf("user1" to UiText.Dynamic("Alex"), "user2" to UiText.Dynamic("Blake")),
                 attendeeIds = setOf("user1"),
+                isLoadingAttendees = false,
             )
         )
     showScreen(viewModel)

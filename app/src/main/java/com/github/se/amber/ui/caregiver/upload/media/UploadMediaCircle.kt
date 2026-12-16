@@ -16,15 +16,12 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.common.people.peopleOf
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -148,15 +145,7 @@ internal class UploadCircle(
    * @param circle The loaded care circle.
    */
   private suspend fun loadMembers(circle: CareCircle) {
-    _members.value = coroutineScope {
-      circle.memberIds
-          .map { uid ->
-            async { profileRepo.getProfile(uid).getOrNull()?.let { uid to it.person } }
-          }
-          .awaitAll()
-          .filterNotNull()
-          .toMap()
-    }
+    _members.value = profileRepo.peopleOf(circle.memberIds)
     _isLoading.value = false
   }
 

@@ -1,9 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -40,7 +39,6 @@ import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
-import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import com.github.se.amber.ui.calendar.repeat.DEFAULT_RECURRENCE_END_YEARS
@@ -50,6 +48,7 @@ import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.common.location.pickablePlaces
 import com.github.se.amber.ui.common.people.attendeeCandidateIds
+import com.github.se.amber.ui.common.people.peopleOf
 import com.github.se.amber.ui.common.people.peopleOptions
 import com.github.se.amber.ui.utils.UiText
 import java.time.Clock
@@ -58,10 +57,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -156,6 +152,7 @@ data class AppointmentRepeatUIState(
  * @property attendeeOptions circle members who can come along (not the patient), keyed by uid and
  *   labelled for the signed-in user. Empty until the circle and profiles are loaded.
  * @property attendeeIds the member uids currently selected as attendees.
+ * @property isLoadingAttendees true until the member chips are loaded or the load failed.
  */
 data class AddAppointmentUIState(
     val title: String = "",
@@ -170,6 +167,7 @@ data class AddAppointmentUIState(
     val savedPlaceNamesById: Map<String, String> = emptyMap(),
     val attendeeOptions: Map<String, UiText> = emptyMap(),
     val attendeeIds: Set<String> = emptySet(),
+    val isLoadingAttendees: Boolean = true,
 ) {
   /** The whole hours of [durationMinutes], shown in the duration picker. */
   val durationHourPart: Int
@@ -207,9 +205,11 @@ sealed interface AddAppointmentEvent {
  *
  * @param appointmentRepo The repository used to save the appointment.
  * @param authRepo The repository used to access the currently authenticated user.
- * @param profileRepo The repository used to load the authenticated user's profile.
+ * @param profileRepo The repository used to load the authenticated user's profile and attendee
+ *   member names.
  * @param activeCircleRepo The repository used to find the care circle the user is working in.
- * @param careCircleRepo The repository used to load that care circle, which the appointment needs.
+ * @param careCircleRepo The repository used to load that care circle for the appointment, its saved
+ *   places, and its attendee members.
  * @param placeRepo The repository used to find real places from what the user types.
  * @param clock Gives the current time, the default start of the appointment, and the time zone it
  *   is saved in. Defaults to the phone's.
@@ -442,43 +442,56 @@ open class AddAppointmentViewModel(
   }
 
   /**
-   * Loads the active circle's saved places and the member chips for attendees. A failure only
-   * leaves those empty: the place can still be searched, and the add reports its own errors.
+   * Loads the active circle's saved places and the member chips for attendees. Saved places are
+   * published as soon as the circle is read. A failure loading attendees only clears the loading
+   * flag: the places stay, the place can still be searched, and the add reports its own errors.
    */
   private fun loadCircleExtras() {
     viewModelScope.launch {
       try {
         val circleId =
-            findActiveCircleId(authRepo, profileRepo, activeCircleRepo).getOrNull() ?: return@launch
-        val circle = careCircleRepo.getCircle(circleId).getOrNull() ?: return@launch
+            findActiveCircleId(authRepo, profileRepo, activeCircleRepo).getOrNull()
+                ?: run {
+                  _uiState.update { it.copy(isLoadingAttendees = false) }
+                  return@launch
+                }
+        val circle =
+            careCircleRepo.getCircle(circleId).getOrNull()
+                ?: run {
+                  _uiState.update { it.copy(isLoadingAttendees = false) }
+                  return@launch
+                }
         savedPlaces = circle.pickablePlaces()
-        val candidateIds = circle.attendeeCandidateIds()
-        val members = loadMemberPeople(candidateIds)
-        val viewerUid = authRepo.currentUser?.uid
-        val options = circle.peopleOptions(candidateIds, members, viewerUid)
-        val defaultAttendees = viewerUid?.takeIf { it in options.keys }?.let { setOf(it) }.orEmpty()
-        _uiState.update { state ->
-          state.copy(
-              savedPlaceNamesById = savedPlaces.mapValues { it.value.name },
-              attendeeOptions = options,
-              attendeeIds = defaultAttendees,
-          )
+        _uiState.update {
+          it.copy(savedPlaceNamesById = savedPlaces.mapValues { place -> place.value.name })
+        }
+        try {
+          val candidateIds = circle.attendeeCandidateIds()
+          val members = profileRepo.peopleOf(candidateIds)
+          val viewerUid = authRepo.currentUser?.uid
+          val options = circle.peopleOptions(candidateIds, members, viewerUid)
+          val defaultAttendees =
+              viewerUid?.takeIf { it in options.keys }?.let { setOf(it) }.orEmpty()
+          _uiState.update {
+            it.copy(
+                attendeeOptions = options,
+                attendeeIds = defaultAttendees,
+                isLoadingAttendees = false,
+            )
+          }
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          Log.e(TAG, "Loading the attendees failed", e)
+          _uiState.update { it.copy(isLoadingAttendees = false) }
         }
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
         Log.e(TAG, "Loading the saved places or attendees failed", e)
+        _uiState.update { it.copy(isLoadingAttendees = false) }
       }
     }
-  }
-
-  /** Reads profiles for [uids] so attendee chips can show names. Failures leave that uid out. */
-  private suspend fun loadMemberPeople(uids: List<String>): Map<String, Person> = coroutineScope {
-    uids
-        .map { uid -> async { profileRepo.getProfile(uid).getOrNull()?.let { uid to it.person } } }
-        .awaitAll()
-        .filterNotNull()
-        .toMap()
   }
 
   /**

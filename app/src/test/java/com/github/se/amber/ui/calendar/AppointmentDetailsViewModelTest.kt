@@ -37,7 +37,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -219,8 +218,25 @@ class AppointmentDetailsViewModelTest {
     val viewModel = signedInViewModel()
     viewModel.showAppointment(appointment.copy(attendeeIds = emptyList()))
     advanceUntilIdle()
-    assertTrue(viewModel.uiState.value.attendeeNames.isEmpty())
+    assertEquals(emptyList<UiText>(), viewModel.uiState.value.attendeeNames)
     coVerify(exactly = 0) { signedIn.careCircleRepo.getCircle(any()) }
+  }
+
+  @Test
+  fun showAppointmentKeepsAttendeeNamesNullWhileTheyLoad() = runTest {
+    val circleReady = CompletableDeferred<Result<CareCircle>>()
+    coEvery { signedIn.careCircleRepo.getCircle(CIRCLE) } coAnswers { circleReady.await() }
+    stubMemberProfile(UID, "Alex")
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID)))
+    assertNull(viewModel.uiState.value.attendeeNames)
+    circleReady.complete(
+        Result.success(
+            CareCircle(id = CIRCLE, patientId = PATIENT, memberIds = listOf(UID, PATIENT))
+        )
+    )
+    advanceUntilIdle()
+    assertEquals(listOf(UiText.Dynamic("Alex")), viewModel.uiState.value.attendeeNames)
   }
 
   @Test
@@ -241,22 +257,24 @@ class AppointmentDetailsViewModelTest {
   }
 
   @Test
-  fun showAppointmentLeavesAttendeeNamesEmptyWhenTheCircleCannotBeRead() = runTest {
+  fun showAppointmentFallsBackToUnknownLabelsWhenTheCircleCannotBeRead() = runTest {
     coEvery { signedIn.careCircleRepo.getCircle(CIRCLE) } returns
         Result.failure(RuntimeException("offline"))
     val viewModel = signedInViewModel()
     viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID)))
     advanceUntilIdle()
-    assertTrue(viewModel.uiState.value.attendeeNames.isEmpty())
+    assertEquals(listOf(unknownMemberLabel(1)), viewModel.uiState.value.attendeeNames)
+    coVerify { signedIn.careCircleRepo.getCircle(CIRCLE) }
   }
 
   @Test
-  fun showAppointmentLeavesAttendeeNamesEmptyWhenReadingTheCircleThrows() = runTest {
+  fun showAppointmentFallsBackToUnknownLabelsWhenReadingTheCircleThrows() = runTest {
     coEvery { signedIn.careCircleRepo.getCircle(CIRCLE) } throws RuntimeException("boom")
     val viewModel = signedInViewModel()
     viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID)))
     advanceUntilIdle()
-    assertTrue(viewModel.uiState.value.attendeeNames.isEmpty())
+    assertEquals(listOf(unknownMemberLabel(1)), viewModel.uiState.value.attendeeNames)
+    coVerify { signedIn.careCircleRepo.getCircle(CIRCLE) }
   }
 
   @Test
@@ -271,12 +289,13 @@ class AppointmentDetailsViewModelTest {
   }
 
   @Test
-  fun showAppointmentLeavesAttendeeNamesEmptyWithoutASignedInUser() = runTest {
+  fun showAppointmentFallsBackToUnknownLabelsWithoutASignedInUser() = runTest {
     signedIn.signOut()
     val viewModel = signedInViewModel()
     viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID)))
     advanceUntilIdle()
-    assertTrue(viewModel.uiState.value.attendeeNames.isEmpty())
+    assertEquals(listOf(unknownMemberLabel(1)), viewModel.uiState.value.attendeeNames)
+    coVerify(exactly = 0) { signedIn.careCircleRepo.getCircle(any()) }
   }
 
   @Test
@@ -295,7 +314,7 @@ class AppointmentDetailsViewModelTest {
         )
     )
     advanceUntilIdle()
-    assertTrue(viewModel.uiState.value.attendeeNames.isEmpty())
+    assertEquals(emptyList<UiText>(), viewModel.uiState.value.attendeeNames)
   }
 
   private fun stubAttendeeCircle(vararg memberIds: String) {

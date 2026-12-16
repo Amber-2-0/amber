@@ -1,7 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -321,7 +321,6 @@ class AddAppointmentViewModelTest {
     dispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(setOf(UID, other), viewModel.uiState.value.attendeeOptions.keys)
-    assertFalse(PATIENT in viewModel.uiState.value.attendeeOptions)
   }
 
   @Test
@@ -331,6 +330,36 @@ class AddAppointmentViewModelTest {
     dispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(setOf(UID), viewModel.uiState.value.attendeeIds)
+  }
+
+  @Test
+  fun noAttendeeIsCheckedWhenTheSignedInUserIsNotAnOption() = runTest {
+    stubCircleWithMembers(PATIENT, "caregiver2")
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(emptySet<String>(), viewModel.uiState.value.attendeeIds)
+    assertFalse(viewModel.uiState.value.isLoadingAttendees)
+  }
+
+  @Test
+  fun attendeeChipsStayLoadingUntilMembersAreReady() = runTest {
+    val membersReady = CompletableDeferred<Result<UserProfile>>()
+    stubCircleWithMembers(UID, PATIENT, "caregiver2")
+    coEvery { profileRepo.getProfile(UID) } coAnswers { membersReady.await() }
+    val viewModel = viewModel()
+    assertTrue(viewModel.uiState.value.isLoadingAttendees)
+    membersReady.complete(
+        Result.success(
+            UserProfile(
+                uid = UID,
+                circleIds = listOf(CIRCLE),
+                person = Person(id = UID, firstName = UID),
+            )
+        )
+    )
+    dispatcher.scheduler.advanceUntilIdle()
+    assertFalse(viewModel.uiState.value.isLoadingAttendees)
   }
 
   @Test
@@ -369,6 +398,27 @@ class AddAppointmentViewModelTest {
         UiText.Resource(R.string.unknownMember, listOf(1)),
         viewModel.uiState.value.attendeeOptions[other],
     )
+  }
+
+  @Test
+  fun savedPlacesStillShowWhenAMemberProfileReadFails() = runTest {
+    val other = "caregiver2"
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns
+        Result.success(circleWithPlaces.copy(memberIds = listOf(UID, PATIENT, other)))
+    coEvery { profileRepo.getProfile(UID) } returns
+        Result.success(
+            UserProfile(
+                uid = UID,
+                circleIds = listOf(CIRCLE),
+                person = Person(id = UID, firstName = UID),
+            )
+        )
+    coEvery { profileRepo.getProfile(other) } throws IllegalStateException("boom")
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(mapOf(doctor.id to doctor.name), viewModel.uiState.value.savedPlaceNamesById)
+    assertFalse(viewModel.uiState.value.isLoadingAttendees)
   }
 
   @Test

@@ -200,17 +200,19 @@ fun AppointmentDetailsPopup(
           isMissing = uiState.notes == null,
           testTag = AppointmentDetailsTestTags.NOTES,
       )
-      AppointmentDetailsLine(
-          isPatient = isPatient,
-          icon = Icons.Outlined.People,
-          contentDescriptionRes = R.string.appointmentDetailsAttendeesIcon,
-          sentences =
-              uiState.attendeeNames
-                  .map { it.asString(resources) }
-                  .ifEmpty { listOf(stringResource(R.string.appointmentDetailsNoAttendees)) },
-          isMissing = uiState.attendeeNames.isEmpty(),
-          testTag = AppointmentDetailsTestTags.ATTENDEES,
-      )
+      uiState.attendeeNames?.let { names ->
+        AppointmentDetailsLine(
+            isPatient = isPatient,
+            icon = Icons.Outlined.People,
+            contentDescriptionRes = R.string.appointmentDetailsAttendeesIcon,
+            sentences =
+                names
+                    .map { it.asString(resources) }
+                    .ifEmpty { listOf(stringResource(R.string.appointmentDetailsNoAttendees)) },
+            isMissing = names.isEmpty(),
+            testTag = AppointmentDetailsTestTags.ATTENDEES,
+        )
+      }
       AppointmentDetailsLine(
           isPatient = isPatient,
           icon = Icons.Outlined.Notifications,

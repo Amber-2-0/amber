@@ -86,6 +86,7 @@ class AppointmentDetailsTest {
           end = start.plusMinutes(45),
           location = UiText.Dynamic("Rue du Lac 3"),
           notes = UiText.Dynamic("Bring the X-rays"),
+          attendeeNames = emptyList(),
           reminderMinutesBefore = listOf(24 * 60, 60),
       )
 
@@ -214,6 +215,7 @@ class AppointmentDetailsTest {
             end = null,
             location = null,
             notes = null,
+            attendeeNames = emptyList(),
             reminderMinutesBefore = emptyList(),
         )
     )
