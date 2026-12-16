@@ -4,6 +4,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
@@ -343,7 +344,8 @@ internal fun MapSearchField(
                   fillWidth = false,
               )
             }
-            state.hasSearched && state.suggestions.isEmpty() ->
+            // Long enough, neither searching nor failed: the query was looked up
+            state.suggestions.isEmpty() ->
                 MapSearchHint(stringResource(R.string.patientMapNoPlaceFound))
             else ->
                 state.suggestions.forEachIndexed { index, place ->

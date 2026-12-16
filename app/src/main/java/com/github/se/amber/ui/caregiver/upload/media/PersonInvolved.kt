@@ -4,8 +4,11 @@
 // Moved by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 package com.github.se.amber.ui.caregiver.upload.media
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,20 +49,27 @@ object DisplayWhoIsInvolvedTestTags {
   const val SELECT_PERSON_INVOLVED = "display_who_is_involved_selected_person_involved"
   const val ADD_PERSON = "display_who_is_involved_add_person"
   const val NO_PERSON_INVOLVED = "display_who_is_involved_no_person_involved"
+  const val LOADING = "display_who_is_involved_loading"
   private const val PERSON_INVOLVED = "display_who_is_involved_person_involved"
 
   fun personInvolved(id: String): String = "${PERSON_INVOLVED}_$id"
 }
 
 /**
- * Displays selectable chips for people who are involved in a media (picture, audio...). Displays a
- * button that allows the caregiver to add a person to be associated to this media: This person does
- * not have a userId, will be added to the care circle and will be an Instance of `Person`.
+ * Displays selectable chips for people who are involved in a media or an appointment. Optionally
+ * shows a "+" chip that opens the add-person dialog (upload screens only).
+ *
+ * While the people load, only the title and a loading indicator show: "no one" would be wrong, and
+ * a person can only be added to a loaded circle.
  *
  * @param options The available person IDs and labels.
  * @param shownIds The IDs of the people currently selected.
  * @param toggleShownId The callback used to select or deselect a person.
  * @param onAddPerson The callback invoked when the caregiver wants to add a new person.
+ * @param isLoading Whether the people of the care circle are still loading.
+ * @param allowAddPerson Whether the "+" chip is shown. Appointments pass false.
+ * @param titleRes The section title above the chips.
+ * @param emptyRes The message when [options] is empty.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -68,14 +79,25 @@ fun DisplayWhoIsInvolved(
     shownIds: Set<String> = emptySet(),
     toggleShownId: (String) -> Unit = {},
     onAddPerson: () -> Unit = {},
+    isLoading: Boolean = false,
+    allowAddPerson: Boolean = true,
+    @StringRes titleRes: Int = R.string.personInvolvedTitle,
+    @StringRes emptyRes: Int = R.string.personInvolvedEmpty,
 ) {
   Column {
     Text(
-        stringResource(R.string.personInvolvedTitle),
+        stringResource(titleRes),
         color = MaterialTheme.colorScheme.onBackground,
         style = MaterialTheme.typography.bodyLarge,
     )
-    if (options.isEmpty()) {
+    if (isLoading) {
+      CircularProgressIndicator(
+          modifier =
+              Modifier.align(Alignment.CenterHorizontally)
+                  .padding(CAREGIVER_PADDING_SMALL)
+                  .testTag(DisplayWhoIsInvolvedTestTags.LOADING)
+      )
+    } else if (options.isEmpty()) {
       Row(
           modifier =
               Modifier.fillMaxWidth()
@@ -98,13 +120,14 @@ fun DisplayWhoIsInvolved(
             contentAlignment = Alignment.Center,
         ) {
           Text(
-              text = stringResource(R.string.personInvolvedEmpty),
+              text = stringResource(emptyRes),
               color = MaterialTheme.colorScheme.onBackground,
               style = MaterialTheme.typography.bodyMedium,
           )
         }
-        // Display a button to add another person to the care circle
-        DisplayAddPersonChip(modifier = Modifier.fillMaxHeight(), onAddPerson = onAddPerson)
+        if (allowAddPerson) {
+          DisplayAddPersonChip(modifier = Modifier.fillMaxHeight(), onAddPerson = onAddPerson)
+        }
       }
     } else {
       FlowRow(
@@ -112,7 +135,6 @@ fun DisplayWhoIsInvolved(
           modifier =
               Modifier.fillMaxWidth().testTag(DisplayWhoIsInvolvedTestTags.SELECT_PERSON_INVOLVED),
       ) {
-        // Display a chip for each person associated to the media
         options.forEach { (id, label) ->
           FilterChip(
               selected = id in shownIds,
@@ -122,11 +144,13 @@ fun DisplayWhoIsInvolved(
               colors = selectableChipColors(),
           )
         }
-        DisplayAddPersonChip(
-            // Extra space on top of the one between the chips, to set the "+" apart from them
-            modifier = Modifier.padding(start = CAREGIVER_PADDING_SMALL),
-            onAddPerson = onAddPerson,
-        )
+        if (allowAddPerson) {
+          DisplayAddPersonChip(
+              // Extra space on top of the one between the chips, to set the "+" apart from them
+              modifier = Modifier.padding(start = CAREGIVER_PADDING_SMALL),
+              onAddPerson = onAddPerson,
+          )
+        }
       }
     }
   }

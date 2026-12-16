@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -7,6 +8,8 @@ import com.github.se.amber.R
 import com.github.se.amber.data.appointment.AppointmentWindow
 import com.github.se.amber.data.appointment.FakeUserAppointmentsObserver
 import com.github.se.amber.model.appointment.Appointment
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -54,7 +57,10 @@ class DayAppointmentsViewModelTest {
   // What is observed, whatever the day.
   private val observed = MutableStateFlow<Result<List<Appointment>>>(Result.success(appointments))
   private val observer = FakeUserAppointmentsObserver { observed }
-  private val viewModel = DayAppointmentsViewModel(appointmentsObserver = observer, zone = zone)
+
+  // 12 November 2026 at 23:30 UTC, already 13 November in Zurich: today is the zone's day.
+  private val clock = Clock.fixed(Instant.parse("2026-11-12T23:30:00Z"), zone)
+  private val viewModel = DayAppointmentsViewModel(appointmentsObserver = observer, clock = clock)
 
   @Before
   fun setUp() {
@@ -70,19 +76,14 @@ class DayAppointmentsViewModelTest {
   // ---------- before loading ----------
 
   @Test
-  fun listsNothingBeforeLoading() {
-    assertTrue(viewModel.uiState.value.appointments.isEmpty())
-  }
-
-  @Test
-  fun isLoadingBeforeLoading() {
-    assertTrue(viewModel.uiState.value.isLoading)
+  fun isLoadingWithNothingListedBeforeLoading() {
+    assertEquals(DayAppointmentsUIState(), viewModel.uiState.value)
   }
 
   @Test
   fun startsWithTheGivenState() {
     val state = DayAppointmentsUIState(isLoading = false)
-    assertEquals(state, DayAppointmentsViewModel(observer, zone, state).uiState.value)
+    assertEquals(state, DayAppointmentsViewModel(observer, clock, state).uiState.value)
   }
 
   // The default observer builds no repository until it is watched, so nothing is reached here.
@@ -110,12 +111,6 @@ class DayAppointmentsViewModelTest {
   }
 
   @Test
-  fun loadingEndsOnceTheAppointmentsArrive() {
-    viewModel.loadAppointments(day)
-    assertFalse(viewModel.uiState.value.isLoading)
-  }
-
-  @Test
   fun isLoadingUntilTheAppointmentsArrive() {
     observer.answer = { emptyFlow() }
     viewModel.loadAppointments(day)
@@ -136,9 +131,9 @@ class DayAppointmentsViewModelTest {
   }
 
   @Test
-  fun loadingWatchesTodayByDefault() {
+  fun loadingWatchesTheClocksDayByDefault() {
     viewModel.loadAppointments()
-    assertEquals(listOf(AppointmentWindow(LocalDate.now(), 1)), observer.windows)
+    assertEquals(listOf(AppointmentWindow(otherDay, 1)), observer.windows)
   }
 
   @Test

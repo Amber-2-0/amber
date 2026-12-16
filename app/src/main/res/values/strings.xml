@@ -2,7 +2,6 @@
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
-    <string name="title_activity_second" translatable="false">SecondActivity</string>
 
     <!-- Navigation -->
     <string name="navigationTabHome">Home</string>
@@ -302,6 +301,7 @@
     <string name="uploadMediaErrorAddPerson">Could not add person</string>
     <string name="uploadMediaErrorPersonWithoutId">This person wasn\'t saved, try again</string>
     <string name="uploadMediaErrorCannotTagPerson">This person was saved but can\'t be tagged: your community isn\'t loaded</string>
+    <string name="uploadMediaErrorPersonPhotoOffline">You\'re offline, so the photo can\'t be sent. Try again once you\'re back online.</string>
 
     <!-- Upload -->
     <string name="uploadTitle">Upload and See Media</string>
@@ -853,7 +853,19 @@
     <string name="savedPlacesErrorLoad">Failed to load the saved places.</string>
     <string name="savedPlacesErrorSave">Failed to save the place.</string>
     <string name="savedPlacesErrorDelete">Failed to delete the place.</string>
-    <string name="savedPlacesErrorSearch">Couldn\'t search for the address. Check your connection.</string>
     <string name="savedPlacesErrorSearchFailed">Couldn\'t search for the address. Try again later.</string>
     <string name="savedPlacesErrorStopped">The list stopped updating. Tap Retry before changing a place.</string>
+
+    <!-- Previews: design-time text only, never shown in the app, so not translated -->
+    <string name="previewButton" translatable="false">Button</string>
+    <string name="previewInformationFirstLine" translatable="false">First line of the hint.</string>
+    <string name="previewInformationSecondLine" translatable="false">Second line of the hint.</string>
+    <string name="previewInformationErrorMessage" translatable="false">An error message.</string>
+    <string name="previewAuthenticationHeading" translatable="false">Screen heading</string>
+    <string name="previewAuthenticationContinue" translatable="false">Continue</string>
+    <string name="previewAuthenticationDisabled" translatable="false">Disabled</string>
+    <string name="previewTextStoryShortTitle" translatable="false">Market day</string>
+    <string name="previewTextStoryShortBody" translatable="false">We bought fruit and flowers together.</string>
+    <string name="previewTextStoryLongTitle" translatable="false">A long text</string>
+    <string name="previewTextStoryLongLine" translatable="false">This text is long enough for Show more to appear in the preview.</string>
 </resources>

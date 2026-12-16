@@ -1,9 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -18,6 +18,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.media.MediaRepository
@@ -32,17 +34,19 @@ import com.github.se.amber.data.media.picture.reader
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
-import com.github.se.amber.model.circle.displayNameOf
 import com.github.se.amber.model.circle.taggableIds
-import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.location.pickablePlaces
+import com.github.se.amber.ui.common.people.uploadPeopleOptions
 import com.github.se.amber.ui.utils.UiText
 import java.io.File
+import java.time.Clock
+import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -66,6 +70,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
+ * The date a new media starts with: the current year, without a month or a day.
+ *
+ * @param clock gives the current year. Defaults to the phone's.
+ */
+internal fun currentYearDate(clock: Clock = Clock.systemDefaultZone()): MemoryDate =
+    MemoryDate(LocalDate.now(clock).year)
+
+/**
  * Manages the state and user actions common to every upload screen (text, picture, audio): loading
  * the care circle and its members, the description, the date, the place, the people shown, the
  * add-person dialog and the upload itself.
@@ -86,7 +98,11 @@ import kotlinx.coroutines.withContext
  * @param capturedPictureSource Creates, reads and discards camera files for the add-person draft.
  * @param cleanupScope Where [cancel] finishes its cleanup. It is not the ViewModel's own scope,
  *   which ends as soon as the screen is left, and cancel is usually followed by leaving the screen.
+ * @param clock Gives the current time and time zone, e.g. for [defaultDate] and the creation time
+ *   of a media. Defaults to the phone's.
  * @param ioDispatcher Dispatcher used to delete a gallery draft file that is no longer needed.
+ * @param connectivityMonitor Tells whether an add-person photo can be sent. Null uses the app's,
+ *   built only when a person with a photo is added.
  */
 abstract class MediaViewModel<S : MediaUIState<S>>(
     initialState: S,
@@ -103,13 +119,22 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     pictureReader: SelectedPictureReader? = null,
     capturedPictureSource: CapturedPictureSource? = null,
     private val cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    protected val clock: Clock = Clock.systemDefaultZone(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    connectivityMonitor: ConnectivityMonitor? = null,
 ) : ViewModel() {
+  /** The date shown when none is picked: the current year. */
+  val defaultDate: MemoryDate
+    get() = currentYearDate(clock)
+
   /**
    * Resolved only when an add-person photo is chosen or uploaded, so subclass unit tests that never
    * touch that path do not need Firebase.
    */
   private val photos by lazy { photoRepository ?: PersonPhotoRepositoryProvider.default.repository }
+  private val connectivity by lazy {
+    connectivityMonitor ?: ConnectivityMonitorProvider.default.monitor
+  }
   private val personPictureReader by lazy { pictureReader ?: reader }
   private val personCaptures by lazy { capturedPictureSource ?: capturedPersonPictures }
 
@@ -121,6 +146,11 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
         setErrorMsg(it)
       }
   val careCircle: StateFlow<CareCircle?> = uploadCircle.circle
+  /**
+   * Whether the people who can be tagged are still loading (the circle, then its members'
+   * profiles). False once they are loaded or the circle failed to load.
+   */
+  val isLoadingPeople: StateFlow<Boolean> = uploadCircle.isLoading
   /**
    * “Upload finished, navigate away” is an event: it should happen once and then be gone. A Channel
    * is built for that.
@@ -163,19 +193,12 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * circle and its members' profiles are loaded, so no chip shows a placeholder while loading.
    *
    * A name is user data ([UiText.Dynamic]); a member whose profile can't be read is labelled with
-   * [unknownMemberLabel], which is app text.
+   * [com.github.se.amber.ui.common.people.unknownMemberLabel], which is app text.
    */
   val involvedOptions: StateFlow<Map<String, UiText>> =
       combine(careCircle, uploadCircle.members) { circle, members ->
             if (circle == null || members == null) emptyMap()
-            else {
-              val viewerUid = authRepo.currentUser?.uid
-              var unknownCount = 0
-              circle.taggableIds().associateWith { id ->
-                circle.displayNameOf(id, viewerUid, members)?.let { UiText.Dynamic(it) }
-                    ?: unknownMemberLabel(++unknownCount)
-              }
-            }
+            else circle.uploadPeopleOptions(members, authRepo.currentUser?.uid)
           }
           .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
@@ -432,12 +455,13 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   }
 
   /**
-   * Picks one of the suggested real places as where the media was made.
+   * Picks one of the suggested real places as where the media was made. The media stores the
+   * address as the place name, so [FoundPlace.withAddressAsName] is applied here.
    *
    * @param place One of [MediaLocationUIState.suggestions].
    */
-  fun selectPlace(place: GeoLocation) {
-    locationField.select(place)
+  fun selectPlace(place: FoundPlace) {
+    locationField.select(place.withAddressAsName())
   }
 
   /**
@@ -663,7 +687,11 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     updateCommon { it.copy(personPhotoErrorMsgRes = null) }
   }
 
-  /** Saves a person in the care circle and makes them available for media tagging. */
+  /**
+   * Saves a person in the care circle and makes them available for media tagging. Offline, a person
+   * without a photo is saved and sent once back online; one with a photo isn't saved, and the
+   * dialog keeps the photo.
+   */
   fun addPerson() {
     val loaded =
         careCircle.value
@@ -680,6 +708,12 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     if (!state.arePersonNamesValid) {
       updateCommon { it.copy(isAddPersonSubmitted = true) }
       setErrorMsg(MediaViewModelErrorMessage.INVALID_PERSON_NAME.messageRes)
+      return
+    }
+    // The photo upload waits for the server and can't be queued. Offline it would fail after a
+    // minute, once the person is saved, and its draft would be lost. Keep the dialog as it is.
+    if (personPhotoDraftFile != null && !connectivity.isOnline.value) {
+      setErrorMsg(MediaViewModelErrorMessage.PERSON_PHOTO_OFFLINE.messageRes)
       return
     }
     updateCommon { it.copy(isAddingPerson = true) }
