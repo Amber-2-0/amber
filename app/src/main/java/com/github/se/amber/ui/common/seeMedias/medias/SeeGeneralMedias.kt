@@ -52,10 +52,9 @@ import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /**
  * What differs between two "See medias" screens apart from how one item is drawn: texts and test
- * tags. The title, empty message and test tags have no default value on purpose: each one belongs
- * to a given screen, so a default would let a new screen silently show another screen's text or
- * reuse its test tags. The Retry text is the same on every screen, so it defaults to the shared
- * [R.string.seeMediasRetry].
+ * tags. No parameter has a default value on purpose: each one belongs to a given screen, so a
+ * default would let a new screen silently show another screen's text or reuse its test tags. The
+ * compiler makes every screen provide all of them.
  *
  * @param titleRes title of the screen.
  * @param emptyRes message shown when there is no media of this kind.
@@ -64,7 +63,6 @@ import com.github.se.amber.ui.utils.PopupDialogForErrors
  * @param emptyTag test tag of the empty message.
  * @param loadingTag test tag of the loading indicator.
  * @param cardTag test tag of the [MediaCard] below the item with the given media ID.
- * @param retryRes text of the Retry button of the blocking error.
  */
 data class SeeGeneralMediasConfig(
     @param:StringRes val titleRes: Int,
@@ -74,7 +72,6 @@ data class SeeGeneralMediasConfig(
     val emptyTag: String,
     val loadingTag: String,
     val cardTag: (String) -> String,
-    @param:StringRes val retryRes: Int = R.string.seeMediasRetry,
 )
 
 /**
@@ -202,9 +199,15 @@ fun <T : MediaItem> SeeGeneralMedias(
                   style = MaterialTheme.typography.titleLarge,
               )
               if (isPatient) {
-                DisplayPatientButton(text = stringResource(config.retryRes), onClick = onRetry)
+                DisplayPatientButton(
+                    text = stringResource(R.string.seeMediasRetry),
+                    onClick = onRetry,
+                )
               } else {
-                DisplayCaregiverButton(text = stringResource(config.retryRes), onClick = onRetry)
+                DisplayCaregiverButton(
+                    text = stringResource(R.string.seeMediasRetry),
+                    onClick = onRetry,
+                )
               }
             }
           }

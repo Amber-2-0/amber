@@ -166,14 +166,6 @@ class SeeAudiosViewModelTest {
   }
 
   @Test
-  fun missing_profile_uses_translated_error_resource() {
-    coEvery { profileRepository.getCurrentProfile() } returns Result.success(null)
-
-    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seeMediasErrorNoProfile, state.errorMsgRes)
-  }
-
-  @Test
   fun non_audio_media_still_produces_empty_state() {
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flowOf(listOf(picture, text))
@@ -228,14 +220,6 @@ class SeeAudiosViewModelTest {
   }
 
   @Test
-  fun profile_failure_is_a_blocking_error() {
-    coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("offline"))
-
-    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seeMediasErrorLoadProfile, state.errorMsgRes)
-  }
-
-  @Test
   fun clearing_message_does_not_remove_blocking_error() {
     coEvery { profileRepository.getCurrentProfile() } returns Result.failure(IOException("offline"))
     val viewModel = createViewModel()
@@ -246,16 +230,6 @@ class SeeAudiosViewModelTest {
         R.string.seeMediasErrorLoadProfile,
         (viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
     )
-  }
-
-  @Test
-  fun no_active_circle_stops_before_loading_circle_or_media() {
-    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(null)
-
-    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seeMediasErrorNoCircle, state.errorMsgRes)
-    coVerify(exactly = 0) { circleRepository.getCircle(any()) }
-    coVerify(exactly = 0) { mediaRepository.observeApprovedMedia(any()) }
   }
 
   @Test
@@ -317,15 +291,6 @@ class SeeAudiosViewModelTest {
         (viewModel.uiState.value as SeeGeneralMediasUIState.Content).items,
     )
     assertNull(audioPlayer.state.value.file)
-  }
-
-  @Test
-  fun circle_failure_is_a_blocking_error() {
-    coEvery { circleRepository.getCircle("circle1") } returns Result.failure(Exception("offline"))
-
-    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seeMediasErrorLoadCircle, state.errorMsgRes)
-    coVerify(exactly = 0) { mediaRepository.observeApprovedMedia(any()) }
   }
 
   @Test

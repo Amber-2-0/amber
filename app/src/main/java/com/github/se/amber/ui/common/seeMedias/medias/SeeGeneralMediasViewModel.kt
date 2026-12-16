@@ -64,18 +64,6 @@ sealed interface SeeGeneralMediasUIState<out T : MediaItem> {
 }
 
 /**
- * The blocking / non-blocking error messages of a "See medias" screen, as string resources. Every
- * kind of media shows the same messages, so each field defaults to the shared string.
- */
-data class SeeGeneralMediasErrors(
-    @param:StringRes val loadProfile: Int = R.string.seeMediasErrorLoadProfile,
-    @param:StringRes val noProfile: Int = R.string.seeMediasErrorNoProfile,
-    @param:StringRes val noCircle: Int = R.string.seeMediasErrorNoCircle,
-    @param:StringRes val loadCircle: Int = R.string.seeMediasErrorLoadCircle,
-    @param:StringRes val loadMedia: Int = R.string.seeMediasErrorLoadMedia,
-)
-
-/**
  * Loads the profile of the current user (patient or caregiver), follows their active care circle,
  * then observes the circle's approved media and keeps only the ones of type [T].
  *
@@ -88,14 +76,12 @@ data class SeeGeneralMediasErrors(
  * @param circleRepository loads the active care circle of the user.
  * @param profileRepository loads the profile of the current user.
  * @param activeCircleRepository tells which care circle of the user is currently active.
- * @param errors the error messages of this kind of media, the shared ones by default
  */
 abstract class SeeGeneralMediasViewModel<T : MediaItem>(
     protected val mediaRepository: MediaRepository,
     private val circleRepository: CareCircleRepository,
     private val profileRepository: ProfileRepository,
     private val activeCircleRepository: ActiveCircleRepository,
-    private val errors: SeeGeneralMediasErrors = SeeGeneralMediasErrors(),
 ) : ViewModel() {
 
   private val _uiState =
@@ -168,11 +154,11 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
       val profile =
           profileRepository.getCurrentProfile().getOrElse { e ->
             Log.e(tag, "Error fetching profile", e)
-            setBlockingErrorMsg(errors.loadProfile)
+            setBlockingErrorMsg(R.string.seeMediasErrorLoadProfile)
             return@launch
           }
               ?: run {
-                setBlockingErrorMsg(errors.noProfile)
+                setBlockingErrorMsg(R.string.seeMediasErrorNoProfile)
                 return@launch
               }
 
@@ -195,7 +181,7 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
   private suspend fun observeCircleMedia(profile: UserProfile, circleId: String?) {
     val isPatient = profile.role == Role.PATIENT
     if (circleId.isNullOrBlank()) {
-      setBlockingErrorMsg(errors.noCircle, isPatient)
+      setBlockingErrorMsg(R.string.seeMediasErrorNoCircle, isPatient)
       return
     }
 
@@ -203,7 +189,7 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
     val circle =
         circleRepository.getCircle(circleId).getOrElse { e ->
           Log.e(tag, "Error fetching care circle", e)
-          setBlockingErrorMsg(errors.loadCircle, isPatient)
+          setBlockingErrorMsg(R.string.seeMediasErrorLoadCircle, isPatient)
           return
         }
 
@@ -218,7 +204,7 @@ abstract class SeeGeneralMediasViewModel<T : MediaItem>(
           // Show the message once per failure, not on every retry
           if (!failureShown) {
             failureShown = true
-            setNonBlockingErrorMsg(errors.loadMedia, isPatient)
+            setNonBlockingErrorMsg(R.string.seeMediasErrorLoadMedia, isPatient)
           }
           // Retry the subscription; the current list stays visible while we wait.
           delay(mediaRetryDelay)

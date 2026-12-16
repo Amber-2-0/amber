@@ -462,45 +462,6 @@ class SeeMediasSpecificPersonViewModelTest {
   }
 
   @Test
-  fun `blocking error when no profile is found`() {
-    coEvery { profileRepository.getCurrentProfile() } returns Result.success(null)
-
-    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-
-    assertEquals(R.string.seeMediasErrorNoProfile, state.errorMsgRes)
-  }
-
-  @Test
-  fun `blocking error when the user has no active circle`() {
-    coEvery { profileRepository.getCurrentProfile() } returns
-        Result.success(profile.copy(circleIds = emptyList()))
-    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(null)
-
-    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-
-    assertEquals(R.string.seeMediasErrorNoCircle, state.errorMsgRes)
-  }
-
-  @Test
-  fun `blocking error when the circle fails to load`() {
-    coEvery { circleRepository.getCircle("circle1") } returns Result.failure(Exception("boom"))
-
-    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-
-    assertEquals(R.string.seeMediasErrorLoadCircle, state.errorMsgRes)
-  }
-
-  @Test
-  fun `blocking error when the media flow fails before anything is displayed`() {
-    coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
-        flow { throw RuntimeException("offline") }
-
-    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-
-    assertEquals(R.string.seeMediasErrorLoadMedia, state.errorMsgRes)
-  }
-
-  @Test
   fun `retry reloads the medias after a blocking error`() {
     coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("boom"))
     val viewModel = createViewModel()

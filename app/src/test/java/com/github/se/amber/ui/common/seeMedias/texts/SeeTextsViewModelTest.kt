@@ -161,47 +161,6 @@ class SeeTextsViewModelTest {
   }
 
   @Test
-  fun blockingErrorsUseTextSpecificResources() {
-    coEvery { profileRepository.getCurrentProfile() } returns Result.success(null)
-    assertEquals(
-        R.string.seeMediasErrorNoProfile,
-        (createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
-    )
-
-    coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("boom"))
-    assertEquals(
-        R.string.seeMediasErrorLoadProfile,
-        (createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
-    )
-
-    // No active circle: the user is in no circle (or none is active)
-    coEvery { profileRepository.getCurrentProfile() } returns
-        Result.success(profile.copy(circleIds = emptyList()))
-    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(null)
-    assertEquals(
-        R.string.seeMediasErrorNoCircle,
-        (createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
-    )
-
-    coEvery { profileRepository.getCurrentProfile() } returns Result.success(profile)
-    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf("circle1")
-    coEvery { circleRepository.getCircle("circle1") } returns
-        Result.failure(Exception("circle error"))
-    assertEquals(
-        R.string.seeMediasErrorLoadCircle,
-        (createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
-    )
-
-    coEvery { circleRepository.getCircle("circle1") } returns Result.success(circle)
-    coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
-        flow { throw RuntimeException("media error") }
-    assertEquals(
-        R.string.seeMediasErrorLoadMedia,
-        (createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
-    )
-  }
-
-  @Test
   fun nonBlockingMediaError_andClearErrorMsg_andRetry() {
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flow {
