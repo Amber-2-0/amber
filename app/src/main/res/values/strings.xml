@@ -8,7 +8,7 @@
     <string name="navigationTabHome">Home</string>
     <string name="navigationTabUpload">Upload</string>
     <string name="navigationTabSetting">Settings</string>
-    <string name="navigationTabMedias">Media</string>
+    <string name="navigationTabMedias">Memories</string>
     <string name="navigationTabMap">Map</string>
     <string name="navigationCancel">Cancel</string>
     <string name="navigationGoBack">Go back</string>
@@ -35,7 +35,7 @@
     <string name="screenTitleCaregiverSavedPlaces">Saved places</string>
     <string name="screenTitleCaregiverAddAppointment">Add an event</string>
     <string name="screenTitlePatientHome">Home</string>
-    <string name="screenTitlePatientSeeMedias">See your media</string>
+    <string name="screenTitlePatientSeeMedias">All the memories</string>
     <string name="screenTitlePatientMap">Map</string>
     <string name="screenTitlePatientGuidance">Go somewhere</string>
     <string name="screenTitlePatientParameters">Settings</string>
@@ -43,7 +43,7 @@
     <string name="screenTitleCommonSeePictures">See pictures</string>
     <string name="screenTitleCommonSeeAudios">Listen to audios</string>
     <string name="screenTitleCommonSeeTexts">Read texts</string>
-    <string name="screenTitleCommonSeeMediasSpecificPerson">See media with a person</string>
+    <string name="screenTitleCommonSeeMediasSpecificPerson">See memories with a person</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Your memories, close at hand</string>
@@ -214,7 +214,7 @@
     <string name="deleteAccountCleanupLabel">Finish deleting</string>
     <string name="deleteAccountCheckingLabel">Checking your communities…</string>
     <string name="deleteAccountRetryLabel">Retry</string>
-    <string name="deleteAccountLastMemberWarning">You are the last member of %1$s. This community and all its media will be deleted.</string>
+    <string name="deleteAccountLastMemberWarning">You are the last member of %1$s. This community and all its memories will be deleted.</string>
     <string name="deleteAccountLastCaregiverWarning">You are the last loved one of %1$s. This community will continue with no one to manage it.</string>
     <string name="deleteAccountCheckFamiliesError">Could not check your communities. Please try again.</string>
     <string name="deleteAccountCleanupError">Your account was deleted, but this device could not be cleared. Tap Finish deleting to retry.</string>
@@ -306,7 +306,7 @@
     <string name="uploadMediaErrorCannotTagPerson">This person was saved but can\'t be tagged: your community isn\'t loaded</string>
 
     <!-- Upload -->
-    <string name="uploadTitle">Upload and see media</string>
+    <string name="uploadTitle">Upload and see memories</string>
     <string name="uploadSectionAdd">Add a memory</string>
     <string name="uploadSectionSee">See all memories of this community</string>
     <string name="uploadChoosePicture">Upload a picture</string>
@@ -471,7 +471,7 @@
     <string name="patientParameterDeleteAccount">Delete account</string>
 
     <!-- SeeMedias -->
-    <string name="seeMediasTitle">See your media</string>
+    <string name="seeMediasTitle">All your memories</string>
     <string name="seeMediasPictures">See pictures</string>
     <string name="seeMediasPicturesIcon">Pictures</string>
     <string name="seeMediasAudios">Listen to audios</string>
@@ -487,7 +487,7 @@
     <string name="seePicturesErrorLoadProfile">Failed to load the profile.</string>
     <string name="seePicturesErrorNoCircle">No community found for this main character.</string>
     <string name="seePicturesErrorLoadCircle">Failed to load the community.</string>
-    <string name="seePicturesErrorLoadMedia">Failed to load the media.</string>
+    <string name="seePicturesErrorLoadMedia">Failed to load the memories.</string>
 
     <!-- SeeAudios -->
     <string name="seeAudiosTitle">Listen to audios</string>
@@ -497,7 +497,7 @@
     <string name="seeAudiosErrorLoadProfile">Failed to load the profile.</string>
     <string name="seeAudiosErrorNoCircle">You\'re not in a community yet.</string>
     <string name="seeAudiosErrorLoadCircle">Failed to load the community.</string>
-    <string name="seeAudiosErrorLoadMedia">Failed to load the media.</string>
+    <string name="seeAudiosErrorLoadMedia">Failed to load the memories.</string>
 
     <!-- SeeTexts -->
     <string name="seeTextsTitle">Read texts</string>
@@ -507,18 +507,18 @@
     <string name="seeTextsErrorLoadProfile">Failed to load the profile.</string>
     <string name="seeTextsErrorNoCircle">No community found for this main character.</string>
     <string name="seeTextsErrorLoadCircle">Failed to load the community.</string>
-    <string name="seeTextsErrorLoadMedia">Failed to load the media.</string>
+    <string name="seeTextsErrorLoadMedia">Failed to load the memories.</string>
 
     <!-- SeeMediasSpecificPerson -->
-    <string name="seeMediasSpecificPersonTitle">See media with %1$s</string>
-    <string name="seeMediasSpecificPersonEmpty">There are no media with %1$s yet.</string>
+    <string name="seeMediasSpecificPersonTitle">See all the memories with %1$s</string>
+    <string name="seeMediasSpecificPersonEmpty">There are no memories with %1$s yet.</string>
     <string name="seeMediasSpecificPersonUnknownName">this person</string>
     <string name="seeMediasSpecificPersonRetry">Retry</string>
     <string name="seeMediasSpecificPersonErrorNoProfile">No profile found.</string>
     <string name="seeMediasSpecificPersonErrorLoadProfile">Failed to load the profile.</string>
     <string name="seeMediasSpecificPersonErrorNoCircle">You\'re not in a community yet.</string>
     <string name="seeMediasSpecificPersonErrorLoadCircle">Failed to load the community.</string>
-    <string name="seeMediasSpecificPersonErrorLoadMedia">Failed to load the media.</string>
+    <string name="seeMediasSpecificPersonErrorLoadMedia">Failed to load the memories.</string>
 
     <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
     <string name="textStoryShowMore">Show more</string>

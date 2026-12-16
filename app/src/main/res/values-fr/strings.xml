@@ -3,7 +3,7 @@
     <string name="navigationTabHome">Accueil</string>
     <string name="navigationTabUpload">Ajouter</string>
     <string name="navigationTabSetting">Paramètres</string>
-    <string name="navigationTabMedias">Médias</string>
+    <string name="navigationTabMedias">Souvenirs</string>
     <string name="navigationTabMap">Carte</string>
     <string name="navigationCancel">Annuler</string>
     <string name="navigationGoBack">Retour</string>
@@ -30,7 +30,7 @@
     <string name="screenTitleCaregiverSavedPlaces">Lieux enregistrés</string>
     <string name="screenTitleCaregiverAddAppointment">Ajouter un événement</string>
     <string name="screenTitlePatientHome">Accueil</string>
-    <string name="screenTitlePatientSeeMedias">Voir vos médias</string>
+    <string name="screenTitlePatientSeeMedias">Tous les souvenirs</string>
     <string name="screenTitlePatientMap">Carte</string>
     <string name="screenTitlePatientGuidance">Aller quelque part</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
@@ -38,7 +38,7 @@
     <string name="screenTitleCommonSeePictures">Voir les photos</string>
     <string name="screenTitleCommonSeeAudios">Écouter les audios</string>
     <string name="screenTitleCommonSeeTexts">Lire les textes</string>
-    <string name="screenTitleCommonSeeMediasSpecificPerson">Voir les médias avec une personne</string>
+    <string name="screenTitleCommonSeeMediasSpecificPerson">Voir les souvenirs avec une personne</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Vos souvenirs, à portée de main</string>
@@ -213,7 +213,7 @@
     <string name="deleteAccountCleanupLabel">Terminer la suppression</string>
     <string name="deleteAccountCheckingLabel">Vérification de vos communautés…</string>
     <string name="deleteAccountRetryLabel">Réessayer</string>
-    <string name="deleteAccountLastMemberWarning">Vous êtes le dernier membre de %1$s. Cette communauté et tous ses médias seront supprimés.</string>
+    <string name="deleteAccountLastMemberWarning">Vous êtes le dernier membre de %1$s. Cette communauté et tous ses souvenirs seront supprimés.</string>
     <string name="deleteAccountLastCaregiverWarning">Vous êtes le dernier proche de %1$s. Cette communauté continuera sans personne pour la gérer.</string>
     <string name="deleteAccountCheckFamiliesError">Impossible de vérifier vos communautés. Veuillez réessayer.</string>
     <string name="deleteAccountCleanupError">Votre compte a été supprimé, mais les données de cet appareil n\'ont pas pu être effacées. Appuyez sur «&#160;Terminer la suppression&#160;» pour réessayer.</string>
@@ -308,7 +308,7 @@
     <string name="uploadMediaErrorCannotTagPerson">Cette personne a été enregistrée, mais ne peut pas être identifiée&#160;: votre communauté n\'est pas chargée</string>
 
     <!-- Upload -->
-    <string name="uploadTitle">Ajouter et voir des médias</string>
+    <string name="uploadTitle">Ajouter et voir des souvenirs</string>
     <string name="uploadSectionAdd">Ajouter un souvenir</string>
     <string name="uploadSectionSee">Voir tous les souvenirs de cette communauté</string>
     <string name="uploadChoosePicture">Ajouter une photo</string>
@@ -475,7 +475,7 @@
     <string name="patientParameterDeleteAccount">Supprimer votre compte</string>
 
     <!-- SeeMedias -->
-    <string name="seeMediasTitle">Voir vos médias</string>
+    <string name="seeMediasTitle">Tous vos souvenirs</string>
     <string name="seeMediasPictures">Voir les photos</string>
     <string name="seeMediasPicturesIcon">Photo</string>
     <string name="seeMediasAudios">Écouter les audios</string>
@@ -491,7 +491,7 @@
     <string name="seePicturesErrorLoadProfile">Impossible de charger le profil.</string>
     <string name="seePicturesErrorNoCircle">Aucune communauté trouvée pour ce personnage principal.</string>
     <string name="seePicturesErrorLoadCircle">Impossible de charger la communauté.</string>
-    <string name="seePicturesErrorLoadMedia">Impossible de charger les médias.</string>
+    <string name="seePicturesErrorLoadMedia">Impossible de charger les souvenirs.</string>
 
     <!-- SeeAudios -->
     <string name="seeAudiosTitle">Écouter les audios</string>
@@ -501,7 +501,7 @@
     <string name="seeAudiosErrorLoadProfile">Impossible de charger le profil.</string>
     <string name="seeAudiosErrorNoCircle">Vous ne faites pas encore partie d\'une communauté.</string>
     <string name="seeAudiosErrorLoadCircle">Impossible de charger la communauté.</string>
-    <string name="seeAudiosErrorLoadMedia">Impossible de charger les médias.</string>
+    <string name="seeAudiosErrorLoadMedia">Impossible de charger les souvenirs.</string>
 
     <!-- SeeTexts -->
     <string name="seeTextsTitle">Lire les textes</string>
@@ -511,18 +511,18 @@
     <string name="seeTextsErrorLoadProfile">Impossible de charger le profil.</string>
     <string name="seeTextsErrorNoCircle">Aucune communauté trouvée pour ce personnage principal.</string>
     <string name="seeTextsErrorLoadCircle">Impossible de charger la communauté.</string>
-    <string name="seeTextsErrorLoadMedia">Impossible de charger les médias.</string>
+    <string name="seeTextsErrorLoadMedia">Impossible de charger les souvenirs.</string>
 
     <!-- SeeMediasSpecificPerson -->
-    <string name="seeMediasSpecificPersonTitle">Voir les médias avec %1$s</string>
-    <string name="seeMediasSpecificPersonEmpty">Il n\'y a pas encore de médias avec %1$s.</string>
+    <string name="seeMediasSpecificPersonTitle">Voir les souvenirs avec %1$s</string>
+    <string name="seeMediasSpecificPersonEmpty">Il n\'y a pas encore de souvenirs avec %1$s.</string>
     <string name="seeMediasSpecificPersonUnknownName">cette personne</string>
     <string name="seeMediasSpecificPersonRetry">Réessayer</string>
     <string name="seeMediasSpecificPersonErrorNoProfile">Aucun profil trouvé.</string>
     <string name="seeMediasSpecificPersonErrorLoadProfile">Échec du chargement du profil.</string>
     <string name="seeMediasSpecificPersonErrorNoCircle">Vous ne faites pas encore partie d\'une communauté.</string>
     <string name="seeMediasSpecificPersonErrorLoadCircle">Échec du chargement de la communauté.</string>
-    <string name="seeMediasSpecificPersonErrorLoadMedia">Échec du chargement des médias.</string>
+    <string name="seeMediasSpecificPersonErrorLoadMedia">Échec du chargement des souvenirs.</string>
 
     <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
     <string name="textStoryShowMore">Voir plus</string>
