@@ -1,8 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -47,7 +47,9 @@ import io.mockk.slot
 import io.mockk.unmockkAll
 import java.io.File
 import java.io.IOException
+import java.time.Clock
 import java.time.Month
+import java.time.Year
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -132,6 +134,26 @@ class MediaViewModelTest {
     unmockkAll()
   }
 
+  // ---------- default date ----------
+
+  @Test
+  fun defaultDateIsTheYearOfTheClockInItsZone() {
+    assertEquals(NEW_YEAR, createViewModel(clock = NEW_YEARS_EVE_CLOCK).defaultDate)
+  }
+
+  // Without a clock, the date is the current year of the phone. The year is read before and after,
+  // so the test also passes when it runs at midnight on New Year's Eve.
+  @Test
+  fun currentYearDateDefaultsToThePhoneClock() {
+    val yearBefore = Year.now().value
+    val date = currentYearDate()
+    val yearAfter = Year.now().value
+
+    assertTrue(date.year in yearBefore..yearAfter)
+    assertNull(date.month)
+    assertNull(date.day)
+  }
+
   // ---------- helpers ----------
 
   private fun createViewModel(
@@ -143,6 +165,7 @@ class MediaViewModelTest {
       capturedPictureSource: CapturedPictureSource = FakeCapturedPictureSource(),
       cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + testDispatcher),
       ioDispatcher: CoroutineDispatcher = testDispatcher,
+      clock: Clock = Clock.systemDefaultZone(),
       connectivityMonitor: ConnectivityMonitor? = FakeConnectivityMonitor(),
   ) =
       FakeMediaViewModel(
@@ -158,6 +181,7 @@ class MediaViewModelTest {
           capturedPictureSource = capturedPictureSource,
           cleanupScope = cleanupScope,
           ioDispatcher = ioDispatcher,
+          clock = clock,
           connectivityMonitor = connectivityMonitor,
       )
 
@@ -2526,6 +2550,7 @@ private class FakeMediaViewModel(
     capturedPictureSource: CapturedPictureSource,
     cleanupScope: CoroutineScope,
     ioDispatcher: CoroutineDispatcher,
+    clock: Clock,
     connectivityMonitor: ConnectivityMonitor?,
     private val requiresContent: Boolean = true,
 ) :
@@ -2541,6 +2566,7 @@ private class FakeMediaViewModel(
         pictureReader = pictureReader,
         capturedPictureSource = capturedPictureSource,
         cleanupScope = cleanupScope,
+        clock = clock,
         ioDispatcher = ioDispatcher,
         connectivityMonitor = connectivityMonitor,
     ) {
