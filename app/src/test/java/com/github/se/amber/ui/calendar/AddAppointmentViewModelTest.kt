@@ -2,7 +2,6 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -43,6 +42,7 @@ import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import com.github.se.amber.ui.calendar.repeat.DEFAULT_RECURRENCE_END_YEARS
 import com.github.se.amber.ui.calendar.repeat.MAX_RECURRENCE_EVERY
 import com.github.se.amber.ui.common.location.LocationUIState
+import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -319,6 +319,31 @@ class AddAppointmentViewModelTest {
     assertEquals(setOf(UID, other), viewModel.uiState.value.attendeeIds)
     viewModel.toggleAttendee(UID)
     assertEquals(setOf(other), viewModel.uiState.value.attendeeIds)
+  }
+
+  @Test
+  fun toggleAttendeeIgnoresAnIdThatIsNotAnOption() = runTest {
+    stubCircleWithMembers(UID, PATIENT, "caregiver2")
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    val before = viewModel.uiState.value.attendeeIds
+    viewModel.toggleAttendee("stranger")
+    assertEquals(before, viewModel.uiState.value.attendeeIds)
+  }
+
+  @Test
+  fun attendeeOptionsLabelMembersWhoseProfileCannotBeRead() = runTest {
+    val other = "caregiver2"
+    stubCircleWithMembers(UID, PATIENT, other)
+    coEvery { profileRepo.getProfile(other) } returns Result.failure(RuntimeException("gone"))
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(
+        UiText.Resource(R.string.unknownMember, listOf(1)),
+        viewModel.uiState.value.attendeeOptions[other],
+    )
   }
 
   @Test

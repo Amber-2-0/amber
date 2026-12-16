@@ -245,13 +245,12 @@ open class AddAppointmentViewModel(
   }
 
   /**
-   * Adds [id] to the attendees, or removes them if already selected. Unknown ids are ignored once
-   * the options are loaded; before that, any id may be toggled so a restored selection can land.
+   * Adds [id] to the attendees, or removes them if already selected. Ids that aren't options are
+   * ignored.
    */
   fun toggleAttendee(id: String) {
     _uiState.update { state ->
-      val options = state.attendeeOptions
-      if (options.isNotEmpty() && id !in options) return@update state
+      if (id !in state.attendeeOptions) return@update state
       val updated = if (id in state.attendeeIds) state.attendeeIds - id else state.attendeeIds + id
       state.copy(attendeeIds = updated)
     }
@@ -453,11 +452,7 @@ open class AddAppointmentViewModel(
           state.copy(
               savedPlaceNamesById = savedPlaces.mapValues { it.value.name },
               attendeeOptions = options,
-              // Keep a selection the user already made; otherwise start with the current member.
-              attendeeIds =
-                  if (state.attendeeIds.isNotEmpty())
-                      state.attendeeIds.filter { it in options }.toSet()
-                  else defaultAttendees,
+              attendeeIds = defaultAttendees,
           )
         }
       } catch (e: CancellationException) {

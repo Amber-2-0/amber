@@ -32,9 +32,8 @@ import com.github.se.amber.model.appointment.zoneOrNull
 import com.github.se.amber.model.calendar.endDateTime
 import com.github.se.amber.model.calendar.startDateTime
 import com.github.se.amber.model.calendar.toLocalDate
-import com.github.se.amber.model.circle.displayNameOf
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
-import com.github.se.amber.ui.common.people.unknownMemberLabel
+import com.github.se.amber.ui.common.people.peopleOptions
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.networkErrorMessage
 import java.time.LocalDate
@@ -218,12 +217,7 @@ class AppointmentDetailsViewModel(
             .filterNotNull()
             .toMap()
       }
-      val viewerUid = authRepo().currentUser?.uid
-      var unknownCount = 0
-      val names = ids.map { id ->
-        circle.displayNameOf(id, viewerUid, members)?.let { UiText.Dynamic(it) }
-            ?: unknownMemberLabel(++unknownCount)
-      }
+      val names = circle.peopleOptions(ids, members, authRepo().currentUser?.uid).values.toList()
       if (shown?.id == appointment.id) {
         _uiState.update { it.copy(attendeeNames = names) }
       }
