@@ -15,8 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
@@ -53,7 +52,6 @@ object SeeMediasTestTags {
  * @param onSeeTextClick callback invoked when see texts is selected.
  * @param onTabSelected callback invoked when one of the tab in the bottomBarMenu is selected
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SeeMediasScreen(
     viewModel: SeeMediasViewModel = viewModel(),
@@ -65,14 +63,12 @@ fun SeeMediasScreen(
 
   Scaffold(
       topBar = {
-        CenterAlignedTopAppBar(
-            title = {
-              DisplayPatientTitle(
-                  title = stringResource(R.string.seeMediasTitle),
-                  testTag = SeeMediasTestTags.TITLE,
-              )
-            }
-        )
+        AmberTopBar {
+          DisplayPatientTitle(
+              title = stringResource(R.string.seeMediasTitle),
+              testTag = SeeMediasTestTags.TITLE,
+          )
+        }
       },
       bottomBar = {
         BottomNavigationMenu(

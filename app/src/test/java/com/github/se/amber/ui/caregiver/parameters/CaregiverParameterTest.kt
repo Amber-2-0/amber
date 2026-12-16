@@ -5,6 +5,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters
 
@@ -12,6 +13,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -422,4 +424,12 @@ class CaregiverParameterScreenTest {
   }
 
   private fun topOf(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
+
+  @Test
+  fun parameterRowWithoutArgumentsIsAnEmptyRowThatIgnoresTaps() {
+    composeTestRule.setContent { AmberAppTheme { ParameterRow() } }
+
+    // The default action does nothing, so tapping the row must not fail
+    composeTestRule.onNode(hasClickAction()).assertIsDisplayed().performClick()
+  }
 }

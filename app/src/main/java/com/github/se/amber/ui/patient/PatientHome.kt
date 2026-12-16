@@ -17,8 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.PersonSearch
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -38,10 +36,10 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.Calendar
-import com.github.se.amber.ui.calendar.calendarBodyTextStyle
-import com.github.se.amber.ui.calendar.calendarIconSize
+import com.github.se.amber.ui.calendar.CalendarHint
 import com.github.se.amber.ui.fake.FakeNotificationButton
 import com.github.se.amber.ui.fake.WithFakeButton
+import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
@@ -52,7 +50,6 @@ import com.github.se.amber.ui.theme.PATIENT_PADDING_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
-import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /** No-op [ProfileRepository] used by Compose previews (and preview-driven tests). */
@@ -86,7 +83,6 @@ object PatientHomeTestTags {
  * @param onTabSelected Callback invoked when the user selects a bottom navigation tab.
  * @param onGoSomewhere Callback invoked when the user wants to be guided somewhere.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatientHomeScreen(
     homeViewModel: PatientHomeViewModel = viewModel(),
@@ -107,9 +103,7 @@ fun PatientHomeScreen(
   Scaffold(
       topBar = {
         WithFakeButton({ FakeNotificationButton(it) }) {
-          CenterAlignedTopAppBar(
-              title = { DisplayPatientTitle(title = stringResource(R.string.patientHomeTitle)) }
-          )
+          AmberTopBar { DisplayPatientTitle(title = stringResource(R.string.patientHomeTitle)) }
         }
       },
       bottomBar = {
@@ -130,15 +124,12 @@ fun PatientHomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
           val firstName = uiState.patientProfile.person.firstName
-          Text(
-              modifier = Modifier.fillMaxWidth().testTag(PatientHomeTestTags.GREETINGS),
+          PatientHomeHeadline(
               text =
                   // Until the profile loads, or if it can't, rather than "Hello !"
                   if (firstName.isBlank()) stringResource(R.string.patientHomeGreetingNoName)
                   else stringResource(R.string.patientHomeGreeting, firstName),
-              textAlign = TextAlign.Center,
-              color = MaterialTheme.colorScheme.onBackground,
-              style = MaterialTheme.typography.headlineMedium,
+              testTag = PatientHomeTestTags.GREETINGS,
           )
           DisplayPatientButton(
               modifier = Modifier.padding(top = PATIENT_PADDING_BIG),
@@ -158,30 +149,48 @@ fun PatientHomeScreen(
               onClick = onGoSomewhere,
               testTag = PatientHomeTestTags.GO_SOMEWHERE,
           )
-          DisplayPatientTitle(
-              modifier = Modifier.padding(top = PATIENT_PADDING_MEDIUM),
-              title = stringResource(R.string.calendarTitle),
-              titleStyle = MaterialTheme.typography.headlineMedium,
+          // Written like the greeting at the top of the screen.
+          PatientHomeHeadline(
+              modifier =
+                  Modifier.padding(top = PATIENT_PADDING_BIG, bottom = PATIENT_PADDING_MEDIUM),
+              text = stringResource(R.string.calendarTitle),
               testTag = PatientHomeTestTags.CALENDAR_TITLE,
           )
           Calendar(
               isPatient = true,
           )
-          DisplayInformation(
+          CalendarHint(
               modifier =
                   Modifier.fillMaxWidth()
                       .padding(top = PATIENT_PADDING_MINI)
                       .testTag(PatientHomeTestTags.CALENDAR_HINT),
-              sentences =
-                  listOf(
-                      stringResource(R.string.calendarHintCircle),
-                      stringResource(R.string.calendarHintClickPatient),
-                  ),
-              style = calendarBodyTextStyle(isPatient = true),
-              size = calendarIconSize(isPatient = true),
+              isPatient = true,
           )
         }
       },
+  )
+}
+
+/**
+ * A headline of the patient home screen, such as the greeting and the title of the calendar: large,
+ * centered and in the text color of the page, so both read the same.
+ *
+ * @param modifier modifier applied to the text, for example its padding.
+ * @param text the text of the headline.
+ * @param testTag the test tag of the headline.
+ */
+@Composable
+internal fun PatientHomeHeadline(
+    modifier: Modifier = Modifier,
+    text: String = "",
+    testTag: String = "",
+) {
+  Text(
+      modifier = modifier.fillMaxWidth().testTag(testTag),
+      text = text,
+      textAlign = TextAlign.Center,
+      color = MaterialTheme.colorScheme.onBackground,
+      style = MaterialTheme.typography.headlineMedium,
   )
 }
 

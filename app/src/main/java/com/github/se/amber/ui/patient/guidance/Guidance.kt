@@ -140,7 +140,10 @@ fun GuidanceScreen(
               contentAlignment = alignment,
           ) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier.verticalScroll(rememberScrollState())
+                        // Room for the shadow of the last card, which the scroll would clip
+                        .padding(bottom = PATIENT_PADDING_SMALL),
                 verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
                 content = content,
             )

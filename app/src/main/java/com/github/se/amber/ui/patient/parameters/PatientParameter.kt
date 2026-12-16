@@ -3,6 +3,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.parameters
 
@@ -12,8 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,14 +27,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
-import com.github.se.amber.ui.patient.DisplayPatientButton
+import com.github.se.amber.ui.patient.DisplayPatientBoxWithIconText
 import com.github.se.amber.ui.patient.DisplayPatientTitle
+import com.github.se.amber.ui.patient.PatientBoxWithIconTextStyle
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.PATIENT_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 
@@ -53,7 +56,6 @@ object PatientParameterTestTags {
  * @param onSignOutClick Callback invoked when the user chooses to open the sign-out screen.
  * @param onDeleteAccountClick Callback invoked when the user chooses to open the delete screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatientParameterScreen(
     viewModel: PatientParameterViewModel = viewModel(),
@@ -73,14 +75,12 @@ fun PatientParameterScreen(
 
   Scaffold(
       topBar = {
-        CenterAlignedTopAppBar(
-            title = {
-              DisplayPatientTitle(
-                  title = stringResource(R.string.patientParameterTitle),
-                  testTag = PatientParameterTestTags.TITLE,
-              )
-            }
-        )
+        AmberTopBar {
+          DisplayPatientTitle(
+              title = stringResource(R.string.patientParameterTitle),
+              testTag = PatientParameterTestTags.TITLE,
+          )
+        }
       },
       bottomBar = {
         BottomNavigationMenu(
@@ -96,20 +96,22 @@ fun PatientParameterScreen(
                 Modifier.fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(top = PATIENT_PADDING_ENORMOUS)
-                    .padding(horizontal = PATIENT_PADDING_MEDIUM),
+                    .padding(PATIENT_PADDING_MEDIUM),
             verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MEDIUM),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          DisplayPatientButton(
+          DisplayPatientBoxWithIconText(
+              modifier = Modifier.testTag(PatientParameterTestTags.SIGN_OUT_BUTTON),
+              icon = Icons.AutoMirrored.Outlined.Logout,
               text = stringResource(R.string.patientParameterSignOut),
               onClick = onSignOutClick,
-              testTag = PatientParameterTestTags.SIGN_OUT_BUTTON,
           )
-          DisplayPatientButton(
+          DisplayPatientBoxWithIconText(
+              modifier = Modifier.testTag(PatientParameterTestTags.DELETE_BUTTON),
+              icon = Icons.Outlined.Delete,
               text = stringResource(R.string.patientParameterDeleteAccount),
+              rowStyle = PatientBoxWithIconTextStyle.ATTENTION,
               onClick = onDeleteAccountClick,
-              testTag = PatientParameterTestTags.DELETE_BUTTON,
           )
         }
       },
