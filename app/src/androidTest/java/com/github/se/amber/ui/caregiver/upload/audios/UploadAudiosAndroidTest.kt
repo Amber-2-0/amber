@@ -45,6 +45,7 @@ import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTag
 import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
 import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.common.people.AddPersonUIState
+import com.github.se.amber.ui.common.people.AddPersonViewModel
 import com.github.se.amber.ui.media.audio.AudioRecorderTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -68,7 +69,7 @@ class UploadAudiosAndroidTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private lateinit var viewModel: UploadAudioViewModel
-  private lateinit var addPersonViewModel: com.github.se.amber.ui.common.people.AddPersonViewModel
+  private lateinit var addPersonViewModel: AddPersonViewModel
   private lateinit var uiStateFlow: MutableStateFlow<UploadAudioUIState>
   private lateinit var addPersonFlow: MutableStateFlow<AddPersonUIState>
 
@@ -434,7 +435,14 @@ class UploadAudiosAndroidTest {
             recorder = mockk(relaxed = true),
             player = mockk(relaxed = true),
         )
-    composeTestRule.setContent { UploadAudioScreen(viewModel = realViewModel, goBack = {}) }
+    val realAddPersonViewModel = AddPersonViewModel(circleRepo = circleRepo)
+    composeTestRule.setContent {
+      UploadAudioScreen(
+          viewModel = realViewModel,
+          addPersonViewModel = realAddPersonViewModel,
+          goBack = {},
+      )
+    }
     composeTestRule.waitUntil(WAIT_MILLIS) { realViewModel.careCircle.value?.id == CIRCLE_ID }
 
     tagged(DisplayWhoIsInvolvedTestTags.ADD_PERSON).performScrollTo().performClick()
@@ -462,15 +470,20 @@ class UploadAudiosAndroidTest {
   // ---------- preview ----------
 
   /**
-   * A ViewModel owner whose `viewModel()` returns [mockedViewModel], not the Firebase-backed one.
+   * A ViewModel owner whose `viewModel()` returns [mockedViewModel] for the audio screen, and a
+   * stub [AddPersonViewModel] for the dialog, not the Firebase-backed ones.
    */
   private class FakeViewModelStoreOwner(private val mockedViewModel: ViewModel) :
       ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+    private val addPersonViewModel = stubAddPersonViewModel()
     override val viewModelStore = ViewModelStore()
     override val defaultViewModelProviderFactory =
         object : ViewModelProvider.Factory {
           @Suppress("UNCHECKED_CAST")
-          override fun <T : ViewModel> create(modelClass: Class<T>): T = mockedViewModel as T
+          override fun <T : ViewModel> create(modelClass: Class<T>): T =
+              (if (modelClass == AddPersonViewModel::class.java) addPersonViewModel
+              else mockedViewModel)
+                  as T
         }
   }
 

@@ -289,6 +289,7 @@ class AddPersonDialogTest {
             circleRepo = fakeCircleRepo,
             pictureReader = pictureReader,
         )
+    launchScreen()
     composeTestRule.waitUntil(10_000) { viewModel.careCircle.value?.id == circleId }
 
     composeTestRule
