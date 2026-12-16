@@ -5,6 +5,7 @@
 
 package com.github.se.amber.ui.common.location
 
+import android.util.Log
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.FoundPlace
@@ -23,6 +24,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val TAG = "LocationField"
 
 /**
  * Represents a place field: the place the user searches for, and the place picked.
@@ -164,6 +167,7 @@ class LocationField(
       val result = placeRepo.searchNear(query, near = point)
       // Some sources can still return an answer after cancellation.
       ensureActive()
+      result.exceptionOrNull()?.let { Log.e(TAG, "Error searching for a place", it) }
       _state.value =
           field.copy(
               suggestions = result.getOrNull().orEmpty(),

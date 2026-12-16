@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
@@ -431,7 +432,8 @@ class SavedPlacesViewModel(
   /** Forgets the address search, "I'm here now", and the add name, when the add form closes. */
   fun closeForm() {
     hereJob?.cancel()
-    locationField.setQuery("")
+    // A preview never searched, so it must not build the Firebase search just to clear it
+    if (previewUiState == null) locationField.setQuery("")
     form.value = Form(renameName = form.value.renameName)
   }
 

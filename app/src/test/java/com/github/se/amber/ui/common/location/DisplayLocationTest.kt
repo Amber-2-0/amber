@@ -1,7 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-
 // Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.location
@@ -42,6 +41,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import com.github.se.amber.R
@@ -282,8 +282,8 @@ class UploadMediaLocationTest {
             place = FoundPlace(GeoLocation()),
             nameTag = LocationFieldTestTags.SUGGESTION_NAME,
             addressTag = LocationFieldTestTags.SUGGESTION_ADDRESS,
-            padding = androidx.compose.ui.unit.Dp(0f),
-            spacing = androidx.compose.ui.unit.Dp(0f),
+            padding = 0.dp,
+            spacing = 0.dp,
             modifier = Modifier.testTag(LocationFieldTestTags.SUGGESTION),
         )
         DisplayLocationHint(text = "Searching…", tag = HINT_TAG)

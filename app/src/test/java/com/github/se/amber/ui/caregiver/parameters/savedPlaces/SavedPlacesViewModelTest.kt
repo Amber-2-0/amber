@@ -195,6 +195,22 @@ class SavedPlacesViewModelTest {
       }
 
   @Test
+  fun initialState_closingTheFormDoesNotReadTheDefaultPlaceSearch() =
+      runTest(dispatcher) {
+        mockkObject(PlaceSearchRepositoryProvider.Companion)
+        every { PlaceSearchRepositoryProvider.default } returns
+            PlaceSearchRepositoryProvider { error("The default place search was read") }
+        try {
+          val viewModel =
+              SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = listOf(home)))
+          viewModel.closeForm()
+          assertEquals(SavedPlacesUIState.Content(places = listOf(home)), viewModel.uiState.value)
+        } finally {
+          unmockkObject(PlaceSearchRepositoryProvider.Companion)
+        }
+      }
+
+  @Test
   fun activeCirclePlaces_areSortedByNameIgnoringCase() =
       runTest(dispatcher) {
         val viewModel = createViewModel()
