@@ -155,7 +155,7 @@ class CreateProfilePhotoTest {
     photos.error = PersonPhotoError.Network
     val vm = photoViewModel { pickedImage(file) }
     choose(vm, "content://gallery/1")
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.photoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.photoErrorMsgRes)
     assertNull(vm.uiState.value.photoPreviewPath)
     assertFalse(file.exists())
     vm.clearPhotoErrorMsg()
@@ -166,7 +166,7 @@ class CreateProfilePhotoTest {
   fun anUnreadableChoiceSetsTheMessageAndNoPreview() = photoTest {
     val vm = photoViewModel { throw IOException("unreadable") }
     choose(vm, "content://gallery/1")
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.photoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.photoErrorMsgRes)
     assertNull(vm.uiState.value.photoPreviewPath)
     assertFalse(vm.uiState.value.isPhotoBusy)
     assertTrue(photos.calls.isEmpty())
@@ -347,7 +347,7 @@ class CreateProfilePhotoTest {
     val vm = photoViewModel()
     vm.onTakePhoto()
     advanceUntilIdle()
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.photoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.photoErrorMsgRes)
     assertFalse(vm.uiState.value.isPhotoBusy)
     assertTrue(photos.calls.isEmpty())
   }
@@ -367,7 +367,7 @@ class CreateProfilePhotoTest {
     camera.failRead = true
     val vm = photoViewModel()
     capture(vm, saved = true)
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.photoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.photoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertNull(vm.uiState.value.photoPreviewPath)
     assertFalse(vm.uiState.value.isPhotoBusy)
@@ -407,7 +407,7 @@ class CreateProfilePhotoTest {
     advanceUntilIdle()
     vm.onCameraUnavailable("content://capture/1")
     advanceUntilIdle()
-    assertEquals(R.string.createProfileErrorCamera, vm.uiState.value.photoErrorMsgRes)
+    assertEquals(R.string.photoErrorCamera, vm.uiState.value.photoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertFalse(vm.uiState.value.isPhotoBusy)
   }

@@ -4,6 +4,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
@@ -30,8 +31,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -86,13 +87,16 @@ class PatientHomeScreenTest {
   @Before
   fun setUp() {
     selectedTabs.clear()
-    stateFlow = MutableStateFlow(PatientHomeUIState(patientProfile = profileOf("Alice")))
+    stateFlow =
+        MutableStateFlow(
+            PatientHomeUIState(patientProfile = profileOf("Alice"), isProfileLoaded = true)
+        )
     viewModel = mockk(relaxed = true)
     every { viewModel.uiState } returns stateFlow
     // The calendar of the screen reads the signed-in user: without this, it would use Firebase.
     // A signed-out user makes it stop there, before it uses any other repository.
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns
+    every { AuthRepositoryProvider.default.repository } returns
         mockk<AuthRepository> { every { currentUser } returns null }
   }
 
@@ -162,7 +166,7 @@ class PatientHomeScreenTest {
         .onNodeWithTag(PatientHomeTestTags.GREETINGS)
         .assertTextEquals(string(R.string.patientHomeGreeting, "Alice"))
 
-    stateFlow.value = PatientHomeUIState(patientProfile = profileOf("Bob"))
+    stateFlow.value = PatientHomeUIState(patientProfile = profileOf("Bob"), isProfileLoaded = true)
     composeTestRule.waitForIdle()
 
     composeTestRule
@@ -172,8 +176,8 @@ class PatientHomeScreenTest {
 
   @Test
   fun greetingWithoutAFirstNameLeavesOutTheName() {
-    // The profile isn't loaded yet, or couldn't be: "Hello!" rather than "Hello !"
-    stateFlow.value = PatientHomeUIState(patientProfile = profileOf(""))
+    // The profile couldn't be loaded: "Hello!" rather than "Hello !"
+    stateFlow.value = PatientHomeUIState(patientProfile = profileOf(""), isProfileLoaded = true)
     setScreen()
 
     composeTestRule
@@ -181,7 +185,7 @@ class PatientHomeScreenTest {
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.patientHomeGreetingNoName))
 
-    stateFlow.value = PatientHomeUIState(patientProfile = profileOf("Bob"))
+    stateFlow.value = PatientHomeUIState(patientProfile = profileOf("Bob"), isProfileLoaded = true)
     composeTestRule.waitForIdle()
     composeTestRule
         .onNodeWithTag(PatientHomeTestTags.GREETINGS)
@@ -189,8 +193,33 @@ class PatientHomeScreenTest {
   }
 
   @Test
+  fun whileTheProfileLoads_onlyTheIndicatorReplacesTheGreeting() {
+    stateFlow.value = PatientHomeUIState(patientProfile = profileOf("Alice"))
+    setScreen()
+
+    composeTestRule.onNodeWithTag(PatientHomeTestTags.LOADING).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PatientHomeTestTags.GREETINGS).assertDoesNotExist()
+    composeTestRule.onNodeWithText(string(R.string.patientHomeGreetingNoName)).assertDoesNotExist()
+    // The fixed parts don't depend on the profile, so they show at once
+    composeTestRule.onNodeWithTag(PatientUtilsTestTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PatientHomeTestTags.BOARD_OF_PEOPLE_BUTTON).assertExists()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
+        .assertIsDisplayed()
+
+    stateFlow.value = stateFlow.value.copy(isProfileLoaded = true)
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(PatientHomeTestTags.LOADING).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(PatientHomeTestTags.GREETINGS)
+        .assertTextEquals(string(R.string.patientHomeGreeting, "Alice"))
+  }
+
+  @Test
   fun greetingWithLongFirstNameIsDisplayed() {
-    stateFlow.value = PatientHomeUIState(patientProfile = profileOf("A".repeat(30)))
+    stateFlow.value =
+        PatientHomeUIState(patientProfile = profileOf("A".repeat(30)), isProfileLoaded = true)
     setScreen()
 
     composeTestRule.onNodeWithTag(PatientHomeTestTags.GREETINGS).assertIsDisplayed()

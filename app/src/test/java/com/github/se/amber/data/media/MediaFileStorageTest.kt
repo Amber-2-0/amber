@@ -1,11 +1,14 @@
 // Written by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media
 
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.model.media.isMediaOf
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -60,6 +63,20 @@ class MediaFileStorageTest {
         "image/jpeg",
         requireUploadable(circle, picture, fileOfLength(tmp.root, MAX_PHOTO_BYTES + 1)),
     )
+  }
+
+  @Test
+  fun aMediaStoragePathIsInTheCirclesMediaFolder_whichRequireUploadableAccepts() {
+    val file = fileOfLength(tmp.root, 1)
+
+    for (extension in listOf("jpg", "png", "m4a")) {
+      val path = mediaStoragePath(circle.id, picture.id, extension)
+
+      assertEquals("careCircles/c1/media/m1.$extension", path)
+      // the same check the Storage rules make before accepting the file
+      requireUploadable(circle, picture.copy(storagePath = path), file)
+      assertFalse(picture.copy(storagePath = path).isMediaOf("c2"))
+    }
   }
 
   @Test

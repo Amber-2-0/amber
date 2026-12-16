@@ -1,9 +1,13 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.profile
 
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
 
 /**
  * Holds a single [ProfileRepository], built lazily by `factory` on first access.
@@ -15,7 +19,11 @@ import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
  */
 class ProfileRepositoryProvider(
     factory: () -> ProfileRepository = {
-      FirebaseProfileRepository(ConnectivityMonitorProvider.monitor)
+      FirebaseProfileRepository(
+          connectivityMonitor = ConnectivityMonitorProvider.default.monitor,
+          authRepository = AuthRepositoryProvider.default.repository,
+          firestore = Firebase.firestore,
+      )
     },
 ) {
   val repository: ProfileRepository by lazy(factory)

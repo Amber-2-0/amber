@@ -141,9 +141,11 @@
     <string name="createProfileErrorPermissionDenied">Vous n\'avez pas l\'autorisation d\'enregistrer votre profil.</string>
     <string name="createProfileErrorUnknown">Impossible de créer votre profil. Veuillez réessayer.</string>
     <string name="createProfileErrorCannotPreparePhoto">Cette photo ne peut pas être utilisée. Choisissez-en une autre.</string>
-    <string name="createProfileErrorPhoto">Impossible d\'enregistrer votre photo. Veuillez réessayer.</string>
     <string name="createProfileErrorRemovePhoto">Impossible de supprimer votre photo. Veuillez réessayer.</string>
-    <string name="createProfileErrorCamera">Impossible d\'ouvrir l\'appareil photo.</string>
+
+    <!-- Shared photo errors (create profile, add-person draft) -->
+    <string name="photoErrorKeep">Impossible d\'enregistrer votre photo. Veuillez réessayer.</string>
+    <string name="photoErrorCamera">Impossible d\'ouvrir l\'appareil photo.</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">Nouvelle communauté</string>
@@ -239,7 +241,6 @@
     <string name="createInvitationStatusActive">Active</string>
     <string name="createInvitationStatusExpired">Expirée</string>
     <string name="createInvitationStatusUsed">Utilisée</string>
-    <string name="createInvitationCreated">Invitation créée</string>
     <string name="createInvitationErrorNotAuthenticated">Connectez-vous pour créer une invitation</string>
     <string name="createInvitationErrorPermissionDenied">Vous n\'avez pas l\'autorisation de créer une invitation</string>
     <string name="createInvitationErrorInvalidExpiry">La date d\'expiration de l\'invitation n\'est pas valide</string>
@@ -298,12 +299,13 @@
     <string name="uploadMediaErrorUploadFailed">L\'envoi a échoué, réessayez</string>
     <string name="uploadMediaErrorDescriptionEmpty">La description est vide</string>
     <string name="uploadMediaErrorSelectDate">La date ne peut pas être vide</string>
-    <string name="uploadMediaErrorPickPlace">Choisissez le lieu parmi les suggestions</string>
+    <string name="locationErrorPickPlace">Choisissez le lieu parmi les suggestions</string>
     <string name="uploadMediaErrorFirstNameRequired">Un prénom est requis</string>
     <string name="uploadMediaErrorInvalidPersonName">Vérifiez les noms&#160;: utilisez uniquement des lettres, des espaces, des traits d\'union (-) et des apostrophes (\')</string>
     <string name="uploadMediaErrorAddPerson">Impossible d\'ajouter la personne</string>
     <string name="uploadMediaErrorPersonWithoutId">Cette personne n\'a pas été enregistrée, réessayez</string>
     <string name="uploadMediaErrorCannotTagPerson">Cette personne a été enregistrée, mais ne peut pas être identifiée&#160;: votre communauté n\'est pas chargée</string>
+    <string name="uploadMediaErrorPersonPhotoOffline">Vous êtes hors ligne, la photo ne peut donc pas être envoyée. Réessayez une fois votre connexion rétablie.</string>
 
     <!-- Upload -->
     <string name="uploadTitle">Ajouter et voir des médias</string>
@@ -856,9 +858,9 @@
     <string name="savedPlacesHereLocationOff">La localisation est désactivée dans les réglages du téléphone.</string>
     <string name="savedPlacesHereNotFound">Impossible de trouver une position précise. Essayez la recherche d\'adresse.</string>
     <plurals name="savedPlacesSearchTooShort">
-        <item quantity="one">Saisissez au moins %1$d caractère pour lancer la recherche.</item>
-        <item quantity="many">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
-        <item quantity="other">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
+        <item quantity="one">Saisissez au moins %1$d lettre pour rechercher.</item>
+        <item quantity="many">Saisissez au moins %1$d lettres pour rechercher.</item>
+        <item quantity="other">Saisissez au moins %1$d lettres pour rechercher.</item>
     </plurals>
     <string name="savedPlacesSearchNoResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
     <string name="savedPlacesRename">Renommer</string>
@@ -875,7 +877,6 @@
     <string name="savedPlacesErrorLoad">Impossible de charger les lieux enregistrés.</string>
     <string name="savedPlacesErrorSave">Impossible d\'enregistrer le lieu.</string>
     <string name="savedPlacesErrorDelete">Impossible de supprimer le lieu.</string>
-    <string name="savedPlacesErrorSearch">Impossible de rechercher l\'adresse. Vérifiez votre connexion.</string>
     <string name="savedPlacesErrorSearchFailed">Impossible de rechercher l\'adresse. Réessayez plus tard.</string>
     <string name="savedPlacesErrorStopped">La liste ne se met plus à jour. Touchez Réessayer avant de modifier un lieu.</string>
 </resources>

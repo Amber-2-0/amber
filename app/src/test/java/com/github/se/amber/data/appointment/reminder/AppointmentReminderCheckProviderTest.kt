@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.appointment.reminder
 
@@ -7,9 +8,9 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.data.appointment.AppointmentRepositoryProvider
 import com.github.se.amber.data.appointment.FakeAppointmentRepository
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
@@ -88,7 +89,7 @@ class AppointmentReminderCheckProviderTest {
     // the app-wide providers are replaced, so nothing here builds them or opens Firebase
     val signedOut: AuthRepository = mockk { every { currentUser } returns null }
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns signedOut
+    every { AuthRepositoryProvider.default.repository } returns signedOut
     mockkObject(AppointmentRepositoryProvider.Companion)
     every { AppointmentRepositoryProvider.default } returns
         AppointmentRepositoryProvider { FakeAppointmentRepository() }

@@ -5,6 +5,8 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -22,8 +24,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
@@ -68,6 +70,7 @@ class CaregiverHomeScreenTest {
                 caregiver = caregiver,
                 careCircle = circle,
                 patient = patient,
+                isLoadingCircle = false,
             )
         )
 
@@ -77,7 +80,7 @@ class CaregiverHomeScreenTest {
     // The calendar of the screen reads the signed-in user: without this, it would use Firebase.
     // A signed-out user makes it stop there, before it uses any other repository.
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns
+    every { AuthRepositoryProvider.default.repository } returns
         mockk<AuthRepository> { every { currentUser } returns null }
   }
 
@@ -146,7 +149,8 @@ class CaregiverHomeScreenTest {
 
   @Test
   fun noCareCircle_showsTheMessageAndTheButtons_whichCallTheirCallbacks() {
-    uiStateFlow.value = CaregiverHomeUIState(caregiver = caregiver, hasNoCircle = true)
+    uiStateFlow.value =
+        CaregiverHomeUIState(caregiver = caregiver, hasNoCircle = true, isLoadingCircle = false)
     var created = 0
     var entered = 0
     composeTestRule.setContent {
@@ -178,13 +182,14 @@ class CaregiverHomeScreenTest {
   }
 
   @Test
-  fun circleNotLoaded_showsTheCalendar_andHidesTheButtons() {
+  fun circleNotLoaded_showsOnlyTheIndicator_thenTheCalendar() {
     uiStateFlow.value = CaregiverHomeUIState(caregiver = caregiver)
     setScreen()
 
-    // Before the care circle loads, its blank ID must not show the no-patient message either.
-    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
-    composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
+    // Before the care circle loads, nothing that depends on it shows: no welcome, no calendar.
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.LOADING).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertDoesNotExist()
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
         .assertDoesNotExist()
@@ -194,8 +199,14 @@ class CaregiverHomeScreenTest {
 
     // The care circle has loaded with a patient, but the patient's profile has not: the welcome
     // text must stay empty, without flashing the no-patient message.
-    uiStateFlow.value = uiStateFlow.value.copy(careCircle = circle, patient = UserProfile())
+    uiStateFlow.value =
+        uiStateFlow.value.copy(
+            careCircle = circle,
+            patient = UserProfile(),
+            isLoadingCircle = false,
+        )
     composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(CaregiverHomeTestTags.LOADING).assertDoesNotExist()
     composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertTextEquals("")
     composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).assertIsDisplayed()
   }

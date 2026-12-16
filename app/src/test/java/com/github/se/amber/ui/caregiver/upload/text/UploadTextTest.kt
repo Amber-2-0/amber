@@ -1,6 +1,9 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.caregiver.upload.UploadScreen
@@ -30,16 +34,19 @@ import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
-import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.caregiver.upload.media.STUB_DEFAULT_DATE
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
+import com.github.se.amber.ui.common.location.LocationFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import com.github.se.amber.ui.utils.UiText
+import com.github.se.amber.ui.utils.picker.DateField
+import com.github.se.amber.ui.utils.picker.DatePickerTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -57,7 +64,8 @@ class UploadTextScreenTest {
 
   private val placeQuery = "Rue du Midi"
   private val placeAddress = "Rue du Midi 12, 1003 Lausanne"
-  private val suggestedPlace = GeoLocation(lat = 46.52, lng = 6.63, placeName = placeAddress)
+  private val suggestedPlace =
+      FoundPlace(GeoLocation(lat = 46.52, lng = 6.63, placeName = placeQuery), placeAddress)
 
   private fun string(id: Int): String =
       ApplicationProvider.getApplicationContext<Context>().getString(id)
@@ -183,7 +191,7 @@ class UploadTextScreenTest {
                           location =
                               MediaLocationUIState(
                                   query = placeAddress,
-                                  pickedPlace = suggestedPlace,
+                                  pickedPlace = suggestedPlace.withAddressAsName(),
                               )
                       )
               )
@@ -212,7 +220,7 @@ class UploadTextScreenTest {
 
     composeTestRule.onNodeWithText(placeAddress).performScrollTo().performClick()
     verify { viewModel.selectPlace(suggestedPlace) }
-    field(UploadMediaLocationTestTags.SEARCH_FIELD).assertTextEquals(placeAddress)
+    field(LocationFieldTestTags.SEARCH_FIELD).assertTextEquals(placeAddress)
   }
 
   @Test
@@ -229,7 +237,7 @@ class UploadTextScreenTest {
     showScreen(viewModel)
 
     composeTestRule
-        .onNodeWithTag(UploadMediaLocationTestTags.RETRY_SEARCH)
+        .onNodeWithTag(LocationFieldTestTags.RETRY_SEARCH)
         .performScrollTo()
         .performClick()
     verify { viewModel.retryPlaceSearch() }
@@ -338,6 +346,36 @@ class UploadTextScreenTest {
   }
 
   @Test
+  fun whileThePeopleLoad_onlyTheTitleAndTheIndicatorShowForWhoIsInvolved() {
+    val isLoadingPeople = MutableStateFlow(true)
+    val viewModel = viewModel()
+    every { viewModel.isLoadingPeople } returns isLoadingPeople
+    showScreen(viewModel)
+
+    composeTestRule.onNodeWithText(string(R.string.personInvolvedTitle)).performScrollTo()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.LOADING)
+        .performScrollTo()
+        .assertIsDisplayed()
+    // "No one" could be wrong, and a person can only be added to a loaded circle
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.NO_PERSON_INVOLVED)
+        .assertDoesNotExist()
+    composeTestRule.onNodeWithText(string(R.string.personInvolvedEmpty)).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertDoesNotExist()
+
+    isLoadingPeople.value = false
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.LOADING).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.NO_PERSON_INVOLVED)
+        .performScrollTo()
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertIsDisplayed()
+  }
+
+  @Test
   fun darkPreviewShowsTheUploadTextScreen() {
     composeTestRule.setContent { UploadTextScreenDarkPreview(viewModel()) }
 
@@ -357,13 +395,17 @@ class UploadTextScreenTest {
         .assertTextEquals(string(R.string.uploadTextTitle))
   }
 
+  // The state has no date yet, so the picker shows the default date of the ViewModel.
+  @Test
+  fun theDatePickerShowsTheDefaultDateWhenNoneIsPicked() {
+    showScreen()
+    composeTestRule
+        .onNodeWithTag(DatePickerTestTags.boxValue(DateField.YEAR), useUnmergedTree = true)
+        .assertTextEquals("${STUB_DEFAULT_DATE.year}")
+  }
+
   private fun viewModel(state: UploadTextUIState = UploadTextUIState()): UploadTextViewModel {
-    val viewModel = mockk<UploadTextViewModel>(relaxed = true)
-    every { viewModel.uiState } returns MutableStateFlow(state)
-    every { viewModel.events } returns emptyFlow()
-    every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    return viewModel
+    return mockk<UploadTextViewModel>(relaxed = true).stubScreenState(MutableStateFlow(state))
   }
 
   private fun showScreen(

@@ -1,8 +1,8 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.createInvitation
 
@@ -17,9 +17,9 @@ import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.invitation.InvitationCreationError
 import com.github.se.amber.data.invitation.InvitationCreationRepository
 import com.github.se.amber.data.invitation.InvitationCreationRepositoryProvider
-import com.github.se.amber.data.invitation.InvitationCreationResult
 import com.github.se.amber.data.invitation.InvitationLookupRepository
 import com.github.se.amber.data.invitation.InvitationLookupRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationStatus
@@ -52,6 +52,9 @@ private const val TAG = "CreateInvitationViewModel"
  * @property isCreating whether an invitation is being created.
  * @property isLoadingCircle whether the selected circle's name (and related info) is still loading;
  *   creation is disabled meanwhile.
+ * @property isLoadingInvitations whether the selected circle's invitations are still loading for
+ *   the first time; "no active code" waits for them. Not set again when they are refreshed after a
+ *   creation, so the list stays on screen.
  * @property codeToCopy the invitation code to place on the clipboard, or null when none is pending.
  * @property copiedMessageRes the message to show after that code is copied, or null when none is
  *   pending.
@@ -64,14 +67,20 @@ data class CreateInvitationUIState(
     val circleName: String? = null,
     val isCreating: Boolean = false,
     val isLoadingCircle: Boolean = false,
+    val isLoadingInvitations: Boolean = false,
     val codeToCopy: String? = null,
     @param:StringRes val copiedMessageRes: Int? = null,
-)
+) {
+  /** Whether the screen still waits for the circle or its first invitations. */
+  val isLoading: Boolean
+    get() = isLoadingCircle || isLoadingInvitations
+}
 
 /**
  * Loads the active care circle and creates invitation codes for it.
  *
- * A supplied [initialState] is used only by tests and skips automatic loading.
+ * A supplied [initialState] is used only by tests and skips automatic loading. Otherwise the screen
+ * starts loading the circle.
  *
  * @param initialState Optional test state.
  * @param profileRepository the signed-in caregiver's profile.
@@ -93,9 +102,11 @@ class CreateInvitationViewModel(
         ActiveCircleRepositoryProvider.default.repository,
     private val circleRepository: CareCircleRepository =
         CareCircleRepositoryProvider.default.repository,
-    private val connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
+    private val connectivityMonitor: ConnectivityMonitor =
+        ConnectivityMonitorProvider.default.monitor,
 ) : ViewModel() {
-  private val _uiState = MutableStateFlow(initialState ?: CreateInvitationUIState())
+  private val _uiState =
+      MutableStateFlow(initialState ?: CreateInvitationUIState(isLoadingCircle = true))
   val uiState: StateFlow<CreateInvitationUIState> = _uiState.asStateFlow()
   private var observeJob: Job? = null
 
@@ -144,10 +155,10 @@ class CreateInvitationViewModel(
       observeActiveCircle()
     }
     val circleId = _uiState.value.selectedCircleId ?: return
-    when (val result = creationRepository.createInvitation(circleId)) {
-      is InvitationCreationResult.Created -> onInvitationCreated(circleId, result.code)
-      else -> _uiState.update { it.copy(errorMsgRes = messageFor(result)) }
-    }
+    creationRepository
+        .createInvitation(circleId)
+        .onSuccess { code -> onInvitationCreated(circleId, code) }
+        .onFailure { error -> _uiState.update { it.copy(errorMsgRes = messageFor(error)) } }
   }
 
   /**
@@ -193,6 +204,7 @@ class CreateInvitationViewModel(
                 codeToCopy = null,
                 copiedMessageRes = null,
                 isLoadingCircle = false,
+                isLoadingInvitations = false,
                 errorMsgRes = R.string.createInvitationErrorNoCircle,
             )
           }
@@ -217,12 +229,13 @@ class CreateInvitationViewModel(
             codeToCopy = null,
             copiedMessageRes = null,
             isLoadingCircle = false,
+            isLoadingInvitations = false,
             errorMsgRes = R.string.createInvitationErrorNoCircle,
         )
       }
       return
     }
-    _uiState.update { it.copy(isLoadingCircle = true) }
+    // Called only from create: keep the full-screen spinner off while the code is being created
     val name = readCircleName(selected)
     _uiState.update {
       it.copy(
@@ -260,9 +273,10 @@ class CreateInvitationViewModel(
             copiedMessageRes = null,
             errorMsgRes = null,
             isLoadingCircle = true,
+            isLoadingInvitations = true,
         )
       } else {
-        state.copy(isLoadingCircle = true)
+        state.copy(isLoadingCircle = true, isLoadingInvitations = true)
       }
     }
 
@@ -315,6 +329,7 @@ class CreateInvitationViewModel(
               state.copy(
                   invitations = invitations.filter { it.status != InvitationStatus.USED },
                   errorMsgRes = if (state.circleName == null) state.errorMsgRes else null,
+                  isLoadingInvitations = false,
               )
             }
           }
@@ -325,7 +340,7 @@ class CreateInvitationViewModel(
             if (state.selectedCircleId != circleId) {
               state
             } else {
-              state.copy(errorMsgRes = errorMsgRes)
+              state.copy(errorMsgRes = errorMsgRes, isLoadingInvitations = false)
             }
           }
         }
@@ -335,32 +350,35 @@ class CreateInvitationViewModel(
     val profile =
         profileRepository.getCurrentProfile().getOrElse { error ->
           Log.e(TAG, "Failed to load profile", error)
-          _uiState.update { it.copy(errorMsgRes = R.string.createInvitationErrorLoadProfile) }
+          stopLoading(R.string.createInvitationErrorLoadProfile)
           return null
         }
     if (profile == null) {
-      _uiState.update { it.copy(errorMsgRes = R.string.createInvitationErrorProfileNotFound) }
+      stopLoading(R.string.createInvitationErrorProfileNotFound)
       return null
     }
     if (profile.circleIds.none { it.isNotBlank() }) {
-      _uiState.update { it.copy(errorMsgRes = R.string.createInvitationErrorNoCircle) }
+      stopLoading(R.string.createInvitationErrorNoCircle)
       return null
     }
     return profile
   }
 
+  /** Ends the loading with [errorMsgRes]: no circle will load. */
+  private fun stopLoading(@StringRes errorMsgRes: Int) {
+    _uiState.update { it.copy(errorMsgRes = errorMsgRes, isLoadingCircle = false) }
+  }
+
   @StringRes
-  private fun messageFor(result: InvitationCreationResult): Int =
-      when (result) {
-        is InvitationCreationResult.Created -> R.string.createInvitationCreated
-        InvitationCreationResult.NotAuthenticated -> R.string.createInvitationErrorNotAuthenticated
-        InvitationCreationResult.PermissionDenied -> R.string.createInvitationErrorPermissionDenied
-        InvitationCreationResult.NetworkFailure -> connectivityMonitor.networkErrorMessage()
-        InvitationCreationResult.InvalidExpiry -> R.string.createInvitationErrorInvalidExpiry
-        InvitationCreationResult.CollisionRetryLimitExceeded ->
-            R.string.createInvitationErrorCodesTaken
-        is InvitationCreationResult.FirestoreFailure -> {
-          Log.e(TAG, "Saving the invitation failed", result.source)
+  private fun messageFor(error: Throwable): Int =
+      when (error) {
+        InvitationCreationError.NotAuthenticated -> R.string.createInvitationErrorNotAuthenticated
+        InvitationCreationError.PermissionDenied -> R.string.createInvitationErrorPermissionDenied
+        InvitationCreationError.Network -> connectivityMonitor.networkErrorMessage()
+        InvitationCreationError.InvalidExpiry -> R.string.createInvitationErrorInvalidExpiry
+        InvitationCreationError.CodesTaken -> R.string.createInvitationErrorCodesTaken
+        else -> {
+          Log.e(TAG, "Saving the invitation failed", error)
           R.string.createInvitationErrorSave
         }
       }

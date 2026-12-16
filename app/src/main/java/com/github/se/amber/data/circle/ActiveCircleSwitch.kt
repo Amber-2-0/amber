@@ -3,7 +3,7 @@
 package com.github.se.amber.data.circle
 
 import android.util.Log
-import com.github.se.amber.model.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepository
 import kotlinx.coroutines.CancellationException
 
 private const val TAG = "ActiveCircleSwitch"

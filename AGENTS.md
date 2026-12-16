@@ -10,6 +10,7 @@
 - Use camelCase for variables, properties, and parameters; use PascalCase for Kotlin types.
 - User-visible text goes in `strings.xml` with a French version in `values-fr`, never hardcoded in Kotlin; follow "Text and translation" in `UI_CONVENTIONS_AGENT.md`.
 - Preserve existing attribution and add the required contributor acknowledgment to changed source files, using the format in "Crediting" below.
+- Before writing a helper or a constant in the data layer, check whether a shared one already does it, and use it. Most are in `data/helpers`: `resultOf`/`mapFailure` and `FirebaseFailure` (Firebase errors, Storage included), `FirestorePaths` and `newId()` (Firestore), `LocalFiles` (file writes and deletes, `TEMPORARY_SUFFIX`), `OfflineWrites` and `WriteFailure` (writes that don't wait for the server). Elsewhere: `AuthRepository.currentUser` (the signed-in user), `read(connectivityMonitor)` (offline reads) and `causedByConnection()` in `data/connectivity`, `findActiveCircleId`, `mediaResultOf`, `mediaStoragePath`, `PICTURE_EXTENSION`/`AUDIO_EXTENSION` and `bucketUrl`. Each error type goes in the same file as the repository interface that returns it.
 - Keep PRs focused. A PR should not go beyond 500-600 lines of production code; tests and docs are not counted. Use these numbers as targets, not quotas.
 
 ## Tests

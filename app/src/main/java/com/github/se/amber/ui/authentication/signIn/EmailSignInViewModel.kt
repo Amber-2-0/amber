@@ -16,14 +16,14 @@ import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthUser
+import com.github.se.amber.data.authentication.ReauthenticationError
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
 import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.consent.TermsConsentRepository
 import com.github.se.amber.data.consent.TermsConsentRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
-import com.github.se.amber.model.authentication.AuthUser
-import com.github.se.amber.model.authentication.ReauthenticationError
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,10 +66,11 @@ data class EmailSignInUIState(
  * @param connectivityMonitor Tells whether the phone is online, so sign-in can say when it isn't.
  */
 class EmailSignInViewModel(
-    private val repository: AuthRepository = AuthRepositoryProvider.repository,
+    private val repository: AuthRepository = AuthRepositoryProvider.default.repository,
     private val termsRepository: TermsConsentRepository =
         TermsConsentRepositoryProvider.default.repository,
-    private val connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
+    private val connectivityMonitor: ConnectivityMonitor =
+        ConnectivityMonitorProvider.default.monitor,
 ) : ViewModel() {
 
   private val _uiState =

@@ -1,9 +1,10 @@
 // Written by Alaabrine, with assistance from Cursor
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media.picture
 
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.circle.CareCircleError
-import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.UserProfile
 import kotlinx.coroutines.CompletableDeferred

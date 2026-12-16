@@ -3,6 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -10,9 +11,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.picture.CapturedPictureSource
 import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
@@ -21,7 +27,6 @@ import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.media.picture.PickedImage
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
@@ -29,21 +34,24 @@ import com.github.se.amber.model.location.LAUSANNE_ADDRESS
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.found
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
+import com.github.se.amber.ui.common.people.unknownMemberLabel
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkAll
 import java.io.File
 import java.io.IOException
+import java.time.Clock
 import java.time.Month
+import java.time.Year
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -128,6 +136,26 @@ class MediaViewModelTest {
     unmockkAll()
   }
 
+  // ---------- default date ----------
+
+  @Test
+  fun defaultDateIsTheYearOfTheClockInItsZone() {
+    assertEquals(NEW_YEAR, createViewModel(clock = NEW_YEARS_EVE_CLOCK).defaultDate)
+  }
+
+  // Without a clock, the date is the current year of the phone. The year is read before and after,
+  // so the test also passes when it runs at midnight on New Year's Eve.
+  @Test
+  fun currentYearDateDefaultsToThePhoneClock() {
+    val yearBefore = Year.now().value
+    val date = currentYearDate()
+    val yearAfter = Year.now().value
+
+    assertTrue(date.year in yearBefore..yearAfter)
+    assertNull(date.month)
+    assertNull(date.day)
+  }
+
   // ---------- helpers ----------
 
   private fun createViewModel(
@@ -139,6 +167,8 @@ class MediaViewModelTest {
       capturedPictureSource: CapturedPictureSource = FakeCapturedPictureSource(),
       cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + testDispatcher),
       ioDispatcher: CoroutineDispatcher = testDispatcher,
+      clock: Clock = Clock.systemDefaultZone(),
+      connectivityMonitor: ConnectivityMonitor? = FakeConnectivityMonitor(),
   ) =
       FakeMediaViewModel(
           mediaRepo = mediaRepo,
@@ -153,6 +183,8 @@ class MediaViewModelTest {
           capturedPictureSource = capturedPictureSource,
           cleanupScope = cleanupScope,
           ioDispatcher = ioDispatcher,
+          clock = clock,
+          connectivityMonitor = connectivityMonitor,
       )
 
   private fun pickedImage(file: File) = PickedImage(file, width = 4, height = 6)
@@ -439,6 +471,72 @@ class MediaViewModelTest {
     assertNull(createViewModel().careCircle.value)
   }
 
+  // ---------- isLoadingPeople ----------
+
+  @Test
+  fun isLoadingPeople_staysTrueUntilTheCircleAndEveryMemberProfileAreRead() {
+    val circleReply = CompletableDeferred<Result<CareCircle>>()
+    val profileReply = CompletableDeferred<Result<UserProfile?>>()
+    coEvery { circleRepo.getCircle("circle1") } coAnswers { circleReply.await() }
+    coEvery { profileRepo.getProfile("member1") } coAnswers { profileReply.await() }
+    val vm = createViewModel()
+    assertTrue(vm.isLoadingPeople.value)
+
+    circleReply.complete(Result.success(fakeCircle(members = listOf("member1"))))
+    // The circle is there, but a member could still be added to the choices
+    assertTrue(vm.isLoadingPeople.value)
+
+    profileReply.complete(Result.failure(IOException("boom")))
+    assertFalse(vm.isLoadingPeople.value)
+  }
+
+  @Test
+  fun isLoadingPeople_endsWhenTheCircleFailsToLoad() {
+    val circleReply = CompletableDeferred<Result<CareCircle>>()
+    coEvery { circleRepo.getCircle("circle1") } coAnswers { circleReply.await() }
+    val vm = createViewModel()
+    assertTrue(vm.isLoadingPeople.value)
+
+    circleReply.complete(Result.failure(IOException("boom")))
+
+    assertFalse(vm.isLoadingPeople.value)
+  }
+
+  @Test
+  fun isLoadingPeople_endsWhenNoCircleCanBeLoaded() {
+    signIn(null)
+    assertFalse(createViewModel().isLoadingPeople.value)
+
+    signIn("user1")
+    coEvery { profileRepo.getProfile(any()) } returns Result.failure(IOException("boom"))
+    assertFalse(createViewModel().isLoadingPeople.value)
+
+    stubProfile(null)
+    assertFalse(createViewModel().isLoadingPeople.value)
+
+    stubProfile(listOf("circle1"))
+    every { activeCircleRepo.activeCircleId(any(), any()) } returns flowOf(null)
+    assertFalse(createViewModel().isLoadingPeople.value)
+  }
+
+  @Test
+  fun isLoadingPeople_isTrueAgainWhileANewActiveCircleLoads() {
+    stubProfile(listOf("circle1", "circle2"))
+    val activeCircleId = MutableStateFlow<String?>("circle1")
+    every { activeCircleRepo.activeCircleId("user1", listOf("circle1", "circle2")) } returns
+        activeCircleId
+    val secondCircleLoad = CompletableDeferred<Result<CareCircle>>()
+    coEvery { circleRepo.getCircle("circle2") } coAnswers { secondCircleLoad.await() }
+    val vm = createViewModel()
+    assertFalse(vm.isLoadingPeople.value)
+
+    activeCircleId.value = "circle2"
+    assertTrue(vm.isLoadingPeople.value)
+
+    secondCircleLoad.complete(Result.success(fakeCircle(circleId = "circle2")))
+    assertFalse(vm.isLoadingPeople.value)
+  }
+
   // ---------- simple setters ----------
 
   @Test
@@ -706,6 +804,35 @@ class MediaViewModelTest {
     assertEquals(UiText.Dynamic("Nana"), createViewModel().involvedOptions.value["p1"])
   }
 
+  @Test
+  fun involvedOptionsPassesNullViewerUidWhenCurrentUserBecomesNull() {
+    val activeCircleId = MutableStateFlow<String?>("circle1")
+    stubProfile(listOf("circle1", "circle2"))
+    every { activeCircleRepo.activeCircleId("user1", listOf("circle1", "circle2")) } returns
+        activeCircleId
+    loadCircle(
+        fakeCircle(people = mapOf("p1" to fakePerson("Nana", "Anne", "Dupont"))),
+    )
+    coEvery { circleRepo.getCircle("circle2") } returns
+        Result.success(
+            fakeCircle(
+                "circle2",
+                people = mapOf("p2" to fakePerson(null, "Bob", "")),
+                // Nickname only applies when viewer is user1; null viewer must ignore it.
+                viewerNicknames = mapOf("user1" to mapOf("p2" to "Bobby")),
+            )
+        )
+
+    val vm = createViewModel()
+    assertEquals(UiText.Dynamic("Nana"), vm.involvedOptions.value["p1"])
+
+    // Sign out, then switch circles so combine re-runs uploadPeopleOptions with a null viewer.
+    signIn(null)
+    activeCircleId.value = "circle2"
+
+    assertEquals(UiText.Dynamic("Bob"), vm.involvedOptions.value["p2"])
+  }
+
   // ---------- upload: guards ----------
 
   @Test
@@ -849,29 +976,29 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadReportsErrorMessage() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
     vm.uploadMedia()
     assertEquals(
-        MediaViewModelErrorMessage.UNKNOW_ERROR.messageRes,
+        MediaViewModelErrorMessage.UNKNOWN_ERROR.messageRes,
         vm.uiState.value.common.errorMsgRes,
     )
   }
 
   @Test
   fun failedUploadWithoutMessageReportsUnknownError() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException()
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException())
     val vm = readyViewModel()
     vm.uploadMedia()
     assertEquals(
-        MediaViewModelErrorMessage.UNKNOW_ERROR.messageRes,
+        MediaViewModelErrorMessage.UNKNOWN_ERROR.messageRes,
         vm.uiState.value.common.errorMsgRes,
     )
   }
 
   @Test
   fun failedUploadClearsUploadingFlag() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
     vm.uploadMedia()
     assertFalse(vm.uiState.value.common.isUploading)
@@ -879,7 +1006,7 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadDoesNotEmitUploadedEvent() = runTest {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
 
     vm.uploadMedia()
@@ -956,11 +1083,11 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     coVerify(exactly = 1) { placeRepo.searchNear("Lausanne", any()) }
-    assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(lausanne)), vm.uiState.value.common.location.suggestions)
   }
 
   @Test
-  fun eachPlaceFound_isSuggestedByItsAddress_orByItsNameWithoutOne_searchingAroundNothing() {
+  fun eachPlaceFoundKeepsItsNameAndAddress_searchingAroundNothing() {
     val migros = lausanne.copy(placeName = "Migros")
     coEvery { placeRepo.searchNear(any(), any()) } returns
         Result.success(listOf(FoundPlace(migros, LAUSANNE_ADDRESS), FoundPlace(geneva)))
@@ -969,7 +1096,7 @@ class MediaViewModelTest {
     vm.searchPlace("Migros")
 
     assertEquals(
-        listOf(migros.copy(placeName = LAUSANNE_ADDRESS), geneva),
+        listOf(FoundPlace(migros, LAUSANNE_ADDRESS), FoundPlace(geneva)),
         vm.uiState.value.common.location.suggestions,
     )
     coVerify(exactly = 1) { placeRepo.searchNear("Migros", null) }
@@ -1015,7 +1142,7 @@ class MediaViewModelTest {
   fun selectPlaceKeepsTheRealPlaceAndShowsItsName() {
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
 
     val state = vm.uiState.value.common
     assertEquals(lausanne, state.location.pickedPlace)
@@ -1026,14 +1153,14 @@ class MediaViewModelTest {
   @Test
   fun selectPlaceIgnoresAPlaceWithoutCoordinates() {
     val vm = createViewModel()
-    vm.selectPlace(GeoLocation(placeName = "Grandma's house"))
+    vm.selectPlace(FoundPlace(GeoLocation(placeName = "Grandma's house")))
     assertNull(vm.uiState.value.common.location.pickedPlace)
   }
 
   @Test
   fun selectPlaceIgnoresAPlaceWithOnlyALatitude() {
     val vm = createViewModel()
-    vm.selectPlace(GeoLocation(lat = 46.52, placeName = "Lausanne"))
+    vm.selectPlace(FoundPlace(GeoLocation(lat = 46.52, placeName = "Lausanne")))
     assertNull(vm.uiState.value.common.location.pickedPlace)
   }
 
@@ -1041,7 +1168,7 @@ class MediaViewModelTest {
   fun aPickedPlaceWithoutNameLeavesTheFieldEmpty() {
     val vm = createViewModel()
     vm.searchPlace("46.52, 6.63")
-    vm.selectPlace(GeoLocation(lat = 46.52, lng = 6.63))
+    vm.selectPlace(FoundPlace(GeoLocation(lat = 46.52, lng = 6.63)))
 
     assertEquals("", vm.uiState.value.common.location.query)
     assertTrue(vm.uiState.value.common.location.hasValidPlace)
@@ -1061,7 +1188,7 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     coVerify(exactly = 2) { placeRepo.searchNear("Lausanne", any()) }
-    assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(lausanne)), vm.uiState.value.common.location.suggestions)
     assertFalse(vm.uiState.value.common.location.isSearching)
   }
 
@@ -1092,7 +1219,7 @@ class MediaViewModelTest {
   @Test
   fun typingAfterPickingAPlaceDropsIt() {
     val vm = createViewModel()
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     vm.setPlaceQuery("Grandma's house")
     assertNull(vm.uiState.value.common.location.pickedPlace)
   }
@@ -1126,7 +1253,7 @@ class MediaViewModelTest {
     assertFalse(vm.uiState.value.common.location.isSearching)
 
     vm.setPlaceQuery("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     assertFalse(vm.uiState.value.common.location.isSearching)
 
     coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
@@ -1138,7 +1265,7 @@ class MediaViewModelTest {
   fun uploadedItemHasThePickedPlaceWithItsCoordinates() {
     val vm = readyViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     vm.uploadMedia()
     assertEquals(lausanne, captureUploadedItem().location)
   }
@@ -1199,7 +1326,7 @@ class MediaViewModelTest {
 
     vm.searchPlace("Geneva")
 
-    assertEquals(listOf(geneva), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(geneva)), vm.uiState.value.common.location.suggestions)
   }
 
   @Test
@@ -1212,7 +1339,7 @@ class MediaViewModelTest {
     val vm = createViewModel()
     vm.setPlaceQuery("Lausanne")
     testDispatcher.scheduler.advanceTimeBy(AFTER_DEBOUNCE) // the search is running
-    vm.selectPlace(geneva)
+    vm.selectPlace(FoundPlace(geneva))
 
     testDispatcher.scheduler.advanceUntilIdle()
 
@@ -1224,12 +1351,12 @@ class MediaViewModelTest {
   fun typingTheSameTextAgainAfterPickingSearchesAgain() {
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     vm.searchPlace("Lausanne")
 
     coVerify(exactly = 2) { placeRepo.searchNear("Lausanne", any()) }
     assertFalse(vm.uiState.value.common.location.isSearching)
-    assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(lausanne)), vm.uiState.value.common.location.suggestions)
   }
 
   @Test
@@ -1267,7 +1394,7 @@ class MediaViewModelTest {
     coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
 
     assertFalse(vm.uiState.value.common.location.searchFailed)
   }
@@ -1375,7 +1502,7 @@ class MediaViewModelTest {
     circleWithPlaces(home)
     val vm = createViewModel()
     vm.selectPlace("home")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
 
     assertNull(vm.uiState.value.common.location.selectedPlaceId)
     assertEquals(lausanne, vm.uiState.value.common.location.pickedPlace)
@@ -1393,7 +1520,10 @@ class MediaViewModelTest {
   @Test
   fun uploadInProgressDisablesFormAndIgnoresSecondSubmission() {
     val uploadReply = CompletableDeferred<Unit>()
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers { uploadReply.await() }
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
+        {
+          Result.success(uploadReply.await())
+        }
     val vm = readyViewModel()
 
     vm.uploadMedia()
@@ -1798,7 +1928,92 @@ class MediaViewModelTest {
     assertTrue("person1" in vm.uiState.value.common.shownIds)
     assertFalse(vm.uiState.value.common.isAddPersonOpen)
     assertFalse(vm.uiState.value.common.isAddingPerson)
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertNull(vm.uiState.value.common.errorMsgRes)
+  }
+
+  @Test
+  fun offlineAPersonWithAPhotoWaitsUntilBackOnline() {
+    loadCircle(CareCircle(id = "circle1"))
+    val file = folder.newFile("offline-draft.jpg")
+    val photos = FakePersonPhotoRepository()
+    val connectivity = FakeConnectivityMonitor(online = false)
+    val saved = Person(id = "person1", firstName = "Anne")
+    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
+    val vm =
+        createViewModel(
+            photoRepository = photos,
+            pictureReader = SelectedPictureReader { pickedImage(file) },
+            connectivityMonitor = connectivity,
+        )
+    vm.choosePersonPhoto("content://gallery/1")
+    vm.setPersonFirstName("Anne")
+
+    vm.addPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
+    assertTrue(photos.calls.isEmpty())
+    val offline = vm.uiState.value.common
+    assertEquals(MediaViewModelErrorMessage.PERSON_PHOTO_OFFLINE.messageRes, offline.errorMsgRes)
+    assertTrue(offline.isAddPersonOpen)
+    assertFalse(offline.isAddingPerson)
+    assertEquals(file.path, offline.personPhotoPreviewPath)
+    assertTrue(file.exists())
+
+    connectivity.isOnline.value = true
+    vm.addPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    coVerify(exactly = 1) {
+      circleRepo.addPerson("circle1", Person(firstName = saved.firstName, nickname = ""))
+    }
+    assertEquals(listOf("setPhoto circle1:person1"), photos.calls)
+    // The photo sent is the one chosen before going offline
+    assertSame(file, photos.files.values.single())
+    assertTrue("person1" in vm.uiState.value.common.shownIds)
+    assertFalse(vm.uiState.value.common.isAddPersonOpen)
+  }
+
+  @Test
+  fun withoutAMonitorTheAppsOneTellsAPhotoCantBeSent() {
+    mockkObject(ConnectivityMonitorProvider)
+    every { ConnectivityMonitorProvider.default.monitor } returns
+        FakeConnectivityMonitor(online = false)
+    loadCircle(CareCircle(id = "circle1"))
+    val file = folder.newFile("default-monitor-draft.jpg")
+    val vm =
+        createViewModel(
+            pictureReader = SelectedPictureReader { pickedImage(file) },
+            connectivityMonitor = null,
+        )
+    vm.choosePersonPhoto("content://gallery/1")
+    vm.setPersonFirstName("Anne")
+
+    vm.addPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
+    assertEquals(
+        MediaViewModelErrorMessage.PERSON_PHOTO_OFFLINE.messageRes,
+        vm.uiState.value.common.errorMsgRes,
+    )
+  }
+
+  @Test
+  fun offlineAPersonWithoutAPhotoIsStillAdded() {
+    loadCircle(CareCircle(id = "circle1"))
+    val saved = Person(id = "person1", firstName = "Anne")
+    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
+    val vm = createViewModel(connectivityMonitor = FakeConnectivityMonitor(online = false))
+    vm.onAddPerson()
+    vm.setPersonFirstName("Anne")
+
+    vm.addPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertTrue("person1" in vm.uiState.value.common.shownIds)
+    assertFalse(vm.uiState.value.common.isAddPersonOpen)
     assertNull(vm.uiState.value.common.errorMsgRes)
   }
 
@@ -1843,7 +2058,7 @@ class MediaViewModelTest {
     assertFalse(vm.uiState.value.common.isAddPersonOpen)
     assertFalse(vm.uiState.value.common.isAddingPerson)
     assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.common.personPhotoErrorMsgRes)
     assertNull(vm.uiState.value.common.errorMsgRes)
   }
 
@@ -1952,7 +2167,7 @@ class MediaViewModelTest {
     vm.onPersonGalleryResult("content://gallery/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.common.personPhotoErrorMsgRes)
     assertNull(vm.uiState.value.common.personPhotoPreviewPath)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
 
@@ -1986,7 +2201,7 @@ class MediaViewModelTest {
     vm.onTakePersonPhoto()
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.common.personPhotoErrorMsgRes)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
     assertTrue(camera.kept.isNotEmpty())
   }
@@ -2013,7 +2228,7 @@ class MediaViewModelTest {
     vm.onPersonCameraUnavailable("content://capture/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(R.string.createProfileErrorCamera, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorCamera, vm.uiState.value.common.personPhotoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
   }
@@ -2024,7 +2239,7 @@ class MediaViewModelTest {
     val vm = createViewModel(capturedPictureSource = camera)
     vm.capturePersonPhoto(camera, saved = true)
 
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.common.personPhotoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertNull(vm.uiState.value.common.personPhotoPreviewPath)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
@@ -2432,6 +2647,8 @@ private class FakeMediaViewModel(
     capturedPictureSource: CapturedPictureSource,
     cleanupScope: CoroutineScope,
     ioDispatcher: CoroutineDispatcher,
+    clock: Clock,
+    connectivityMonitor: ConnectivityMonitor?,
     private val requiresContent: Boolean = true,
 ) :
     MediaViewModel<FakeMediaUIState>(
@@ -2446,7 +2663,9 @@ private class FakeMediaViewModel(
         pictureReader = pictureReader,
         capturedPictureSource = capturedPictureSource,
         cleanupScope = cleanupScope,
+        clock = clock,
         ioDispatcher = ioDispatcher,
+        connectivityMonitor = connectivityMonitor,
     ) {
 
   fun setContent(file: File) {

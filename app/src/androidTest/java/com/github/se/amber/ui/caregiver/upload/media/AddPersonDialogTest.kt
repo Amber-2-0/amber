@@ -1,8 +1,9 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -23,14 +24,14 @@ import androidx.credentials.Credential
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.location.PlaceSearchRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -41,7 +42,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Rule
@@ -76,12 +76,7 @@ class AddPersonDialogTest {
     uiStateFlow = MutableStateFlow(UploadPictureUIState())
     mediaRepo = mockk(relaxed = true)
     pictureReader = mockk(relaxed = true)
-    viewModel = mockk(relaxed = true)
-    every { viewModel.uiState } returns uiStateFlow
-    every { viewModel.careCircle } returns MutableStateFlow(null)
-    every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.personCaptureRequests } returns emptyFlow()
+    viewModel = mockk<UploadPictureViewModel>(relaxed = true).stubScreenState(uiStateFlow)
   }
 
   private fun launchScreen() {
@@ -228,7 +223,7 @@ class AddPersonDialogTest {
             common =
                 uiStateFlow.value.common.copy(
                     isAddPersonOpen = false,
-                    personPhotoErrorMsgRes = R.string.createProfileErrorPhoto,
+                    personPhotoErrorMsgRes = R.string.photoErrorKeep,
                 ),
         )
     launchScreen()

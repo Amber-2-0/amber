@@ -2,7 +2,6 @@
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
-    <string name="title_activity_second" translatable="false">SecondActivity</string>
 
     <!-- Navigation -->
     <string name="navigationTabHome">Home</string>
@@ -142,9 +141,11 @@
     <string name="createProfileErrorPermissionDenied">You don\'t have permission to save your profile.</string>
     <string name="createProfileErrorUnknown">Couldn\'t create your profile. Please try again.</string>
     <string name="createProfileErrorCannotPreparePhoto">This photo can\'t be used. Choose a different one.</string>
-    <string name="createProfileErrorPhoto">Couldn\'t save your photo. Please try again.</string>
     <string name="createProfileErrorRemovePhoto">Couldn\'t remove your photo. Please try again.</string>
-    <string name="createProfileErrorCamera">Couldn\'t open the camera.</string>
+
+    <!-- Shared photo errors (create profile, add-person draft) -->
+    <string name="photoErrorKeep">Couldn\'t save your photo. Please try again.</string>
+    <string name="photoErrorCamera">Couldn\'t open the camera.</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">New community</string>
@@ -240,7 +241,6 @@
     <string name="createInvitationStatusActive">Active</string>
     <string name="createInvitationStatusExpired">Expired</string>
     <string name="createInvitationStatusUsed">Used</string>
-    <string name="createInvitationCreated">Invitation created</string>
     <string name="createInvitationErrorNotAuthenticated">Sign in to create an invitation</string>
     <string name="createInvitationErrorPermissionDenied">You do not have permission to create an invitation</string>
     <string name="createInvitationErrorInvalidExpiry">The invitation expiration date is invalid</string>
@@ -297,12 +297,13 @@
     <string name="uploadMediaErrorUploadFailed">Upload failed, try again</string>
     <string name="uploadMediaErrorDescriptionEmpty">The description is empty</string>
     <string name="uploadMediaErrorSelectDate">The date can\'t be empty</string>
-    <string name="uploadMediaErrorPickPlace">Pick the place from the suggestions</string>
+    <string name="locationErrorPickPlace">Pick the place from the suggestions</string>
     <string name="uploadMediaErrorFirstNameRequired">A first name is required</string>
     <string name="uploadMediaErrorInvalidPersonName">Check the names: use only letters, spaces, hyphens (-) and apostrophes (\')</string>
     <string name="uploadMediaErrorAddPerson">Could not add person</string>
     <string name="uploadMediaErrorPersonWithoutId">This person wasn\'t saved, try again</string>
     <string name="uploadMediaErrorCannotTagPerson">This person was saved but can\'t be tagged: your community isn\'t loaded</string>
+    <string name="uploadMediaErrorPersonPhotoOffline">You\'re offline, so the photo can\'t be sent. Try again once you\'re back online.</string>
 
     <!-- Upload -->
     <string name="uploadTitle">Upload and See Media</string>
@@ -836,8 +837,8 @@
     <string name="savedPlacesHereLocationOff">Location is turned off in your phone settings.</string>
     <string name="savedPlacesHereNotFound">Couldn\'t find a precise position. Try the address search.</string>
     <plurals name="savedPlacesSearchTooShort">
-        <item quantity="one">Type at least %1$d character to search.</item>
-        <item quantity="other">Type at least %1$d characters to search.</item>
+        <item quantity="one">Type at least %1$d letter to search.</item>
+        <item quantity="other">Type at least %1$d letters to search.</item>
     </plurals>
     <string name="savedPlacesSearchNoResults">No places found. Try another search.</string>
     <string name="savedPlacesRename">Rename</string>
@@ -854,7 +855,19 @@
     <string name="savedPlacesErrorLoad">Failed to load the saved places.</string>
     <string name="savedPlacesErrorSave">Failed to save the place.</string>
     <string name="savedPlacesErrorDelete">Failed to delete the place.</string>
-    <string name="savedPlacesErrorSearch">Couldn\'t search for the address. Check your connection.</string>
     <string name="savedPlacesErrorSearchFailed">Couldn\'t search for the address. Try again later.</string>
     <string name="savedPlacesErrorStopped">The list stopped updating. Tap Retry before changing a place.</string>
+
+    <!-- Previews: design-time text only, never shown in the app, so not translated -->
+    <string name="previewButton" translatable="false">Button</string>
+    <string name="previewInformationFirstLine" translatable="false">First line of the hint.</string>
+    <string name="previewInformationSecondLine" translatable="false">Second line of the hint.</string>
+    <string name="previewInformationErrorMessage" translatable="false">An error message.</string>
+    <string name="previewAuthenticationHeading" translatable="false">Screen heading</string>
+    <string name="previewAuthenticationContinue" translatable="false">Continue</string>
+    <string name="previewAuthenticationDisabled" translatable="false">Disabled</string>
+    <string name="previewTextStoryShortTitle" translatable="false">Market day</string>
+    <string name="previewTextStoryShortBody" translatable="false">We bought fruit and flowers together.</string>
+    <string name="previewTextStoryLongTitle" translatable="false">A long text</string>
+    <string name="previewTextStoryLongLine" translatable="false">This text is long enough for Show more to appear in the preview.</string>
 </resources>

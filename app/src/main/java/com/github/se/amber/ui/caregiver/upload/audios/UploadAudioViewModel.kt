@@ -1,6 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -8,35 +10,38 @@ import android.util.Log
 import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
+import com.github.se.amber.data.media.AUDIO_EXTENSION
+import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioPlayerProvider
 import com.github.se.amber.data.media.audio.AudioRecorder
 import com.github.se.amber.data.media.audio.AudioRecorderProvider
 import com.github.se.amber.data.media.audio.WAVEFORM_BARS
+import com.github.se.amber.data.media.mediaStoragePath
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.AudioRecordingState
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.media.MediaStatus
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaViewModel
+import com.github.se.amber.ui.caregiver.upload.media.currentYearDate
 import com.github.se.amber.ui.media.audio.playbackFraction
 import com.github.se.amber.ui.theme.NO_PLAYED_FRACTION
 import java.io.File
-import java.time.LocalDate
+import java.time.Clock
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
@@ -108,25 +113,25 @@ data class UploadAudioUIState(
  * @param profileRepo The repository used to load the authenticated user's profile.
  * @param circleRepo The repository used to load the user's care circle.
  * @param placeRepo The repository used to find real places from what the user types.
+ * @param clock Gives the default year and the creation time of the audio. Defaults to the phone's.
  * @param recorder The microphone recorder.
  * @param player The app's audio player, used to listen to the recording before uploading it.
  */
 class UploadAudioViewModel(
-    mediaRepo: MediaRepository = MediaRepositoryProvider.repository,
-    authRepo: AuthRepository = AuthRepositoryProvider.repository,
+    mediaRepo: MediaRepository = MediaRepositoryProvider.default.repository,
+    authRepo: AuthRepository = AuthRepositoryProvider.default.repository,
     profileRepo: ProfileRepository = ProfileRepositoryProvider.default.repository,
     circleRepo: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     activeCircleRepo: ActiveCircleRepository = ActiveCircleRepositoryProvider.default.repository,
     placeRepo: PlaceSearchRepository = PlaceSearchRepositoryProvider.default.repository,
     cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    private val recorder: AudioRecorder = AudioRecorderProvider.recorder,
-    private val player: AudioPlayer = AudioPlayerProvider.player,
+    clock: Clock = Clock.systemDefaultZone(),
+    private val recorder: AudioRecorder = AudioRecorderProvider.default.recorder,
+    private val player: AudioPlayer = AudioPlayerProvider.default.player,
 ) :
     MediaViewModel<UploadAudioUIState>(
         initialState =
-            UploadAudioUIState(
-                common = CommonMediaUIState(date = MemoryDate(LocalDate.now().year))
-            ),
+            UploadAudioUIState(common = CommonMediaUIState(date = currentYearDate(clock))),
         mediaRepo = mediaRepo,
         authRepo = authRepo,
         profileRepo = profileRepo,
@@ -134,6 +139,7 @@ class UploadAudioViewModel(
         activeCircleRepo = activeCircleRepo,
         placeRepo = placeRepo,
         cleanupScope = cleanupScope,
+        clock = clock,
     ) {
 
   // A Job is a handle on a coroutine (a task running in the background, started with `launch`).
@@ -206,8 +212,8 @@ class UploadAudioViewModel(
       MediaItem.Audio(
           id = id,
           authorId = authorId,
-          storagePath = "careCircles/${circle.id}/media/$id.m4a",
-          createdAt = System.currentTimeMillis(),
+          storagePath = mediaStoragePath(circle.id, id, AUDIO_EXTENSION),
+          createdAt = clock.millis(),
           description = state.common.description,
           date = date,
           location = state.common.location.pickedPlace,
