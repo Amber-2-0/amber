@@ -48,6 +48,8 @@ class CaregiverHomeLoadingTest {
     unmockkObject(AuthRepositoryProvider)
   }
 
+  private val loadedCircle = CareCircle(id = "circle1", name = "Family")
+
   private fun assertNoCircleContent() {
     composeTestRule.onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT).assertDoesNotExist()
     composeTestRule.onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE).assertDoesNotExist()
@@ -77,14 +79,16 @@ class CaregiverHomeLoadingTest {
     composeTestRule.runOnIdle {
       uiState.value =
           CaregiverHomeUIState(
-              careCircle = CareCircle(id = "circle1", name = "Family"),
+              careCircle = loadedCircle,
               isLoadingCircle = false,
           )
     }
 
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.CALENDAR_TITLE)
-        .assertTextEquals(context.getString(R.string.caregiverHomeCalendarTitle, "Family"))
+        .assertTextEquals(
+            context.getString(R.string.caregiverHomeCalendarTitle, loadedCircle.name),
+        )
     composeTestRule.onNodeWithTag(CaregiverHomeTestTags.LOADING).assertDoesNotExist()
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
