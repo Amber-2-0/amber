@@ -40,6 +40,8 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.Calendar
 import com.github.se.amber.ui.calendar.calendarBodyTextStyle
 import com.github.se.amber.ui.calendar.calendarIconSize
+import com.github.se.amber.ui.fake.FakeNotificationButton
+import com.github.se.amber.ui.fake.WithFakeButton
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
@@ -104,9 +106,11 @@ fun PatientHomeScreen(
 
   Scaffold(
       topBar = {
-        CenterAlignedTopAppBar(
-            title = { DisplayPatientTitle(title = stringResource(R.string.patientHomeTitle)) }
-        )
+        WithFakeButton({ FakeNotificationButton(it) }) {
+          CenterAlignedTopAppBar(
+              title = { DisplayPatientTitle(title = stringResource(R.string.patientHomeTitle)) }
+          )
+        }
       },
       bottomBar = {
         BottomNavigationMenu(
