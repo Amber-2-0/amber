@@ -30,7 +30,7 @@
     <string name="screenTitleCaregiverSavedPlaces">Lieux enregistrés</string>
     <string name="screenTitleCaregiverAddAppointment">Ajouter un événement</string>
     <string name="screenTitlePatientHome">Accueil</string>
-    <string name="screenTitlePatientSeeMedias">Voir vos souvenirs</string>
+    <string name="screenTitlePatientSeeMedias">Voir vos médias</string>
     <string name="screenTitlePatientMap">Carte</string>
     <string name="screenTitlePatientGuidance">Aller quelque part</string>
     <string name="screenTitlePatientParameters">Paramètres</string>
@@ -475,7 +475,7 @@
     <string name="patientParameterDeleteAccount">Supprimer votre compte</string>
 
     <!-- SeeMedias -->
-    <string name="seeMediasTitle">Voir les médias</string>
+    <string name="seeMediasTitle">Voir vos médias</string>
     <string name="seeMediasPictures">Voir les photos</string>
     <string name="seeMediasPicturesIcon">Photo</string>
     <string name="seeMediasAudios">Écouter les audios</string>

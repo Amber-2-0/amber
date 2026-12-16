@@ -8,7 +8,7 @@
     <string name="navigationTabHome">Home</string>
     <string name="navigationTabUpload">Upload</string>
     <string name="navigationTabSetting">Settings</string>
-    <string name="navigationTabMedias">Memories</string>
+    <string name="navigationTabMedias">Media</string>
     <string name="navigationTabMap">Map</string>
     <string name="navigationCancel">Cancel</string>
     <string name="navigationGoBack">Go back</string>
@@ -35,7 +35,7 @@
     <string name="screenTitleCaregiverSavedPlaces">Saved places</string>
     <string name="screenTitleCaregiverAddAppointment">Add an event</string>
     <string name="screenTitlePatientHome">Home</string>
-    <string name="screenTitlePatientSeeMedias">See your memories</string>
+    <string name="screenTitlePatientSeeMedias">See your media</string>
     <string name="screenTitlePatientMap">Map</string>
     <string name="screenTitlePatientGuidance">Go somewhere</string>
     <string name="screenTitlePatientParameters">Settings</string>
@@ -335,7 +335,7 @@
     <string name="uploadPictureDescriptionPlaceholder">Enter a description of the picture</string>
     <string name="uploadPictureDescriptionEmpty">Description cannot be empty</string>
     <string name="uploadPictureUploading">Uploading…</string>
-    <string name="uploadPictureUpload">Upload the picture</string>
+    <string name="uploadPictureUpload">Save the picture</string>
     <string name="uploadPictureErrorSelect">Please select a picture first</string>
     <string name="uploadPictureErrorRead">Could not read your picture</string>
     <string name="uploadPictureErrorCamera">Could not open the camera</string>
@@ -471,7 +471,7 @@
     <string name="patientParameterDeleteAccount">Delete account</string>
 
     <!-- SeeMedias -->
-    <string name="seeMediasTitle">See your memories</string>
+    <string name="seeMediasTitle">See your media</string>
     <string name="seeMediasPictures">See pictures</string>
     <string name="seeMediasPicturesIcon">Pictures</string>
     <string name="seeMediasAudios">Listen to audios</string>
@@ -648,7 +648,7 @@
     <string name="addAppointmentDurationLabel">Duration</string>
     <string name="addAppointmentNoteLabel">Note - Optional</string>
     <string name="addAppointmentNotePlaceholder">Enter a note for yourself or the main character</string>
-    <string name="addAppointmentAddButton">Add event</string>
+    <string name="addAppointmentAddButton">Add the event</string>
     <string name="addAppointmentSuccess">Event saved</string>
     <string name="addAppointmentErrorTitleEmpty">The title cannot be empty</string>
     <string name="appointmentErrorNotSignedIn">Sign in to change events</string>
@@ -776,7 +776,7 @@
     <string name="calendarHintClickCaregiver">Tap a day to see its events or to add one.</string>
 
     <!-- BoardOfPeople -->
-    <string name="boardOfPeopleTitle">Your people in your community</string>
+    <string name="boardOfPeopleTitle">All people in your community</string>
     <string name="boardOfPeopleEmpty">You don\'t belong to any community.</string>
     <string name="boardOfPeopleRetry">Retry</string>
     <string name="boardOfPeoplePatientSection">Main character</string>
