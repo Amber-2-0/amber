@@ -2,6 +2,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
@@ -175,7 +176,8 @@ class SeeMediasSpecificPersonScreenTest {
       uiState: MutableStateFlow<SeeGeneralMediasUIState<MediaItem>> = MutableStateFlow(state),
       playbackStates: MutableStateFlow<Map<String, AudioPlaybackState>> =
           MutableStateFlow(emptyMap()),
-      personName: MutableStateFlow<String?> = MutableStateFlow("Eva"),
+      personName: MutableStateFlow<PersonNameState> =
+          MutableStateFlow(PersonNameState.Loaded("Eva")),
       recomposeTrigger: MutableIntState = mutableIntStateOf(0),
       onBackClick: () -> Unit = {},
       onTabSelected: (Tab) -> Unit = {},
@@ -224,7 +226,7 @@ class SeeMediasSpecificPersonScreenTest {
 
   @Test
   fun title_contains_the_name_of_the_person() {
-    setContent(personName = MutableStateFlow("Eva"))
+    setContent(personName = MutableStateFlow(PersonNameState.Loaded("Eva")))
 
     composeTestRule
         .onNodeWithTag(SeeMediasSpecificPersonTestTags.TITLE)
@@ -232,9 +234,30 @@ class SeeMediasSpecificPersonScreenTest {
   }
 
   @Test
-  fun title_uses_the_unknown_name_until_the_name_is_known() {
-    val personName = MutableStateFlow<String?>(null)
+  fun while_the_name_loads_only_the_loader_and_the_fixed_parts_show() {
+    val personName = MutableStateFlow<PersonNameState>(PersonNameState.Loading)
     setContent(personName = personName)
+
+    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.LOADING).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
+    // Neither the "this person" fallback nor the empty message shows before the name
+    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.TITLE).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.NO_MEDIAS).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
+        .assertDoesNotExist()
+
+    composeTestRule.runOnIdle { personName.value = PersonNameState.Loaded("Eva") }
+
+    composeTestRule
+        .onNodeWithTag(SeeMediasSpecificPersonTestTags.TITLE)
+        .assertTextEquals(string(R.string.seeMediasSpecificPersonTitle, "Eva"))
+    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.LOADING).assertDoesNotExist()
+  }
+
+  @Test
+  fun title_uses_the_unknown_name_once_the_name_could_not_be_found() {
+    setContent(personName = MutableStateFlow(PersonNameState.Loaded(null)))
 
     composeTestRule
         .onNodeWithTag(SeeMediasSpecificPersonTestTags.TITLE)
@@ -244,12 +267,31 @@ class SeeMediasSpecificPersonScreenTest {
                 string(R.string.seeMediasSpecificPersonUnknownName),
             )
         )
+  }
 
-    composeTestRule.runOnIdle { personName.value = "Eva" }
+  @Test
+  fun blocking_error_uses_the_unknown_name_since_the_name_never_loads() {
+    setContent(
+        state =
+            SeeGeneralMediasUIState.BlockingError(
+                R.string.seeMediasSpecificPersonErrorLoadCircle,
+                isPatient = true,
+            ),
+        personName = MutableStateFlow(PersonNameState.Loading),
+    )
 
     composeTestRule
+        .onNodeWithTag(SeeMediasSpecificPersonTestTags.ERROR)
+        .assertTextEquals(string(R.string.seeMediasSpecificPersonErrorLoadCircle))
+    composeTestRule
         .onNodeWithTag(SeeMediasSpecificPersonTestTags.TITLE)
-        .assertTextEquals(string(R.string.seeMediasSpecificPersonTitle, "Eva"))
+        .assertTextEquals(
+            string(
+                R.string.seeMediasSpecificPersonTitle,
+                string(R.string.seeMediasSpecificPersonUnknownName),
+            )
+        )
+    composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.LOADING).assertDoesNotExist()
   }
 
   @Test
@@ -594,7 +636,8 @@ class SeeMediasSpecificPersonScreenTest {
             )
         )
     every { viewModel.playbackStates } returns playbackStates
-    every { viewModel.personName } returns MutableStateFlow<String?>("Eva")
+    every { viewModel.personName } returns
+        MutableStateFlow<PersonNameState>(PersonNameState.Loaded("Eva"))
 
     val first = mutableListOf<String>()
     val second = mutableListOf<String>()
@@ -704,7 +747,8 @@ class SeeMediasSpecificPersonScreenTest {
             )
         )
     every { viewModel.playbackStates } returns MutableStateFlow(emptyMap())
-    every { viewModel.personName } returns MutableStateFlow<String?>("Eva")
+    every { viewModel.personName } returns
+        MutableStateFlow<PersonNameState>(PersonNameState.Loaded("Eva"))
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides mediaCardOwner) {
         AmberAppTheme(dynamicColor = false) { SeeMediasSpecificPersonScreen(viewModel = viewModel) }
@@ -726,7 +770,8 @@ class SeeMediasSpecificPersonScreenTest {
     every { viewModel.uiState } returns
         MutableStateFlow(SeeGeneralMediasUIState.Empty(profile, circle, isPatient = true))
     every { viewModel.playbackStates } returns MutableStateFlow(emptyMap())
-    every { viewModel.personName } returns MutableStateFlow<String?>("Eva")
+    every { viewModel.personName } returns
+        MutableStateFlow<PersonNameState>(PersonNameState.Loaded("Eva"))
 
     val owner =
         object : ViewModelStoreOwner {

@@ -21,6 +21,7 @@ import com.github.se.amber.ui.common.people.unknownMemberLabel
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -63,7 +64,8 @@ class AppointmentDetailsViewModelTest {
   }
 
   private fun signedInViewModel(
-      initialState: AppointmentDetailsUIState = AppointmentDetailsUIState()
+      initialState: AppointmentDetailsUIState = AppointmentDetailsUIState(),
+      clock: Clock = Clock.systemDefaultZone(),
   ) =
       AppointmentDetailsViewModel(
               initialState = initialState,
@@ -71,6 +73,7 @@ class AppointmentDetailsViewModelTest {
               profileRepo = { signedIn.profileRepo },
               activeCircleRepo = { signedIn.activeCircleRepo },
               careCircleRepo = { signedIn.careCircleRepo },
+              clock = clock,
           )
           .also { viewModels += it }
 
@@ -113,17 +116,17 @@ class AppointmentDetailsViewModelTest {
 
   @Test
   fun showAppointmentReplacesTheState() {
-    val viewModel = signedInViewModel(initialState = filledState)
-    viewModel.showAppointment(appointment, zone)
+    val viewModel = signedInViewModel(initialState = filledState, clock = Clock.system(zone))
+    viewModel.showAppointment(appointment)
     assertEquals(stateOf(appointment), viewModel.uiState.value)
   }
 
+  // The appointment starts at 10:00 in Zurich (UTC+1), which is 18:00 in Tokyo (UTC+9).
   @Test
-  fun showAppointmentShowsItInThePhonesZoneByDefault() {
-    val viewModel = signedInViewModel()
-    val inPhoneZone = appointment.copy(startAt = start.toEpochMillis(ZoneId.systemDefault()))
-    viewModel.showAppointment(inPhoneZone)
-    assertEquals(start, viewModel.uiState.value.start)
+  fun showAppointmentShowsItInTheZoneOfTheClock() {
+    val viewModel = signedInViewModel(clock = Clock.system(ZoneId.of("Asia/Tokyo")))
+    viewModel.showAppointment(appointment)
+    assertEquals(start.plusHours(8), viewModel.uiState.value.start)
   }
 
   @Test
@@ -202,10 +205,7 @@ class AppointmentDetailsViewModelTest {
     stubMemberProfile(UID, "Alex")
     stubMemberProfile(other, "Blake")
     val viewModel = signedInViewModel()
-    viewModel.showAppointment(
-        appointment.copy(id = "a1", attendeeIds = listOf(UID, other)),
-        zone,
-    )
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID, other)))
     advanceUntilIdle()
 
     assertEquals(
@@ -217,7 +217,7 @@ class AppointmentDetailsViewModelTest {
   @Test
   fun showAppointmentLeavesAttendeeNamesEmptyWhenThereAreNone() = runTest {
     val viewModel = signedInViewModel()
-    viewModel.showAppointment(appointment.copy(attendeeIds = emptyList()), zone)
+    viewModel.showAppointment(appointment.copy(attendeeIds = emptyList()))
     advanceUntilIdle()
     assertTrue(viewModel.uiState.value.attendeeNames.isEmpty())
     coVerify(exactly = 0) { signedIn.careCircleRepo.getCircle(any()) }
@@ -231,10 +231,7 @@ class AppointmentDetailsViewModelTest {
     coEvery { signedIn.profileRepo.getProfile(other) } returns
         Result.failure(RuntimeException("gone"))
     val viewModel = signedInViewModel()
-    viewModel.showAppointment(
-        appointment.copy(id = "a1", attendeeIds = listOf(UID, other)),
-        zone,
-    )
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID, other)))
     advanceUntilIdle()
 
     assertEquals(
@@ -248,10 +245,7 @@ class AppointmentDetailsViewModelTest {
     coEvery { signedIn.careCircleRepo.getCircle(CIRCLE) } returns
         Result.failure(RuntimeException("offline"))
     val viewModel = signedInViewModel()
-    viewModel.showAppointment(
-        appointment.copy(id = "a1", attendeeIds = listOf(UID)),
-        zone,
-    )
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID)))
     advanceUntilIdle()
     assertTrue(viewModel.uiState.value.attendeeNames.isEmpty())
   }
@@ -260,10 +254,7 @@ class AppointmentDetailsViewModelTest {
   fun showAppointmentLeavesAttendeeNamesEmptyWhenReadingTheCircleThrows() = runTest {
     coEvery { signedIn.careCircleRepo.getCircle(CIRCLE) } throws RuntimeException("boom")
     val viewModel = signedInViewModel()
-    viewModel.showAppointment(
-        appointment.copy(id = "a1", attendeeIds = listOf(UID)),
-        zone,
-    )
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID)))
     advanceUntilIdle()
     assertTrue(viewModel.uiState.value.attendeeNames.isEmpty())
   }
@@ -273,10 +264,7 @@ class AppointmentDetailsViewModelTest {
     stubAttendeeCircle(UID, PATIENT)
     stubMemberProfile(UID, "Alex")
     val viewModel = signedInViewModel()
-    viewModel.showAppointment(
-        appointment.copy(id = "a1", attendeeIds = listOf("  ", UID, "")),
-        zone,
-    )
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf("  ", UID, "")))
     advanceUntilIdle()
 
     assertEquals(listOf(UiText.Dynamic("Alex")), viewModel.uiState.value.attendeeNames)
@@ -286,10 +274,7 @@ class AppointmentDetailsViewModelTest {
   fun showAppointmentLeavesAttendeeNamesEmptyWithoutASignedInUser() = runTest {
     signedIn.signOut()
     val viewModel = signedInViewModel()
-    viewModel.showAppointment(
-        appointment.copy(id = "a1", attendeeIds = listOf(UID)),
-        zone,
-    )
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID)))
     advanceUntilIdle()
     assertTrue(viewModel.uiState.value.attendeeNames.isEmpty())
   }
@@ -302,11 +287,8 @@ class AppointmentDetailsViewModelTest {
     stubMemberProfile(UID, "Alex")
     stubMemberProfile(other, "Blake")
     val viewModel = signedInViewModel()
-    viewModel.showAppointment(
-        appointment.copy(id = "a1", attendeeIds = listOf(UID, other)),
-        zone,
-    )
-    viewModel.showAppointment(appointment.copy(id = "a2", attendeeIds = emptyList()), zone)
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID, other)))
+    viewModel.showAppointment(appointment.copy(id = "a2", attendeeIds = emptyList()))
     circleReady.complete(
         Result.success(
             CareCircle(id = CIRCLE, patientId = PATIENT, memberIds = listOf(UID, PATIENT, other))

@@ -131,7 +131,14 @@ An example of a valid testTag is: `object UploadPictureTestTags { const val butt
 - Preview: even if there is no Content split, add a preview. They can be run through the emulator. All screens and all helper function place inside a *Utils.kt must have a preview.
 - Collect ViewModel state with `collectAsStateWithLifecycle()`, NEVER `collectAsState()`.
 - ALL functions (composables and helpers) MUST have default values for every parameter.
-- Apply MVVM principle. The UI is never in charge of the logic. 
+- Apply MVVM principle. The UI is never in charge of the logic.
+
+### Loading
+- While a screen loads, MUST show only what will not change (fixed top bar / scaffold title when it does not depend on data) and a loading indicator. MUST NOT show text or content that will change or disappear once the data arrives (for example "Hello!" before the name, "No … yet" before a list loads, or a calendar that is then replaced by invitation buttons).
+- Text that includes loaded data (a name, a circle) MUST wait for that data. A fallback such as "this person" is only for when the data is missing or failed to load, never while the load is still in flight.
+- A "nothing here" message MUST show only once the load is done and found nothing.
+- A screen that depends on the role MUST wait for the role before drawing anything role-specific. MUST NOT guess the role (for example defaulting to patient chrome).
+- Prefer a sealed `Loading` UI state (or an explicit loading flag) with `CircularProgressIndicator`, as on Board of people and Saved places. Content that only appears after loading (for example calendar day dots) may stay as it is.
 
 ## Helpers and reuse
 
@@ -162,3 +169,4 @@ Run through this list on every UI change. Fix violations before reporting the ta
 - [ ] `collectAsStateWithLifecycle()` is used.
 - [ ] No top bar on `TopLevelDestination` screens.
 - [ ] Figma status mentioned to the user if the screen changed.
+- [ ] Loading: no flickering placeholders; empty/fallback copy only after load; role chrome waits for the role.

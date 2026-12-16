@@ -5,6 +5,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
@@ -83,6 +84,7 @@ import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.WEIGHT_ONE
+import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import com.github.se.amber.ui.utils.PopupDialog
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.google.android.gms.maps.model.LatLng
@@ -330,7 +332,7 @@ internal fun MapSearchField(
 
           // Loading and error messages take priority over suggestions from an earlier search
           when {
-            state.query.trim().length < MIN_PLACE_QUERY_LENGTH ->
+            !isPlaceQueryLongEnough(state.query) ->
                 MapSearchHint(
                     pluralStringResource(
                         R.plurals.locationQueryTooShort,
@@ -351,7 +353,8 @@ internal fun MapSearchField(
                   fillWidth = false,
               )
             }
-            state.hasSearched && state.suggestions.isEmpty() ->
+            // Long enough, neither searching nor failed: the query was looked up
+            state.suggestions.isEmpty() ->
                 MapSearchHint(stringResource(R.string.patientMapNoPlaceFound))
             else ->
                 state.suggestions.forEachIndexed { index, place ->

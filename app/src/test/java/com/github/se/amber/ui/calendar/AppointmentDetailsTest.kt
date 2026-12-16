@@ -49,6 +49,7 @@ import com.github.se.amber.ui.theme.DIVIDER_THICKNESS_PATIENT
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.asString
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -449,8 +450,9 @@ class AppointmentDetailsTest {
             profileRepo = { signedIn.profileRepo },
             activeCircleRepo = { signedIn.activeCircleRepo },
             careCircleRepo = { signedIn.careCircleRepo },
+            clock = Clock.system(ZoneOffset.UTC),
         )
-    viewModel.showAppointment(appointment, ZoneOffset.UTC)
+    viewModel.showAppointment(appointment)
     composeTestRule.setContent {
       AmberAppTheme {
         AppointmentDetailsPopup(isPatient = false, onDismiss = onDismiss, viewModel = viewModel)

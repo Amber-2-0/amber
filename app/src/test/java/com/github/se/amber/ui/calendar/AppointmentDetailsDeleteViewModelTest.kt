@@ -26,6 +26,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import java.time.Clock
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlin.coroutines.Continuation
@@ -68,6 +69,7 @@ class AppointmentDetailsDeleteViewModelTest {
   /** How many times the view model asked for its appointment repository. */
   private var repoBuilt = 0
 
+  private val utcClock = Clock.system(ZoneOffset.UTC)
   private val firstStart = LocalDateTime.of(2026, 12, 7, 10, 0).toEpochMillis(ZoneOffset.UTC)
   private val week = 7L * 24 * 60 * 60 * 1000
 
@@ -164,7 +166,7 @@ class AppointmentDetailsDeleteViewModelTest {
     signedIn.leaveCircle()
     val viewModel = showing(series)
     every { signedIn.activeCircleRepo.activeCircleId(UID, listOf(CIRCLE)) } returns flowOf(CIRCLE)
-    viewModel.showAppointment(oneOff, ZoneOffset.UTC)
+    viewModel.showAppointment(oneOff)
     viewModel.deleteAppointment()
     assertNull(stored(ONE_OFF))
     assertEquals(series, stored(SERIES))
@@ -193,7 +195,7 @@ class AppointmentDetailsDeleteViewModelTest {
           answer.await()
           Result.success(Unit)
         }
-    val viewModel = viewModel(repo).also { it.showAppointment(secondOccurrence, ZoneOffset.UTC) }
+    val viewModel = showing(secondOccurrence, repo)
     viewModel.deleteAppointment()
     assertTrue(viewModel.uiState.value.isDeleting)
     viewModel.deleteAppointment()
@@ -204,63 +206,43 @@ class AppointmentDetailsDeleteViewModelTest {
     assertFalse(viewModel.uiState.value.isDeleting)
   }
 
+  // The write stops being followed once another appointment is shown: whether it then succeeds or
+  // fails, the new appointment is left alone, and it can still be deleted.
   @Test
-  fun aWriteThatFailsAfterAnotherAppointmentIsShownLeavesItAlone() {
-    val answer = CompletableDeferred<Result<Unit>>()
-    val repo = mockk<AppointmentRepository>()
-    coEvery { repo.deleteAppointment(CIRCLE, SERIES) } coAnswers { answer.await() }
-    val viewModel = viewModel(repo).also { it.showAppointment(series, ZoneOffset.UTC) }
-    viewModel.deleteAppointment()
-    viewModel.showAppointment(oneOff, ZoneOffset.UTC)
-    answer.complete(Result.failure(AppointmentError.PermissionDenied()))
-    assertEquals("Dentist", viewModel.uiState.value.title)
-    assertFalse(viewModel.uiState.value.isDeleting)
-    assertNull(viewModel.uiState.value.errorMsgRes)
-  }
-
-  @Test
-  fun aWriteThatSucceedsAfterAnotherAppointmentIsShownDoesNotCloseIt() =
+  fun aWriteThatEndsAfterAnotherAppointmentIsShownLeavesItAlone() =
       runTest(dispatcher) {
-        val answer = CompletableDeferred<Result<Unit>>()
-        val repo = mockk<AppointmentRepository>()
-        coEvery { repo.deleteAppointment(CIRCLE, SERIES) } coAnswers { answer.await() }
-        val viewModel = viewModel(repo).also { it.showAppointment(series, ZoneOffset.UTC) }
-        val events = mutableListOf<AppointmentDetailsEvent>()
-        backgroundScope.launch { viewModel.events.toList(events) }
-        viewModel.deleteAppointment()
-        viewModel.showAppointment(oneOff, ZoneOffset.UTC)
-        answer.complete(Result.success(Unit))
-        assertTrue(events.isEmpty())
-        coEvery { repo.deleteAppointment(CIRCLE, ONE_OFF) } returns Result.success(Unit)
-        viewModel.deleteAppointment()
-        assertEquals(listOf(AppointmentDetailsEvent.Deleted), events)
+        for (result in WRITE_RESULTS) {
+          val answer = CompletableDeferred<Result<Unit>>()
+          val repo = mockk<AppointmentRepository>()
+          coEvery { repo.deleteAppointment(CIRCLE, SERIES) } coAnswers { answer.await() }
+          coEvery { repo.deleteAppointment(CIRCLE, ONE_OFF) } returns Result.success(Unit)
+          val viewModel = showing(series, repo)
+          val events = mutableListOf<AppointmentDetailsEvent>()
+          backgroundScope.launch { viewModel.events.toList(events) }
+          viewModel.deleteAppointment()
+          viewModel.showAppointment(oneOff)
+          answer.complete(result)
+          assertTheOneOffIsLeftAlone(viewModel, events, result)
+          viewModel.deleteAppointment()
+          assertEquals("$result", listOf(AppointmentDetailsEvent.Deleted), events)
+        }
       }
 
+  // The same, when the repository answers even though the write was cancelled.
   @Test
-  fun aSuccessThatIgnoresTheCancelDoesNotCloseTheNewAppointment() =
+  fun aWriteThatIgnoresTheCancelLeavesTheNewAppointmentAlone() =
       runTest(dispatcher) {
-        val (repo, answer) = deleteAnsweredLater()
-        val viewModel = viewModel(repo).also { it.showAppointment(series, ZoneOffset.UTC) }
-        val events = mutableListOf<AppointmentDetailsEvent>()
-        backgroundScope.launch { viewModel.events.toList(events) }
-        viewModel.deleteAppointment()
-        viewModel.showAppointment(oneOff, ZoneOffset.UTC)
-        answer().resume(Result.success(Unit))
-        assertTrue(events.isEmpty())
-        assertEquals("Dentist", viewModel.uiState.value.title)
-        assertFalse(viewModel.uiState.value.isDeleting)
+        for (result in WRITE_RESULTS) {
+          val (repo, answer) = deleteAnsweredLater()
+          val viewModel = showing(series, repo)
+          val events = mutableListOf<AppointmentDetailsEvent>()
+          backgroundScope.launch { viewModel.events.toList(events) }
+          viewModel.deleteAppointment()
+          viewModel.showAppointment(oneOff)
+          answer().resume(result)
+          assertTheOneOffIsLeftAlone(viewModel, events, result)
+        }
       }
-
-  @Test
-  fun aFailureThatIgnoresTheCancelShowsNoErrorOnTheNewAppointment() {
-    val (repo, answer) = deleteAnsweredLater()
-    val viewModel = viewModel(repo).also { it.showAppointment(series, ZoneOffset.UTC) }
-    viewModel.deleteAppointment()
-    viewModel.showAppointment(oneOff, ZoneOffset.UTC)
-    answer().resume(Result.failure(AppointmentError.Unknown(RuntimeException("offline"))))
-    assertNull(viewModel.uiState.value.errorMsgRes)
-    assertFalse(viewModel.uiState.value.isDeleting)
-  }
 
   @Test
   fun aNewWriteClearsThePreviousError() {
@@ -405,7 +387,7 @@ class AppointmentDetailsDeleteViewModelTest {
   fun aWriteThatThrowsShowsTheMessageOfTheWrite() {
     val repo = mockk<AppointmentRepository>()
     coEvery { repo.cancelOccurrence(CIRCLE, any()) } throws IllegalStateException("boom")
-    val viewModel = viewModel(repo).also { it.showAppointment(secondOccurrence, ZoneOffset.UTC) }
+    val viewModel = showing(secondOccurrence, repo)
     viewModel.cancelOccurrence()
     assertEquals(R.string.appointmentDetailsErrorCancel, viewModel.uiState.value.errorMsgRes)
     assertFalse(viewModel.uiState.value.isDeleting)
@@ -470,8 +452,8 @@ class AppointmentDetailsDeleteViewModelTest {
   fun byDefaultTheAppsRepositoriesAreUsed() {
     useAppProviders()
 
-    val viewModel = AppointmentDetailsViewModel().also { viewModels += it }
-    viewModel.showAppointment(oneOff, ZoneOffset.UTC)
+    val viewModel = AppointmentDetailsViewModel(clock = utcClock).also { viewModels += it }
+    viewModel.showAppointment(oneOff)
     viewModel.deleteAppointment()
 
     assertNull(stored(ONE_OFF))
@@ -485,8 +467,8 @@ class AppointmentDetailsDeleteViewModelTest {
         FakeConnectivityMonitor(online = false)
     signedIn.loseConnection()
 
-    val viewModel = AppointmentDetailsViewModel().also { viewModels += it }
-    viewModel.showAppointment(oneOff, ZoneOffset.UTC)
+    val viewModel = AppointmentDetailsViewModel(clock = utcClock).also { viewModels += it }
+    viewModel.showAppointment(oneOff)
     viewModel.deleteAppointment()
 
     assertEquals(R.string.errorOffline, viewModel.uiState.value.errorMsgRes)
@@ -528,9 +510,27 @@ class AppointmentDetailsDeleteViewModelTest {
     return repo to { requireNotNull(pending) { "The deletion hasn't started" } }
   }
 
-  /** A view model showing [appointment]. */
-  private fun showing(appointment: Appointment) =
-      viewModel().also { it.showAppointment(appointment, ZoneOffset.UTC) }
+  /** A view model showing [appointment], whose writes go to [appointmentRepo]. */
+  private fun showing(
+      appointment: Appointment,
+      appointmentRepo: AppointmentRepository = appointments,
+  ) = viewModel(appointmentRepo).also { it.showAppointment(appointment) }
+
+  /**
+   * Checks that [viewModel] still shows the one-off, with no write running, no error and no event,
+   * once the write of the previous appointment ended with [result].
+   */
+  private fun assertTheOneOffIsLeftAlone(
+      viewModel: AppointmentDetailsViewModel,
+      events: List<AppointmentDetailsEvent>,
+      result: Result<Unit>,
+  ) {
+    val state = viewModel.uiState.value
+    assertEquals("$result", "Dentist", state.title)
+    assertFalse("$result", state.isDeleting)
+    assertNull("$result", state.errorMsgRes)
+    assertTrue("$result", events.isEmpty())
+  }
 
   private fun viewModel(
       appointmentRepo: AppointmentRepository = appointments
@@ -544,6 +544,7 @@ class AppointmentDetailsDeleteViewModelTest {
               profileRepo = { signedIn.profileRepo },
               activeCircleRepo = { signedIn.activeCircleRepo },
               careCircleRepo = { signedIn.careCircleRepo },
+              clock = utcClock,
               connectivityMonitor = { connectivity },
           )
           .also { viewModels += it }
@@ -551,5 +552,9 @@ class AppointmentDetailsDeleteViewModelTest {
   private companion object {
     const val SERIES = "series"
     const val ONE_OFF = "one-off"
+
+    /** How a write can end: a success, or a failure the repository reports. */
+    val WRITE_RESULTS: List<Result<Unit>> =
+        listOf(Result.success(Unit), Result.failure(AppointmentError.PermissionDenied()))
   }
 }

@@ -3,6 +3,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -36,6 +37,8 @@ import kotlinx.coroutines.launch
  * @param patient Patient of the actual careCircle - whose information is displayed on the screen.
  * @param hasNoCircle True only when the caregiver is known to belong to no care circle. False while
  *   loading or when loading failed.
+ * @param isLoadingCircle True until the active care circle is known: loaded, absent, or failed to
+ *   load. Neither the calendar nor the buttons of a caregiver without a circle show meanwhile.
  * @param errorMsgRes Error to display, as a string resource, or null when there is no error.
  */
 data class CaregiverHomeUIState(
@@ -55,6 +58,7 @@ data class CaregiverHomeUIState(
             circleIds = emptyList(),
         ),
     val hasNoCircle: Boolean = false,
+    val isLoadingCircle: Boolean = true,
     @param:StringRes val errorMsgRes: Int? = null,
 )
 
@@ -99,20 +103,7 @@ class CaregiverHomeViewModel(
   private fun load() {
     viewModelScope.launch {
       // 1. Caregiver profile
-      val caregiver =
-          profileRepository
-              .getCurrentProfile()
-              .fold(
-                  onSuccess = { profile ->
-                    if (profile == null) setErrorMsg(R.string.caregiverHomeErrorNoProfile)
-                    profile
-                  },
-                  onFailure = { e ->
-                    Log.e(TAG, "Error fetching caregiver profile", e)
-                    setErrorMsg(R.string.caregiverHomeErrorLoadProfile)
-                    null
-                  },
-              ) ?: return@launch
+      val caregiver = loadCaregiver() ?: return@launch
       _uiState.update { it.copy(caregiver = caregiver) }
 
       // 2. Active care circle id of the caregiver
@@ -125,7 +116,7 @@ class CaregiverHomeViewModel(
         // visible while the new one loads.
         _uiState.value = CaregiverHomeUIState(caregiver = caregiver)
         if (circleId == null) {
-          _uiState.update { it.copy(hasNoCircle = true) }
+          _uiState.update { it.copy(hasNoCircle = true, isLoadingCircle = false) }
           return@collectLatest
         }
 
@@ -140,8 +131,9 @@ class CaregiverHomeViewModel(
                       setErrorMsg(R.string.caregiverHomeErrorLoadCircle)
                       null
                     },
-                ) ?: return@collectLatest
-        _uiState.update { it.copy(careCircle = circle) }
+                )
+        _uiState.update { it.copy(careCircle = circle ?: it.careCircle, isLoadingCircle = false) }
+        if (circle == null) return@collectLatest
 
         // 4. Patient id (empty until the patient has redeemed their code)
         if (circle.patientId.isBlank()) {
@@ -168,6 +160,23 @@ class CaregiverHomeViewModel(
       }
     }
   }
+
+  /** Reads the signed-in caregiver. When it can't, sets the error and ends the circle loading. */
+  private suspend fun loadCaregiver(): UserProfile? =
+      profileRepository
+          .getCurrentProfile()
+          .fold(
+              onSuccess = { profile ->
+                if (profile == null) setErrorMsg(R.string.caregiverHomeErrorNoProfile)
+                profile
+              },
+              onFailure = { e ->
+                Log.e(TAG, "Error fetching caregiver profile", e)
+                setErrorMsg(R.string.caregiverHomeErrorLoadProfile)
+                null
+              },
+          )
+          .also { if (it == null) _uiState.update { state -> state.copy(isLoadingCircle = false) } }
 
   private companion object {
     const val TAG = "CaregiverHomeViewModel"
