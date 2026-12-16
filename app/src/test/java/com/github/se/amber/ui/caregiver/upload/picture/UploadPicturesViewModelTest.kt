@@ -1,9 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.picture
@@ -29,6 +29,8 @@ import com.github.se.amber.model.media.MediaStatus
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
+import com.github.se.amber.ui.caregiver.upload.media.NEW_YEAR
+import com.github.se.amber.ui.caregiver.upload.media.NEW_YEARS_EVE_CLOCK
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModelErrorMessage
@@ -40,7 +42,7 @@ import io.mockk.slot
 import io.mockk.unmockkAll
 import java.io.File
 import java.io.IOException
-import java.time.LocalDate
+import java.time.Clock
 import java.time.Month
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -124,16 +126,20 @@ class UploadPictureViewModelTest {
 
   // ---------- helpers ----------
 
-  private fun createViewModel(savedState: SavedStateHandle = SavedStateHandle()) =
+  private fun createViewModel(
+      savedState: SavedStateHandle = SavedStateHandle(),
+      clock: Clock = NEW_YEARS_EVE_CLOCK,
+  ) =
       UploadPictureViewModel(
           mediaRepo = mediaRepo,
           authRepo = authRepo,
           profileRepo = profileRepo,
           circleRepo = circleRepo,
           activeCircleRepo = activeCircleRepo,
+          placeRepo = placeRepo,
+          clock = clock,
           pictureReader = pictureReader,
           capturedPictureSource = capturedPictureSource,
-          placeRepo = placeRepo,
           savedState = savedState,
           cleanupScope = CoroutineScope(testDispatcher),
       )
@@ -164,11 +170,11 @@ class UploadPictureViewModelTest {
 
   // ---------- initial state ----------
 
-  // NEW TEST
   @Test
-  fun initialStateAsNullFile_andCurrentYear() {
-    assertNull(createViewModel().uiState.value.pictureFile)
-    assertEquals(MemoryDate(LocalDate.now().year), createViewModel().uiState.value.common.date)
+  fun startsWithoutPictureOnTheYearOfTheClock() {
+    val state = createViewModel().uiState.value
+    assertNull(state.pictureFile)
+    assertEquals(NEW_YEAR, state.common.date)
   }
 
   // ---------- setPicture ----------
@@ -255,6 +261,12 @@ class UploadPictureViewModelTest {
   fun uploadedItemHasCircleScopedStoragePath() {
     readyViewModel().uploadMedia()
     assertEquals("careCircles/circle1/media/media1.jpg", captureUploadedItem().storagePath)
+  }
+
+  @Test
+  fun uploadedItemIsCreatedAtTheTimeOfTheClock() {
+    readyViewModel().uploadMedia()
+    assertEquals(NEW_YEARS_EVE_CLOCK.millis(), captureUploadedItem().createdAt)
   }
 
   @Test

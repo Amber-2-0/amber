@@ -1,8 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
@@ -19,6 +19,8 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.media.MediaRepository
@@ -44,6 +46,8 @@ import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.location.pickablePlaces
 import com.github.se.amber.ui.utils.UiText
 import java.io.File
+import java.time.Clock
+import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -67,6 +71,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
+ * The date a new media starts with: the current year, without a month or a day.
+ *
+ * @param clock gives the current year. Defaults to the phone's.
+ */
+internal fun currentYearDate(clock: Clock = Clock.systemDefaultZone()): MemoryDate =
+    MemoryDate(LocalDate.now(clock).year)
+
+/**
  * Manages the state and user actions common to every upload screen (text, picture, audio): loading
  * the care circle and its members, the description, the date, the place, the people shown, the
  * add-person dialog and the upload itself.
@@ -87,7 +99,11 @@ import kotlinx.coroutines.withContext
  * @param capturedPictureSource Creates, reads and discards camera files for the add-person draft.
  * @param cleanupScope Where [cancel] finishes its cleanup. It is not the ViewModel's own scope,
  *   which ends as soon as the screen is left, and cancel is usually followed by leaving the screen.
+ * @param clock Gives the current time and time zone, e.g. for [defaultDate] and the creation time
+ *   of a media. Defaults to the phone's.
  * @param ioDispatcher Dispatcher used to delete a gallery draft file that is no longer needed.
+ * @param connectivityMonitor Tells whether an add-person photo can be sent. Null uses the app's,
+ *   built only when a person with a photo is added.
  */
 abstract class MediaViewModel<S : MediaUIState<S>>(
     initialState: S,
@@ -104,13 +120,22 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     pictureReader: SelectedPictureReader? = null,
     capturedPictureSource: CapturedPictureSource? = null,
     private val cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    protected val clock: Clock = Clock.systemDefaultZone(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    connectivityMonitor: ConnectivityMonitor? = null,
 ) : ViewModel() {
+  /** The date shown when none is picked: the current year. */
+  val defaultDate: MemoryDate
+    get() = currentYearDate(clock)
+
   /**
    * Resolved only when an add-person photo is chosen or uploaded, so subclass unit tests that never
    * touch that path do not need Firebase.
    */
   private val photos by lazy { photoRepository ?: PersonPhotoRepositoryProvider.default.repository }
+  private val connectivity by lazy {
+    connectivityMonitor ?: ConnectivityMonitorProvider.default.monitor
+  }
   private val personPictureReader by lazy { pictureReader ?: reader }
   private val personCaptures by lazy { capturedPictureSource ?: capturedPersonPictures }
 
@@ -669,7 +694,11 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     updateCommon { it.copy(personPhotoErrorMsgRes = null) }
   }
 
-  /** Saves a person in the care circle and makes them available for media tagging. */
+  /**
+   * Saves a person in the care circle and makes them available for media tagging. Offline, a person
+   * without a photo is saved and sent once back online; one with a photo isn't saved, and the
+   * dialog keeps the photo.
+   */
   fun addPerson() {
     val loaded =
         careCircle.value
@@ -686,6 +715,12 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     if (!state.arePersonNamesValid) {
       updateCommon { it.copy(isAddPersonSubmitted = true) }
       setErrorMsg(MediaViewModelErrorMessage.INVALID_PERSON_NAME.messageRes)
+      return
+    }
+    // The photo upload waits for the server and can't be queued. Offline it would fail after a
+    // minute, once the person is saved, and its draft would be lost. Keep the dialog as it is.
+    if (personPhotoDraftFile != null && !connectivity.isOnline.value) {
+      setErrorMsg(MediaViewModelErrorMessage.PERSON_PHOTO_OFFLINE.messageRes)
       return
     }
     updateCommon { it.copy(isAddingPerson = true) }

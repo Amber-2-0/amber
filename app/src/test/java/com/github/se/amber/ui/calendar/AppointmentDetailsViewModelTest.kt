@@ -11,6 +11,7 @@ import com.github.se.amber.model.calendar.toEpochMillis
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.utils.UiText
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -49,13 +50,15 @@ class AppointmentDetailsViewModelTest {
   }
 
   private fun signedInViewModel(
-      initialState: AppointmentDetailsUIState = AppointmentDetailsUIState()
+      initialState: AppointmentDetailsUIState = AppointmentDetailsUIState(),
+      clock: Clock = Clock.systemDefaultZone(),
   ) =
       AppointmentDetailsViewModel(
               initialState = initialState,
               authRepo = { signedIn.authRepo },
               profileRepo = { signedIn.profileRepo },
               activeCircleRepo = { signedIn.activeCircleRepo },
+              clock = clock,
           )
           .also { viewModels += it }
 
@@ -98,17 +101,17 @@ class AppointmentDetailsViewModelTest {
 
   @Test
   fun showAppointmentReplacesTheState() {
-    val viewModel = signedInViewModel(initialState = filledState)
-    viewModel.showAppointment(appointment, zone)
+    val viewModel = signedInViewModel(initialState = filledState, clock = Clock.system(zone))
+    viewModel.showAppointment(appointment)
     assertEquals(stateOf(appointment), viewModel.uiState.value)
   }
 
+  // The appointment starts at 10:00 in Zurich (UTC+1), which is 18:00 in Tokyo (UTC+9).
   @Test
-  fun showAppointmentShowsItInThePhonesZoneByDefault() {
-    val viewModel = signedInViewModel()
-    val inPhoneZone = appointment.copy(startAt = start.toEpochMillis(ZoneId.systemDefault()))
-    viewModel.showAppointment(inPhoneZone)
-    assertEquals(start, viewModel.uiState.value.start)
+  fun showAppointmentShowsItInTheZoneOfTheClock() {
+    val viewModel = signedInViewModel(clock = Clock.system(ZoneId.of("Asia/Tokyo")))
+    viewModel.showAppointment(appointment)
+    assertEquals(start.plusHours(8), viewModel.uiState.value.start)
   }
 
   @Test

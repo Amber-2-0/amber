@@ -2,6 +2,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
@@ -36,7 +37,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialog
@@ -56,7 +56,6 @@ import com.github.se.amber.ui.theme.TEXT_FIELD_DEFAULT
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
-import java.time.LocalDate
 
 /** Test tags used by the caregiver Upload Text screen. */
 object UploadTextTestTags {
@@ -177,7 +176,7 @@ fun UploadTextScreen(
 
           DisplayScrollableDatePicker(
               modifier = Modifier.testTag(UploadTextTestTags.SELECTED_DATE),
-              initialDate = uiState.common.date ?: MemoryDate(LocalDate.now().year),
+              initialDate = uiState.common.date ?: viewModel.defaultDate,
               onDateSelected = viewModel::setDate,
           )
         }
