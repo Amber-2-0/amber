@@ -45,10 +45,10 @@ import java.time.temporal.ChronoUnit
 /** The reminder notification sent by [FakeNotificationButton]. */
 object FakeNotificationValues {
   /** The made-up appointment's title, as the notification shows it. */
-  const val APPOINTMENT_TITLE = "Cardiologist"
+  const val APPOINTMENT_TITLE = "Lunch at Priya's"
 
   /** The people who come along, shown as "with …". */
-  val OTHER_NAMES = listOf("Marie")
+  val OTHER_NAMES = listOf("Alice")
 
   /** How long after now the made-up appointment starts. The text says "Today" and its time. */
   const val MINUTES_BEFORE_START = 30L
@@ -64,14 +64,20 @@ object FakeNotificationValues {
 object FakeAppointmentValues {
   const val TITLE = "Lunch at Priya's"
 
-  /** The note. Empty leaves the field empty. */
-  const val NOTE = ""
+  /** The note. */
+  const val NOTE = "Alice will be there too"
 
   /**
    * The saved place picked as where it takes place: the first saved place whose name contains this,
-   * ignoring upper and lower case. Nothing is picked if no saved place matches.
+   * ignoring upper and lower case. [FALLBACK_PLACE] is picked if no saved place matches.
    */
   const val SAVED_PLACE_NAME = "Priya"
+
+  /**
+   * Where it takes place when no saved place matches [SAVED_PLACE_NAME]: the SwissTech Hotel, which
+   * is saved as Priya's home before the demo. The point comes from OpenStreetMap.
+   */
+  val FALLBACK_PLACE = GeoLocation(lat = 46.5223377, lng = 6.5661094, placeName = "SwissTech Hotel")
 
   /**
    * When it starts: this many minutes after the button is tapped, rounded up to
@@ -109,8 +115,11 @@ object FakePictureValues {
 object FakeAudioValues {
   const val DESCRIPTION = "Lunch on Sunday"
 
-  /** Where it was recorded. Null leaves the place empty. The date is always today. */
-  val PLACE: GeoLocation? = null
+  /**
+   * Where it was recorded: the same place as the photo, since both are made in the same scene. The
+   * date is always today.
+   */
+  val PLACE = FakePictureValues.PLACE
 
   /** Who is in it, matched like [FakePictureValues.PEOPLE]. */
   val PEOPLE = listOf("Priya", "Charlotte", "Alice")
@@ -120,9 +129,9 @@ object FakeAudioValues {
 
 /**
  * Fills the add appointment form with the lunch of [FakeAppointmentValues], for the presentation:
- * title, note, start time, duration, the saved place, and the reminders, in place of those already
- * there. The repetition keeps its default. The form is filled through the screen's own setters, so
- * it is checked and saved like one filled by hand.
+ * title, note, start time, duration, the place, and the reminders, in place of those already there.
+ * The repetition keeps its default. The form is filled through the screen's own setters, so it is
+ * checked and saved like one filled by hand.
  *
  * @param viewModel the view model of the add appointment screen.
  * @param now the time the button is tapped, which sets the start.
@@ -136,7 +145,7 @@ fun prefillFakeAppointment(viewModel: AddAppointmentViewModel, now: LocalTime = 
       FakeAppointmentValues.DURATION_HOURS,
       FakeAppointmentValues.DURATION_MINUTES,
   )
-  pickSavedPlace(viewModel, FakeAppointmentValues.SAVED_PLACE_NAME)
+  pickPlace(viewModel)
   viewModel.dismissReminderDraft()
   viewModel.uiState.value.reminders.minutesBefore.forEach(viewModel::removeReminder)
   FakeAppointmentValues.REMINDERS.forEach { addReminder(viewModel, it) }
@@ -155,17 +164,23 @@ internal fun fakeAppointmentStart(now: LocalTime): LocalTime {
 }
 
 /**
- * Picks the first saved place whose name contains [name], ignoring case. Does nothing if none does,
- * for example while the saved places are still loading, or if it is already picked: picking it
- * again would drop it.
+ * Picks the first saved place whose name contains [FakeAppointmentValues.SAVED_PLACE_NAME],
+ * ignoring case. If none does, for example while the saved places are still loading, it picks
+ * [FakeAppointmentValues.FALLBACK_PLACE] instead. A saved place already picked stays picked:
+ * picking it again would drop it.
  */
-private fun pickSavedPlace(viewModel: AddAppointmentViewModel, name: String) {
+private fun pickPlace(viewModel: AddAppointmentViewModel) {
   val state = viewModel.uiState.value
   val placeId =
       state.savedPlaceNamesById.entries
-          .firstOrNull { it.value.contains(name, ignoreCase = true) }
-          ?.key ?: return
-  if (state.location.selectedPlaceId != placeId) viewModel.selectPlace(placeId)
+          .firstOrNull {
+            it.value.contains(FakeAppointmentValues.SAVED_PLACE_NAME, ignoreCase = true)
+          }
+          ?.key
+  when {
+    placeId == null -> viewModel.selectPlace(FakeAppointmentValues.FALLBACK_PLACE)
+    state.location.selectedPlaceId != placeId -> viewModel.selectPlace(placeId)
+  }
 }
 
 /**
@@ -238,19 +253,19 @@ fun prefillFakeAudio(viewModel: UploadAudioViewModel, today: LocalDate = LocalDa
  * @param viewModel the view model of the upload screen.
  * @param description the memory's description.
  * @param today the day used as the date.
- * @param place where it happened, with the name the place field shows. Null leaves it as it is.
+ * @param place where it happened, with the name the place field shows.
  * @param people the names to tag, as the people list shows them. Case is ignored.
  */
 private fun <S : MediaUIState<S>> prefillFakeMemory(
     viewModel: MediaViewModel<S>,
     description: String,
     today: LocalDate,
-    place: GeoLocation?,
+    place: GeoLocation,
     people: List<String>,
 ) {
   viewModel.setDescription(description)
   viewModel.setDate(MemoryDate(year = today.year, month = today.month, day = today.dayOfMonth))
-  place?.let(viewModel::selectPlace)
+  viewModel.selectPlace(place)
   val alreadyShown = viewModel.uiState.value.common.shownIds
   viewModel.involvedOptions.value
       .filter { (id, label) ->
