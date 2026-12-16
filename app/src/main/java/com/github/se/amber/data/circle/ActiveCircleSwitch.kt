@@ -16,6 +16,12 @@ private const val TAG = "ActiveCircleSwitch"
  * the user is in the circle anyway and can still pick it in the change care circle screen.
  * Cancellation is rethrown.
  *
+ * No parameter has a default value, unlike the rule in UI_CONVENTIONS_AGENT.md. [circleId] has no
+ * meaningful default: it is always the circle that was just created or joined. The repositories are
+ * passed by the calling ViewModel, which already holds them (and fakes in its tests). A default
+ * read from their providers would open Firebase and the device's DataStore whenever a caller left
+ * one out, and would only duplicate the ViewModel's own defaults.
+ *
  * @param authRepo the repository used to read the signed-in user.
  * @param activeCircleRepo where the active circle is stored.
  * @param circleId the id of the circle that was just created or joined.

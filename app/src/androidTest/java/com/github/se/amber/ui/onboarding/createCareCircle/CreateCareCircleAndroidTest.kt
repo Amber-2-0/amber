@@ -13,15 +13,17 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.credentials.Credential
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
+import com.github.se.amber.model.authentication.AuthRepository
+import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
-import com.github.se.amber.ui.authentication.signOut.PreviewActiveCircleRepository
-import com.github.se.amber.ui.authentication.signOut.PreviewSignOutAuthRepository
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleScreen
 import com.github.se.amber.ui.onboarding.createCareCircle.CreateCareCircleTestTags
@@ -31,6 +33,8 @@ import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -55,8 +59,8 @@ class CreateCareCircleInstrumentedTest {
             UnusedPhotos,
             ReadyCircles,
             // Nobody signed in: the new circle is not stored as active, and Firebase is not used
-            activeCircleRepository = PreviewActiveCircleRepository,
-            authRepository = PreviewSignOutAuthRepository,
+            activeCircleRepository = NoActiveCircle,
+            authRepository = SignedOutAuth,
         )
     createdCount.set(0)
     composeTestRule.setContent {
@@ -147,6 +151,28 @@ class CreateCareCircleInstrumentedTest {
     override suspend fun removePendingPhoto() = Result.success(Unit)
 
     override suspend fun clearLocalPhotos() = Unit
+  }
+
+  /** Stores no active circle: this test does not check the switch to the new circle. */
+  private object NoActiveCircle : ActiveCircleRepository {
+    override fun activeCircleId(uid: String, circleIds: List<String>): Flow<String?> = flowOf(null)
+
+    override suspend fun setActiveCircle(uid: String, id: String) = Unit
+
+    override suspend fun clear(uid: String) = Unit
+  }
+
+  /** Nobody is signed in, so the new circle is never stored as active. */
+  private object SignedOutAuth : AuthRepository {
+    override val currentUser: AuthUser? = null
+
+    override suspend fun signInWithGoogle(credential: Credential): Result<AuthUser> =
+        error("Not used by this test")
+
+    override suspend fun reauthenticateWithGoogle(credential: Credential): Result<Unit> =
+        error("Not used by this test")
+
+    override suspend fun signOut(): Result<Unit> = error("Not used by this test")
   }
 
   /** A circle that already has a bucket, so the pending-photo upload path can finish. */

@@ -85,6 +85,7 @@ class InvitationRedemptionViewModelTest {
     photos.pendingPhoto = null
     photos.uploadGate = null
     activeCircles.stored.clear()
+    activeCircles.gate = null
     coEvery { circles.getCircle(any()) } returns
         Result.success(CareCircle(id = "circle-1", storageBucket = "bucket"))
     successCount = 0
@@ -474,6 +475,21 @@ class InvitationRedemptionViewModelTest {
     advanceUntilIdle()
 
     assertEquals(listOf(UID to "circle-2"), storedAtSuccess)
+  }
+
+  @Test
+  fun onSubmit_pressedAgainWhileTheCircleIsSwitched_doesNotCallOnSuccessYet() = runTest {
+    activeCircles.gate = CompletableDeferred()
+    coEvery { invitationRedemptionRepository.redeemInvitation(any()) } returns
+        Result.success(InvitationRedemptionResult(careCircleId = "circle-2", role = Role.CAREGIVER))
+    viewModel.onInviteCodeChange("ABCD2345")
+    viewModel.onSubmit(onSuccess)
+    runCurrent()
+
+    viewModel.onSubmit(onSuccess)
+    runCurrent()
+
+    assertEquals(0, successCount)
   }
 
   @Test

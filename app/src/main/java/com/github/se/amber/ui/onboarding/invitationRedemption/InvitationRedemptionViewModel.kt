@@ -139,9 +139,9 @@ class InvitationRedemptionViewModel(
    * sent on [uploadScope], so it does not hold [InvitationRedemptionUIState.isRedeeming] and
    * leaving the screen does not cancel it. A caregiver's joined circle becomes the active one
    * before [onSuccess], so the screen that opens next shows it; a patient is in a single circle, so
-   * theirs is left as it is. Does nothing while a redeem is already in progress. Does not call the
-   * repository when the code is blank or isn't in the format codes are generated in; the derived
-   * [InvitationRedemptionUIState.errorMessage] is shown instead.
+   * theirs is left as it is. Does nothing while a redeem, or that switch, is in progress. Does not
+   * call the repository when the code is blank or isn't in the format codes are generated in; the
+   * derived [InvitationRedemptionUIState.errorMessage] is shown instead.
    */
   fun onSubmit(onSuccess: (InvitationRedemptionResult) -> Unit = {}) {
     redeemedResult?.let {
@@ -164,13 +164,15 @@ class InvitationRedemptionViewModel(
       invitationRedemptionRepository
           .redeemInvitation(trimmedCode)
           .onSuccess { result ->
-            redeemedResult = result
             uploadScope.launch {
               uploadPendingProfilePhoto(circleRepository, photoRepository, result.careCircleId)
             }
             if (result.role == Role.CAREGIVER) {
               switchToCircle(auth, activeCircles, result.careCircleId)
             }
+            // Kept only once the circle is active, so a Submit pressed during the switch is
+            // stopped by isRedeeming instead of navigating before the circle is stored
+            redeemedResult = result
             _uiState.update { it.copy(isRedeeming = false, errorMsgRes = null) }
             onSuccess(result)
           }
