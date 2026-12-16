@@ -3,6 +3,7 @@
 
 package com.github.se.amber.ui.authentication.signIn
 
+import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Photo
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.style.TextAlign
+import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.onboarding.AmberHeaderTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -44,6 +46,8 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AuthenticationComponentsTest {
   @get:Rule val composeTestRule = createComposeRule()
+
+  private val context: Context = ApplicationProvider.getApplicationContext()
 
   @Test
   fun layoutWithDefaultsShowsHeaderAndFooter() {
@@ -153,8 +157,15 @@ class AuthenticationComponentsTest {
     composeTestRule.setContent { AuthenticationComponentsPreview() }
 
     composeTestRule.onNodeWithTag(AmberHeaderTestTags.HEADER).assertIsDisplayed()
-    composeTestRule.onNodeWithText("Screen heading").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Disabled").assertIsNotEnabled()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.previewAuthenticationHeading))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.previewAuthenticationContinue))
+        .assertIsEnabled()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.previewAuthenticationDisabled))
+        .assertIsNotEnabled()
   }
 
   @Test

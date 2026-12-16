@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -12,6 +13,7 @@ import com.github.se.amber.data.appointment.UserAppointmentsObserver
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.calendar.endDateTime
 import com.github.se.amber.model.calendar.startDateTime
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -59,14 +61,15 @@ data class DayAppointmentsUIState(
  * repository, which counts the day in the phone's time zone.
  *
  * @param appointmentsObserver watches the appointments of the signed-in user.
- * @param zone the time zone the displayed start and end of the appointments are counted in. It
- *   doesn't change which day is loaded. Defaults to the phone's.
+ * @param clock gives today, the default day of [loadAppointments], and the time zone the displayed
+ *   start and end of the appointments are counted in. Its zone doesn't change which day the
+ *   repository loads. Defaults to the phone's.
  * @param initialState the state shown before [loadAppointments] is called, for example in the
  *   previews. Defaults to a state that is loading.
  */
 class DayAppointmentsViewModel(
     private val appointmentsObserver: UserAppointmentsObserver = UserAppointmentsObserver(),
-    private val zone: ZoneId = ZoneId.systemDefault(),
+    private val clock: Clock = Clock.systemDefaultZone(),
     initialState: DayAppointmentsUIState = DayAppointmentsUIState(),
 ) : ViewModel() {
 
@@ -80,11 +83,10 @@ class DayAppointmentsViewModel(
    * when one of them changes. It replaces the previous watch and forgets its list and error, so
    * calling it again also retries after a failure.
    *
-   * @param date the day whose appointments are listed. Defaults to today in the phone's time zone,
-   *   the zone the repository counts the day in.
+   * @param date the day whose appointments are listed. Defaults to today, in the zone of the clock.
    * @param isPatient whether the user viewing the appointments is a patient.
    */
-  fun loadAppointments(date: LocalDate = LocalDate.now(), isPatient: Boolean = true) {
+  fun loadAppointments(date: LocalDate = LocalDate.now(clock), isPatient: Boolean = true) {
     stopLoading()
     loadJob = viewModelScope.launch {
       appointmentsObserver
@@ -111,7 +113,7 @@ class DayAppointmentsViewModel(
   private fun showAppointments(appointments: List<Appointment>) {
     _uiState.value =
         DayAppointmentsUIState(
-            appointments = appointments.map { dayAppointmentItem(it, zone) },
+            appointments = appointments.map { dayAppointmentItem(it, clock.zone) },
             isLoading = false,
         )
   }

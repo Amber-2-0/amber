@@ -2,8 +2,8 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified with assistance from GitHub Copilot.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.pictures
@@ -41,8 +41,9 @@ import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaViewModel
+import com.github.se.amber.ui.caregiver.upload.media.currentYearDate
 import java.io.File
-import java.time.LocalDate
+import java.time.Clock
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -104,6 +105,8 @@ data class UploadPictureUIState(
  * @param profileRepo The repository used to load the authenticated user's profile.
  * @param circleRepo The repository used to load the user's care circle.
  * @param placeRepo The repository used to find real places from what the user types.
+ * @param clock Gives the default year and the creation time of the picture. Defaults to the
+ *   phone's.
  * @param pictureReader The reader used to copy selected pictures and read their dimensions.
  * @param capturedPictureSource The source of the files the camera app saves pictures to.
  * @param savedState Keeps the form and the selected capture if Android kills the app.
@@ -117,6 +120,7 @@ class UploadPictureViewModel(
     circleRepo: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     activeCircleRepo: ActiveCircleRepository = ActiveCircleRepositoryProvider.default.repository,
     placeRepo: PlaceSearchRepository = PlaceSearchRepositoryProvider.default.repository,
+    clock: Clock = Clock.systemDefaultZone(),
     private val pictureReader: SelectedPictureReader = reader,
     private val capturedPictureSource: CapturedPictureSource = capturedPictures,
     private val savedState: SavedStateHandle,
@@ -125,9 +129,7 @@ class UploadPictureViewModel(
     MediaViewModel<UploadPictureUIState>(
         initialState =
             savedState.restoreForm(
-                UploadPictureUIState(
-                    common = CommonMediaUIState(date = MemoryDate(LocalDate.now().year))
-                )
+                UploadPictureUIState(common = CommonMediaUIState(date = currentYearDate(clock)))
             ),
         mediaRepo = mediaRepo,
         authRepo = authRepo,
@@ -135,6 +137,7 @@ class UploadPictureViewModel(
         circleRepo = circleRepo,
         activeCircleRepo = activeCircleRepo,
         placeRepo = placeRepo,
+        clock = clock,
     ) {
   /** URIs the camera app should save a new picture to: the screen opens the camera on each. */
   private val _cameraRequests = Channel<String>(Channel.BUFFERED)
@@ -198,7 +201,7 @@ class UploadPictureViewModel(
           id = id,
           authorId = authorId,
           storagePath = mediaStoragePath(circle.id, id, PICTURE_EXTENSION),
-          createdAt = System.currentTimeMillis(),
+          createdAt = clock.millis(),
           description = state.common.description,
           date = date,
           location = state.common.location.pickedPlace,

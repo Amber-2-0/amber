@@ -3,6 +3,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -29,6 +30,8 @@ import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
+import com.github.se.amber.ui.caregiver.upload.media.NEW_YEAR
+import com.github.se.amber.ui.caregiver.upload.media.NEW_YEARS_EVE_CLOCK
 import com.github.se.amber.ui.theme.NO_PLAYED_FRACTION
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -40,7 +43,7 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import java.io.File
 import java.io.IOException
-import java.time.LocalDate
+import java.time.Clock
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -115,7 +118,10 @@ class UploadAudioViewModelTest {
 
   // ---------- helpers ----------
 
-  private fun createViewModel(recorder: AudioRecorder = this.recorder) =
+  private fun createViewModel(
+      recorder: AudioRecorder = this.recorder,
+      clock: Clock = NEW_YEARS_EVE_CLOCK,
+  ) =
       UploadAudioViewModel(
           mediaRepo = mediaRepo,
           authRepo = authRepo,
@@ -124,6 +130,7 @@ class UploadAudioViewModelTest {
           activeCircleRepo = activeCircleRepo,
           placeRepo = placeRepo,
           cleanupScope = CoroutineScope(testDispatcher),
+          clock = clock,
           recorder = recorder,
           player = player,
       )
@@ -193,11 +200,8 @@ class UploadAudioViewModelTest {
   }
 
   @Test
-  fun initialDateIsTheCurrentYear() {
-    assertEquals(
-        MemoryDate(LocalDate.now().year),
-        createViewModel().uiState.value.common.date,
-    )
+  fun initialDateIsTheYearOfTheClock() {
+    assertEquals(NEW_YEAR, createViewModel().uiState.value.common.date)
   }
 
   // ---------- microphone popups ----------
@@ -950,6 +954,12 @@ class UploadAudioViewModelTest {
     assertEquals(4_500L, uploadedItem().durationMs)
     assertEquals(List(WAVEFORM_BARS) { 0.5f }, uploadedItem().waveform)
     assertEquals("Grandma's story", uploadedItem().description)
+  }
+
+  @Test
+  fun uploadedItemIsCreatedAtTheTimeOfTheClock() {
+    recordedViewModel().uploadMedia()
+    assertEquals(NEW_YEARS_EVE_CLOCK.millis(), uploadedItem().createdAt)
   }
 
   @Test

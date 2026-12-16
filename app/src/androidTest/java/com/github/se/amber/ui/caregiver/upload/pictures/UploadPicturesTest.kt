@@ -1,8 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
@@ -74,10 +74,12 @@ import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags
+import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.common.location.LocationFieldTestTags
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
@@ -128,11 +130,14 @@ class UploadPicturesTest {
     involvedOptionsFlow = MutableStateFlow(emptyMap())
     placeOptionsFlow = MutableStateFlow(emptyMap())
 
-    viewModel = mockk(relaxed = true)
-    every { viewModel.uiState } returns uiStateFlow
-    every { viewModel.careCircle } returns careCircleFlow
-    every { viewModel.involvedOptions } returns involvedOptionsFlow
-    every { viewModel.placeOptions } returns placeOptionsFlow
+    viewModel =
+        mockk<UploadPictureViewModel>(relaxed = true)
+            .stubScreenState(
+                uiStateFlow,
+                careCircle = careCircleFlow,
+                involvedOptions = involvedOptionsFlow,
+                placeOptions = placeOptionsFlow,
+            )
 
     uploadCallbackCount = 0
     goBackCallbackCount = 0
@@ -150,6 +155,8 @@ class UploadPicturesTest {
 
   private val CAPTURE_URI = "content://test/capture.jpg"
   private val GALLERY_URI = "content://test/gallery.jpg"
+  private val PERSON_FIRST_NAME = "Anne"
+  private val PERSON_PHOTO_PATH = "person-draft.jpg"
   /** Sizes are rounded to whole pixels, so two equal sizes in dp can differ by up to 1dp. */
   private val PIXEL_ROUNDING = 1.dp
   private val ROOT_TAG = "beside_picture_root"
@@ -712,5 +719,53 @@ class UploadPicturesTest {
     verify(exactly = 1) { viewModel.clearErrorMsg() }
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     composeTestRule.runOnIdle { assertNull(viewModel.uiState.value.common.errorMsgRes) }
+  }
+
+  @Test
+  fun anOfflinePhotoErrorShowsOverTheAddPersonDialogAndLetsTheUserRetry() {
+    uiStateFlow.value =
+        UploadPictureUIState(
+            common =
+                CommonMediaUIState(
+                    isAddPersonOpen = true,
+                    personFirstName = PERSON_FIRST_NAME,
+                    personPhotoPreviewPath = PERSON_PHOTO_PATH,
+                )
+        )
+    // Make the mocked ViewModel answer like the real one does offline with a photo
+    every { viewModel.addPerson() } answers
+        {
+          uiStateFlow.value =
+              uiStateFlow.value.let { state ->
+                state.withCommon(
+                    state.common.copy(errorMsgRes = R.string.uploadMediaErrorPersonPhotoOffline)
+                )
+              }
+        }
+    every { viewModel.clearErrorMsg() } answers
+        {
+          uiStateFlow.value =
+              uiStateFlow.value.let { state ->
+                state.withCommon(state.common.copy(errorMsgRes = null))
+              }
+        }
+    launchScreen()
+
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadMediaErrorPersonPhotoOffline))
+        .assertIsDisplayed()
+
+    // The popup is on top of the dialog, so its button can be tapped
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+
+    // The dialog is still there, and Add can be tapped again
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
+
+    verify(exactly = 2) { viewModel.addPerson() }
+    verify(exactly = 1) { viewModel.clearErrorMsg() }
+    verify(exactly = 0) { viewModel.dismissAddPerson() }
   }
 }

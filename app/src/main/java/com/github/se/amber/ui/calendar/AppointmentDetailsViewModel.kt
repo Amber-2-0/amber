@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -16,6 +17,9 @@ import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.findActiveCircleId
+import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
+import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
@@ -27,6 +31,8 @@ import com.github.se.amber.model.calendar.startDateTime
 import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.utils.UiText
+import com.github.se.amber.ui.utils.networkErrorMessage
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -49,11 +55,11 @@ import kotlinx.coroutines.launch
  * UI state of the popup showing the information of one appointment.
  *
  * @property title the title of the appointment, shown as typed.
- * @property start when the appointment starts, in the phone's time zone. Null when the start isn't
- *   known: the popup then says there is no date and no time. For an occurrence of a series, it is
- *   the start of that occurrence.
- * @property end when the appointment ends, in the phone's time zone. An unknown duration counts as
- *   60 minutes, as in `CalendarEvent.endAt()`, so that the popup and the calendar status agree.
+ * @property start when the appointment starts, in the zone it is shown in: the phone's by default.
+ *   Null when the start isn't known: the popup then says there is no date and no time. For an
+ *   occurrence of a series, it is the start of that occurrence.
+ * @property end when the appointment ends, in the same zone as [start]. An unknown duration counts
+ *   as 60 minutes, as in `CalendarEvent.endAt()`, so that the popup and the calendar status agree.
  *   Null only when [start] is null too; if it were null alone, the popup would show the start time
  *   alone.
  * @property repeatRhythm how often the appointment repeats ("every 2 weeks"), or null when it
@@ -112,6 +118,9 @@ sealed interface AppointmentDetailsEvent {
  * @param authRepo gives the repository used to access the currently authenticated user.
  * @param profileRepo gives the repository used to load the authenticated user's profile.
  * @param activeCircleRepo gives the repository used to find the care circle the user works in.
+ * @param clock gives the time zone the date and the times are shown in. Defaults to the phone's.
+ * @param connectivityMonitor gives the monitor that tells an offline phone from a server that
+ *   doesn't answer, when the care circle can't be read.
  */
 class AppointmentDetailsViewModel(
     initialState: AppointmentDetailsUIState = AppointmentDetailsUIState(),
@@ -124,6 +133,10 @@ class AppointmentDetailsViewModel(
     },
     private val activeCircleRepo: () -> ActiveCircleRepository = {
       ActiveCircleRepositoryProvider.default.repository
+    },
+    private val clock: Clock = Clock.systemDefaultZone(),
+    private val connectivityMonitor: () -> ConnectivityMonitor = {
+      ConnectivityMonitorProvider.default.monitor
     },
 ) : ViewModel() {
 
@@ -155,15 +168,11 @@ class AppointmentDetailsViewModel(
    *
    * @param appointment the appointment to show. For a series, it is the occurrence that was picked,
    *   so that this very occurrence can be cancelled.
-   * @param zone the time zone the date and the times are shown in. Defaults to the phone's.
    */
-  fun showAppointment(
-      appointment: Appointment,
-      zone: ZoneId = ZoneId.systemDefault(),
-  ) {
+  fun showAppointment(appointment: Appointment) {
     shown = appointment
     writeJob?.cancel()
-    _uiState.value = appointmentDetailsState(appointment, zone)
+    _uiState.value = appointmentDetailsState(appointment, clock.zone)
     shownCircleId?.cancel()
     shownCircleId = newCircleLookup()
   }
@@ -217,7 +226,7 @@ class AppointmentDetailsViewModel(
             circleLookup.await().getOrElse { error ->
               Log.e(TAG, "Reading the profile failed", error)
               forgetCircle(circleLookup)
-              fail(failureMsgRes)
+              fail(profileErrorMsgResOf(error, failureMsgRes))
               return@launch
             }
         if (circleId == null) {
@@ -298,6 +307,18 @@ class AppointmentDetailsViewModel(
         is AppointmentError.PermissionDenied -> R.string.appointmentErrorPermissionDenied
         else -> failureMsgRes
       }
+
+  /**
+   * The message to show when the profile, and so the care circle, can't be read. A network failure
+   * says whether the phone is offline; any other failure gets [failureMsgRes].
+   *
+   * @param error the failure of reading the profile.
+   * @param failureMsgRes the generic message of the write.
+   */
+  @StringRes
+  private fun profileErrorMsgResOf(error: Throwable, @StringRes failureMsgRes: Int): Int =
+      if (error is ProfileReadError.Network) connectivityMonitor().networkErrorMessage()
+      else failureMsgRes
 
   /** Stops the cancellation or deletion and shows [errorMsgRes]. */
   private fun fail(@StringRes errorMsgRes: Int) {

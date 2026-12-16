@@ -174,22 +174,30 @@ class InformationUtilsTest {
   @Test
   fun preview_displaysEverything() {
     composeTestRule.setContent { DisplayInformationPreview() }
-    composeTestRule.onNodeWithContentDescription(PREVIEW_INFORMATION_ICON).assertIsDisplayed()
-    composeTestRule.onNodeWithContentDescription(PREVIEW_ERROR_ICON).assertIsDisplayed()
-    composeTestRule.onNodeWithText(PREVIEW_FIRST_LINE).assertIsDisplayed()
-    composeTestRule.onNodeWithText(PREVIEW_SECOND_LINE).assertIsDisplayed()
-    composeTestRule.onNodeWithText(PREVIEW_ERROR_MESSAGE).assertIsDisplayed()
+    val activity = composeTestRule.activity
+    composeTestRule
+        .onNodeWithContentDescription(
+            activity.getString(R.string.displayInformationIconDefaultDescription)
+        )
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithContentDescription(activity.getString(R.string.popupDialogErrorTitle))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(activity.getString(R.string.previewInformationFirstLine))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(activity.getString(R.string.previewInformationSecondLine))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(activity.getString(R.string.previewInformationErrorMessage))
+        .assertIsDisplayed()
   }
 
   private companion object {
     val ICON_SIZE = 30.dp
     val CUSTOM_COLOR = Color.Red
     val CUSTOM_FONT_SIZE = 20.sp
-    const val PREVIEW_INFORMATION_ICON = "Information"
-    const val PREVIEW_ERROR_ICON = "Error"
-    const val PREVIEW_FIRST_LINE = "First line of the hint."
-    const val PREVIEW_SECOND_LINE = "Second line of the hint."
-    const val PREVIEW_ERROR_MESSAGE = "An error message."
 
     const val TAG = "information"
     const val ICON = "icon description"
