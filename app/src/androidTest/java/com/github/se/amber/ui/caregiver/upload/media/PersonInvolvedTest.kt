@@ -1,7 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
+import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -11,7 +13,10 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import com.github.se.amber.R
 import com.github.se.amber.ui.theme.AmberAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -24,6 +29,7 @@ class PersonInvolvedTest {
 
   private val options = mapOf("p1" to "Marie", "p2" to "Anne")
   private val noOptions = emptyMap<String, String>()
+  private val context = ApplicationProvider.getApplicationContext<Context>()
 
   private val toggledIds = mutableListOf<String>()
   private var addPersonCount = 0
@@ -41,6 +47,8 @@ class PersonInvolvedTest {
   private fun launch(
       options: Map<String, String> = emptyMap(),
       shownIds: Set<String> = emptySet(),
+      allowAddPerson: Boolean = true,
+      titleRes: Int = R.string.personInvolvedTitle,
   ) {
     composeTestRule.setContent {
       AmberAppTheme(dynamicColor = false) {
@@ -49,6 +57,8 @@ class PersonInvolvedTest {
             shownIds = shownIds,
             toggleShownId = { toggledIds.add(it) },
             onAddPerson = { addPersonCount++ },
+            allowAddPerson = allowAddPerson,
+            titleRes = titleRes,
         )
       }
     }
@@ -138,6 +148,30 @@ class PersonInvolvedTest {
     launch(options)
     composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.personInvolved("p1")).performClick()
     assertEquals(0, addPersonCount)
+  }
+
+  // ---------- appointments: no add-person chip ----------
+
+  @Test
+  fun withoutOptionsAndAddPersonDisabled_hidesAddChip_andShowsCustomTitle() {
+    launch(
+        noOptions,
+        allowAddPerson = false,
+        titleRes = R.string.addPersonTitle,
+    )
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertDoesNotExist()
+    composeTestRule.onNodeWithText(context.getString(R.string.addPersonTitle)).assertIsDisplayed()
+  }
+
+  @Test
+  fun withOptionsAndAddPersonDisabled_hidesAddChip_andShowsCustomTitle() {
+    launch(
+        options,
+        allowAddPerson = false,
+        titleRes = R.string.addPersonTitle,
+    )
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertDoesNotExist()
+    composeTestRule.onNodeWithText(context.getString(R.string.addPersonTitle)).assertIsDisplayed()
   }
 
   // ---------- preview ----------

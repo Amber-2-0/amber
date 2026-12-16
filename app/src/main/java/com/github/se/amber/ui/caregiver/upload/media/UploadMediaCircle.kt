@@ -3,6 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -135,8 +136,9 @@ internal class UploadCircle(
 
   /**
    * Reads every member's profile so their name can be shown instead of their uid. A member whose
-   * profile can't be read is left out and labelled with [unknownMemberLabel], unless the viewer
-   * gave them a nickname.
+   * profile can't be read is left out and labelled with
+   * [com.github.se.amber.ui.common.people.unknownMemberLabel], unless the viewer gave them a
+   * nickname.
    *
    * @param circle The loaded care circle.
    */
