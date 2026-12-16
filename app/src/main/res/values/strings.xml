@@ -41,7 +41,7 @@
     <string name="screenTitlePatientParameters">Settings</string>
     <string name="screenTitleCommonBoardOfPeople">See people in my community</string>
     <string name="screenTitleCommonSeePictures">See pictures</string>
-    <string name="screenTitleCommonSeeAudios">Listen to audios</string>
+    <string name="screenTitleCommonSeeAudios">Listen to voice messages</string>
     <string name="screenTitleCommonSeeTexts">Read texts</string>
     <string name="screenTitleCommonSeeMediasSpecificPerson">See memories with a person</string>
 
@@ -317,7 +317,7 @@
     <string name="uploadChooseTextIcon">Text</string>
     <string name="uploadSeePictures">See pictures</string>
     <string name="uploadSeePicturesIcon">Pictures</string>
-    <string name="uploadSeeAudios">Listen to audios</string>
+    <string name="uploadSeeAudios">Listen to voice messages</string>
     <string name="uploadSeeAudiosIcon">Audio</string>
     <string name="uploadSeeTexts">Read texts</string>
     <string name="uploadSeeTextsIcon">Texts</string>
@@ -474,7 +474,7 @@
     <string name="seeMediasTitle">All your memories</string>
     <string name="seeMediasPictures">See pictures</string>
     <string name="seeMediasPicturesIcon">Pictures</string>
-    <string name="seeMediasAudios">Listen to audios</string>
+    <string name="seeMediasAudios">Listen to voice messages</string>
     <string name="seeMediasAudiosIcon">Audio</string>
     <string name="seeMediasTexts">Read texts</string>
     <string name="seeMediasTextsIcon">Text</string>
@@ -490,7 +490,7 @@
     <string name="seePicturesErrorLoadMedia">Failed to load the memories.</string>
 
     <!-- SeeAudios -->
-    <string name="seeAudiosTitle">Listen to audios</string>
+    <string name="seeAudiosTitle">Listen to voice messages</string>
     <string name="seeAudiosEmpty">There are no audios yet.</string>
     <string name="seeAudiosRetry">Retry</string>
     <string name="seeAudiosErrorNoProfile">No profile found.</string>
@@ -776,7 +776,7 @@
     <string name="calendarHintClickCaregiver">Tap a day to see its events or to add one.</string>
 
     <!-- BoardOfPeople -->
-    <string name="boardOfPeopleTitle">All people in my community</string>
+    <string name="boardOfPeopleTitle">All the people in my community</string>
     <string name="boardOfPeopleEmpty">You don\'t belong to any community.</string>
     <string name="boardOfPeopleRetry">Retry</string>
     <string name="boardOfPeoplePatientSection">Main character</string>
