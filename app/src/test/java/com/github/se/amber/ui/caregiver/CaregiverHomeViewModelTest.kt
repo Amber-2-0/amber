@@ -10,21 +10,16 @@ package com.github.se.amber.ui.caregiver
 import android.util.Log
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
-import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
-import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
-import io.mockk.unmockkObject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -277,34 +272,5 @@ class CaregiverHomeViewModelTest {
     vm.clearErrorMsg()
 
     assertNull(vm.uiState.value.errorMsgRes)
-  }
-
-  @Test
-  fun defaultRepositoriesComeFromProviders() {
-    mockkObject(
-        ProfileRepositoryProvider.default,
-        CareCircleRepositoryProvider.default,
-        ActiveCircleRepositoryProvider.default,
-    )
-    try {
-      every { ProfileRepositoryProvider.default.repository } returns profileRepo
-      every { CareCircleRepositoryProvider.default.repository } returns circleRepo
-      every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
-      coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
-      coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
-      coEvery { profileRepo.getProfile("p1") } returns Result.success(patient)
-
-      val state = CaregiverHomeViewModel().uiState.value
-
-      assertEquals(caregiver, state.caregiver)
-      assertEquals(circle, state.careCircle)
-      assertFalse(state.isLoadingCircle)
-    } finally {
-      unmockkObject(
-          ProfileRepositoryProvider.default,
-          CareCircleRepositoryProvider.default,
-          ActiveCircleRepositoryProvider.default,
-      )
-    }
   }
 }

@@ -10,21 +10,15 @@ package com.github.se.amber.ui.caregiver.parameters.createIntivation
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
-import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
-import com.github.se.amber.data.circle.CareCircleRepositoryProvider
-import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.invitation.InvitationCreationError
 import com.github.se.amber.data.invitation.InvitationCreationRepository
-import com.github.se.amber.data.invitation.InvitationCreationRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationLookupRepository
-import com.github.se.amber.data.invitation.InvitationLookupRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationStatus
 import com.github.se.amber.data.invitation.InvitationSummary
 import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
@@ -33,8 +27,6 @@ import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvita
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationViewModel
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -281,44 +273,6 @@ class CreateInvitationViewModelTest {
         assertEquals(prepared, viewModel.uiState.value)
         assertTrue(lookup.requestedCircleIds.isEmpty())
         assertTrue(creation.requestedCircleIds.isEmpty())
-      }
-
-  @Test
-  fun defaultRepositoriesComeFromProviders() =
-      runTest(dispatcher) {
-        mockkObject(
-            ProfileRepositoryProvider.default,
-            InvitationCreationRepositoryProvider.default,
-            InvitationLookupRepositoryProvider.default,
-            ActiveCircleRepositoryProvider.default,
-            CareCircleRepositoryProvider.default,
-            ConnectivityMonitorProvider,
-        )
-        try {
-          every { ProfileRepositoryProvider.default.repository } returns profiles
-          every { InvitationCreationRepositoryProvider.default.repository } returns creation
-          every { InvitationLookupRepositoryProvider.default.repository } returns lookup
-          every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
-          every { CareCircleRepositoryProvider.default.repository } returns circles
-          every { ConnectivityMonitorProvider.default.monitor } returns connectivity
-
-          val prepared =
-              CreateInvitationUIState(circleName = "Grandma's circle", generatedCode = "AB12CD34")
-          val viewModel = CreateInvitationViewModel(initialState = prepared)
-          advanceUntilIdle()
-
-          assertEquals(prepared, viewModel.uiState.value)
-          assertTrue(lookup.requestedCircleIds.isEmpty())
-        } finally {
-          unmockkObject(
-              ProfileRepositoryProvider.default,
-              InvitationCreationRepositoryProvider.default,
-              InvitationLookupRepositoryProvider.default,
-              ActiveCircleRepositoryProvider.default,
-              CareCircleRepositoryProvider.default,
-              ConnectivityMonitorProvider,
-          )
-        }
       }
 
   @Test

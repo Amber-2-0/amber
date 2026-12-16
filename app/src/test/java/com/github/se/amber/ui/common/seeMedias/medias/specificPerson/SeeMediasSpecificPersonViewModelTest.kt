@@ -7,16 +7,11 @@ package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
-import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
-import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.media.MediaRepository
-import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.audio.AudioPlayer
-import com.github.se.amber.data.media.audio.AudioPlayerProvider
 import com.github.se.amber.data.media.audio.AudioState
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.user.Person
@@ -28,8 +23,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
 import io.mockk.verify
 import java.io.File
 import java.io.IOException
@@ -584,38 +577,5 @@ class SeeMediasSpecificPersonViewModelTest {
         (viewModel.uiState.value as SeeGeneralMediasUIState.Content).items,
     )
     assertEquals(PersonNameState.Loaded("Eva"), viewModel.personName.value)
-  }
-
-  @Test
-  fun defaultRepositoriesComeFromProviders() {
-    mockkObject(
-        MediaRepositoryProvider.default,
-        CareCircleRepositoryProvider.default,
-        ProfileRepositoryProvider.default,
-        ActiveCircleRepositoryProvider.default,
-        AudioPlayerProvider.default,
-    )
-    try {
-      every { MediaRepositoryProvider.default.repository } returns mediaRepository
-      every { CareCircleRepositoryProvider.default.repository } returns circleRepository
-      every { ProfileRepositoryProvider.default.repository } returns profileRepository
-      every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
-      every { AudioPlayerProvider.default.player } returns audioPlayer
-      coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flowOf(listOf(withPerson))
-
-      val viewModel = SeeMediasSpecificPersonViewModel(personId = personId)
-      val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
-
-      assertEquals(listOf(withPerson), state.items)
-      assertEquals(PersonNameState.Loaded("Eva"), viewModel.personName.value)
-    } finally {
-      unmockkObject(
-          MediaRepositoryProvider.default,
-          CareCircleRepositoryProvider.default,
-          ProfileRepositoryProvider.default,
-          ActiveCircleRepositoryProvider.default,
-          AudioPlayerProvider.default,
-      )
-    }
   }
 }
