@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.utils
 
@@ -11,20 +12,20 @@ import com.github.se.amber.ui.patient.DisplayPatientButton
  * Role-aware button that chooses [DisplayPatientButton] or [DisplayCaregiverButton] from
  * [isPatient].
  *
+ * @param modifier modifier applied to the button.
  * @param isPatient whether the viewer is a patient.
  * @param text label of the button.
  * @param onClick callback invoked when the button is clicked.
  * @param enabled whether the button can be clicked.
- * @param modifier modifier applied to the button.
  * @param testTag optional test tag. The helper's default tag is kept when null.
  */
 @Composable
 fun DisplayRoleButton(
+    modifier: Modifier = Modifier,
     isPatient: Boolean = true,
     text: String = "",
     onClick: () -> Unit = {},
     enabled: Boolean = true,
-    modifier: Modifier = Modifier,
     testTag: String? = null,
 ) {
   if (isPatient) {

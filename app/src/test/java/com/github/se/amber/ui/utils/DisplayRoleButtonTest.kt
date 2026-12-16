@@ -1,5 +1,6 @@
 // Written by Alaabrine, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Grok Build.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.utils
 
@@ -44,30 +45,22 @@ class DisplayRoleButtonTest {
 
   @Test
   fun patientVariantIsDisplayedWithGivenText() {
-    setButton(isPatient = true)
+    setButton(isPatient = true, testTag = null)
 
-    composeTestRule.onNodeWithTag(TEST_TAG).assertIsDisplayed().assertTextEquals("text")
+    composeTestRule
+        .onNodeWithTag(PatientUtilsTestTags.BUTTON)
+        .assertIsDisplayed()
+        .assertTextEquals("text")
   }
 
   @Test
   fun caregiverVariantIsDisplayedWithGivenText() {
-    setButton(isPatient = false)
+    setButton(isPatient = false, testTag = null)
 
-    composeTestRule.onNodeWithTag(TEST_TAG).assertIsDisplayed().assertTextEquals("text")
-  }
-
-  @Test
-  fun customTagIsAppliedForPatient() {
-    setButton(isPatient = true, testTag = TEST_TAG)
-
-    composeTestRule.onNodeWithTag(TEST_TAG).assertIsDisplayed()
-  }
-
-  @Test
-  fun customTagIsAppliedForCaregiver() {
-    setButton(isPatient = false, testTag = TEST_TAG)
-
-    composeTestRule.onNodeWithTag(TEST_TAG).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(DisplayCaregiverButtonTestTags.BUTTON)
+        .assertIsDisplayed()
+        .assertTextEquals("text")
   }
 
   @Test
