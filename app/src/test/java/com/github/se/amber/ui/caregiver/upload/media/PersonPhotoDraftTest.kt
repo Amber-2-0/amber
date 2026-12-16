@@ -1,4 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Grok Build.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -37,6 +38,27 @@ class PersonPhotoDraftTest {
   private val cleanupScope = CoroutineScope(SupervisorJob() + dispatcher)
 
   private fun draft() = PersonPhotoDraft(camera, cleanupScope, dispatcher)
+
+  @Test
+  fun consumeInFlight_acceptsTheMatchingResultOnlyOnce() {
+    val draft = draft()
+    val uri = "content://capture/1"
+    draft.markInFlight(uri)
+
+    assertTrue(draft.consumeInFlight(uri))
+    assertNull(draft.inFlightCapture)
+    assertFalse(draft.consumeInFlight(uri))
+  }
+
+  @Test
+  fun consumeInFlight_staleResultLeavesTheCurrentCapturePending() {
+    val draft = draft()
+    val current = "content://capture/2"
+    draft.markInFlight(current)
+
+    assertFalse(draft.consumeInFlight("content://capture/1"))
+    assertEquals(current, draft.inFlightCapture)
+  }
 
   @Test
   fun remember_replacingAGalleryDraft_deletesThePreviousFile() =
@@ -79,7 +101,7 @@ class PersonPhotoDraftTest {
         val file = folder.newFile("draft.jpg").also { it.writeText("x") }
         val draft = draft()
         draft.remember(file = file, captureUri = "content://capture/1")
-        draft.inFlightCapture = "content://capture/2"
+        draft.markInFlight("content://capture/2")
 
         draft.clear()
 
@@ -110,7 +132,7 @@ class PersonPhotoDraftTest {
         val file = folder.newFile("same.jpg")
         val draft = draft()
         draft.remember(file = file, captureUri = "content://capture/1")
-        draft.inFlightCapture = "content://capture/1"
+        draft.markInFlight("content://capture/1")
 
         draft.clear()
 

@@ -1,4 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Grok Build.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -44,6 +45,19 @@ class PersonPhotoDraft(
    * screen goes away before the result.
    */
   var inFlightCapture: String? = null
+    private set
+
+  /** Tracks [uri] until the camera returns a result or the draft is cleared. */
+  fun markInFlight(uri: String) {
+    inFlightCapture = uri
+  }
+
+  /** Clears the pending capture if [uri] matches. Returns false for stale or duplicate results. */
+  fun consumeInFlight(uri: String): Boolean {
+    if (inFlightCapture != uri) return false
+    inFlightCapture = null
+    return true
+  }
 
   /**
    * Keeps [file] as the draft, replacing any previous one. The previous draft is deleted on

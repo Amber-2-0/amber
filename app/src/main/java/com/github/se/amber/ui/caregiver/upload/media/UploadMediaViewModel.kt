@@ -5,6 +5,7 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Grok Build.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -569,7 +570,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
           cleanupScope.launch { personPhotoDraft.value.discardCapture(uri) }
           return@launch
         }
-        personPhotoDraft.value.inFlightCapture = uri
+        personPhotoDraft.value.markInFlight(uri)
         personCaptureRequestsChannel.send(uri)
       } catch (e: CancellationException) {
         updateCommon { it.copy(isPersonPhotoBusy = false) }
@@ -593,8 +594,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * @param uri a URI sent through [personCaptureRequests].
    */
   fun onPersonPictureCaptured(uri: String) {
-    if (personPhotoDraft.value.inFlightCapture != uri) return
-    personPhotoDraft.value.inFlightCapture = null
+    if (!personPhotoDraft.value.consumeInFlight(uri)) return
     if (!acceptPersonPhotoResult()) {
       viewModelScope.launch { personPhotoDraft.value.discardCapture(uri) }
       return
@@ -625,8 +625,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * @param uri a URI sent through [personCaptureRequests].
    */
   fun onPersonCaptureCancelled(uri: String) {
-    if (personPhotoDraft.value.inFlightCapture != uri) return
-    personPhotoDraft.value.inFlightCapture = null
+    if (!personPhotoDraft.value.consumeInFlight(uri)) return
     viewModelScope.launch {
       try {
         personPhotoDraft.value.discardCapture(uri)
