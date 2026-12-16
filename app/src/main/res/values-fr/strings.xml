@@ -42,7 +42,7 @@
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Vos souvenirs, à portée de main</string>
-    <string name="signInDescription">Photos, voix, lieux et rendez-vous, gardés près de vous avec vos proches.</string>
+    <string name="signInDescription">Photos, voix, lieux et événements, gardés près de vous avec vos proches.</string>
     <string name="signInGoogle">Se connecter avec Google</string>
     <string name="signInGoogleLoading">Connexion…</string>
     <string name="signInErrorNoGoogleAccount">Aucun compte Google trouvé. Ajoutez-en un à votre appareil.</string>
@@ -54,7 +54,7 @@
     <string name="privacyPolicyTitle">Politique de confidentialité</string>
     <string name="termsClose">Fermer</string>
     <string name="termsOfServiceBody">Amber est un projet étudiant réalisé à l\'EPFL. Il aide les personnes qui perdent la mémoire, et leurs proches, à partager des souvenirs et à organiser leur quotidien.\n\nIl faut un compte Google pour utiliser Amber. Protégez-le&#160;: toute personne qui peut s\'y connecter peut voir vos communautés.\n\nN\'ajoutez que des photos, des messages vocaux et des textes que vous avez le droit de partager, et que les personnes qui y figurent accepteraient de partager avec la communauté.\n\nAmber aide, mais ne remplace ni les soins médicaux ni le jugement d\'une personne. Par exemple, le guidage vers un lieu peut être imprécis&#160;: il est conseillé de vérifier les directions données en cas de doute.\n\nAmber est fourni tel quel, sans garantie. Comme projet étudiant, il peut changer ou s\'arrêter à tout moment.\n\nVous pouvez cesser d\'utiliser Amber et supprimer votre compte n\'importe quand dans les paramètres.</string>
-    <string name="privacyPolicyBody">Ce qu\'Amber garde&#160;: votre profil (nom, surnom et rôle), vos communautés, et ce que vous y ajoutez&#160;: photos, messages vocaux, textes, lieux et rendez-vous.\n\nQui peut le voir&#160;: seulement les membres de la communauté concernée. Amber ne vend pas vos données et ne vous montre pas de publicités.\n\nVotre position&#160;: quand vous utilisez la carte ou le guidage, la position de votre téléphone montre où vous êtes et sert à trouver un itinéraire à pied. Amber l\'envoie à Google pour trouver l\'itinéraire.\n\nOù elles sont gardées&#160;: chez Google Firebase, qu\'Amber utilise pour la connexion et pour garder vos données.\n\nSur votre téléphone&#160;: Amber garde certaines données pour fonctionner hors ligne, comme le dernier itinéraire et la communauté choisie.\n\nSupprimer vos données&#160;: supprimer votre compte dans les paramètres supprime définitivement votre compte et les photos, messages vocaux, textes et rendez-vous que vous avez ajoutés.</string>
+    <string name="privacyPolicyBody">Ce qu\'Amber garde&#160;: votre profil (nom, surnom et rôle), vos communautés, et ce que vous y ajoutez&#160;: photos, messages vocaux, textes, lieux et événements.\n\nQui peut le voir&#160;: seulement les membres de la communauté concernée. Amber ne vend pas vos données et ne vous montre pas de publicités.\n\nVotre position&#160;: quand vous utilisez la carte ou le guidage, la position de votre téléphone montre où vous êtes et sert à trouver un itinéraire à pied. Amber l\'envoie à Google pour trouver l\'itinéraire.\n\nOù elles sont gardées&#160;: chez Google Firebase, qu\'Amber utilise pour la connexion et pour garder vos données.\n\nSur votre téléphone&#160;: Amber garde certaines données pour fonctionner hors ligne, comme le dernier itinéraire et la communauté choisie.\n\nSupprimer vos données&#160;: supprimer votre compte dans les paramètres supprime définitivement votre compte et les photos, messages vocaux, textes et événements que vous avez ajoutés.</string>
     <string name="consentTitle">Avant de commencer</string>
     <string name="consentIntro">En utilisant Amber, vous acceptez que&#160;:</string>
     <string name="consentPointData">Votre profil et ce que vous ajoutez soient gardés pour votre communauté.</string>
@@ -207,7 +207,7 @@
 
     <!-- DeleteAccount -->
     <string name="deleteAccountTitle">Supprimer son compte</string>
-    <string name="deleteAccountCaregiverExplanation">La suppression est définitive.\nVos contenus importés et vos souvenirs sont supprimés pour toute la communauté, y compris des souvenirs des autres personnes. Les photos de vous importées par d\'autres personnes restent, même si vous y figurez. Vous êtes également retiré des rendez-vous.</string>
+    <string name="deleteAccountCaregiverExplanation">La suppression est définitive.\nVos contenus importés et vos souvenirs sont supprimés pour toute la communauté, y compris des souvenirs des autres personnes. Les photos de vous importées par d\'autres personnes restent, même si vous y figurez. Vous êtes également retiré des événements.</string>
     <string name="deleteAccountPatientExplanation">La suppression est définitive. Vous ne pourrez pas récupérer votre compte.</string>
     <string name="deleteAccountProgress">Suppression de votre compte en cours. Cela peut prendre quelques minutes.</string>
     <string name="deleteAccountCleanupLabel">Terminer la suppression</string>
@@ -586,12 +586,12 @@
     <string name="guidanceSearching">Recherche des lieux…</string>
     <string name="guidanceNoSearchResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
     <string name="guidanceYourPlaces">Vos lieux</string>
-    <string name="guidanceKindAppointment">Rendez-vous</string>
+    <string name="guidanceKindAppointment">Événement</string>
     <string name="guidanceKindSavedPlace">Lieu enregistré</string>
     <string name="guidanceKindMemory">Souvenir</string>
     <string name="guidanceKindSearch">Adresse</string>
     <string name="guidanceGroupSavedPlaces">Lieux enregistrés</string>
-    <string name="guidanceGroupAppointment">Rendez-vous d\'aujourd\'hui</string>
+    <string name="guidanceGroupAppointment">Événement d\'aujourd\'hui</string>
     <string name="guidanceGroupMemories">Souvenirs</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Recherche du chemin vers %1$s…</string>
@@ -629,8 +629,8 @@
     <string name="guidanceChooseAnother">Choisir un autre lieu</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
-    <string name="appointmentReminderChannel">Rappels de rendez-vous</string>
-    <string name="appointmentReminderTitle">Rendez-vous à venir</string>
+    <string name="appointmentReminderChannel">Rappels d\'événement</string>
+    <string name="appointmentReminderTitle">Événement à venir</string>
     <string name="appointmentReminderToday">Aujourd\'hui</string>
     <string name="appointmentReminderTomorrow">Demain</string>
     <string name="appointmentReminderText">%1$s %2$s · %3$s</string>
@@ -720,8 +720,8 @@
     </plurals>
     <string name="addAppointmentReminderAlreadyAdded">Ce rappel est déjà dans la liste.</string>
     <string name="addAppointmentReminderConfirm">Ajouter le rappel</string>
-    <string name="addAppointmentLocationSearchFailed">Impossible de rechercher des lieux. Vérifiez votre connexion, puis réessayez, ou videz le champ pour ajouter sans lieu.</string>
-    <string name="addAppointmentLocationNoPlaceFound">Aucun lieu trouvé. Essayez une autre recherche, ou videz le champ pour ajouter sans lieu.</string>
+    <string name="addAppointmentLocationSearchFailed">Impossible de rechercher des lieux. Vérifiez votre connexion, puis réessayez, ou videz le champ pour ajouter un événement sans lieu.</string>
+    <string name="addAppointmentLocationNoPlaceFound">Aucun lieu trouvé. Essayez une autre recherche, ou videz le champ pour ajouter un événement sans lieu.</string>
     <plurals name="addAppointmentReminderUnitDays" tools:ignore="ImpliedQuantity">
         <item quantity="one">jour</item>
         <item quantity="many">jours</item>
@@ -790,7 +790,7 @@
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Mois précédent</string>
     <string name="calendarNextMonth">Mois suivant</string>
-    <string name="calendarErrorLoadAppointments">Impossible de charger les rendez-vous</string>
+    <string name="calendarErrorLoadAppointments">Impossible de charger les événements.</string>
     <string name="calendarTitle">Tous les événements</string>
     <string name="calendarHintCircle">Un cercle indique un événement.</string>
     <string name="calendarHintClickPatient">Cliquez sur un jour pour voir ses événements.</string>

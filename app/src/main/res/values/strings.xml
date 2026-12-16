@@ -47,7 +47,7 @@
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Your memories, close at hand</string>
-    <string name="signInDescription">Photos, voices, places and appointments, kept close with your loved ones.</string>
+    <string name="signInDescription">Photos, voices, places and events, kept close with your loved ones.</string>
     <string name="signInGoogle">Sign in with Google</string>
     <string name="signInGoogleLoading">Signing in…</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
@@ -59,7 +59,7 @@
     <string name="privacyPolicyTitle">Privacy Policy</string>
     <string name="termsClose">Close</string>
     <string name="termsOfServiceBody">Amber is a student project made at EPFL. It helps people with memory loss, and their loved ones, share memories and plan daily life.\n\nYou need a Google account to use Amber. Keep it safe: anyone who can sign in with it can see your communities.\n\nOnly add photos, voice messages and texts you have the right to share, and that the people in them would be happy to share with the community.\n\nAmber helps, but it doesn\'t replace medical care or a person\'s judgement. For example, guidance to a place can be imprecise, so it is recommended to check by yourself in case of doubts.\n\nAmber is provided as it is, without any guarantee. As a student project, it can change or stop at any time.\n\nYou can stop using Amber and delete your account whenever you wish to from the settings.</string>
-    <string name="privacyPolicyBody">What Amber keeps: your profile (name, nickname and role), your communities, and what you add to them: photos, voice messages, texts, places and appointments.\n\nWho can see it: only the members of the community it belongs to. Amber doesn\'t sell your data or show you ads.\n\nYour location: when you use the map or guidance, your phone\'s location shows where you are and is used to find a walking route. Amber sends it to Google to find the route.\n\nWhere it\'s kept: with Google Firebase, which Amber uses for signing in and for keeping your data.\n\nOn your phone: Amber keeps some data so it still works offline, such as the last route and the community you chose.\n\nDeleting your data: deleting your account in the settings permanently deletes your account and the photos, voice messages, texts and appointments you added.</string>
+    <string name="privacyPolicyBody">What Amber keeps: your profile (name, nickname and role), your communities, and what you add to them: photos, voice messages, texts, places and events.\n\nWho can see it: only the members of the community it belongs to. Amber doesn\'t sell your data or show you ads.\n\nYour location: when you use the map or guidance, your phone\'s location shows where you are and is used to find a walking route. Amber sends it to Google to find the route.\n\nWhere it\'s kept: with Google Firebase, which Amber uses for signing in and for keeping your data.\n\nOn your phone: Amber keeps some data so it still works offline, such as the last route and the community you chose.\n\nDeleting your data: deleting your account in the settings permanently deletes your account and the photos, voice messages, texts and events you added.</string>
     <string name="consentTitle">Before you start</string>
     <string name="consentIntro">By using Amber, you agree that:</string>
     <string name="consentPointData">Your profile and what you add are kept for your community.</string>
@@ -208,7 +208,7 @@
 
     <!-- DeleteAccount -->
     <string name="deleteAccountTitle">Delete account</string>
-    <string name="deleteAccountCaregiverExplanation">Deletion is permanent.\nEverything you uploaded and your memories are deleted for the whole community, including from other people\'s memories. What others uploaded stays, even if you\'re in it. You\'re also removed from appointments.</string>
+    <string name="deleteAccountCaregiverExplanation">Deletion is permanent.\nEverything you uploaded and your memories are deleted for the whole community, including from other people\'s memories. What others uploaded stays, even if you\'re in it. You\'re also removed from events.</string>
     <string name="deleteAccountPatientExplanation">Deletion is permanent. You won\'t be able to recover your account.</string>
     <string name="deleteAccountProgress">Deleting your account. This may take a few minutes.</string>
     <string name="deleteAccountCleanupLabel">Finish deleting</string>
@@ -583,12 +583,12 @@
     <string name="guidanceSearching">Looking for places…</string>
     <string name="guidanceNoSearchResults">No place found. Try another search.</string>
     <string name="guidanceYourPlaces">Your places</string>
-    <string name="guidanceKindAppointment">Appointment</string>
+    <string name="guidanceKindAppointment">Event</string>
     <string name="guidanceKindSavedPlace">Saved place</string>
     <string name="guidanceKindMemory">Memory</string>
     <string name="guidanceKindSearch">Address</string>
     <string name="guidanceGroupSavedPlaces">Saved places</string>
-    <string name="guidanceGroupAppointment">Today\'s appointment</string>
+    <string name="guidanceGroupAppointment">Today\'s event</string>
     <string name="guidanceGroupMemories">Memories</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Finding the way to %1$s…</string>
@@ -625,8 +625,8 @@
     <string name="guidanceChooseAnother">Choose another place</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
-    <string name="appointmentReminderChannel">Appointment reminders</string>
-    <string name="appointmentReminderTitle">Upcoming appointment</string>
+    <string name="appointmentReminderChannel">Event reminders</string>
+    <string name="appointmentReminderTitle">Upcoming event</string>
     <string name="appointmentReminderToday">Today</string>
     <string name="appointmentReminderTomorrow">Tomorrow</string>
     <!-- %1$s is the day, %2$s the time, %3$s the title, %4$s the other people coming -->
@@ -711,8 +711,8 @@
     </plurals>
     <string name="addAppointmentReminderAlreadyAdded">This reminder is already in the list.</string>
     <string name="addAppointmentReminderConfirm">Add reminder</string>
-    <string name="addAppointmentLocationSearchFailed">Couldn\'t search places. Check your connection and try again, or clear the field to add the appointment without a location.</string>
-    <string name="addAppointmentLocationNoPlaceFound">No places found. Try another search, or clear the field to add the appointment without a location.</string>
+    <string name="addAppointmentLocationSearchFailed">Couldn\'t search places. Check your connection and try again, or clear the field to add the event without a location.</string>
+    <string name="addAppointmentLocationNoPlaceFound">No places found. Try another search, or clear the field to add the event without a location.</string>
     <plurals name="addAppointmentReminderUnitDays">
         <item quantity="one">day</item>
         <item quantity="other">days</item>
@@ -769,7 +769,7 @@
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>
     <string name="calendarNextMonth">Next month</string>
-    <string name="calendarErrorLoadAppointments">Could not load the appointments</string>
+    <string name="calendarErrorLoadAppointments">Could not load the events.</string>
     <string name="calendarTitle">All events</string>
     <string name="calendarHintCircle">A circle marks an event.</string>
     <string name="calendarHintClickPatient">Tap a day to see its events.</string>
