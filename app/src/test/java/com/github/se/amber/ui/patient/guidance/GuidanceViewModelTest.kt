@@ -381,6 +381,8 @@ class GuidanceViewModelTest {
 
     assertEquals(listOf("Aunt"), viewModel.destinationNames())
     assertNull(viewModel.uiState.value.destinationsErrorRes)
+    // Coming back online restarts the sources, so loading must end again once they finish
+    assertFalse(viewModel.uiState.value.isLoadingDestinations)
   }
 
   @Test
