@@ -2,7 +2,6 @@
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
-    <string name="title_activity_second" translatable="false">SecondActivity</string>
 
     <!-- Navigation -->
     <string name="navigationTabHome">Home</string>
