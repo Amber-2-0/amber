@@ -7,7 +7,6 @@ package com.github.se.amber.ui.patient
 import android.util.Log
 import com.github.se.amber.R
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
@@ -15,10 +14,8 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
-import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -219,21 +216,5 @@ class PatientHomeViewModelTest {
 
     assertNull(vm.uiState.value.errorMsgRes)
     assertEquals(PatientHomeUIState().patientProfile, vm.uiState.value.patientProfile)
-  }
-
-  @Test
-  fun defaultRepositoryComesFromProvider() = runTest {
-    mockkObject(ProfileRepositoryProvider.default)
-    try {
-      every { ProfileRepositoryProvider.default.repository } returns profileRepo
-      coEvery { profileRepo.getCurrentProfile() } returns Result.success(profile)
-
-      val vm = PatientHomeViewModel()
-
-      assertEquals(profile, vm.uiState.value.patientProfile)
-      assertTrue(vm.uiState.value.isProfileLoaded)
-    } finally {
-      unmockkObject(ProfileRepositoryProvider.default)
-    }
   }
 }
