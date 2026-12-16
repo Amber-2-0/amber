@@ -382,9 +382,9 @@
     <string name="uploadTextTitleLabel">Titre</string>
     <string name="uploadTextTitlePlaceholder">Saisissez un titre pour le texte.</string>
     <string name="uploadTextTitleEmpty">Le titre ne peut pas être vide</string>
-    <string name="uploadTextDescriptionLabel">Texte</string>
+    <string name="uploadTextDescriptionLabel">Saisissez un text</string>
     <string name="uploadTextDescriptionPlaceholder">Saisissez une description du texte.</string>
-    <string name="uploadTextDescriptionEmpty">La description ne peut pas être vide</string>
+    <string name="uploadTextDescriptionEmpty">La texte ne peut pas être vide</string>
     <string name="uploadTextUpload">Ajouter le texte</string>
 
     <!-- PopupDialog: shared by the add-person and date picker dialogs (ui/utils/PopupDialog.kt) -->
@@ -629,7 +629,7 @@
     <string name="guidanceChooseAnother">Choisir un autre lieu</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
-    <string name="appointmentReminderChannel">Rappels d\'événement</string>
+    <string name="appointmentReminderChannel">Rappels d\'événements</string>
     <string name="appointmentReminderTitle">Événement à venir</string>
     <string name="appointmentReminderToday">Aujourd\'hui</string>
     <string name="appointmentReminderTomorrow">Demain</string>
@@ -797,7 +797,7 @@
     <string name="calendarHintClickCaregiver">Cliquez sur un jour pour voir ses événements ou en ajouter un.</string>
 
     <!-- BoardOfPeople -->
-    <string name="boardOfPeopleTitle">Toutes les personnes dans votre communauté</string>
+    <string name="boardOfPeopleTitle">Toutes les personnes dans ma communauté</string>
     <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucune communauté.</string>
     <string name="boardOfPeopleRetry">Réessayer</string>
     <string name="boardOfPeoplePatientSection">Personnage principal</string>
@@ -810,7 +810,7 @@
     <string name="boardOfPeopleErrorLoadMembers">Échec du chargement des personnes de la communauté.</string>
 
     <!-- DayAppointments -->
-    <string name="dayAppointmentsTitle">Événement le</string>
+    <string name="dayAppointmentsTitle">Événements le</string>
     <string name="dayAppointmentsAdd">Ajouter un événement</string>
     <string name="dayAppointmentsEmpty">Pas d\'événement planifié</string>
     <string name="dayAppointmentsAddHint">Vous pouvez en ajouter un en cliquant sur le bouton</string>

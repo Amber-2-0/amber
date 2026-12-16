@@ -335,7 +335,7 @@
     <string name="uploadPictureDescriptionPlaceholder">Enter a description of the picture</string>
     <string name="uploadPictureDescriptionEmpty">Description cannot be empty</string>
     <string name="uploadPictureUploading">Uploading…</string>
-    <string name="uploadPictureUpload">Save the picture</string>
+    <string name="uploadPictureUpload">Upload the picture</string>
     <string name="uploadPictureErrorSelect">Please select a picture first</string>
     <string name="uploadPictureErrorRead">Could not read your picture</string>
     <string name="uploadPictureErrorCamera">Could not open the camera</string>
@@ -358,7 +358,7 @@
     <string name="uploadAudioDescriptionPlaceholder">Enter a description of the audio</string>
     <string name="uploadAudioDescriptionEmpty">Description cannot be empty</string>
     <string name="uploadAudioUploading">Uploading…</string>
-    <string name="uploadAudioUpload">Save the audio</string>
+    <string name="uploadAudioUpload">Upload the audio</string>
     <string name="uploadAudioErrorRecord">Please record an audio first</string>
     <string name="uploadAudioErrorMicrophoneNotAllowed">The use of the microphone isn\'t permitted</string>
     <string name="uploadAudioErrorStartRecording">Could not start the recording</string>
@@ -379,11 +379,11 @@
     <string name="uploadTextTitle">Write a text</string>
     <string name="uploadTextTitleLabel">Title</string>
     <string name="uploadTextTitlePlaceholder">Enter a title for the text.</string>
-    <string name="uploadTextTitleEmpty">Title cannot be empty</string>
-    <string name="uploadTextDescriptionLabel">Text</string>
+    <string name="uploadTextTitleEmpty">the Title cannot be empty</string>
+    <string name="uploadTextDescriptionLabel">Enter a text</string>
     <string name="uploadTextDescriptionPlaceholder">Enter a description of the text.</string>
-    <string name="uploadTextDescriptionEmpty">Description cannot be empty</string>
-    <string name="uploadTextUpload">Upload Text</string>
+    <string name="uploadTextDescriptionEmpty">The text cannot be empty</string>
+    <string name="uploadTextUpload">Upload the text</string>
 
     <!-- PopupDialog: shared by the add-person and date picker dialogs (ui/utils/PopupDialog.kt) -->
     <string name="popupDialogClose">Close</string>
@@ -500,7 +500,7 @@
     <string name="seeAudiosErrorLoadMedia">Failed to load the media.</string>
 
     <!-- SeeTexts -->
-    <string name="seeTextsTitle">Read Texts</string>
+    <string name="seeTextsTitle">Read texts</string>
     <string name="seeTextsEmpty">There are no texts yet.</string>
     <string name="seeTextsRetry">Retry</string>
     <string name="seeTextsErrorNoProfile">No profile found.</string>
@@ -776,7 +776,7 @@
     <string name="calendarHintClickCaregiver">Tap a day to see its events or to add one.</string>
 
     <!-- BoardOfPeople -->
-    <string name="boardOfPeopleTitle">All people in your community</string>
+    <string name="boardOfPeopleTitle">All people in my community</string>
     <string name="boardOfPeopleEmpty">You don\'t belong to any community.</string>
     <string name="boardOfPeopleRetry">Retry</string>
     <string name="boardOfPeoplePatientSection">Main character</string>
