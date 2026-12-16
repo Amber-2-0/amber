@@ -1,6 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -36,6 +36,7 @@ import com.github.se.amber.model.location.toGeoLocation
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
+import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.clearMocks
 import io.mockk.coEvery
@@ -190,6 +191,22 @@ class SavedPlacesViewModelTest {
           unmockkObject(ActiveCircleRepositoryProvider.Companion)
           unmockkObject(PlaceSearchRepositoryProvider.Companion)
           unmockkObject(LocationUpdatesRepositoryProvider.Companion)
+        }
+      }
+
+  @Test
+  fun initialState_closingTheFormDoesNotReadTheDefaultPlaceSearch() =
+      runTest(dispatcher) {
+        mockkObject(PlaceSearchRepositoryProvider.Companion)
+        every { PlaceSearchRepositoryProvider.default } returns
+            PlaceSearchRepositoryProvider { error("The default place search was read") }
+        try {
+          val viewModel =
+              SavedPlacesViewModel(initialState = SavedPlacesUIState.Content(places = listOf(home)))
+          viewModel.closeForm()
+          assertEquals(SavedPlacesUIState.Content(places = listOf(home)), viewModel.uiState.value)
+        } finally {
+          unmockkObject(PlaceSearchRepositoryProvider.Companion)
         }
       }
 
@@ -437,7 +454,7 @@ class SavedPlacesViewModelTest {
   fun addressSearch_successShowsResultsAndClearsTheBusyFlag() =
       runTest(dispatcher) {
         val viewModel = createViewModel()
-        viewModel.searchAddress("Lausanne")
+        viewModel.setAddressQuery("Lausanne")
         assertTrue(viewModel.content.isSearching)
         search.answers.getValue("Lausanne").complete(Result.success(listOf(LAUSANNE).found()))
         assertFalse(viewModel.content.isSearching)
@@ -448,20 +465,20 @@ class SavedPlacesViewModelTest {
   fun addressSearch_looksAroundTheCirclesSavedPlaces_orAroundNothingWithoutAnyOrBeforeTheyLoad() =
       runTest(dispatcher) {
         val viewModel = createViewModel()
-        viewModel.searchAddress("Lausanne")
+        viewModel.setAddressQuery("Lausanne")
         assertEquals(
             listOf(bakery, home).map { it.location }.centerOrNull(),
             search.near["Lausanne"],
         )
 
         circles.places.value = mapOf("circle1" to emptyList())
-        viewModel.searchAddress("Geneva")
+        viewModel.setAddressQuery("Geneva")
         assertTrue(search.near.containsKey("Geneva"))
         assertNull(search.near["Geneva"])
 
         // No active circle: no places loaded to look around
         activeCircle.activeId.emit(null)
-        viewModel.searchAddress("Zurich")
+        viewModel.setAddressQuery("Zurich")
         assertTrue(search.near.containsKey("Zurich"))
         assertNull(search.near["Zurich"])
       }
@@ -471,7 +488,7 @@ class SavedPlacesViewModelTest {
       runTest(dispatcher) {
         val viewModel = createViewModel()
         for (query in listOf("Geneva", "Geneva Cornavin")) {
-          viewModel.searchAddress(query)
+          viewModel.setAddressQuery(query)
           search.answers.getValue(query).complete(Result.failure(IllegalStateException()))
           assertFalse(viewModel.content.isSearching)
           assertEquals(emptyList<FoundPlace>(), viewModel.content.searchResults)
@@ -481,7 +498,7 @@ class SavedPlacesViewModelTest {
           assertNull(viewModel.content.errorMsgRes)
         }
         // A new search drops the old failure while it runs
-        viewModel.searchAddress("Geneva Gare")
+        viewModel.setAddressQuery("Geneva Gare")
         assertNull(viewModel.content.searchErrorRes)
       }
 
@@ -491,17 +508,17 @@ class SavedPlacesViewModelTest {
         val viewModel = createViewModel()
         connectivity.isOnline.value = false
 
-        viewModel.searchAddress("Geneva")
+        viewModel.setAddressQuery("Geneva")
         search.answers.getValue("Geneva").complete(Result.failure(IllegalStateException()))
-        assertEquals(R.string.savedPlacesErrorSearch, viewModel.content.searchErrorRes)
+        assertEquals(R.string.errorOffline, viewModel.content.searchErrorRes)
       }
 
   @Test
   fun addressSearch_newerQueryIgnoresTheOlderAnswer() =
       runTest(dispatcher) {
         val viewModel = createViewModel()
-        viewModel.searchAddress("Lau")
-        viewModel.searchAddress("Lausanne Flon")
+        viewModel.setAddressQuery("Lau")
+        viewModel.setAddressQuery("Lausanne Flon")
         search.answers["Lau"]?.complete(Result.success(listOf(GENEVA).found()))
         assertTrue(viewModel.content.isSearching)
         search.answers.getValue("Lausanne Flon").complete(Result.success(listOf(LAUSANNE).found()))
@@ -512,9 +529,9 @@ class SavedPlacesViewModelTest {
   fun addressSearch_staleFailureDoesNotReplaceTheNewerResult() =
       runTest(dispatcher) {
         val viewModel = createViewModel()
-        viewModel.searchAddress("Zurich")
+        viewModel.setAddressQuery("Zurich")
         val stale = search.answers.getValue("Zurich")
-        viewModel.searchAddress("Bern")
+        viewModel.setAddressQuery("Bern")
         stale.complete(Result.failure(IllegalStateException("stale")))
         assertNull(viewModel.content.errorMsgRes)
         assertTrue(viewModel.content.isSearching)
@@ -541,8 +558,8 @@ class SavedPlacesViewModelTest {
             }
         val viewModel = createViewModel(placeSearchRepository = swallowing)
 
-        viewModel.searchAddress("Zurich")
-        viewModel.searchAddress("Bern")
+        viewModel.setAddressQuery("Zurich")
+        viewModel.setAddressQuery("Bern")
 
         assertTrue(viewModel.content.isSearching)
         assertEquals(emptyList<FoundPlace>(), viewModel.content.searchResults)
@@ -554,18 +571,18 @@ class SavedPlacesViewModelTest {
   fun addressSearch_tooShortOrBlankQueryClearsResultsAtOnce() =
       runTest(dispatcher) {
         val viewModel = createViewModel()
-        viewModel.searchAddress("Lausanne")
+        viewModel.setAddressQuery("Lausanne")
         search.answers.getValue("Lausanne").complete(Result.success(listOf(LAUSANNE).found()))
         assertEquals(listOf(LAUSANNE).found(), viewModel.content.searchResults)
 
-        viewModel.searchAddress("La")
+        viewModel.setAddressQuery("La")
         assertEquals(emptyList<FoundPlace>(), viewModel.content.searchResults)
         assertFalse(viewModel.content.isSearching)
 
         // Same completed answer is reused; only the clear-on-blank path matters here.
-        viewModel.searchAddress("Lausanne")
+        viewModel.setAddressQuery("Lausanne")
         assertEquals(listOf(LAUSANNE).found(), viewModel.content.searchResults)
-        viewModel.searchAddress(" ")
+        viewModel.setAddressQuery(" ")
         assertEquals(emptyList<FoundPlace>(), viewModel.content.searchResults)
         assertFalse(viewModel.content.isSearching)
       }
@@ -574,10 +591,27 @@ class SavedPlacesViewModelTest {
   fun addressSearch_closingTheFormStopsTheSearch() =
       runTest(dispatcher) {
         val viewModel = createViewModel()
-        viewModel.searchAddress("Bern")
+        viewModel.setAddressQuery("Bern")
         assertTrue(viewModel.content.isSearching)
         viewModel.closeForm()
         assertFalse(viewModel.content.isSearching)
+      }
+
+  @Test
+  fun addressSearch_showsAnAlreadyAvailableAnswerAfterTheTypingPause() =
+      runTest(dispatcher) {
+        val expected = listOf(FoundPlace(LAUSANNE, LAUSANNE_ADDRESS))
+        search.answers["Lausanne"] = CompletableDeferred(Result.success(expected))
+        val viewModel = createViewModel(placeSearchDebounce = LocationField.SEARCH_DEBOUNCE)
+
+        viewModel.setAddressQuery("Lausanne")
+        assertTrue(viewModel.content.isSearching)
+        assertTrue(search.near.isEmpty())
+        advanceUntilIdle()
+
+        assertEquals(expected, viewModel.content.searchResults)
+        assertFalse(viewModel.content.isSearching)
+        assertNull(viewModel.content.searchErrorRes)
       }
 
   @Test
@@ -589,7 +623,7 @@ class SavedPlacesViewModelTest {
       advanceUntilIdle()
       assertTrue(viewModel.uiState.value is SavedPlacesUIState.Content)
 
-      viewModel.searchAddress("Lausanne")
+      viewModel.setAddressQuery("Lausanne")
       runCurrent()
       assertTrue(viewModel.content.isSearching)
       assertTrue(search.answers.isEmpty())
@@ -607,10 +641,10 @@ class SavedPlacesViewModelTest {
 
       // A newer keystroke restarts the pause
       search.answers.clear()
-      viewModel.searchAddress("Lau")
+      viewModel.setAddressQuery("Lau")
       runCurrent()
       advanceTimeBy(200)
-      viewModel.searchAddress("Lausanne Flon")
+      viewModel.setAddressQuery("Lausanne Flon")
       runCurrent()
       advanceTimeBy(299)
       runCurrent()

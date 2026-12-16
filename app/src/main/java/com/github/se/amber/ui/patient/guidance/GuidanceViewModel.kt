@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -48,16 +49,16 @@ import com.github.se.amber.model.location.centerOrNull
 import com.github.se.amber.model.location.pointOrNull
 import com.github.se.amber.model.location.toGeoLocation
 import com.github.se.amber.model.validation.InputValidation
-import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
+import com.github.se.amber.ui.common.location.LocationField
+import com.github.se.amber.ui.common.location.LocationUIState
+import com.github.se.amber.ui.utils.networkErrorMessage
 import java.time.Instant
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -105,9 +106,6 @@ internal const val GUIDANCE_MAX_ACCURACY_METERS = OFF_ROUTE_METERS
 
 /** How many days, from today, the next appointment is looked for in. Today only. */
 internal const val GUIDANCE_APPOINTMENT_DAYS = 1
-
-/** How long the patient must stop typing before their search is sent. */
-private val SEARCH_DEBOUNCE = 300.milliseconds
 
 /**
  * How long a search waits for the patient's position, to look around where they are. Past it, the
@@ -305,13 +303,23 @@ class GuidanceViewModel(
   private var offRoutePositions = 0
   private var arrivedPositions = 0
   private var newRoutes = 0
-  // Waits for the patient to stop typing, then searches
-  private var searchJob: Job? = null
   // The patient's position for the searches, read once until the field is cleared or a destination
   // is chosen, so each search doesn't wait for the GPS again. Null until a search reads it
   private var searchPosition: Deferred<GeoLocation?>? = null
 
+  /**
+   * The address search, looking first around where the patient is, otherwise around their saved
+   * places. A newer query cancels a [near] that is still waiting for a position.
+   */
+  private val locationField =
+      LocationField(
+          placeSearchRepository,
+          viewModelScope,
+          near = { patientPositionOrNull() ?: savedPlacesCenter() },
+      )
+
   init {
+    viewModelScope.launch { locationField.state.collect(::showPlaceSearch) }
     loadDestinations()
   }
 
@@ -324,26 +332,10 @@ class GuidanceViewModel(
    *   [InputValidation.PLACE_QUERY_MAX_LENGTH] as in the media upload.
    */
   fun setSearchQuery(query: String) {
-    searchJob?.cancel()
     val cleaned = InputValidation.PLACE_QUERY.clean(query)
-    val willSearch = isPlaceQueryLongEnough(cleaned)
     // A cleared field is a new search, maybe from somewhere else
     if (cleaned.isBlank()) searchPosition = null
-    _uiState.update {
-      it.copy(
-          searchQuery = cleaned,
-          searchResults = emptyList(),
-          isSearching = willSearch,
-          searchErrorRes = null,
-          noSearchResults = false,
-      )
-    }
-    if (willSearch) {
-      searchJob = viewModelScope.launch {
-        delay(SEARCH_DEBOUNCE)
-        searchPlaces(cleaned)
-      }
-    }
+    locationField.setQuery(query)
   }
 
   /**
@@ -352,37 +344,34 @@ class GuidanceViewModel(
    * through [setSearchQuery].
    */
   fun retryPlaceSearch() {
-    val query = _uiState.value.searchQuery
-    if (!isPlaceQueryLongEnough(query)) return
-    searchJob?.cancel()
-    _uiState.update { it.copy(isSearching = true, searchErrorRes = null, noSearchResults = false) }
-    searchJob = viewModelScope.launch { searchPlaces(query) }
+    locationField.searchNow()
   }
 
   /**
-   * Shows the places found for [query], looking first around where the patient is: they walk from
-   * there. Without their position, it looks around the circle's saved places. A newer search
-   * cancels this one before it shows.
+   * Copies the address search into the UI state. Search results keep their own name and address so
+   * the patient can tell places of the same name apart.
    */
-  private suspend fun searchPlaces(query: String) {
-    placeSearchRepository
-        .searchNear(query, near = patientPositionOrNull() ?: savedPlacesCenter())
-        .onSuccess { places ->
-          val found = places.mapIndexedNotNull { index, place ->
-            place.toSearchResult(index, query)
-          }
-          _uiState.update {
-            it.copy(searchResults = found, isSearching = false, noSearchResults = found.isEmpty())
-          }
+  private fun showPlaceSearch(location: LocationUIState) {
+    val found =
+        location.suggestions.mapIndexedNotNull { index, place ->
+          place.toSearchResult(index, location.query)
         }
-        .onFailure { e ->
-          Log.e(TAG, "Error searching for a place", e)
-          // the search service can't be reached offline, so say that rather than "try again"
-          val errorRes =
-              if (connectivityMonitor.isOnline.value) R.string.guidanceSearchError
-              else R.string.errorOffline
-          _uiState.update { it.copy(isSearching = false, searchErrorRes = errorRes) }
-        }
+    _uiState.update {
+      it.copy(
+          searchQuery = location.query,
+          searchResults = found,
+          isSearching = location.isSearching,
+          searchErrorRes =
+              if (location.searchFailed) {
+                connectivityMonitor.networkErrorMessage(onlineRes = R.string.guidanceSearchError)
+              } else null,
+          noSearchResults =
+              !location.isSearching &&
+                  !location.searchFailed &&
+                  location.isLongEnoughToSearch &&
+                  found.isEmpty(),
+      )
+    }
   }
 
   /**
