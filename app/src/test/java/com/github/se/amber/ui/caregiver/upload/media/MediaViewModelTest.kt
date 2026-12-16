@@ -1928,7 +1928,7 @@ class MediaViewModelTest {
     assertTrue("person1" in vm.uiState.value.common.shownIds)
     assertFalse(vm.uiState.value.common.isAddPersonOpen)
     assertFalse(vm.uiState.value.common.isAddingPerson)
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.common.personPhotoErrorMsgRes)
     assertNull(vm.uiState.value.common.errorMsgRes)
   }
 
@@ -2058,7 +2058,7 @@ class MediaViewModelTest {
     assertFalse(vm.uiState.value.common.isAddPersonOpen)
     assertFalse(vm.uiState.value.common.isAddingPerson)
     assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.common.personPhotoErrorMsgRes)
     assertNull(vm.uiState.value.common.errorMsgRes)
   }
 
@@ -2167,7 +2167,7 @@ class MediaViewModelTest {
     vm.onPersonGalleryResult("content://gallery/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.common.personPhotoErrorMsgRes)
     assertNull(vm.uiState.value.common.personPhotoPreviewPath)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
 
@@ -2201,7 +2201,7 @@ class MediaViewModelTest {
     vm.onTakePersonPhoto()
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.common.personPhotoErrorMsgRes)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
     assertTrue(camera.kept.isNotEmpty())
   }
@@ -2228,7 +2228,7 @@ class MediaViewModelTest {
     vm.onPersonCameraUnavailable("content://capture/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(R.string.createProfileErrorCamera, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorCamera, vm.uiState.value.common.personPhotoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
   }
@@ -2239,7 +2239,7 @@ class MediaViewModelTest {
     val vm = createViewModel(capturedPictureSource = camera)
     vm.capturePersonPhoto(camera, saved = true)
 
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.common.personPhotoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertNull(vm.uiState.value.common.personPhotoPreviewPath)
     assertFalse(vm.uiState.value.common.isPersonPhotoBusy)

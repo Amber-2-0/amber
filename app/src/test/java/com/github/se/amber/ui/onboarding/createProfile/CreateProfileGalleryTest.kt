@@ -120,7 +120,7 @@ class CreateProfileGalleryTest {
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.createProfileErrorPhoto))
+        .assertTextEquals(string(R.string.photoErrorKeep))
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     composeTestRule.waitForIdle()

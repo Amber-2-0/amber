@@ -350,7 +350,7 @@ class CreateProfileViewModelTests {
     testDispatcher.scheduler.advanceUntilIdle()
     vm.onCameraUnavailable("content://capture/2")
     testDispatcher.scheduler.advanceUntilIdle()
-    assertEquals(R.string.createProfileErrorCamera, vm.uiState.value.photoErrorMsgRes)
+    assertEquals(R.string.photoErrorCamera, vm.uiState.value.photoErrorMsgRes)
     assertFalse(vm.uiState.value.isPhotoBusy)
 
     vm.clearPhotoErrorMsg()

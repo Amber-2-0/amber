@@ -524,9 +524,7 @@ class CreateProfileViewModel(
         throw e
       } catch (e: Exception) {
         Log.e(TAG, "Preparing a file for the camera failed", e)
-        _uiState.update {
-          it.copy(isPhotoBusy = false, photoErrorMsgRes = R.string.createProfileErrorPhoto)
-        }
+        _uiState.update { it.copy(isPhotoBusy = false, photoErrorMsgRes = R.string.photoErrorKeep) }
       }
     }
   }
@@ -581,7 +579,7 @@ class CreateProfileViewModel(
    */
   fun onCameraUnavailable(uri: String) {
     Log.e(TAG, "Couldn't open the camera")
-    _uiState.update { it.copy(photoErrorMsgRes = R.string.createProfileErrorCamera) }
+    _uiState.update { it.copy(photoErrorMsgRes = R.string.photoErrorCamera) }
     onCaptureCancelled(uri)
   }
 
@@ -697,5 +695,5 @@ private fun Throwable.photoErrorMessage(): Int =
     if (this is PersonPhotoError.CannotPreparePhoto) {
       R.string.createProfileErrorCannotPreparePhoto
     } else {
-      R.string.createProfileErrorPhoto
+      R.string.photoErrorKeep
     }
