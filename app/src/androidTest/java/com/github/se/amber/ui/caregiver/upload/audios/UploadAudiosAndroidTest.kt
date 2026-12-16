@@ -1,8 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -42,6 +42,8 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.common.people.AddPersonUIState
 import com.github.se.amber.ui.media.audio.AudioRecorderTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
@@ -51,7 +53,6 @@ import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -114,16 +115,8 @@ class UploadAudiosAndroidTest {
     )
     uiStateFlow = MutableStateFlow(UploadAudioUIState())
     addPersonFlow = MutableStateFlow(AddPersonUIState())
-    viewModel = mockk(relaxed = true)
-    addPersonViewModel = mockk(relaxed = true)
-    every { viewModel.uiState } returns uiStateFlow
-    every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.careCircle } returns MutableStateFlow(null)
-    every { viewModel.events } returns emptyFlow()
-    every { addPersonViewModel.uiState } returns addPersonFlow
-    every { addPersonViewModel.personCaptureRequests } returns emptyFlow()
-    every { addPersonViewModel.personAdded } returns emptyFlow()
+    viewModel = mockk<UploadAudioViewModel>(relaxed = true).stubScreenState(uiStateFlow)
+    addPersonViewModel = stubAddPersonViewModel(state = addPersonFlow)
   }
 
   private fun launchScreen(

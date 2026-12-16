@@ -176,14 +176,6 @@ class AddPersonViewModel(
     _uiState.update { it.copy(isAddPersonOpen = true) }
   }
 
-  /**
-   * Marks the dialog closed without discarding the photo draft. Used by tests that send a late
-   * camera result after the dialog was already closed another way.
-   */
-  fun markClosedWithoutCleanup() {
-    _uiState.update { it.copy(isAddPersonOpen = false) }
-  }
-
   fun dismissAddPerson() {
     if (_uiState.value.isAddingPerson) return
     clearPersonPhotoDraft()

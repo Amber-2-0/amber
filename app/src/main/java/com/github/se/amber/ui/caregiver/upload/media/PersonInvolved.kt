@@ -5,6 +5,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 package com.github.se.amber.ui.caregiver.upload.media
 
 import androidx.annotation.StringRes
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +49,7 @@ object DisplayWhoIsInvolvedTestTags {
   const val SELECT_PERSON_INVOLVED = "display_who_is_involved_selected_person_involved"
   const val ADD_PERSON = "display_who_is_involved_add_person"
   const val NO_PERSON_INVOLVED = "display_who_is_involved_no_person_involved"
+  const val LOADING = "display_who_is_involved_loading"
   private const val PERSON_INVOLVED = "display_who_is_involved_person_involved"
 
   fun personInvolved(id: String): String = "${PERSON_INVOLVED}_$id"
@@ -56,6 +59,9 @@ object DisplayWhoIsInvolvedTestTags {
  * Displays selectable chips for people who are involved in a media or an appointment. Optionally
  * shows a "+" chip that opens the add-person dialog (upload screens only).
  *
+ * While the people load, only the title and a loading indicator show: "no one" would be wrong, and
+ * a person can only be added to a loaded circle.
+ *
  * @param options The available person IDs and labels.
  * @param shownIds The IDs of the people currently selected.
  * @param toggleShownId The callback used to select or deselect a person.
@@ -63,6 +69,7 @@ object DisplayWhoIsInvolvedTestTags {
  * @param allowAddPerson Whether the "+" chip is shown. Appointments pass false.
  * @param titleRes The section title above the chips.
  * @param emptyRes The message when [options] is empty.
+ * @param isLoading Whether the people of the care circle are still loading.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -75,6 +82,7 @@ fun DisplayWhoIsInvolved(
     allowAddPerson: Boolean = true,
     @StringRes titleRes: Int = R.string.personInvolvedTitle,
     @StringRes emptyRes: Int = R.string.personInvolvedEmpty,
+    isLoading: Boolean = false,
 ) {
   Column {
     Text(
@@ -82,7 +90,14 @@ fun DisplayWhoIsInvolved(
         color = MaterialTheme.colorScheme.onBackground,
         style = MaterialTheme.typography.bodyLarge,
     )
-    if (options.isEmpty()) {
+    if (isLoading) {
+      CircularProgressIndicator(
+          modifier =
+              Modifier.align(Alignment.CenterHorizontally)
+                  .padding(CAREGIVER_PADDING_SMALL)
+                  .testTag(DisplayWhoIsInvolvedTestTags.LOADING)
+      )
+    } else if (options.isEmpty()) {
       Row(
           modifier =
               Modifier.fillMaxWidth()

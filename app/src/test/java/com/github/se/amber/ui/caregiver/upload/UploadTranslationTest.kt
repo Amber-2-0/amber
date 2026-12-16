@@ -26,6 +26,8 @@ import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaViewModelErrorMessage
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
@@ -45,7 +47,6 @@ import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -72,15 +73,11 @@ class UploadTranslationTest {
       options: Map<String, UiText> = emptyMap(),
       addPerson: AddPersonUIState = AddPersonUIState(),
   ) {
-    val viewModel = mockk<UploadPictureViewModel>(relaxed = true)
-    val addPersonViewModel = mockk<AddPersonViewModel>(relaxed = true)
-    every { viewModel.uiState } returns MutableStateFlow(state)
-    every { viewModel.careCircle } returns MutableStateFlow(null)
-    every { viewModel.involvedOptions } returns MutableStateFlow(options)
-    every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { addPersonViewModel.uiState } returns MutableStateFlow(addPerson)
-    every { addPersonViewModel.personCaptureRequests } returns emptyFlow()
-    every { addPersonViewModel.personAdded } returns emptyFlow()
+    val viewModel =
+        mockk<UploadPictureViewModel>(relaxed = true)
+            .stubScreenState(MutableStateFlow(state), involvedOptions = MutableStateFlow(options))
+    val addPersonViewModel =
+        stubAddPersonViewModel(state = MutableStateFlow(addPerson))
     composeTestRule.setContent {
       UploadPictureScreen(viewModel = viewModel, addPersonViewModel = addPersonViewModel)
     }

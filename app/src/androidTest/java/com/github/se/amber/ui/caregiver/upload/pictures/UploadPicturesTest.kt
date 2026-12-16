@@ -1,9 +1,10 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.pictures
 
@@ -69,6 +70,7 @@ import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
 import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags
@@ -77,6 +79,8 @@ import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.common.location.LocationFieldTestTags
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
@@ -132,15 +136,15 @@ class UploadPicturesTest {
     placeOptionsFlow = MutableStateFlow(emptyMap())
     addPersonFlow = MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
 
-    viewModel = mockk(relaxed = true)
-    addPersonViewModel = mockk(relaxed = true)
-    every { viewModel.uiState } returns uiStateFlow
-    every { viewModel.careCircle } returns careCircleFlow
-    every { viewModel.involvedOptions } returns involvedOptionsFlow
-    every { viewModel.placeOptions } returns placeOptionsFlow
-    every { addPersonViewModel.uiState } returns addPersonFlow
-    every { addPersonViewModel.personCaptureRequests } returns emptyFlow()
-    every { addPersonViewModel.personAdded } returns emptyFlow()
+    viewModel =
+        mockk<UploadPictureViewModel>(relaxed = true)
+            .stubScreenState(
+                uiStateFlow,
+                careCircle = careCircleFlow,
+                involvedOptions = involvedOptionsFlow,
+                placeOptions = placeOptionsFlow,
+            )
+    addPersonViewModel = stubAddPersonViewModel(state = addPersonFlow)
 
     uploadCallbackCount = 0
     goBackCallbackCount = 0
@@ -579,7 +583,8 @@ class UploadPicturesTest {
   private val searchField =
       hasSetTextAction() and hasAnyAncestor(hasTestTag(LocationFieldTestTags.SEARCH_FIELD))
 
-  private val lausanne = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne, Switzerland")
+  private val lausanne =
+      FoundPlace(GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne, Switzerland"))
 
   private fun setLocation(location: MediaLocationUIState) {
     composeTestRule.runOnIdle {
@@ -686,9 +691,9 @@ class UploadPicturesTest {
 
     setLocation(
         MediaLocationUIState(
-            query = lausanne.placeName!!,
+            query = lausanne.location.placeName!!,
             suggestions = listOf(lausanne),
-            pickedPlace = lausanne,
+            pickedPlace = lausanne.location,
         )
     )
     composeTestRule.onNodeWithTag(LocationFieldTestTags.SUGGESTION).assertDoesNotExist()

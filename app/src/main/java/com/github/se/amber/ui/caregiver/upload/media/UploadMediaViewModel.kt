@@ -1,9 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -25,7 +25,7 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.taggableIds
-import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
@@ -35,6 +35,8 @@ import com.github.se.amber.ui.common.location.pickablePlaces
 import com.github.se.amber.ui.common.people.uploadPeopleOptions
 import com.github.se.amber.ui.utils.UiText
 import java.io.File
+import java.time.Clock
+import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +58,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
+ * The date a new media starts with: the current year, without a month or a day.
+ *
+ * @param clock gives the current year. Defaults to the phone's.
+ */
+internal fun currentYearDate(clock: Clock = Clock.systemDefaultZone()): MemoryDate =
+    MemoryDate(LocalDate.now(clock).year)
+
+/**
  * Manages the state and user actions common to every upload screen (text, picture, audio): loading
  * the care circle and its members, the description, the date, the place, the people shown, and the
  * upload itself. Add-person lives in [com.github.se.amber.ui.common.people.AddPersonViewModel].
@@ -73,6 +83,8 @@ import kotlinx.coroutines.launch
  * @param placeRepo The repository used to find real places from what the user types.
  * @param cleanupScope Where [cancel] finishes its cleanup. It is not the ViewModel's own scope,
  *   which ends as soon as the screen is left, and cancel is usually followed by leaving the screen.
+ * @param clock Gives the current time and time zone, e.g. for [defaultDate] and the creation time
+ *   of a media. Defaults to the phone's.
  */
 abstract class MediaViewModel<S : MediaUIState<S>>(
     initialState: S,
@@ -86,7 +98,12 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     protected val placeRepo: PlaceSearchRepository =
         PlaceSearchRepositoryProvider.default.repository,
     private val cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    protected val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
+  /** The date shown when none is picked: the current year. */
+  val defaultDate: MemoryDate
+    get() = currentYearDate(clock)
+
   /** Writable state, for the subclass to update its own fields. */
   protected val _uiState = MutableStateFlow(initialState)
   val uiState: StateFlow<S> = _uiState.asStateFlow()
@@ -96,6 +113,11 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
       }
   val careCircle: StateFlow<CareCircle?> = uploadCircle.circle
 
+  /**
+   * Whether the people who can be tagged are still loading (the circle, then its members'
+   * profiles). False once they are loaded or the circle failed to load.
+   */
+  val isLoadingPeople: StateFlow<Boolean> = uploadCircle.isLoading
   /**
    * “Upload finished, navigate away” is an event: it should happen once and then be gone. A Channel
    * is built for that.
@@ -375,12 +397,13 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   }
 
   /**
-   * Picks one of the suggested real places as where the media was made.
+   * Picks one of the suggested real places as where the media was made. The media stores the
+   * address as the place name, so [FoundPlace.withAddressAsName] is applied here.
    *
    * @param place One of [MediaLocationUIState.suggestions].
    */
-  fun selectPlace(place: GeoLocation) {
-    locationField.select(place)
+  fun selectPlace(place: FoundPlace) {
+    locationField.select(place.withAddressAsName())
   }
 
   /**

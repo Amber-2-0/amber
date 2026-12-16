@@ -1,6 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
@@ -25,6 +26,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -206,7 +208,7 @@ class SeeMediasSpecificPersonViewModelTest {
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
     assertEquals(circle2, state.careCircle)
     assertEquals(listOf(withPerson), state.items)
-    assertEquals("Vangie", viewModel.personName.value)
+    assertEquals(PersonNameState.Loaded("Vangie"), viewModel.personName.value)
     coVerify(exactly = 0) { circleRepository.getCircle("circle1") }
   }
 
@@ -215,15 +217,15 @@ class SeeMediasSpecificPersonViewModelTest {
   // ---------------------------------------------------------------------------------------------
 
   @Test
-  fun `personName is null while the screen is loading`() {
+  fun `personName is loading while the screen is loading`() {
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns flow { awaitCancellation() }
 
-    assertNull(createViewModel().personName.value)
+    assertEquals(PersonNameState.Loading, createViewModel().personName.value)
   }
 
   @Test
   fun `personName is the nickname of a person of the circle`() {
-    assertEquals("Eva", createViewModel().personName.value)
+    assertEquals(PersonNameState.Loaded("Eva"), createViewModel().personName.value)
     coVerify(exactly = 0) { profileRepository.getProfile(any()) }
   }
 
@@ -236,7 +238,7 @@ class SeeMediasSpecificPersonViewModelTest {
             )
         )
 
-    assertEquals("Evangeline", createViewModel().personName.value)
+    assertEquals(PersonNameState.Loaded("Evangeline"), createViewModel().personName.value)
   }
 
   @Test
@@ -248,7 +250,7 @@ class SeeMediasSpecificPersonViewModelTest {
             )
         )
 
-    assertEquals("Evangeline", createViewModel().personName.value)
+    assertEquals(PersonNameState.Loaded("Evangeline"), createViewModel().personName.value)
   }
 
   @Test
@@ -264,25 +266,85 @@ class SeeMediasSpecificPersonViewModelTest {
             )
         )
 
-    assertEquals("Marco", createViewModel().personName.value)
+    assertEquals(PersonNameState.Loaded("Marco"), createViewModel().personName.value)
   }
 
   @Test
-  fun `personName is null when the person cannot be found anywhere`() {
+  fun `personName is loaded without a name when the person cannot be found anywhere`() {
     coEvery { circleRepository.getCircle("circle1") } returns
         Result.success(circle.copy(people = emptyMap()))
     coEvery { profileRepository.getProfile(personId) } returns Result.failure(Exception("boom"))
 
-    assertNull(createViewModel().personName.value)
+    assertEquals(PersonNameState.Loaded(null), createViewModel().personName.value)
   }
 
   @Test
-  fun `personName is null when the member profile does not exist`() {
+  fun `personName is loaded without a name when the member profile does not exist`() {
     coEvery { circleRepository.getCircle("circle1") } returns
         Result.success(circle.copy(people = emptyMap()))
     coEvery { profileRepository.getProfile(personId) } returns Result.success(null)
 
-    assertNull(createViewModel().personName.value)
+    assertEquals(PersonNameState.Loaded(null), createViewModel().personName.value)
+  }
+
+  @Test
+  fun `personName stays loading while the member profile is read, then ends with the name`() {
+    coEvery { circleRepository.getCircle("circle1") } returns
+        Result.success(circle.copy(people = emptyMap()))
+    val profileRead = CompletableDeferred<Result<UserProfile?>>()
+    coEvery { profileRepository.getProfile(personId) } coAnswers { profileRead.await() }
+    val viewModel = createViewModel()
+    assertEquals(PersonNameState.Loading, viewModel.personName.value)
+
+    profileRead.complete(
+        Result.success(
+            UserProfile(uid = personId, role = Role.CAREGIVER, person = Person(firstName = "Marc"))
+        )
+    )
+
+    assertEquals(PersonNameState.Loaded("Marc"), viewModel.personName.value)
+  }
+
+  @Test
+  fun `personName stays loading while the member profile is read, then ends when it fails`() {
+    coEvery { circleRepository.getCircle("circle1") } returns
+        Result.success(circle.copy(people = emptyMap()))
+    val profileRead = CompletableDeferred<Result<UserProfile?>>()
+    coEvery { profileRepository.getProfile(personId) } coAnswers { profileRead.await() }
+    val viewModel = createViewModel()
+    assertEquals(PersonNameState.Loading, viewModel.personName.value)
+
+    profileRead.complete(Result.failure(Exception("offline")))
+
+    assertEquals(PersonNameState.Loaded(null), viewModel.personName.value)
+  }
+
+  @Test
+  fun `personName follows the active circle`() {
+    val circle2 = CareCircle(id = "circle2", people = emptyMap())
+    val activeCircle = MutableStateFlow("circle1")
+    every { activeCircleRepository.activeCircleId(any(), any()) } returns activeCircle
+    coEvery { mediaRepository.observeApprovedMedia("circle2") } returns flowOf(emptyList())
+    coEvery { circleRepository.getCircle("circle2") } returns Result.success(circle2)
+    val profileRead = CompletableDeferred<Result<UserProfile?>>()
+    coEvery { profileRepository.getProfile(personId) } coAnswers { profileRead.await() }
+    val viewModel = createViewModel()
+    assertEquals(PersonNameState.Loaded("Eva"), viewModel.personName.value)
+
+    activeCircle.value = "circle2"
+    // The old name must not stay while the new one is read
+    assertEquals(PersonNameState.Loading, viewModel.personName.value)
+
+    profileRead.complete(
+        Result.success(
+            UserProfile(
+                uid = personId,
+                role = Role.CAREGIVER,
+                person = Person(firstName = "Vangie"),
+            )
+        )
+    )
+    assertEquals(PersonNameState.Loaded("Vangie"), viewModel.personName.value)
   }
 
   @Test
@@ -300,7 +362,7 @@ class SeeMediasSpecificPersonViewModelTest {
     media.value = listOf(withPerson)
     media.value = listOf(withPerson, withPerson2)
 
-    assertEquals("Marc", viewModel.personName.value)
+    assertEquals(PersonNameState.Loaded("Marc"), viewModel.personName.value)
     coVerify(exactly = 1) { profileRepository.getProfile(personId) }
   }
 
@@ -457,7 +519,8 @@ class SeeMediasSpecificPersonViewModelTest {
 
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError
     assertEquals(R.string.seeMediasSpecificPersonErrorLoadProfile, state.errorMsgRes)
-    assertNull(viewModel.personName.value)
+    // The circle never loads, so the name is never looked up: the screen shows its fallback
+    assertEquals(PersonNameState.Loading, viewModel.personName.value)
   }
 
   @Test
@@ -513,6 +576,6 @@ class SeeMediasSpecificPersonViewModelTest {
         listOf(withPerson),
         (viewModel.uiState.value as SeeGeneralMediasUIState.Content).items,
     )
-    assertEquals("Eva", viewModel.personName.value)
+    assertEquals(PersonNameState.Loaded("Eva"), viewModel.personName.value)
   }
 }

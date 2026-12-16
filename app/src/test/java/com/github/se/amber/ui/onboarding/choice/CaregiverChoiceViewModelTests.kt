@@ -1,4 +1,5 @@
 // Written by Alaabrine with the aid of an AI coding agent
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.createProfile.caregiverOnboarding
 
@@ -20,6 +21,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -48,6 +51,8 @@ class CaregiverChoiceViewModelTests {
     val viewModel = CaregiverChoiceViewModel(profileRepository = profileRepository)
 
     assertEquals(CaregiverChoiceUiState(), viewModel.uiState.value)
+    // Nothing has been read yet, so the name is still loading
+    assertTrue(viewModel.uiState.value.isLoading)
   }
 
   @Test
@@ -65,6 +70,7 @@ class CaregiverChoiceViewModelTests {
     advanceUntilIdle()
 
     assertEquals(DISPLAY_NAME, viewModel.uiState.value.displayName)
+    assertFalse(viewModel.uiState.value.isLoading)
   }
 
   @Test
@@ -75,6 +81,7 @@ class CaregiverChoiceViewModelTests {
     advanceUntilIdle()
 
     assertEquals("", viewModel.uiState.value.displayName)
+    assertFalse(viewModel.uiState.value.isLoading)
   }
 
   @Test
@@ -86,6 +93,7 @@ class CaregiverChoiceViewModelTests {
     advanceUntilIdle()
 
     assertEquals("", viewModel.uiState.value.displayName)
+    assertFalse(viewModel.uiState.value.isLoading)
   }
 
   private companion object {

@@ -1,5 +1,6 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.text
@@ -25,8 +26,9 @@ import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaViewModel
+import com.github.se.amber.ui.caregiver.upload.media.currentYearDate
 import java.io.File
-import java.time.LocalDate
+import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -77,6 +79,7 @@ data class UploadTextUIState(
  * @param activeCircleRepo The repository used to follow the user's active care circle.
  * @param placeRepo The repository used to find real places from what the user types.
  * @param cleanupScope Where a canceled upload finishes its cleanup.
+ * @param clock Gives the default year and the creation time of the story. Defaults to the phone's.
  */
 open class UploadTextViewModel(
     mediaRepo: MediaRepository = MediaRepositoryProvider.default.repository,
@@ -86,10 +89,11 @@ open class UploadTextViewModel(
     activeCircleRepo: ActiveCircleRepository = ActiveCircleRepositoryProvider.default.repository,
     placeRepo: PlaceSearchRepository = PlaceSearchRepositoryProvider.default.repository,
     cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    clock: Clock = Clock.systemDefaultZone(),
 ) :
     MediaViewModel<UploadTextUIState>(
         initialState =
-            UploadTextUIState(common = CommonMediaUIState(date = MemoryDate(LocalDate.now().year))),
+            UploadTextUIState(common = CommonMediaUIState(date = currentYearDate(clock))),
         mediaRepo = mediaRepo,
         authRepo = authRepo,
         profileRepo = profileRepo,
@@ -97,6 +101,7 @@ open class UploadTextViewModel(
         activeCircleRepo = activeCircleRepo,
         placeRepo = placeRepo,
         cleanupScope = cleanupScope,
+        clock = clock,
     ) {
 
   /**
@@ -164,7 +169,7 @@ open class UploadTextViewModel(
       MediaItem.Text(
           id = id,
           authorId = authorId,
-          createdAt = System.currentTimeMillis(),
+          createdAt = clock.millis(),
           date = date,
           location = state.common.location.pickedPlace,
           shownIds = shownIds,

@@ -1,8 +1,9 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -39,11 +40,17 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.common.people.AddPersonUIState
 import com.github.se.amber.ui.common.people.AddPersonViewModel
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+<<<<<<< Updated upstream
+=======
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
+>>>>>>> Stashed changes
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Rule
@@ -81,21 +88,24 @@ class AddPersonDialogTest {
     addPersonFlow = MutableStateFlow(AddPersonUIState())
     mediaRepo = mockk(relaxed = true)
     pictureReader = mockk(relaxed = true)
-    viewModel = mockk(relaxed = true)
-    addPersonViewModel = mockk(relaxed = true)
-    every { viewModel.uiState } returns uiStateFlow
-    every { viewModel.careCircle } returns MutableStateFlow(null)
-    every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { addPersonViewModel.uiState } returns addPersonFlow
-    every { addPersonViewModel.personCaptureRequests } returns emptyFlow()
-    every { addPersonViewModel.personAdded } returns emptyFlow()
+    viewModel = mockk<UploadPictureViewModel>(relaxed = true).stubScreenState(uiStateFlow)
+    addPersonViewModel = stubAddPersonViewModel(state = addPersonFlow)
   }
 
   private fun launchScreen() {
     composeTestRule.setContent {
       UploadPictureScreen(viewModel = viewModel, addPersonViewModel = addPersonViewModel)
     }
+  }
+
+  @Test
+  fun aSavedPersonIsPassedToTheMediaViewModel() {
+    val anne = Person(id = "p1", firstName = "Anne")
+    every { addPersonViewModel.personAdded } returns flowOf(anne)
+    every { viewModel.events } returns emptyFlow()
+    every { viewModel.cameraRequests } returns emptyFlow()
+    launchScreen()
+    composeTestRule.runOnIdle { verify(exactly = 1) { viewModel.onPersonAdded(anne) } }
   }
 
   // ---------- add person dialog ----------

@@ -1,8 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -34,7 +35,9 @@ import io.mockk.slot
 import io.mockk.unmockkAll
 import java.io.File
 import java.io.IOException
+import java.time.Clock
 import java.time.Month
+import java.time.Year
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -112,11 +115,32 @@ class MediaViewModelTest {
     unmockkAll()
   }
 
+  // ---------- default date ----------
+
+  @Test
+  fun defaultDateIsTheYearOfTheClockInItsZone() {
+    assertEquals(NEW_YEAR, createViewModel(clock = NEW_YEARS_EVE_CLOCK).defaultDate)
+  }
+
+  // Without a clock, the date is the current year of the phone. The year is read before and after,
+  // so the test also passes when it runs at midnight on New Year's Eve.
+  @Test
+  fun currentYearDateDefaultsToThePhoneClock() {
+    val yearBefore = Year.now().value
+    val date = currentYearDate()
+    val yearAfter = Year.now().value
+
+    assertTrue(date.year in yearBefore..yearAfter)
+    assertNull(date.month)
+    assertNull(date.day)
+  }
+
   // ---------- helpers ----------
 
   private fun createViewModel(
       requiresContent: Boolean = true,
       cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + testDispatcher),
+      clock: Clock = Clock.systemDefaultZone(),
   ) =
       FakeMediaViewModel(
           mediaRepo = mediaRepo,
@@ -127,6 +151,7 @@ class MediaViewModelTest {
           requiresContent = requiresContent,
           placeRepo = placeRepo,
           cleanupScope = cleanupScope,
+          clock = clock,
       )
 
   private val lausanne = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne, Switzerland")
@@ -388,6 +413,72 @@ class MediaViewModelTest {
   fun circleFailureLeavesCircleNull() {
     coEvery { circleRepo.getCircle(any()) } returns Result.failure(IOException("boom"))
     assertNull(createViewModel().careCircle.value)
+  }
+
+  // ---------- isLoadingPeople ----------
+
+  @Test
+  fun isLoadingPeople_staysTrueUntilTheCircleAndEveryMemberProfileAreRead() {
+    val circleReply = CompletableDeferred<Result<CareCircle>>()
+    val profileReply = CompletableDeferred<Result<UserProfile?>>()
+    coEvery { circleRepo.getCircle("circle1") } coAnswers { circleReply.await() }
+    coEvery { profileRepo.getProfile("member1") } coAnswers { profileReply.await() }
+    val vm = createViewModel()
+    assertTrue(vm.isLoadingPeople.value)
+
+    circleReply.complete(Result.success(fakeCircle(members = listOf("member1"))))
+    // The circle is there, but a member could still be added to the choices
+    assertTrue(vm.isLoadingPeople.value)
+
+    profileReply.complete(Result.failure(IOException("boom")))
+    assertFalse(vm.isLoadingPeople.value)
+  }
+
+  @Test
+  fun isLoadingPeople_endsWhenTheCircleFailsToLoad() {
+    val circleReply = CompletableDeferred<Result<CareCircle>>()
+    coEvery { circleRepo.getCircle("circle1") } coAnswers { circleReply.await() }
+    val vm = createViewModel()
+    assertTrue(vm.isLoadingPeople.value)
+
+    circleReply.complete(Result.failure(IOException("boom")))
+
+    assertFalse(vm.isLoadingPeople.value)
+  }
+
+  @Test
+  fun isLoadingPeople_endsWhenNoCircleCanBeLoaded() {
+    signIn(null)
+    assertFalse(createViewModel().isLoadingPeople.value)
+
+    signIn("user1")
+    coEvery { profileRepo.getProfile(any()) } returns Result.failure(IOException("boom"))
+    assertFalse(createViewModel().isLoadingPeople.value)
+
+    stubProfile(null)
+    assertFalse(createViewModel().isLoadingPeople.value)
+
+    stubProfile(listOf("circle1"))
+    every { activeCircleRepo.activeCircleId(any(), any()) } returns flowOf(null)
+    assertFalse(createViewModel().isLoadingPeople.value)
+  }
+
+  @Test
+  fun isLoadingPeople_isTrueAgainWhileANewActiveCircleLoads() {
+    stubProfile(listOf("circle1", "circle2"))
+    val activeCircleId = MutableStateFlow<String?>("circle1")
+    every { activeCircleRepo.activeCircleId("user1", listOf("circle1", "circle2")) } returns
+        activeCircleId
+    val secondCircleLoad = CompletableDeferred<Result<CareCircle>>()
+    coEvery { circleRepo.getCircle("circle2") } coAnswers { secondCircleLoad.await() }
+    val vm = createViewModel()
+    assertFalse(vm.isLoadingPeople.value)
+
+    activeCircleId.value = "circle2"
+    assertTrue(vm.isLoadingPeople.value)
+
+    secondCircleLoad.complete(Result.success(fakeCircle(circleId = "circle2")))
+    assertFalse(vm.isLoadingPeople.value)
   }
 
   // ---------- simple setters ----------
@@ -929,11 +1020,11 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     coVerify(exactly = 1) { placeRepo.searchNear("Lausanne", any()) }
-    assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(lausanne)), vm.uiState.value.common.location.suggestions)
   }
 
   @Test
-  fun eachPlaceFound_isSuggestedByItsAddress_orByItsNameWithoutOne_searchingAroundNothing() {
+  fun eachPlaceFoundKeepsItsNameAndAddress_searchingAroundNothing() {
     val migros = lausanne.copy(placeName = "Migros")
     coEvery { placeRepo.searchNear(any(), any()) } returns
         Result.success(listOf(FoundPlace(migros, LAUSANNE_ADDRESS), FoundPlace(geneva)))
@@ -942,7 +1033,7 @@ class MediaViewModelTest {
     vm.searchPlace("Migros")
 
     assertEquals(
-        listOf(migros.copy(placeName = LAUSANNE_ADDRESS), geneva),
+        listOf(FoundPlace(migros, LAUSANNE_ADDRESS), FoundPlace(geneva)),
         vm.uiState.value.common.location.suggestions,
     )
     coVerify(exactly = 1) { placeRepo.searchNear("Migros", null) }
@@ -988,7 +1079,7 @@ class MediaViewModelTest {
   fun selectPlaceKeepsTheRealPlaceAndShowsItsName() {
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
 
     val state = vm.uiState.value.common
     assertEquals(lausanne, state.location.pickedPlace)
@@ -999,14 +1090,14 @@ class MediaViewModelTest {
   @Test
   fun selectPlaceIgnoresAPlaceWithoutCoordinates() {
     val vm = createViewModel()
-    vm.selectPlace(GeoLocation(placeName = "Grandma's house"))
+    vm.selectPlace(FoundPlace(GeoLocation(placeName = "Grandma's house")))
     assertNull(vm.uiState.value.common.location.pickedPlace)
   }
 
   @Test
   fun selectPlaceIgnoresAPlaceWithOnlyALatitude() {
     val vm = createViewModel()
-    vm.selectPlace(GeoLocation(lat = 46.52, placeName = "Lausanne"))
+    vm.selectPlace(FoundPlace(GeoLocation(lat = 46.52, placeName = "Lausanne")))
     assertNull(vm.uiState.value.common.location.pickedPlace)
   }
 
@@ -1014,7 +1105,7 @@ class MediaViewModelTest {
   fun aPickedPlaceWithoutNameLeavesTheFieldEmpty() {
     val vm = createViewModel()
     vm.searchPlace("46.52, 6.63")
-    vm.selectPlace(GeoLocation(lat = 46.52, lng = 6.63))
+    vm.selectPlace(FoundPlace(GeoLocation(lat = 46.52, lng = 6.63)))
 
     assertEquals("", vm.uiState.value.common.location.query)
     assertTrue(vm.uiState.value.common.location.hasValidPlace)
@@ -1034,7 +1125,7 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     coVerify(exactly = 2) { placeRepo.searchNear("Lausanne", any()) }
-    assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(lausanne)), vm.uiState.value.common.location.suggestions)
     assertFalse(vm.uiState.value.common.location.isSearching)
   }
 
@@ -1065,7 +1156,7 @@ class MediaViewModelTest {
   @Test
   fun typingAfterPickingAPlaceDropsIt() {
     val vm = createViewModel()
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     vm.setPlaceQuery("Grandma's house")
     assertNull(vm.uiState.value.common.location.pickedPlace)
   }
@@ -1099,7 +1190,7 @@ class MediaViewModelTest {
     assertFalse(vm.uiState.value.common.location.isSearching)
 
     vm.setPlaceQuery("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     assertFalse(vm.uiState.value.common.location.isSearching)
 
     coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
@@ -1111,7 +1202,7 @@ class MediaViewModelTest {
   fun uploadedItemHasThePickedPlaceWithItsCoordinates() {
     val vm = readyViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     vm.uploadMedia()
     assertEquals(lausanne, captureUploadedItem().location)
   }
@@ -1172,7 +1263,7 @@ class MediaViewModelTest {
 
     vm.searchPlace("Geneva")
 
-    assertEquals(listOf(geneva), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(geneva)), vm.uiState.value.common.location.suggestions)
   }
 
   @Test
@@ -1185,7 +1276,7 @@ class MediaViewModelTest {
     val vm = createViewModel()
     vm.setPlaceQuery("Lausanne")
     testDispatcher.scheduler.advanceTimeBy(AFTER_DEBOUNCE) // the search is running
-    vm.selectPlace(geneva)
+    vm.selectPlace(FoundPlace(geneva))
 
     testDispatcher.scheduler.advanceUntilIdle()
 
@@ -1197,12 +1288,12 @@ class MediaViewModelTest {
   fun typingTheSameTextAgainAfterPickingSearchesAgain() {
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     vm.searchPlace("Lausanne")
 
     coVerify(exactly = 2) { placeRepo.searchNear("Lausanne", any()) }
     assertFalse(vm.uiState.value.common.location.isSearching)
-    assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(lausanne)), vm.uiState.value.common.location.suggestions)
   }
 
   @Test
@@ -1240,7 +1331,7 @@ class MediaViewModelTest {
     coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
 
     assertFalse(vm.uiState.value.common.location.searchFailed)
   }
@@ -1348,7 +1439,7 @@ class MediaViewModelTest {
     circleWithPlaces(home)
     val vm = createViewModel()
     vm.selectPlace("home")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
 
     assertNull(vm.uiState.value.common.location.selectedPlaceId)
     assertEquals(lausanne, vm.uiState.value.common.location.pickedPlace)
@@ -1469,6 +1560,7 @@ private class FakeMediaViewModel(
     activeCircleRepo: ActiveCircleRepository,
     placeRepo: PlaceSearchRepository,
     cleanupScope: CoroutineScope,
+    clock: Clock,
     private val requiresContent: Boolean = true,
 ) :
     MediaViewModel<FakeMediaUIState>(
@@ -1480,6 +1572,7 @@ private class FakeMediaViewModel(
         activeCircleRepo = activeCircleRepo,
         placeRepo = placeRepo,
         cleanupScope = cleanupScope,
+        clock = clock,
     ) {
 
   fun setContent(file: File) {

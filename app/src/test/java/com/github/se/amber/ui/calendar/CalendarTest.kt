@@ -48,6 +48,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS_PATIENT
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
+import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
@@ -627,7 +628,7 @@ class CalendarTest {
       observer: FakeUserAppointmentsObserver,
       isPatient: Boolean = true,
   ) {
-    val viewModel = CalendarViewModel(november, ZoneOffset.UTC, observer)
+    val viewModel = CalendarViewModel(observer, Clock.system(ZoneOffset.UTC), november)
     composeTestRule.setContent {
       AmberAppTheme { Calendar(isPatient = isPatient, viewModel = viewModel) }
     }

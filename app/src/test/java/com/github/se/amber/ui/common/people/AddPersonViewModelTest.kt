@@ -972,13 +972,16 @@ class AddPersonViewModelTest {
     vm.onTakePersonPhoto()
     testDispatcher.scheduler.advanceUntilIdle()
 
-    vm.markClosedWithoutCleanup()
+    // dismissAddPerson clears the in-flight capture; a late camera result is then ignored.
+    vm.dismissAddPerson()
+    testDispatcher.scheduler.advanceUntilIdle()
     vm.onPersonPictureCaptured("content://capture/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertNull(vm.uiState.value.personPhotoPreviewPath)
     assertFalse(vm.uiState.value.isPersonPhotoBusy)
+    assertFalse(vm.uiState.value.isAddPersonOpen)
   }
 
   @Test
