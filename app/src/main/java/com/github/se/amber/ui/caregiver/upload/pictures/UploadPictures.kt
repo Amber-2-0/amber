@@ -65,6 +65,8 @@ import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags.SELECT_DATE
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags.UPLOAD_BUTTON
+import com.github.se.amber.ui.fake.FakePrefillPictureButton
+import com.github.se.amber.ui.fake.WithFakeButton
 import com.github.se.amber.ui.media.CameraConsentDialog
 import com.github.se.amber.ui.media.CameraSettingsDialog
 import com.github.se.amber.ui.media.rememberCameraActions
@@ -181,11 +183,13 @@ fun UploadPictureScreen(
 
   Scaffold(
       topBar = {
-        CancelTopBar(
-            title = stringResource(R.string.uploadPictureTitle),
-            titleTestTag = UploadPictureScreenTestTags.TITLE,
-            onBackClick = goBack,
-        )
+        WithFakeButton({ FakePrefillPictureButton(viewModel, it) }) {
+          CancelTopBar(
+              title = stringResource(R.string.uploadPictureTitle),
+              titleTestTag = UploadPictureScreenTestTags.TITLE,
+              onBackClick = goBack,
+          )
+        }
       },
       content = { paddingValues ->
         Column(

@@ -18,11 +18,19 @@ import com.github.se.amber.data.appointment.reminder.hasNotificationPermission
 import com.github.se.amber.data.appointment.reminder.reminderText
 import com.github.se.amber.model.calendar.MINUTES_PER_DAY
 import com.github.se.amber.model.calendar.MINUTES_PER_HOUR
+import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.calendar.AddAppointmentViewModel
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.REMINDER_MINUTE_STEP
 import com.github.se.amber.ui.calendar.reminder.ReminderStep
+import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioViewModel
+import com.github.se.amber.ui.caregiver.upload.media.MediaUIState
+import com.github.se.amber.ui.caregiver.upload.media.MediaViewModel
+import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
+import com.github.se.amber.ui.utils.UiText
 import java.time.Clock
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -81,6 +89,31 @@ object FakeAppointmentValues {
    * there. Each must be a whole number of 15 minutes, at most 7 days, and at most 5 of them.
    */
   val REMINDERS = listOf(15)
+}
+
+/** The photo form filled in by [FakePrefillPictureButton]. The photo itself is taken by hand. */
+object FakePictureValues {
+  const val DESCRIPTION = "Priya's visit"
+
+  /** Where it was taken. The date is always today. */
+  val PLACE = GeoLocation(lat = 46.52346, lng = 6.56401, placeName = "SwissTech Convention Center")
+
+  /**
+   * Who is in it, by the name the people list shows: their nickname, or else their first name.
+   * Upper and lower case are ignored. A name with no one in the circle is skipped.
+   */
+  val PEOPLE = listOf("Priya", "Charlotte", "EPFL audience")
+}
+
+/** The voice form filled in by [FakePrefillAudioButton]. The recording itself is made by hand. */
+object FakeAudioValues {
+  const val DESCRIPTION = "Lunch on Sunday"
+
+  /** Where it was recorded. Null leaves the place empty. The date is always today. */
+  val PLACE: GeoLocation? = null
+
+  /** Who is in it, matched like [FakePictureValues.PEOPLE]. */
+  val PEOPLE = listOf("Priya", "Charlotte", "Alice")
 }
 
 // ---------- Appointment ----------
@@ -156,6 +189,77 @@ private fun addReminder(viewModel: AddAppointmentViewModel, minutesBefore: Int) 
     viewModel.increaseReminderDraft(ReminderStep.MINUTES)
   }
   viewModel.confirmReminderDraft()
+}
+
+// ---------- Photo and voice ----------
+
+/**
+ * Fills the photo form with [FakePictureValues], for the presentation. See [prefillFakeMemory] for
+ * what is filled. The photo itself is not set.
+ *
+ * @param viewModel the view model of the picture upload screen.
+ * @param today the day the button is tapped, used as the date.
+ */
+fun prefillFakePicture(viewModel: UploadPictureViewModel, today: LocalDate = LocalDate.now()) {
+  prefillFakeMemory(
+      viewModel = viewModel,
+      description = FakePictureValues.DESCRIPTION,
+      today = today,
+      place = FakePictureValues.PLACE,
+      people = FakePictureValues.PEOPLE,
+  )
+}
+
+/**
+ * Fills the voice form with [FakeAudioValues], for the presentation. See [prefillFakeMemory] for
+ * what is filled. The recording itself is not set.
+ *
+ * @param viewModel the view model of the audio upload screen.
+ * @param today the day the button is tapped, used as the date.
+ */
+fun prefillFakeAudio(viewModel: UploadAudioViewModel, today: LocalDate = LocalDate.now()) {
+  prefillFakeMemory(
+      viewModel = viewModel,
+      description = FakeAudioValues.DESCRIPTION,
+      today = today,
+      place = FakeAudioValues.PLACE,
+      people = FakeAudioValues.PEOPLE,
+  )
+}
+
+/**
+ * Fills the fields every upload screen shares: description, [today] as the date, the place, and the
+ * [people] found in the circle, by name. The media file is left as it is: the presenter records or
+ * takes it by hand. The form is filled through the screen's own setters, so it is checked and saved
+ * like one filled by hand.
+ *
+ * People already tagged stay tagged. No one is tagged while the circle's people are still loading.
+ *
+ * @param viewModel the view model of the upload screen.
+ * @param description the memory's description.
+ * @param today the day used as the date.
+ * @param place where it happened, with the name the place field shows. Null leaves it as it is.
+ * @param people the names to tag, as the people list shows them. Case is ignored.
+ */
+private fun <S : MediaUIState<S>> prefillFakeMemory(
+    viewModel: MediaViewModel<S>,
+    description: String,
+    today: LocalDate,
+    place: GeoLocation?,
+    people: List<String>,
+) {
+  viewModel.setDescription(description)
+  viewModel.setDate(MemoryDate(year = today.year, month = today.month, day = today.dayOfMonth))
+  place?.let(viewModel::selectPlace)
+  val alreadyShown = viewModel.uiState.value.common.shownIds
+  viewModel.involvedOptions.value
+      .filter { (id, label) ->
+        id !in alreadyShown &&
+            label is UiText.Dynamic &&
+            people.any { it.equals(label.value.trim(), ignoreCase = true) }
+      }
+      .keys
+      .forEach(viewModel::toggleShownId)
 }
 
 // ---------- Notification ----------

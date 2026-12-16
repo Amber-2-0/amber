@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.data.appointment.reminder.hasNotificationPermission
 import com.github.se.amber.ui.calendar.AddAppointmentViewModel
+import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioViewModel
+import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 
 /** Test tag of [FakeNotificationButton]. */
@@ -31,6 +33,12 @@ const val FAKE_NOTIFICATION_BUTTON_TAG = "fakeNotificationButton"
 
 /** Test tag of [FakePrefillAppointmentButton]. */
 const val FAKE_PREFILL_APPOINTMENT_BUTTON_TAG = "fakePrefillAppointmentButton"
+
+/** Test tag of [FakePrefillPictureButton]. */
+const val FAKE_PREFILL_PICTURE_BUTTON_TAG = "fakePrefillPictureButton"
+
+/** Test tag of [FakePrefillAudioButton]. */
+const val FAKE_PREFILL_AUDIO_BUTTON_TAG = "fakePrefillAudioButton"
 
 /**
  * An invisible square that shows a made-up appointment reminder when tapped, for the presentation.
@@ -78,6 +86,38 @@ fun FakePrefillAppointmentButton(
   InvisibleButton(modifier, FAKE_PREFILL_APPOINTMENT_BUTTON_TAG) {
     prefillFakeAppointment(viewModel)
   }
+}
+
+/**
+ * An invisible square that fills the photo form with the demo values when tapped, for the
+ * presentation. See [prefillFakePicture] for what it fills. The photo itself is still taken by
+ * hand.
+ *
+ * @param viewModel the view model of the picture upload screen it sits on.
+ * @param modifier places the square. It is [DEFAULT_SIZE] wide unless the modifier sets a size.
+ */
+@Composable
+fun FakePrefillPictureButton(
+    viewModel: UploadPictureViewModel,
+    modifier: Modifier = Modifier,
+) {
+  InvisibleButton(modifier, FAKE_PREFILL_PICTURE_BUTTON_TAG) { prefillFakePicture(viewModel) }
+}
+
+/**
+ * An invisible square that fills the voice form with the demo values when tapped, for the
+ * presentation. See [prefillFakeAudio] for what it fills. The recording itself is still made by
+ * hand.
+ *
+ * @param viewModel the view model of the audio upload screen it sits on.
+ * @param modifier places the square. It is [DEFAULT_SIZE] wide unless the modifier sets a size.
+ */
+@Composable
+fun FakePrefillAudioButton(
+    viewModel: UploadAudioViewModel,
+    modifier: Modifier = Modifier,
+) {
+  InvisibleButton(modifier, FAKE_PREFILL_AUDIO_BUTTON_TAG) { prefillFakeAudio(viewModel) }
 }
 
 /**
