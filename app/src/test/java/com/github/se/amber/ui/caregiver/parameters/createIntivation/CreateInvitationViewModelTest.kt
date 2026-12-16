@@ -169,6 +169,32 @@ class CreateInvitationViewModelTest {
       }
 
   @Test
+  fun createAfterProfileLoadFailedDoesNotShowTheFullScreenSpinner() =
+      runTest(dispatcher) {
+        profiles.result = Result.failure(ProfileReadError.Network)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isLoading)
+
+        profiles.result = Result.success(profile("circle-1"))
+        circles.gates["circle-1"] = CompletableDeferred()
+        creation.result = Result.success("AB12CD34")
+
+        viewModel.createInvitation()
+        runCurrent()
+
+        // Creating a code after a failed first load must not bring the full-screen spinner back
+        assertTrue(viewModel.uiState.value.isCreating)
+        assertFalse(viewModel.uiState.value.isLoadingCircle)
+        assertFalse(viewModel.uiState.value.isLoading)
+
+        circles.gates.getValue("circle-1").complete(Unit)
+        advanceUntilIdle()
+        assertEquals("AB12CD34", viewModel.uiState.value.generatedCode)
+        assertFalse(viewModel.uiState.value.isLoading)
+      }
+
+  @Test
   fun missingProfileSetsNotFound() =
       runTest(dispatcher) {
         profiles.result = Result.success(null)

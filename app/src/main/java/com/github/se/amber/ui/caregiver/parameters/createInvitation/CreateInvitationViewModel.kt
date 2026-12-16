@@ -236,7 +236,7 @@ class CreateInvitationViewModel(
       }
       return
     }
-    _uiState.update { it.copy(isLoadingCircle = true) }
+    // Called only from create: keep the full-screen spinner off while the code is being created
     val name = readCircleName(selected)
     _uiState.update {
       it.copy(
