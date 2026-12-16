@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.createIntivation
 
@@ -10,12 +11,14 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -132,10 +135,46 @@ class CreateInvitationScreenTest {
   }
 
   @Test
-  fun disablesCreateWhileLoadingCircle() {
-    setScreen(viewModel(CreateInvitationUIState(isLoadingCircle = true)))
+  fun whileLoading_keepsTheCreateButtonAndPutsTheSpinnerWhereTheTitleAndListGo() {
+    val state =
+        MutableStateFlow(
+            CreateInvitationUIState(isLoadingCircle = true, isLoadingInvitations = true)
+        )
+    setScreen(viewModel = mockk(relaxed = true) { every { uiState } returns state })
 
+    composeTestRule
+        .onNodeWithTag(CreateInvitationTestTags.TITLE)
+        .assertTextEquals(string(R.string.createInvitationTitle))
+    composeTestRule
+        .onNodeWithTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU)
+        .assertIsDisplayed()
+    // The create button stays; it was only disabled before this PR
     composeTestRule.onNodeWithTag(CreateInvitationTestTags.CREATE_CARD).assertIsNotEnabled()
+    composeTestRule.onNodeWithTag(CreateInvitationTestTags.USAGE_TEXT).assertIsDisplayed()
+    // Spinners replace the card title and the list; not the fallback title or "no invitation yet"
+    composeTestRule.onAllNodesWithTag(CreateInvitationTestTags.LOADING).assertCountEquals(2)
+    composeTestRule.onNodeWithTag(CreateInvitationTestTags.CIRCLE_NAME).assertDoesNotExist()
+    composeTestRule.onNodeWithText(string(R.string.createInvitationHeroTitle)).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(CreateInvitationTestTags.EMPTY_LIST).assertDoesNotExist()
+
+    // The name is known, but the list is not yet: create is enabled again; only the list spins
+    state.value =
+        CreateInvitationUIState(circleName = "Grandma's circle", isLoadingInvitations = true)
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(CreateInvitationTestTags.CIRCLE_NAME)
+        .assertTextEquals(string(R.string.createInvitationForCircle, "Grandma's circle"))
+    composeTestRule.onNodeWithTag(CreateInvitationTestTags.CREATE_CARD).assertIsEnabled()
+    composeTestRule.onAllNodesWithTag(CreateInvitationTestTags.LOADING).assertCountEquals(1)
+    composeTestRule.onNodeWithTag(CreateInvitationTestTags.EMPTY_LIST).assertDoesNotExist()
+
+    state.value = state.value.copy(isLoadingInvitations = false)
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(CreateInvitationTestTags.LOADING).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(CreateInvitationTestTags.EMPTY_LIST)
+        .assertTextEquals(string(R.string.createInvitationListEmpty))
+    composeTestRule.onNodeWithTag(CreateInvitationTestTags.CREATE_CARD).assertIsEnabled()
   }
 
   @Test

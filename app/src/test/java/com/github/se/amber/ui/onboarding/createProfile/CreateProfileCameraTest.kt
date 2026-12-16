@@ -111,7 +111,7 @@ class CreateProfileCameraTest {
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.createProfileErrorCamera))
+        .assertTextEquals(string(R.string.photoErrorCamera))
     assertFalse(viewModel.uiState.value.isPhotoBusy)
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     composeTestRule.waitForIdle()
@@ -123,7 +123,7 @@ class CreateProfileCameraTest {
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.createProfileErrorCamera))
+        .assertTextEquals(string(R.string.photoErrorCamera))
     assertEquals(listOf("content://capture/1", "content://capture/2"), camera.discarded)
   }
 

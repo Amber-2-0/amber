@@ -2,7 +2,6 @@
     <!-- App: brand and activity names, the same in every language -->
     <string name="app_name" translatable="false">AmberApp</string>
     <string name="title_activity_main" translatable="false">Amber</string>
-    <string name="title_activity_second" translatable="false">SecondActivity</string>
 
     <!-- Navigation -->
     <string name="navigationTabHome">Home</string>
@@ -142,9 +141,11 @@
     <string name="createProfileErrorPermissionDenied">You don\'t have permission to save your profile.</string>
     <string name="createProfileErrorUnknown">Couldn\'t create your profile. Please try again.</string>
     <string name="createProfileErrorCannotPreparePhoto">This photo can\'t be used. Choose a different one.</string>
-    <string name="createProfileErrorPhoto">Couldn\'t save your photo. Please try again.</string>
     <string name="createProfileErrorRemovePhoto">Couldn\'t remove your photo. Please try again.</string>
-    <string name="createProfileErrorCamera">Couldn\'t open the camera.</string>
+
+    <!-- Shared photo errors (create profile, add-person draft) -->
+    <string name="photoErrorKeep">Couldn\'t save your photo. Please try again.</string>
+    <string name="photoErrorCamera">Couldn\'t open the camera.</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">New community</string>
@@ -836,7 +837,6 @@
     <string name="savedPlacesErrorLoad">Failed to load the saved places.</string>
     <string name="savedPlacesErrorSave">Failed to save the place.</string>
     <string name="savedPlacesErrorDelete">Failed to delete the place.</string>
-    <string name="savedPlacesErrorSearch">Couldn\'t search for the address. Check your connection.</string>
     <string name="savedPlacesErrorSearchFailed">Couldn\'t search for the address. Try again later.</string>
     <string name="savedPlacesErrorStopped">The list stopped updating. Tap Retry before changing a place.</string>
 

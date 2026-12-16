@@ -1,9 +1,9 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Grok Build.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -34,17 +34,19 @@ import com.github.se.amber.data.media.picture.reader
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
-import com.github.se.amber.model.circle.displayNameOf
 import com.github.se.amber.model.circle.taggableIds
-import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.location.pickablePlaces
+import com.github.se.amber.ui.common.people.uploadPeopleOptions
 import com.github.se.amber.ui.utils.UiText
 import java.io.File
+import java.time.Clock
+import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -65,7 +67,14 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+
+/**
+ * The date a new media starts with: the current year, without a month or a day.
+ *
+ * @param clock gives the current year. Defaults to the phone's.
+ */
+internal fun currentYearDate(clock: Clock = Clock.systemDefaultZone()): MemoryDate =
+    MemoryDate(LocalDate.now(clock).year)
 
 /**
  * Manages the state and user actions common to every upload screen (text, picture, audio): loading
@@ -88,6 +97,8 @@ import kotlinx.coroutines.withContext
  * @param capturedPictureSource Creates, reads and discards camera files for the add-person draft.
  * @param cleanupScope Where [cancel] finishes its cleanup. It is not the ViewModel's own scope,
  *   which ends as soon as the screen is left, and cancel is usually followed by leaving the screen.
+ * @param clock Gives the current time and time zone, e.g. for [defaultDate] and the creation time
+ *   of a media. Defaults to the phone's.
  * @param ioDispatcher Dispatcher used to delete a gallery draft file that is no longer needed.
  * @param connectivityMonitor Tells whether an add-person photo can be sent. Null uses the app's,
  *   built only when a person with a photo is added.
@@ -107,9 +118,14 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     pictureReader: SelectedPictureReader? = null,
     capturedPictureSource: CapturedPictureSource? = null,
     private val cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    protected val clock: Clock = Clock.systemDefaultZone(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     connectivityMonitor: ConnectivityMonitor? = null,
 ) : ViewModel() {
+  /** The date shown when none is picked: the current year. */
+  val defaultDate: MemoryDate
+    get() = currentYearDate(clock)
+
   /**
    * Resolved only when an add-person photo is chosen or uploaded, so subclass unit tests that never
    * touch that path do not need Firebase.
@@ -119,7 +135,11 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     connectivityMonitor ?: ConnectivityMonitorProvider.default.monitor
   }
   private val personPictureReader by lazy { pictureReader ?: reader }
-  private val personCaptures by lazy { capturedPictureSource ?: capturedPersonPictures }
+  // Share the lazy source with the draft so gallery-only edits never initialize the camera.
+  private val personCaptures = lazy { capturedPictureSource ?: capturedPersonPictures }
+  private val personPhotoDraft = lazy {
+    PersonPhotoDraft(personCaptures, cleanupScope, ioDispatcher)
+  }
 
   /** Writable state, for the subclass to update its own fields. */
   protected val _uiState = MutableStateFlow(initialState)
@@ -129,6 +149,11 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
         setErrorMsg(it)
       }
   val careCircle: StateFlow<CareCircle?> = uploadCircle.circle
+  /**
+   * Whether the people who can be tagged are still loading (the circle, then its members'
+   * profiles). False once they are loaded or the circle failed to load.
+   */
+  val isLoadingPeople: StateFlow<Boolean> = uploadCircle.isLoading
   /**
    * “Upload finished, navigate away” is an event: it should happen once and then be gone. A Channel
    * is built for that.
@@ -146,23 +171,6 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    */
   val personCaptureRequests: Flow<String> = personCaptureRequestsChannel.receiveAsFlow()
 
-  /**
-   * Local file kept as the optional add-person photo until [addPerson] uploads it with
-   * [PersonPhotoRepository.setPhoto]. Not the signed-in user's pending onboarding photo.
-   */
-  private var personPhotoDraftFile: File? = null
-
-  /**
-   * Capture URI whose picture is the current add-person draft, or null when it is a gallery file.
-   */
-  private var personPhotoDraftCaptureUri: String? = null
-
-  /**
-   * Capture URI handed to the camera that has not come back yet, so [onCleared] can discard it if
-   * the screen goes away before the result.
-   */
-  private var personPhotoInFlightCapture: String? = null
-
   // id -> label shown on the "who is involved" chips.
   // All the names in the care circle are clickable, using chips.
   // This prevents spelling mistakes and the omission of separators, making the code more robust.
@@ -171,19 +179,12 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * circle and its members' profiles are loaded, so no chip shows a placeholder while loading.
    *
    * A name is user data ([UiText.Dynamic]); a member whose profile can't be read is labelled with
-   * [unknownMemberLabel], which is app text.
+   * [com.github.se.amber.ui.common.people.unknownMemberLabel], which is app text.
    */
   val involvedOptions: StateFlow<Map<String, UiText>> =
       combine(careCircle, uploadCircle.members) { circle, members ->
             if (circle == null || members == null) emptyMap()
-            else {
-              val viewerUid = authRepo.currentUser?.uid
-              var unknownCount = 0
-              circle.taggableIds().associateWith { id ->
-                circle.displayNameOf(id, viewerUid, members)?.let { UiText.Dynamic(it) }
-                    ?: unknownMemberLabel(++unknownCount)
-              }
-            }
+            else circle.uploadPeopleOptions(members, authRepo.currentUser?.uid)
           }
           .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
@@ -440,12 +441,13 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   }
 
   /**
-   * Picks one of the suggested real places as where the media was made.
+   * Picks one of the suggested real places as where the media was made. The media stores the
+   * address as the place name, so [FoundPlace.withAddressAsName] is applied here.
    *
    * @param place One of [MediaLocationUIState.suggestions].
    */
-  fun selectPlace(place: GeoLocation) {
-    locationField.select(place)
+  fun selectPlace(place: FoundPlace) {
+    locationField.select(place.withAddressAsName())
   }
 
   /**
@@ -499,7 +501,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
 
   fun dismissAddPerson() {
     if (_uiState.value.common.isAddingPerson) return
-    clearPersonPhotoDraft()
+    if (personPhotoDraft.isInitialized()) personPhotoDraft.value.clear()
     updateCommon {
       it.copy(
           isAddPersonOpen = false,
@@ -559,7 +561,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
       try {
         val file = personPictureReader.read(uri).file
         if (!_uiState.value.common.isAddPersonOpen) {
-          deletePersonPhotoFile(file)
+          personPhotoDraft.value.deleteFile(file)
           return@launch
         }
         rememberPersonPhotoDraft(file = file, captureUri = null)
@@ -582,12 +584,12 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     if (!tryStartPersonPhotoBusy()) return
     viewModelScope.launch {
       try {
-        val uri = personCaptures.newCaptureUri(keeping = personPhotoDraftCaptureUri)
+        val uri = personCaptures.value.newCaptureUri(keeping = personPhotoDraft.value.captureUri)
         if (!_uiState.value.common.isAddPersonOpen) {
-          cleanupScope.launch { discardPersonCapture(uri) }
+          cleanupScope.launch { personPhotoDraft.value.discardCapture(uri) }
           return@launch
         }
-        personPhotoInFlightCapture = uri
+        personPhotoDraft.value.markInFlight(uri)
         personCaptureRequestsChannel.send(uri)
       } catch (e: CancellationException) {
         updateCommon { it.copy(isPersonPhotoBusy = false) }
@@ -597,7 +599,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
         updateCommon {
           it.copy(
               isPersonPhotoBusy = false,
-              personPhotoErrorMsgRes = R.string.createProfileErrorPhoto,
+              personPhotoErrorMsgRes = R.string.photoErrorKeep,
           )
         }
       }
@@ -611,24 +613,23 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * @param uri a URI sent through [personCaptureRequests].
    */
   fun onPersonPictureCaptured(uri: String) {
-    if (personPhotoInFlightCapture != uri) return
-    personPhotoInFlightCapture = null
+    if (!personPhotoDraft.value.consumeInFlight(uri)) return
     if (!acceptPersonPhotoResult()) {
-      viewModelScope.launch { discardPersonCapture(uri) }
+      viewModelScope.launch { personPhotoDraft.value.discardCapture(uri) }
       return
     }
     viewModelScope.launch {
       try {
-        val file = personCaptures.read(uri).file
+        val file = personCaptures.value.read(uri).file
         if (!_uiState.value.common.isAddPersonOpen) {
-          cleanupScope.launch { discardPersonCapture(uri) }
+          cleanupScope.launch { personPhotoDraft.value.discardCapture(uri) }
           return@launch
         }
         rememberPersonPhotoDraft(file = file, captureUri = uri)
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
-        discardPersonCapture(uri)
+        personPhotoDraft.value.discardCapture(uri)
         showPersonPhotoError(e)
       } finally {
         updateCommon { it.copy(isPersonPhotoBusy = false) }
@@ -643,11 +644,10 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * @param uri a URI sent through [personCaptureRequests].
    */
   fun onPersonCaptureCancelled(uri: String) {
-    if (personPhotoInFlightCapture != uri) return
-    personPhotoInFlightCapture = null
+    if (!personPhotoDraft.value.consumeInFlight(uri)) return
     viewModelScope.launch {
       try {
-        discardPersonCapture(uri)
+        personPhotoDraft.value.discardCapture(uri)
       } finally {
         updateCommon { it.copy(isPersonPhotoBusy = false) }
       }
@@ -660,9 +660,9 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * @param uri a URI sent through [personCaptureRequests].
    */
   fun onPersonCameraUnavailable(uri: String) {
-    if (personPhotoInFlightCapture != uri) return
+    if (personPhotoDraft.value.inFlightCapture != uri) return
     Log.e(TAG, "Couldn't open the camera for the add-person photo")
-    updateCommon { it.copy(personPhotoErrorMsgRes = R.string.createProfileErrorCamera) }
+    updateCommon { it.copy(personPhotoErrorMsgRes = R.string.photoErrorCamera) }
     onPersonCaptureCancelled(uri)
   }
 
@@ -696,7 +696,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     }
     // The photo upload waits for the server and can't be queued. Offline it would fail after a
     // minute, once the person is saved, and its draft would be lost. Keep the dialog as it is.
-    if (personPhotoDraftFile != null && !connectivity.isOnline.value) {
+    if (personPhotoDraft.value.file != null && !connectivity.isOnline.value) {
       setErrorMsg(MediaViewModelErrorMessage.PERSON_PHOTO_OFFLINE.messageRes)
       return
     }
@@ -715,7 +715,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
             .onSuccess { person ->
               uploadCircle.addSaved(person)
               val photoErrorMsgRes = uploadPersonPhotoDraft(loaded, person.id)
-              clearPersonPhotoDraft()
+              personPhotoDraft.value.clear()
               updateCommon {
                 it.copy(
                     isAddPersonOpen = false,
@@ -784,7 +784,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    * @return toastable string resource id, or null when there is no draft or upload succeeded.
    */
   private suspend fun uploadPersonPhotoDraft(circle: CareCircle, personId: String): Int? {
-    val draft = personPhotoDraftFile ?: return null
+    val draft = personPhotoDraft.value.file ?: return null
     val error =
         try {
           photos.setPhoto(circle, personId, draft).exceptionOrNull()
@@ -800,63 +800,14 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
 
   /**
    * Keeps a picture as the local draft preview, replacing any previous draft. The previous draft is
-   * deleted on [cleanupScope].
+   * deleted by [PersonPhotoDraft] on [cleanupScope].
    *
    * @param file the local copy of the picture, shown as the preview.
    * @param captureUri the add-person capture behind [file], or null when it came from the gallery.
    */
   private fun rememberPersonPhotoDraft(file: File, captureUri: String?) {
-    val previousCapture = personPhotoDraftCaptureUri
-    val previousFile = personPhotoDraftFile
-    personPhotoDraftCaptureUri = captureUri
-    personPhotoDraftFile = file
+    personPhotoDraft.value.remember(file = file, captureUri = captureUri)
     updateCommon { it.copy(personPhotoPreviewPath = file.path, personPhotoErrorMsgRes = null) }
-    cleanupScope.launch {
-      if (previousCapture != null && previousCapture != captureUri) {
-        discardPersonCapture(previousCapture)
-      } else if (previousCapture == null && previousFile != null && previousFile != file) {
-        deletePersonPhotoFile(previousFile)
-      }
-    }
-  }
-
-  /** Clears draft references and deletes the local files on [cleanupScope]. */
-  private fun clearPersonPhotoDraft() {
-    val inFlight = personPhotoInFlightCapture
-    val capture = personPhotoDraftCaptureUri
-    val file = personPhotoDraftFile
-    personPhotoInFlightCapture = null
-    personPhotoDraftCaptureUri = null
-    personPhotoDraftFile = null
-    cleanupScope.launch {
-      if (inFlight != null && inFlight != capture) discardPersonCapture(inFlight)
-      if (capture != null) discardPersonCapture(capture)
-      else if (file != null) deletePersonPhotoFile(file)
-    }
-  }
-
-  /**
-   * Deletes an add-person capture. A failure is only logged: the user can't act.
-   *
-   * @param uri the capture URI returned by [CapturedPictureSource.newCaptureUri].
-   */
-  private suspend fun discardPersonCapture(uri: String) {
-    try {
-      personCaptures.discard(uri)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Log.e(TAG, "Couldn't discard the add-person capture", e)
-    }
-  }
-
-  /**
-   * Deletes a gallery draft on [ioDispatcher].
-   *
-   * @param file the local copy of the gallery picture to delete.
-   */
-  private suspend fun deletePersonPhotoFile(file: File) {
-    withContext(ioDispatcher) { file.delete() }
   }
 
   /**
@@ -871,7 +822,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
 
   /** Deletes the optional add-person draft when the screen leaves. */
   override fun onCleared() {
-    clearPersonPhotoDraft()
+    if (personPhotoDraft.isInitialized()) personPhotoDraft.value.clear()
   }
 
   private companion object {
@@ -885,5 +836,5 @@ private fun Throwable.personPhotoErrorMessage(): Int =
     if (this is PersonPhotoError.CannotPreparePhoto) {
       R.string.createProfileErrorCannotPreparePhoto
     } else {
-      R.string.createProfileErrorPhoto
+      R.string.photoErrorKeep
     }

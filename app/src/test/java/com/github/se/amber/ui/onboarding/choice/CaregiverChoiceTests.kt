@@ -2,6 +2,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.choice
 
@@ -19,6 +20,7 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -37,20 +39,26 @@ class CaregiverChoiceUITests {
   private var backCount = 0
 
   private fun profileRepository(displayName: String = "Sahra"): ProfileRepository =
+      profileRepository {
+        Result.success(
+            UserProfile(
+                uid = "uid",
+                role = Role.CAREGIVER,
+                person = Person(id = "uid", firstName = displayName, lastName = "Hopper"),
+            ),
+        )
+      }
+
+  private fun profileRepository(
+      currentProfile: suspend () -> Result<UserProfile?>
+  ): ProfileRepository =
       object : ProfileRepository {
         override suspend fun createProfile(person: Person, role: Role) = Result.success(Unit)
 
         override suspend fun updateOnboardingProfile(person: Person, role: Role) =
             Result.success(Unit)
 
-        override suspend fun getCurrentProfile() =
-            Result.success(
-                UserProfile(
-                    uid = "uid",
-                    role = Role.CAREGIVER,
-                    person = Person(id = "uid", firstName = displayName, lastName = "Hopper"),
-                ),
-            )
+        override suspend fun getCurrentProfile() = currentProfile()
 
         override suspend fun getProfile(uid: String) = Result.success(null)
       }
@@ -171,6 +179,45 @@ class CaregiverChoiceUITests {
     composeTestRule
         .onNodeWithTag(CaregiverChoiceTestTags.WELCOME_HEADER)
         .assertTextEquals(context.getString(R.string.caregiverChoiceWelcomeName, "Sahra"))
+  }
+
+  @Test
+  fun whileTheNameLoads_onlyTheIndicatorReplacesTheWelcome() {
+    val profile = CompletableDeferred<Result<UserProfile?>>()
+    setScreen(
+        viewModel =
+            CaregiverChoiceViewModel(profileRepository = profileRepository { profile.await() })
+    )
+
+    composeTestRule.onNodeWithTag(CaregiverChoiceTestTags.LOADING).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(CaregiverChoiceTestTags.WELCOME_HEADER).assertDoesNotExist()
+    // The question and the choices don't depend on the name, so they show at once
+    composeTestRule.onNodeWithTag(CaregiverChoiceTestTags.QUESTION).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(CaregiverChoiceTestTags.CREATE_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(CaregiverChoiceTestTags.JOIN_BUTTON).assertIsDisplayed()
+
+    profile.complete(Result.success(UserProfile(uid = "uid", person = Person(firstName = "Sahra"))))
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(CaregiverChoiceTestTags.LOADING).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(CaregiverChoiceTestTags.WELCOME_HEADER)
+        .assertTextEquals(context.getString(R.string.caregiverChoiceWelcomeName, "Sahra"))
+  }
+
+  @Test
+  fun whenTheNameFailsToLoad_theWelcomeShowsAlone() {
+    setScreen(
+        viewModel =
+            CaregiverChoiceViewModel(
+                profileRepository = profileRepository { Result.failure(Exception("offline")) }
+            )
+    )
+
+    composeTestRule.onNodeWithTag(CaregiverChoiceTestTags.LOADING).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(CaregiverChoiceTestTags.WELCOME_HEADER)
+        .assertTextEquals(context.getString(R.string.caregiverChoiceWelcome))
   }
 
   @Test

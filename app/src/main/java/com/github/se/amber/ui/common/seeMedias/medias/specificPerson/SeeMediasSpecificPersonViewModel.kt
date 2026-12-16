@@ -1,6 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
@@ -22,12 +23,22 @@ import com.github.se.amber.ui.common.seeMedias.audios.AudioPlaybackController
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasViewModel
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+
+/** The name of the person in the title: still being looked up, or looked up. */
+sealed interface PersonNameState {
+  data object Loading : PersonNameState
+
+  /** The lookup is over: [name] is null when the person could not be found. */
+  data class Loaded(val name: String?) : PersonNameState
+}
 
 /**
  * Loads the approved medias (pictures, audios...) in which the person [personId] is credited.
@@ -64,8 +75,12 @@ class SeeMediasSpecificPersonViewModel(
   /** Playback state of each audio card, by media ID. */
   val playbackStates: StateFlow<Map<String, AudioPlaybackState>> = playback.playbackStates
 
-  /** Name of the person shown in the title; null until it is known. */
-  val personName: StateFlow<String?> =
+  /**
+   * Name of the person shown in the title. [PersonNameState.Loading] until the circle is loaded and
+   * the name looked up in it, and again while the name of a new circle is looked up.
+   */
+  @OptIn(ExperimentalCoroutinesApi::class)
+  val personName: StateFlow<PersonNameState> =
       uiState
           .map { state ->
             when (state) {
@@ -77,8 +92,11 @@ class SeeMediasSpecificPersonViewModel(
           .filterNotNull()
           // The circle is republished at each media update: look the name up once per circle
           .distinctUntilChangedBy { it.id }
-          .map { circle -> loadPersonName(circle) }
-          .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+          .transformLatest { circle ->
+            emit(PersonNameState.Loading)
+            emit(PersonNameState.Loaded(loadPersonName(circle)))
+          }
+          .stateIn(viewModelScope, SharingStarted.Eagerly, PersonNameState.Loading)
 
   init {
     load()

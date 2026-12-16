@@ -2,9 +2,9 @@
 // Modified by LaMaier, with the assistance of Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.choice
 
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -54,6 +55,7 @@ object CaregiverChoiceTestTags {
   const val CREATE_BUTTON = "caregiver_choice_create_button"
   const val JOIN_BUTTON = "caregiver_choice_join_button"
   const val INFORMATION = "caregiver_choice_information_text"
+  const val LOADING = "caregiver_choice_loading"
 }
 
 /**
@@ -106,15 +108,20 @@ fun CaregiverChoiceScreen(
           verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_BIG),
       ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-          Text(
-              modifier = Modifier.testTag(CaregiverChoiceTestTags.WELCOME_HEADER),
-              text =
-                  if (uiState.displayName.isEmpty()) stringResource(R.string.caregiverChoiceWelcome)
-                  else stringResource(R.string.caregiverChoiceWelcomeName, uiState.displayName),
-              style = MaterialTheme.typography.headlineSmall,
-              color = MaterialTheme.colorScheme.onBackground,
-              textAlign = TextAlign.Center,
-          )
+          if (uiState.isLoading) {
+            CircularProgressIndicator(modifier = Modifier.testTag(CaregiverChoiceTestTags.LOADING))
+          } else {
+            Text(
+                modifier = Modifier.testTag(CaregiverChoiceTestTags.WELCOME_HEADER),
+                text =
+                    if (uiState.displayName.isEmpty())
+                        stringResource(R.string.caregiverChoiceWelcome)
+                    else stringResource(R.string.caregiverChoiceWelcomeName, uiState.displayName),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+            )
+          }
           Text(
               modifier = Modifier.testTag(CaregiverChoiceTestTags.QUESTION),
               text = stringResource(R.string.caregiverChoiceQuestion),

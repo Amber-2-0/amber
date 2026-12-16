@@ -141,9 +141,11 @@
     <string name="createProfileErrorPermissionDenied">Vous n\'avez pas l\'autorisation d\'enregistrer votre profil.</string>
     <string name="createProfileErrorUnknown">Impossible de créer votre profil. Veuillez réessayer.</string>
     <string name="createProfileErrorCannotPreparePhoto">Cette photo ne peut pas être utilisée. Choisissez-en une autre.</string>
-    <string name="createProfileErrorPhoto">Impossible d\'enregistrer votre photo. Veuillez réessayer.</string>
     <string name="createProfileErrorRemovePhoto">Impossible de supprimer votre photo. Veuillez réessayer.</string>
-    <string name="createProfileErrorCamera">Impossible d\'ouvrir l\'appareil photo.</string>
+
+    <!-- Shared photo errors (create profile, add-person draft) -->
+    <string name="photoErrorKeep">Impossible d\'enregistrer votre photo. Veuillez réessayer.</string>
+    <string name="photoErrorCamera">Impossible d\'ouvrir l\'appareil photo.</string>
 
     <!-- CreateCareCircle -->
     <string name="createCareCircleTitle">Nouvelle communauté</string>
@@ -857,7 +859,6 @@
     <string name="savedPlacesErrorLoad">Impossible de charger les lieux enregistrés.</string>
     <string name="savedPlacesErrorSave">Impossible d\'enregistrer le lieu.</string>
     <string name="savedPlacesErrorDelete">Impossible de supprimer le lieu.</string>
-    <string name="savedPlacesErrorSearch">Impossible de rechercher l\'adresse. Vérifiez votre connexion.</string>
     <string name="savedPlacesErrorSearchFailed">Impossible de rechercher l\'adresse. Réessayez plus tard.</string>
     <string name="savedPlacesErrorStopped">La liste ne se met plus à jour. Touchez Réessayer avant de modifier un lieu.</string>
 </resources>

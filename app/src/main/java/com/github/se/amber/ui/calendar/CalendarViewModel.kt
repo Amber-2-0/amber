@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from Codex.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -14,7 +15,6 @@ import com.github.se.amber.model.appointment.Appointment
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,16 +44,15 @@ data class CalendarUIState(
  * ViewModel of [Calendar]: it owns the displayed month, the month navigation and the days that have
  * an appointment.
  *
- * @param initialMonth the month displayed first. Defaults to the current month.
- * @param zone the time zone the days are counted in. Defaults to the phone's.
- * @param clock supplies the current day in [zone]. Injectable for deterministic tests.
  * @param appointmentsObserver watches the appointments of the signed-in user.
+ * @param clock gives the current day, and the time zone the days are counted in. Defaults to the
+ *   phone's.
+ * @param initialMonth the month displayed first. Defaults to the current month.
  */
 class CalendarViewModel(
-    initialMonth: YearMonth = YearMonth.now(),
-    private val zone: ZoneId = ZoneId.systemDefault(),
     private val appointmentsObserver: UserAppointmentsObserver = UserAppointmentsObserver(),
-    private val clock: Clock = Clock.system(zone),
+    private val clock: Clock = Clock.systemDefaultZone(),
+    initialMonth: YearMonth = YearMonth.now(clock),
 ) : ViewModel() {
 
   private val _uiState =
@@ -119,7 +118,7 @@ class CalendarViewModel(
   private fun showAppointments(appointments: List<Appointment>) {
     _uiState.update {
       it.copy(
-          appointmentDays = appointmentDays(appointments, it.month, zone),
+          appointmentDays = appointmentDays(appointments, it.month, clock.zone),
           errorMsgRes = null,
       )
     }

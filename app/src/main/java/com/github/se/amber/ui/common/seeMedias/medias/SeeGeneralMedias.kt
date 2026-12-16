@@ -1,6 +1,8 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.medias
@@ -79,9 +81,9 @@ data class SeeGeneralMediasConfig(
  * "See medias" screens, for patients and caregivers. Each item is its media ([itemContent])
  * followed by its [MediaCard].
  *
- * The bottom bar follows the role of the user. The role is only known once the profile is loaded,
- * so the bar is hidden in the Loading state, and in a blocking error that happened before the
- * profile was loaded. Until then the patient layout is used.
+ * The title and the bottom bar follow the role of the user. The role is only known once the profile
+ * is loaded, so they are hidden in the Loading state, and in a blocking error that happened before
+ * the profile was loaded. That error's Retry button falls back on the patient layout.
  *
  * [uiState], [config] and [itemContent] have no default value on purpose: there is no sensible
  * state to show, no texts that fit every kind of media, and the general screen cannot draw a media
@@ -128,7 +130,7 @@ fun <T : MediaItem> SeeGeneralMedias(
   var cardErrorRes by rememberSaveable { mutableStateOf<Int?>(null) }
 
   // The role is known once the profile is loaded, in every state but Loading, and in a blocking
-  // error that happened after it. Until then the patient layout is shown.
+  // error that happened after it. Nothing role-specific is drawn until then.
   val roleFromState: Boolean? =
       when (uiState) {
         is SeeGeneralMediasUIState.Content -> uiState.isPatient
@@ -136,16 +138,17 @@ fun <T : MediaItem> SeeGeneralMedias(
         is SeeGeneralMediasUIState.BlockingError -> uiState.isPatient
         is SeeGeneralMediasUIState.Loading -> null
       }
-  val isRoleKnown = roleFromState != null
-  val isPatient = roleFromState ?: true
 
-  // The error of the state has priority, so there is never more than one popup
-  (errorMsgRes ?: cardErrorRes)?.let { shownErrorRes ->
-    PopupDialogForErrors(
-        errorMsgRes = shownErrorRes,
-        onDismiss = { if (errorMsgRes != null) onErrorDismissed() else cardErrorRes = null },
-        isPatient = isPatient,
-    )
+  // The error of the state has priority, so there is never more than one popup. Both errors only
+  // come with Empty or Content, where the role is known
+  if (roleFromState != null) {
+    (errorMsgRes ?: cardErrorRes)?.let { shownErrorRes ->
+      PopupDialogForErrors(
+          errorMsgRes = shownErrorRes,
+          onDismiss = { if (errorMsgRes != null) onErrorDismissed() else cardErrorRes = null },
+          isPatient = roleFromState,
+      )
+    }
   }
 
   Scaffold(
@@ -153,18 +156,18 @@ fun <T : MediaItem> SeeGeneralMedias(
         CancelTopBar(
             title = stringResource(config.titleRes, *titleArgs.toTypedArray()),
             titleTestTag = config.titleTag,
-            isPatient = isPatient,
-            showTitle = isRoleKnown,
+            isPatient = roleFromState == true,
+            showTitle = roleFromState != null,
             action = TopNavigationAction.GO_BACK,
             onBackClick = onBackClick,
         )
       },
       bottomBar = {
-        if (isRoleKnown) {
+        if (roleFromState != null) {
           BottomNavigationMenu(
-              selectedTab = if (isPatient) PatientTab.SeeMedias else CaregiverTab.Upload,
+              selectedTab = if (roleFromState) PatientTab.SeeMedias else CaregiverTab.Upload,
               onTabSelected = onTabSelected,
-              tabs = if (isPatient) PatientTab.patientTabs else CaregiverTab.caregiverTabs,
+              tabs = if (roleFromState) PatientTab.patientTabs else CaregiverTab.caregiverTabs,
               modifier = Modifier.testTag(BottomNavigationMenuTestTags.BOTTOM_NAVIGATION_MENU),
           )
         }
@@ -198,11 +201,10 @@ fun <T : MediaItem> SeeGeneralMedias(
                   color = MaterialTheme.colorScheme.error,
                   style = MaterialTheme.typography.titleLarge,
               )
-              if (isPatient) {
-                DisplayPatientButton(
-                    text = stringResource(R.string.seeMediasRetry),
-                    onClick = onRetry,
-                )
+              // Without a role (the profile failed to load), the larger patient button is the
+              // fallback
+              if (uiState.isPatient != false) {
+                DisplayPatientButton(text = stringResource(R.string.seeMediasRetry), onClick = onRetry)
               } else {
                 DisplayCaregiverButton(
                     text = stringResource(R.string.seeMediasRetry),
