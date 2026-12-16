@@ -1,5 +1,6 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -543,6 +544,7 @@ class AppointmentDetailsDeleteViewModelTest {
               authRepo = { signedIn.authRepo },
               profileRepo = { signedIn.profileRepo },
               activeCircleRepo = { signedIn.activeCircleRepo },
+              careCircleRepo = { signedIn.careCircleRepo },
               clock = utcClock,
               connectivityMonitor = { connectivity },
           )

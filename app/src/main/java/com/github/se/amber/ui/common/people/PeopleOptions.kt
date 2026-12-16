@@ -3,11 +3,15 @@
 package com.github.se.amber.ui.common.people
 
 import com.github.se.amber.R
+import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.circle.displayNameOf
 import com.github.se.amber.model.circle.taggableIds
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.ui.utils.UiText
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /**
  * Label of the [number]-th member (from 1) whose profile could not be read, so that several of them
@@ -48,3 +52,13 @@ fun CareCircle.peopleOptions(
         ?: unknownMemberLabel(++unknownCount)
   }
 }
+
+/** Reads the profiles of [uids]. A uid whose profile can't be read is left out. */
+suspend fun ProfileRepository.peopleOf(uids: Collection<String>): Map<String, Person> =
+    coroutineScope {
+      uids
+          .map { uid -> async { getProfile(uid).getOrNull()?.let { uid to it.person } } }
+          .awaitAll()
+          .filterNotNull()
+          .toMap()
+    }

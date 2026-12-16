@@ -3,10 +3,16 @@
 package com.github.se.amber.ui.common.people
 
 import com.github.se.amber.R
+import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
+import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.utils.UiText
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Unit tests for shared people-option helpers used by upload and appointments. */
@@ -61,5 +67,30 @@ class PeopleOptionsTest {
   @Test
   fun unknownMemberLabelIsAppText() {
     assertEquals(UiText.Resource(R.string.unknownMember, listOf(3)), unknownMemberLabel(3))
+  }
+
+  @Test
+  fun peopleOfReadsProfilesAndSkipsFailures() = runTest {
+    val profileRepo = mockk<ProfileRepository>()
+    coEvery { profileRepo.getProfile("alice") } returns
+        Result.success(
+            UserProfile(
+                uid = "alice",
+                circleIds = listOf("c1"),
+                person = Person(id = "alice", firstName = "Alice"),
+            )
+        )
+    coEvery { profileRepo.getProfile("ghost") } returns Result.failure(RuntimeException("gone"))
+
+    assertEquals(
+        mapOf("alice" to Person(id = "alice", firstName = "Alice")),
+        profileRepo.peopleOf(listOf("alice", "ghost")),
+    )
+  }
+
+  @Test
+  fun peopleOfWithNoUidsIsEmpty() = runTest {
+    val profileRepo = mockk<ProfileRepository>()
+    assertTrue(profileRepo.peopleOf(emptyList()).isEmpty())
   }
 }

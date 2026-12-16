@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -28,6 +29,7 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.calendar.toEpochMillis
+import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.ATTENDEES
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.CLOSE_BUTTON
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DATE
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DELETE_BUTTON
@@ -84,6 +86,7 @@ class AppointmentDetailsTest {
           end = start.plusMinutes(45),
           location = UiText.Dynamic("Rue du Lac 3"),
           notes = UiText.Dynamic("Bring the X-rays"),
+          attendeeNames = emptyList(),
           reminderMinutesBefore = listOf(24 * 60, 60),
       )
 
@@ -114,6 +117,7 @@ class AppointmentDetailsTest {
           LOCATION,
           DIVIDER,
           NOTES,
+          ATTENDEES,
           REMINDERS,
       )
 
@@ -211,6 +215,7 @@ class AppointmentDetailsTest {
             end = null,
             location = null,
             notes = null,
+            attendeeNames = emptyList(),
             reminderMinutesBefore = emptyList(),
         )
     )
@@ -222,11 +227,23 @@ class AppointmentDetailsTest {
             TIME to R.string.appointmentDetailsNoTime,
             LOCATION to R.string.appointmentDetailsNoLocation,
             NOTES to R.string.appointmentDetailsNoNote,
+            ATTENDEES to R.string.appointmentDetailsNoAttendees,
             REMINDERS to R.string.appointmentDetailsNoReminder,
         )
         .forEach { (lineTag, textRes) ->
           textInLine(lineTag, resources.getString(textRes)).assertIsDisplayed()
         }
+  }
+
+  @Test
+  fun attendeesLineShowsEachName() {
+    setPopup(
+        filledState.copy(attendeeNames = listOf(UiText.Dynamic("Alex"), UiText.Dynamic("Blake")))
+    )
+    textInLine(ATTENDEES, "Alex").assertIsDisplayed()
+    textInLine(ATTENDEES, "Blake").assertIsDisplayed()
+    textInLine(ATTENDEES, resources.getString(R.string.appointmentDetailsNoAttendees))
+        .assertDoesNotExist()
   }
 
   @Test
@@ -434,6 +451,7 @@ class AppointmentDetailsTest {
             authRepo = { signedIn.authRepo },
             profileRepo = { signedIn.profileRepo },
             activeCircleRepo = { signedIn.activeCircleRepo },
+            careCircleRepo = { signedIn.careCircleRepo },
             clock = Clock.system(ZoneOffset.UTC),
         )
     viewModel.showAppointment(appointment)

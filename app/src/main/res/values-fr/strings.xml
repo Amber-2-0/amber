@@ -646,6 +646,7 @@
     <string name="addAppointmentDurationLabel">Durée</string>
     <string name="addAppointmentNoteLabel">Note - Optionnel</string>
     <string name="addAppointmentNotePlaceholder">Saisissez une note pour vous ou le personnage principal</string>
+    <string name="addAppointmentAttendeesTitle">Qui vient - facultatif</string>
     <string name="addAppointmentAddButton">Ajouter l\'événement</string>
     <string name="addAppointmentSuccess">Événement enregistré</string>
     <string name="addAppointmentErrorTitleEmpty">Le titre ne peut pas être vide</string>
@@ -826,6 +827,8 @@
     <string name="appointmentDetailsNoLocation">Aucun lieu indiqué</string>
     <string name="appointmentDetailsNotesIcon">Note</string>
     <string name="appointmentDetailsNoNote">Aucune note</string>
+    <string name="appointmentDetailsAttendeesIcon">Participants</string>
+    <string name="appointmentDetailsNoAttendees">Aucun participant</string>
     <string name="appointmentDetailsRemindersIcon">Rappels</string>
     <string name="appointmentDetailsNoReminder">Aucun rappel</string>
     <string name="appointmentDetailsRepeatIcon">Répétition</string>

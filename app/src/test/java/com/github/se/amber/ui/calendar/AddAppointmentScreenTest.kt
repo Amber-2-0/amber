@@ -1,9 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -40,10 +39,12 @@ import com.github.se.amber.ui.calendar.repeat.AppointmentRepeatTestTags
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
 import com.github.se.amber.ui.caregiver.DisplayCaregiverRemovableListTestTags
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
+import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.common.location.LocationFieldTestTags
 import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
+import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DateField
 import com.github.se.amber.ui.utils.picker.DatePickerTestTags
@@ -603,6 +604,48 @@ class AddAppointmentScreenTest {
         .performScrollTo()
         .assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddAppointmentTestTags.ADD_BUTTON).assertIsDisplayed()
+  }
+
+  @Test
+  fun attendeesPickerListsMembersWithoutAnAddPersonChip() {
+    val viewModel =
+        viewModel(
+            AddAppointmentUIState(
+                attendeeOptions =
+                    mapOf("user1" to UiText.Dynamic("Alex"), "user2" to UiText.Dynamic("Blake")),
+                attendeeIds = setOf("user1"),
+                isLoadingAttendees = false,
+            )
+        )
+    showScreen(viewModel)
+
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.SELECT_PERSON_INVOLVED)
+        .performScrollTo()
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.personInvolved("user1"))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.personInvolved("user2"))
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertDoesNotExist()
+
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.personInvolved("user2"))
+        .performClick()
+    verify { viewModel.toggleAttendee("user2") }
+  }
+
+  @Test
+  fun attendeesPickerIsHiddenWhenLoadingFailedWithNoOptions() {
+    val viewModel =
+        viewModel(AddAppointmentUIState(isLoadingAttendees = false, attendeeOptions = emptyMap()))
+    showScreen(viewModel)
+
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.SELECT_PERSON_INVOLVED)
+        .assertDoesNotExist()
   }
 
   @Test
