@@ -79,8 +79,7 @@ fun NavGraphBuilder.fakeSignInDestination(navigationActions: NavigationActions) 
  * logo, and no Google button and no terms at the bottom. A tap anywhere on it calls [onClick], with
  * no ripple.
  *
- * It has its own layout, so that the real sign-in screen stays unchanged. The bigger logo and the
- * removed terms come from the reviews of this screen in the group chat.
+ * It has its own layout, so that the real sign-in screen stays unchanged.
  *
  * @param onClick called on each tap.
  */
