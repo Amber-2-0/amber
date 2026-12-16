@@ -193,6 +193,7 @@
     <string name="caregiverParameterEnterInvitation">Enter invitation</string>
     <string name="caregiverParameterSignOut">Sign out</string>
     <string name="caregiverParameterDeleteAccount">Delete account</string>
+    <string name="caregiverParameterFakeSignIn">Show the sign-in screen</string>
 
     <!-- ChangeCareCircle -->
     <string name="changeCareCircleTitle">Switch community</string>
