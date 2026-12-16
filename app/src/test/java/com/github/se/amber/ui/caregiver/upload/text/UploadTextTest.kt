@@ -3,6 +3,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.caregiver.upload.UploadScreen
@@ -62,7 +64,8 @@ class UploadTextScreenTest {
 
   private val placeQuery = "Rue du Midi"
   private val placeAddress = "Rue du Midi 12, 1003 Lausanne"
-  private val suggestedPlace = GeoLocation(lat = 46.52, lng = 6.63, placeName = placeAddress)
+  private val suggestedPlace =
+      FoundPlace(GeoLocation(lat = 46.52, lng = 6.63, placeName = placeQuery), placeAddress)
 
   private fun string(id: Int): String =
       ApplicationProvider.getApplicationContext<Context>().getString(id)
@@ -188,7 +191,7 @@ class UploadTextScreenTest {
                           location =
                               MediaLocationUIState(
                                   query = placeAddress,
-                                  pickedPlace = suggestedPlace,
+                                  pickedPlace = suggestedPlace.withAddressAsName(),
                               )
                       )
               )

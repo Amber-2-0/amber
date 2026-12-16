@@ -986,11 +986,11 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     coVerify(exactly = 1) { placeRepo.searchNear("Lausanne", any()) }
-    assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(lausanne)), vm.uiState.value.common.location.suggestions)
   }
 
   @Test
-  fun eachPlaceFound_isSuggestedByItsAddress_orByItsNameWithoutOne_searchingAroundNothing() {
+  fun eachPlaceFoundKeepsItsNameAndAddress_searchingAroundNothing() {
     val migros = lausanne.copy(placeName = "Migros")
     coEvery { placeRepo.searchNear(any(), any()) } returns
         Result.success(listOf(FoundPlace(migros, LAUSANNE_ADDRESS), FoundPlace(geneva)))
@@ -999,7 +999,7 @@ class MediaViewModelTest {
     vm.searchPlace("Migros")
 
     assertEquals(
-        listOf(migros.copy(placeName = LAUSANNE_ADDRESS), geneva),
+        listOf(FoundPlace(migros, LAUSANNE_ADDRESS), FoundPlace(geneva)),
         vm.uiState.value.common.location.suggestions,
     )
     coVerify(exactly = 1) { placeRepo.searchNear("Migros", null) }
@@ -1045,7 +1045,7 @@ class MediaViewModelTest {
   fun selectPlaceKeepsTheRealPlaceAndShowsItsName() {
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
 
     val state = vm.uiState.value.common
     assertEquals(lausanne, state.location.pickedPlace)
@@ -1056,14 +1056,14 @@ class MediaViewModelTest {
   @Test
   fun selectPlaceIgnoresAPlaceWithoutCoordinates() {
     val vm = createViewModel()
-    vm.selectPlace(GeoLocation(placeName = "Grandma's house"))
+    vm.selectPlace(FoundPlace(GeoLocation(placeName = "Grandma's house")))
     assertNull(vm.uiState.value.common.location.pickedPlace)
   }
 
   @Test
   fun selectPlaceIgnoresAPlaceWithOnlyALatitude() {
     val vm = createViewModel()
-    vm.selectPlace(GeoLocation(lat = 46.52, placeName = "Lausanne"))
+    vm.selectPlace(FoundPlace(GeoLocation(lat = 46.52, placeName = "Lausanne")))
     assertNull(vm.uiState.value.common.location.pickedPlace)
   }
 
@@ -1071,7 +1071,7 @@ class MediaViewModelTest {
   fun aPickedPlaceWithoutNameLeavesTheFieldEmpty() {
     val vm = createViewModel()
     vm.searchPlace("46.52, 6.63")
-    vm.selectPlace(GeoLocation(lat = 46.52, lng = 6.63))
+    vm.selectPlace(FoundPlace(GeoLocation(lat = 46.52, lng = 6.63)))
 
     assertEquals("", vm.uiState.value.common.location.query)
     assertTrue(vm.uiState.value.common.location.hasValidPlace)
@@ -1091,7 +1091,7 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     coVerify(exactly = 2) { placeRepo.searchNear("Lausanne", any()) }
-    assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(lausanne)), vm.uiState.value.common.location.suggestions)
     assertFalse(vm.uiState.value.common.location.isSearching)
   }
 
@@ -1122,7 +1122,7 @@ class MediaViewModelTest {
   @Test
   fun typingAfterPickingAPlaceDropsIt() {
     val vm = createViewModel()
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     vm.setPlaceQuery("Grandma's house")
     assertNull(vm.uiState.value.common.location.pickedPlace)
   }
@@ -1156,7 +1156,7 @@ class MediaViewModelTest {
     assertFalse(vm.uiState.value.common.location.isSearching)
 
     vm.setPlaceQuery("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     assertFalse(vm.uiState.value.common.location.isSearching)
 
     coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
@@ -1168,7 +1168,7 @@ class MediaViewModelTest {
   fun uploadedItemHasThePickedPlaceWithItsCoordinates() {
     val vm = readyViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     vm.uploadMedia()
     assertEquals(lausanne, captureUploadedItem().location)
   }
@@ -1229,7 +1229,7 @@ class MediaViewModelTest {
 
     vm.searchPlace("Geneva")
 
-    assertEquals(listOf(geneva), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(geneva)), vm.uiState.value.common.location.suggestions)
   }
 
   @Test
@@ -1242,7 +1242,7 @@ class MediaViewModelTest {
     val vm = createViewModel()
     vm.setPlaceQuery("Lausanne")
     testDispatcher.scheduler.advanceTimeBy(AFTER_DEBOUNCE) // the search is running
-    vm.selectPlace(geneva)
+    vm.selectPlace(FoundPlace(geneva))
 
     testDispatcher.scheduler.advanceUntilIdle()
 
@@ -1254,12 +1254,12 @@ class MediaViewModelTest {
   fun typingTheSameTextAgainAfterPickingSearchesAgain() {
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     vm.searchPlace("Lausanne")
 
     coVerify(exactly = 2) { placeRepo.searchNear("Lausanne", any()) }
     assertFalse(vm.uiState.value.common.location.isSearching)
-    assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(lausanne)), vm.uiState.value.common.location.suggestions)
   }
 
   @Test
@@ -1297,7 +1297,7 @@ class MediaViewModelTest {
     coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
 
     assertFalse(vm.uiState.value.common.location.searchFailed)
   }
@@ -1405,7 +1405,7 @@ class MediaViewModelTest {
     circleWithPlaces(home)
     val vm = createViewModel()
     vm.selectPlace("home")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
 
     assertNull(vm.uiState.value.common.location.selectedPlaceId)
     assertEquals(lausanne, vm.uiState.value.common.location.pickedPlace)

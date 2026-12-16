@@ -1,6 +1,7 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.location
 
@@ -40,9 +41,11 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import com.github.se.amber.R
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
@@ -154,7 +157,7 @@ class UploadMediaLocationTest {
     composeTestRule.setContent {
       DisplayLocation(
           savedPlaceNamesById = mapOf("home" to "Home"),
-          state = LocationUIState(query = "Lau", suggestions = listOf(lausanne)),
+          state = LocationUIState(query = "Lau", suggestions = listOf(FoundPlace(lausanne))),
       )
     }
 
@@ -170,10 +173,14 @@ class UploadMediaLocationTest {
 
   @Test
   fun eachSuggestionIsShownAndPickedWithItsOwnPlace() {
-    val picked = mutableListOf<GeoLocation>()
+    val picked = mutableListOf<FoundPlace>()
     composeTestRule.setContent {
       DisplayLocation(
-          state = LocationUIState(query = "Lau", suggestions = listOf(lausanne, unnamed)),
+          state =
+              LocationUIState(
+                  query = "Lau",
+                  suggestions = listOf(FoundPlace(lausanne), FoundPlace(unnamed)),
+              ),
           onSuggestionClick = { picked += it },
       )
     }
@@ -185,7 +192,31 @@ class UploadMediaLocationTest {
     suggestions[1].performClick()
     suggestions[0].performClick()
 
-    assertEquals(listOf(unnamed, lausanne), picked)
+    assertEquals(listOf(FoundPlace(unnamed), FoundPlace(lausanne)), picked)
+  }
+
+  @Test
+  fun eachSuggestionShowsItsAddressUnderItsName() {
+    val address = "Place de la Gare, 1003 Lausanne"
+    composeTestRule.setContent {
+      DisplayLocation(
+          state =
+              LocationUIState(
+                  query = "Lau",
+                  suggestions = listOf(FoundPlace(lausanne, address = address)),
+              ),
+      )
+    }
+
+    // The dropdown merges semantics; read name/address tags on the unmerged tree.
+    composeTestRule
+        .onNodeWithTag(LocationFieldTestTags.SUGGESTION_NAME, useUnmergedTree = true)
+        .assertIsDisplayed()
+        .assert(hasOnlyText(lausanne.placeName.orEmpty()))
+    composeTestRule
+        .onNodeWithTag(LocationFieldTestTags.SUGGESTION_ADDRESS, useUnmergedTree = true)
+        .assertIsDisplayed()
+        .assert(hasOnlyText(address))
   }
 
   @Test
@@ -247,7 +278,14 @@ class UploadMediaLocationTest {
   fun standaloneHelpersShowTheirTextOrAnEmptyOneByDefault() {
     composeTestRule.setContent {
       Column {
-        DisplayPlaceSuggestion() // default place: no name
+        FoundPlaceRow(
+            place = FoundPlace(GeoLocation()),
+            nameTag = LocationFieldTestTags.SUGGESTION_NAME,
+            addressTag = LocationFieldTestTags.SUGGESTION_ADDRESS,
+            padding = 0.dp,
+            spacing = 0.dp,
+            modifier = Modifier.testTag(LocationFieldTestTags.SUGGESTION),
+        )
         DisplayLocationHint(text = "Searching…", tag = HINT_TAG)
         DisplayLocationHint()
       }
@@ -256,16 +294,15 @@ class UploadMediaLocationTest {
     composeTestRule
         .onNodeWithTag(LocationFieldTestTags.SUGGESTION)
         .assertIsDisplayed()
-        .assert(hasOnlyText(""))
-        .performClick() // the default callback does nothing
-        .assert(hasOnlyText(""))
+        .performClick()
     composeTestRule.onNodeWithTag(HINT_TAG).assertIsDisplayed().assert(hasOnlyText("Searching…"))
     composeTestRule.onNodeWithTag("").assert(hasOnlyText(""))
   }
 
   @Test
   fun suggestionsGoAwayOnceAPlaceIsPicked() {
-    var state by mutableStateOf(LocationUIState(query = "Lau", suggestions = listOf(lausanne)))
+    var state by
+        mutableStateOf(LocationUIState(query = "Lau", suggestions = listOf(FoundPlace(lausanne))))
     composeTestRule.setContent { DisplayLocation(state = state) }
     composeTestRule.onAllNodesWithTag(LocationFieldTestTags.SUGGESTION).assertCountEquals(1)
 
@@ -287,7 +324,11 @@ class UploadMediaLocationTest {
     val belowTop = composeTestRule.onNodeWithTag(BELOW_TAG).getUnclippedBoundsInRoot().top
 
     composeTestRule.runOnIdle {
-      state = LocationUIState(query = "Lau", suggestions = listOf(lausanne, unnamed))
+      state =
+          LocationUIState(
+              query = "Lau",
+              suggestions = listOf(FoundPlace(lausanne), FoundPlace(unnamed)),
+          )
     }
 
     val list = composeTestRule.onNodeWithTag(LocationFieldTestTags.SUGGESTION_LIST)
@@ -307,7 +348,7 @@ class UploadMediaLocationTest {
     var query by mutableStateOf("Lau")
     composeTestRule.setContent {
       DisplayLocation(
-          state = LocationUIState(query = query, suggestions = listOf(lausanne)),
+          state = LocationUIState(query = query, suggestions = listOf(FoundPlace(lausanne))),
           onQueryChange = { query = it },
       )
     }
@@ -371,7 +412,7 @@ class UploadMediaLocationTest {
 
     // the places found must be seen, so the search ending opens the list again
     composeTestRule.runOnIdle {
-      state = state.copy(isSearching = false, suggestions = listOf(lausanne))
+      state = state.copy(isSearching = false, suggestions = listOf(FoundPlace(lausanne)))
     }
     composeTestRule.onNodeWithTag(list).assertIsDisplayed()
     composeTestRule.onNodeWithTag(LocationFieldTestTags.SUGGESTION).assertIsDisplayed()

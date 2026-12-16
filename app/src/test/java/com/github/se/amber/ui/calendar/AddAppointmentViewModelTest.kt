@@ -438,7 +438,7 @@ class AddAppointmentViewModelTest {
     dispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(
-        listOf(lausanne.copy(placeName = lausanneAddress)),
+        listOf(FoundPlace(lausanne, lausanneAddress)),
         viewModel.uiState.value.location.suggestions,
     )
   }

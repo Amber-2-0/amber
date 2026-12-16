@@ -1,5 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -745,12 +746,15 @@ class GuidanceViewModelTest {
     moveTo(START, isLastKnown = true, accuracy = null)
     val viewModel = createViewModel()
     viewModel.type("Lausanne")
-    // Without the permission, or with the location off, the GPS isn't asked
+    // Without the permission, or with the location off, the GPS isn't asked. The same text isn't
+    // searched again when typed, so the patient searches it again
     location.permission = false
-    viewModel.type("Lausanne")
+    viewModel.retryPlaceSearch()
+    dispatcher.scheduler.advanceUntilIdle()
     location.permission = true
     location.updates.value = LocationUpdate.LocationOff
-    viewModel.type("Lausanne")
+    viewModel.retryPlaceSearch()
+    dispatcher.scheduler.advanceUntilIdle()
 
     val savedCenter = listOf(aunt, bakery).centerOrNull()
     val patient = GeoLocation(lat = START.lat, lng = START.lng)

@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
@@ -224,7 +225,6 @@ class MapUtilsTest {
             query = "Lausanne",
             suggestions =
                 listOf(FoundPlace(lausanne, address = LAUSANNE_ADDRESS), FoundPlace(geneva)),
-            hasSearched = true,
         )
     composeTestRule
         .onNodeWithText(context.getString(R.string.locationSearching))
@@ -271,14 +271,18 @@ class MapUtilsTest {
     state.value = MapPlaceSearchState(query = " La ")
     composeTestRule.onNodeWithText(shortHint).assertIsDisplayed()
 
-    // A long query with no completed lookup should not claim that no place exists.
-    state.value = MapPlaceSearchState(query = "Geneva")
+    // While a lookup is running, empty suggestions must not claim that no place exists.
+    state.value = MapPlaceSearchState(query = "Geneva", isSearching = true)
     composeTestRule.onNodeWithTag(MapTestTags.SEARCH_POPUP).assertExists()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.locationSearching))
+        .assertIsDisplayed()
     composeTestRule
         .onNodeWithText(context.getString(R.string.patientMapNoPlaceFound))
         .assertDoesNotExist()
 
-    state.value = MapPlaceSearchState(query = "Geneva", hasSearched = true)
+    // After the lookup, empty suggestions mean no place was found.
+    state.value = MapPlaceSearchState(query = "Geneva")
     composeTestRule
         .onNodeWithText(context.getString(R.string.patientMapNoPlaceFound))
         .assertIsDisplayed()
