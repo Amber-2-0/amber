@@ -3,6 +3,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.people
 
@@ -490,7 +491,7 @@ class AddPersonViewModelTest {
 
     assertFalse(vm.uiState.value.isAddPersonOpen)
     assertFalse(vm.uiState.value.isAddingPerson)
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.personPhotoErrorMsgRes)
     assertNull(vm.uiState.value.errorMsgRes)
   }
 
@@ -619,7 +620,7 @@ class AddPersonViewModelTest {
     assertFalse(vm.uiState.value.isAddPersonOpen)
     assertFalse(vm.uiState.value.isAddingPerson)
     assertNull(vm.uiState.value.personPhotoPreviewPath)
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.personPhotoErrorMsgRes)
     assertNull(vm.uiState.value.errorMsgRes)
   }
 
@@ -728,7 +729,7 @@ class AddPersonViewModelTest {
     vm.onPersonGalleryResult("content://gallery/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.personPhotoErrorMsgRes)
     assertNull(vm.uiState.value.personPhotoPreviewPath)
     assertFalse(vm.uiState.value.isPersonPhotoBusy)
 
@@ -762,7 +763,7 @@ class AddPersonViewModelTest {
     vm.onTakePersonPhoto()
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.personPhotoErrorMsgRes)
     assertFalse(vm.uiState.value.isPersonPhotoBusy)
     assertTrue(camera.kept.isNotEmpty())
   }
@@ -789,7 +790,7 @@ class AddPersonViewModelTest {
     vm.onPersonCameraUnavailable("content://capture/1")
     testDispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(R.string.createProfileErrorCamera, vm.uiState.value.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorCamera, vm.uiState.value.personPhotoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertFalse(vm.uiState.value.isPersonPhotoBusy)
   }
@@ -800,7 +801,7 @@ class AddPersonViewModelTest {
     val vm = createViewModel(capturedPictureSource = camera)
     vm.capturePersonPhoto(camera, saved = true)
 
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.personPhotoErrorMsgRes)
+    assertEquals(R.string.photoErrorKeep, vm.uiState.value.personPhotoErrorMsgRes)
     assertEquals(listOf("content://capture/1"), camera.discarded)
     assertNull(vm.uiState.value.personPhotoPreviewPath)
     assertFalse(vm.uiState.value.isPersonPhotoBusy)

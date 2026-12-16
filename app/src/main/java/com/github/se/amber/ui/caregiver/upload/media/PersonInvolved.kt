@@ -66,10 +66,10 @@ object DisplayWhoIsInvolvedTestTags {
  * @param shownIds The IDs of the people currently selected.
  * @param toggleShownId The callback used to select or deselect a person.
  * @param onAddPerson The callback invoked when the caregiver wants to add a new person.
+ * @param isLoading Whether the people of the care circle are still loading.
  * @param allowAddPerson Whether the "+" chip is shown. Appointments pass false.
  * @param titleRes The section title above the chips.
  * @param emptyRes The message when [options] is empty.
- * @param isLoading Whether the people of the care circle are still loading.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -79,10 +79,10 @@ fun DisplayWhoIsInvolved(
     shownIds: Set<String> = emptySet(),
     toggleShownId: (String) -> Unit = {},
     onAddPerson: () -> Unit = {},
+    isLoading: Boolean = false,
     allowAddPerson: Boolean = true,
     @StringRes titleRes: Int = R.string.personInvolvedTitle,
     @StringRes emptyRes: Int = R.string.personInvolvedEmpty,
-    isLoading: Boolean = false,
 ) {
   Column {
     Text(

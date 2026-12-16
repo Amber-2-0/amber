@@ -1,4 +1,5 @@
 // Written by Alaabrine, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.people
 
@@ -37,7 +38,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * State for the add-person dialog.
@@ -140,7 +140,11 @@ class AddPersonViewModel(
     connectivityMonitor ?: ConnectivityMonitorProvider.default.monitor
   }
   private val personPictureReader by lazy { pictureReader ?: reader }
-  private val personCaptures by lazy { capturedPictureSource ?: capturedPersonPictures }
+  // Share the lazy source with the draft so gallery-only edits never initialize the camera.
+  private val personCaptures = lazy { capturedPictureSource ?: capturedPersonPictures }
+  private val personPhotoDraft = lazy {
+    PersonPhotoDraft(personCaptures, cleanupScope, ioDispatcher)
+  }
 
   private val _uiState = MutableStateFlow(AddPersonUIState())
   val uiState: StateFlow<AddPersonUIState> = _uiState.asStateFlow()
@@ -158,27 +162,13 @@ class AddPersonViewModel(
    */
   val personCaptureRequests: Flow<String> = personCaptureRequestsChannel.receiveAsFlow()
 
-  /** Local file kept as the optional add-person photo until [addPerson] uploads it. */
-  private var personPhotoDraftFile: File? = null
-
-  /**
-   * Capture URI whose picture is the current add-person draft, or null when it is a gallery file.
-   */
-  private var personPhotoDraftCaptureUri: String? = null
-
-  /**
-   * Capture URI handed to the camera that has not come back yet, so [onCleared] can discard it if
-   * the screen goes away before the result.
-   */
-  private var personPhotoInFlightCapture: String? = null
-
   fun onAddPerson() {
     _uiState.update { it.copy(isAddPersonOpen = true) }
   }
 
   fun dismissAddPerson() {
     if (_uiState.value.isAddingPerson) return
-    clearPersonPhotoDraft()
+    if (personPhotoDraft.isInitialized()) personPhotoDraft.value.clear()
     _uiState.update {
       it.copy(
           isAddPersonOpen = false,
@@ -243,7 +233,7 @@ class AddPersonViewModel(
       try {
         val file = personPictureReader.read(uri).file
         if (!_uiState.value.isAddPersonOpen) {
-          deletePersonPhotoFile(file)
+          personPhotoDraft.value.deleteFile(file)
           return@launch
         }
         rememberPersonPhotoDraft(file = file, captureUri = null)
@@ -266,12 +256,12 @@ class AddPersonViewModel(
     if (!tryStartPersonPhotoBusy()) return
     viewModelScope.launch {
       try {
-        val uri = personCaptures.newCaptureUri(keeping = personPhotoDraftCaptureUri)
+        val uri = personCaptures.value.newCaptureUri(keeping = personPhotoDraft.value.captureUri)
         if (!_uiState.value.isAddPersonOpen) {
-          cleanupScope.launch { discardPersonCapture(uri) }
+          cleanupScope.launch { personPhotoDraft.value.discardCapture(uri) }
           return@launch
         }
-        personPhotoInFlightCapture = uri
+        personPhotoDraft.value.markInFlight(uri)
         personCaptureRequestsChannel.send(uri)
       } catch (e: CancellationException) {
         _uiState.update { it.copy(isPersonPhotoBusy = false) }
@@ -281,7 +271,7 @@ class AddPersonViewModel(
         _uiState.update {
           it.copy(
               isPersonPhotoBusy = false,
-              personPhotoErrorMsgRes = R.string.createProfileErrorPhoto,
+              personPhotoErrorMsgRes = R.string.photoErrorKeep,
           )
         }
       }
@@ -295,24 +285,23 @@ class AddPersonViewModel(
    * @param uri a URI sent through [personCaptureRequests].
    */
   fun onPersonPictureCaptured(uri: String) {
-    if (personPhotoInFlightCapture != uri) return
-    personPhotoInFlightCapture = null
+    if (!personPhotoDraft.value.consumeInFlight(uri)) return
     if (!acceptPersonPhotoResult()) {
-      viewModelScope.launch { discardPersonCapture(uri) }
+      viewModelScope.launch { personPhotoDraft.value.discardCapture(uri) }
       return
     }
     viewModelScope.launch {
       try {
-        val file = personCaptures.read(uri).file
+        val file = personCaptures.value.read(uri).file
         if (!_uiState.value.isAddPersonOpen) {
-          cleanupScope.launch { discardPersonCapture(uri) }
+          cleanupScope.launch { personPhotoDraft.value.discardCapture(uri) }
           return@launch
         }
         rememberPersonPhotoDraft(file = file, captureUri = uri)
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
-        discardPersonCapture(uri)
+        personPhotoDraft.value.discardCapture(uri)
         showPersonPhotoError(e)
       } finally {
         _uiState.update { it.copy(isPersonPhotoBusy = false) }
@@ -327,11 +316,10 @@ class AddPersonViewModel(
    * @param uri a URI sent through [personCaptureRequests].
    */
   fun onPersonCaptureCancelled(uri: String) {
-    if (personPhotoInFlightCapture != uri) return
-    personPhotoInFlightCapture = null
+    if (!personPhotoDraft.value.consumeInFlight(uri)) return
     viewModelScope.launch {
       try {
-        discardPersonCapture(uri)
+        personPhotoDraft.value.discardCapture(uri)
       } finally {
         _uiState.update { it.copy(isPersonPhotoBusy = false) }
       }
@@ -344,9 +332,9 @@ class AddPersonViewModel(
    * @param uri a URI sent through [personCaptureRequests].
    */
   fun onPersonCameraUnavailable(uri: String) {
-    if (personPhotoInFlightCapture != uri) return
+    if (personPhotoDraft.value.inFlightCapture != uri) return
     Log.e(TAG, "Couldn't open the camera for the add-person photo")
-    _uiState.update { it.copy(personPhotoErrorMsgRes = R.string.createProfileErrorCamera) }
+    _uiState.update { it.copy(personPhotoErrorMsgRes = R.string.photoErrorCamera) }
     onPersonCaptureCancelled(uri)
   }
 
@@ -380,7 +368,7 @@ class AddPersonViewModel(
       setErrorMsg(R.string.uploadMediaErrorInvalidPersonName)
       return
     }
-    if (personPhotoDraftFile != null && !connectivity.isOnline.value) {
+    if (personPhotoDraft.value.file != null && !connectivity.isOnline.value) {
       setErrorMsg(R.string.uploadMediaErrorPersonPhotoOffline)
       return
     }
@@ -399,7 +387,7 @@ class AddPersonViewModel(
             .onSuccess { person ->
               personAddedChannel.send(person)
               val photoErrorMsgRes = uploadPersonPhotoDraft(loaded, person.id)
-              clearPersonPhotoDraft()
+              personPhotoDraft.value.clear()
               _uiState.update {
                 it.copy(
                     isAddPersonOpen = false,
@@ -431,7 +419,7 @@ class AddPersonViewModel(
   }
 
   override fun onCleared() {
-    clearPersonPhotoDraft()
+    if (personPhotoDraft.isInitialized()) personPhotoDraft.value.clear()
   }
 
   private fun setErrorMsg(@StringRes errorMsgRes: Int) {
@@ -459,7 +447,7 @@ class AddPersonViewModel(
   }
 
   private suspend fun uploadPersonPhotoDraft(circle: CareCircle, personId: String): Int? {
-    val draft = personPhotoDraftFile ?: return null
+    val draft = personPhotoDraft.value.file ?: return null
     val error =
         try {
           photos.setPhoto(circle, personId, draft).exceptionOrNull()
@@ -473,47 +461,16 @@ class AddPersonViewModel(
     return error.personPhotoErrorMessage()
   }
 
+  /**
+   * Keeps a picture as the local draft preview, replacing any previous draft. The previous draft is
+   * deleted by [PersonPhotoDraft] on [cleanupScope].
+   *
+   * @param file the local copy of the picture, shown as the preview.
+   * @param captureUri the add-person capture behind [file], or null when it came from the gallery.
+   */
   private fun rememberPersonPhotoDraft(file: File, captureUri: String?) {
-    val previousCapture = personPhotoDraftCaptureUri
-    val previousFile = personPhotoDraftFile
-    personPhotoDraftCaptureUri = captureUri
-    personPhotoDraftFile = file
+    personPhotoDraft.value.remember(file = file, captureUri = captureUri)
     _uiState.update { it.copy(personPhotoPreviewPath = file.path, personPhotoErrorMsgRes = null) }
-    cleanupScope.launch {
-      if (previousCapture != null && previousCapture != captureUri) {
-        discardPersonCapture(previousCapture)
-      } else if (previousCapture == null && previousFile != null && previousFile != file) {
-        deletePersonPhotoFile(previousFile)
-      }
-    }
-  }
-
-  private fun clearPersonPhotoDraft() {
-    val inFlight = personPhotoInFlightCapture
-    val capture = personPhotoDraftCaptureUri
-    val file = personPhotoDraftFile
-    personPhotoInFlightCapture = null
-    personPhotoDraftCaptureUri = null
-    personPhotoDraftFile = null
-    cleanupScope.launch {
-      if (inFlight != null && inFlight != capture) discardPersonCapture(inFlight)
-      if (capture != null) discardPersonCapture(capture)
-      else if (file != null) deletePersonPhotoFile(file)
-    }
-  }
-
-  private suspend fun discardPersonCapture(uri: String) {
-    try {
-      personCaptures.discard(uri)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Log.e(TAG, "Couldn't discard the add-person capture", e)
-    }
-  }
-
-  private suspend fun deletePersonPhotoFile(file: File) {
-    withContext(ioDispatcher) { file.delete() }
   }
 
   private fun showPersonPhotoError(error: Throwable) {
@@ -532,5 +489,5 @@ private fun Throwable.personPhotoErrorMessage(): Int =
     if (this is PersonPhotoError.CannotPreparePhoto) {
       R.string.createProfileErrorCannotPreparePhoto
     } else {
-      R.string.createProfileErrorPhoto
+      R.string.photoErrorKeep
     }
