@@ -38,6 +38,7 @@ import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
+import com.github.se.amber.ui.common.people.unknownMemberLabel
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -801,6 +802,35 @@ class MediaViewModelTest {
         )
     )
     assertEquals(UiText.Dynamic("Nana"), createViewModel().involvedOptions.value["p1"])
+  }
+
+  @Test
+  fun involvedOptionsPassesNullViewerUidWhenCurrentUserBecomesNull() {
+    val activeCircleId = MutableStateFlow<String?>("circle1")
+    stubProfile(listOf("circle1", "circle2"))
+    every { activeCircleRepo.activeCircleId("user1", listOf("circle1", "circle2")) } returns
+        activeCircleId
+    loadCircle(
+        fakeCircle(people = mapOf("p1" to fakePerson("Nana", "Anne", "Dupont"))),
+    )
+    coEvery { circleRepo.getCircle("circle2") } returns
+        Result.success(
+            fakeCircle(
+                "circle2",
+                people = mapOf("p2" to fakePerson(null, "Bob", "")),
+                // Nickname only applies when viewer is user1; null viewer must ignore it.
+                viewerNicknames = mapOf("user1" to mapOf("p2" to "Bobby")),
+            )
+        )
+
+    val vm = createViewModel()
+    assertEquals(UiText.Dynamic("Nana"), vm.involvedOptions.value["p1"])
+
+    // Sign out, then switch circles so combine re-runs uploadPeopleOptions with a null viewer.
+    signIn(null)
+    activeCircleId.value = "circle2"
+
+    assertEquals(UiText.Dynamic("Bob"), vm.involvedOptions.value["p2"])
   }
 
   // ---------- upload: guards ----------
