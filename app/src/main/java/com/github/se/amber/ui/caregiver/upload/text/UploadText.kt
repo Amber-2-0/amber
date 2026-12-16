@@ -43,6 +43,7 @@ import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialog
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.common.location.DisplayLocation
+import com.github.se.amber.ui.common.people.AddPersonViewModel
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
@@ -77,6 +78,7 @@ object UploadTextTestTags {
  * screens.
  *
  * @param viewModel the view model that owns the story being typed.
+ * @param addPersonViewModel the view model that owns the add-person dialog draft.
  * @param onUpload called after the view model reports that the story was uploaded.
  * @param goBack called when the caregiver cancels.
  */
@@ -84,6 +86,7 @@ object UploadTextTestTags {
 @Composable
 fun UploadTextScreen(
     viewModel: UploadTextViewModel = viewModel(),
+    addPersonViewModel: AddPersonViewModel = viewModel(),
     onUpload: () -> Unit = {},
     goBack: () -> Unit = {},
 ) {
@@ -91,6 +94,7 @@ fun UploadTextScreen(
   val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
   val isLoadingPeople by viewModel.isLoadingPeople.collectAsStateWithLifecycle()
   val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
+  val circle by viewModel.careCircle.collectAsStateWithLifecycle()
   val resources = LocalResources.current
 
   uiState.common.errorMsgRes?.let { errorMsgRes ->
@@ -108,6 +112,9 @@ fun UploadTextScreen(
         MediaEvent.Uploaded -> currentOnUpload()
       }
     }
+  }
+  LaunchedEffect(addPersonViewModel) {
+    addPersonViewModel.personAdded.collect { viewModel.onPersonAdded(it) }
   }
 
   Scaffold(
@@ -161,7 +168,7 @@ fun UploadTextScreen(
               options = options.mapValues { (_, label) -> label.asString(resources) },
               shownIds = uiState.common.shownIds,
               toggleShownId = viewModel::toggleShownId,
-              onAddPerson = viewModel::onAddPerson,
+              onAddPerson = addPersonViewModel::onAddPerson,
               isLoading = isLoadingPeople,
           )
 
@@ -196,8 +203,8 @@ fun UploadTextScreen(
   )
 
   AddPersonDialog(
-      common = uiState.common,
-      viewModel = viewModel,
+      viewModel = addPersonViewModel,
+      circle = circle,
       resources = resources,
   )
 }

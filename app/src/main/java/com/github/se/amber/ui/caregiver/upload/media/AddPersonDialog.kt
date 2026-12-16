@@ -13,18 +13,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.se.amber.R
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.ui.caregiver.DisplayTextField
+import com.github.se.amber.ui.common.people.AddPersonViewModel
 import com.github.se.amber.ui.media.ProfilePhotoField
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_CHAR_NAME
 import com.github.se.amber.ui.utils.PopupDialog
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -44,32 +49,41 @@ object AddPersonDialogTestTags {
 }
 
 /**
- * Wires [AddPersonDialog] to a [MediaViewModel] from the common fields already collected by the
- * upload screen. Keeps the three upload screens from repeating the same argument list.
+ * Wires [AddPersonDialog] to an [AddPersonViewModel]. Keeps the three upload screens from repeating
+ * the same argument list. The screen creates the ViewModel and also listens to
+ * [AddPersonViewModel.personAdded].
  *
- * @param common the shared upload fields that drive the dialog.
- * @param viewModel the media ViewModel that owns add-person actions and the photo draft.
+ * @param viewModel the add-person ViewModel that owns the draft and photo actions.
+ * @param circle the care circle to save into, or null while it is still loading.
  * @param resources resolves name-field error texts in the current app language.
  */
 @Composable
-fun <S : MediaUIState<S>> AddPersonDialog(
-    common: CommonMediaUIState,
-    viewModel: MediaViewModel<S>,
+fun AddPersonDialog(
+    viewModel: AddPersonViewModel,
+    circle: CareCircle?,
     resources: Resources,
 ) {
+  val state by viewModel.uiState.collectAsStateWithLifecycle()
+  state.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
+  }
   AddPersonDialog(
-      isOpen = common.isAddPersonOpen,
-      isAddingPerson = common.isAddingPerson,
-      canAddPerson = common.canAddPerson,
-      firstName = common.personFirstName,
-      lastName = common.personLastName,
-      nickname = common.personNickname,
-      firstNameError = common.personFirstNameError?.asString(resources),
-      lastNameError = common.personLastNameError?.asString(resources),
-      nicknameError = common.personNicknameError?.asString(resources),
-      isPersonPhotoBusy = common.isPersonPhotoBusy,
-      personPhotoPreviewPath = common.personPhotoPreviewPath,
-      personPhotoErrorMsgRes = common.personPhotoErrorMsgRes,
+      isOpen = state.isAddPersonOpen,
+      isAddingPerson = state.isAddingPerson,
+      canAddPerson = state.canAddPerson,
+      firstName = state.personFirstName,
+      lastName = state.personLastName,
+      nickname = state.personNickname,
+      firstNameError = state.personFirstNameError?.asString(resources),
+      lastNameError = state.personLastNameError?.asString(resources),
+      nicknameError = state.personNicknameError?.asString(resources),
+      isPersonPhotoBusy = state.isPersonPhotoBusy,
+      personPhotoPreviewPath = state.personPhotoPreviewPath,
+      personPhotoErrorMsgRes = state.personPhotoErrorMsgRes,
       onFirstNameChange = viewModel::setPersonFirstName,
       onLastNameChange = viewModel::setPersonLastName,
       onNicknameChange = viewModel::setPersonNickname,
@@ -83,7 +97,7 @@ fun <S : MediaUIState<S>> AddPersonDialog(
       onClearPersonPhotoErrorMsg = viewModel::clearPersonPhotoErrorMsg,
       personCaptureRequests = viewModel.personCaptureRequests,
       onDismiss = viewModel::dismissAddPerson,
-      onSave = viewModel::addPerson,
+      onSave = { viewModel.addPerson(circle) },
   )
 }
 

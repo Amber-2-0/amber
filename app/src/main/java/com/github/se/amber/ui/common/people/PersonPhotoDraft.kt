@@ -1,7 +1,8 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Grok Build.
+// Modified by Alaabrine, with assistance from Cursor.
 
-package com.github.se.amber.ui.caregiver.upload.media
+package com.github.se.amber.ui.common.people
 
 import android.util.Log
 import com.github.se.amber.data.helpers.deleteOrWarn

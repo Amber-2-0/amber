@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityCompat
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
 import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.theme.AmberAppTheme
 import io.mockk.every
@@ -53,12 +54,14 @@ class UploadAudioMicrophoneDialogsTest {
   @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
   private lateinit var viewModel: UploadAudioViewModel
+  private lateinit var addPersonViewModel: com.github.se.amber.ui.common.people.AddPersonViewModel
   private val state = MutableStateFlow(UploadAudioUIState())
 
   @Before
   fun setUp() {
     state.value = UploadAudioUIState()
     viewModel = mockk<UploadAudioViewModel>(relaxed = true).stubScreenState(state)
+    addPersonViewModel = stubAddPersonViewModel()
   }
 
   @After
@@ -67,7 +70,13 @@ class UploadAudioMicrophoneDialogsTest {
   }
 
   private fun launchScreen(onUpload: () -> Unit = {}) {
-    composeTestRule.setContent { UploadAudioScreen(viewModel = viewModel, onUpload = onUpload) }
+    composeTestRule.setContent {
+      UploadAudioScreen(
+          viewModel = viewModel,
+          addPersonViewModel = addPersonViewModel,
+          onUpload = onUpload,
+      )
+    }
     composeTestRule.waitForIdle()
   }
 

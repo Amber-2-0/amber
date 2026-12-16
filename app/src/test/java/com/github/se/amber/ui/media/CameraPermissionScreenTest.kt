@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.github.se.amber.ui.authentication.signOut.SignOutUIState
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
 import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags
@@ -234,10 +235,15 @@ private class Fixture(
 private fun uploadFixture(rule: ComposeContentTestRule): Fixture {
   val state = MutableStateFlow(UploadPictureUIState())
   val viewModel = mockk<UploadPictureViewModel>(relaxed = true).stubScreenState(state)
+  val addPersonViewModel = stubAddPersonViewModel()
   every { viewModel.cameraRequests } returns emptyFlow()
   return Fixture(
       rule = rule,
-      launchContent = { rule.setContent { UploadPictureScreen(viewModel = viewModel) } },
+      launchContent = {
+        rule.setContent {
+          UploadPictureScreen(viewModel = viewModel, addPersonViewModel = addPersonViewModel)
+        }
+      },
       clickTakeAction = {
         rule.onNodeWithTag(UploadPictureScreenTestTags.TAKE_PICTURE).performClick()
       },

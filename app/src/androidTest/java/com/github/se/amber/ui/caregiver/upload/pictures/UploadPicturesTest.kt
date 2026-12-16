@@ -79,6 +79,7 @@ import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
 import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.common.location.LocationFieldTestTags
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
@@ -115,6 +116,7 @@ class UploadPicturesTest {
   private val context: Context = ApplicationProvider.getApplicationContext()
 
   private lateinit var viewModel: UploadPictureViewModel
+  private lateinit var addPersonViewModel: com.github.se.amber.ui.common.people.AddPersonViewModel
   private var uploadCallbackCount = 0
   private var goBackCallbackCount = 0
 
@@ -122,6 +124,8 @@ class UploadPicturesTest {
   private lateinit var careCircleFlow: MutableStateFlow<CareCircle?>
   private lateinit var involvedOptionsFlow: MutableStateFlow<Map<String, UiText>>
   private lateinit var placeOptionsFlow: MutableStateFlow<Map<String, String>>
+  private lateinit var addPersonFlow:
+      MutableStateFlow<com.github.se.amber.ui.common.people.AddPersonUIState>
 
   @Before
   fun setUp() {
@@ -129,6 +133,7 @@ class UploadPicturesTest {
     careCircleFlow = MutableStateFlow(null)
     involvedOptionsFlow = MutableStateFlow(emptyMap())
     placeOptionsFlow = MutableStateFlow(emptyMap())
+    addPersonFlow = MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
 
     viewModel =
         mockk<UploadPictureViewModel>(relaxed = true)
@@ -138,6 +143,7 @@ class UploadPicturesTest {
                 involvedOptions = involvedOptionsFlow,
                 placeOptions = placeOptionsFlow,
             )
+    addPersonViewModel = stubAddPersonViewModel(state = addPersonFlow)
 
     uploadCallbackCount = 0
     goBackCallbackCount = 0
@@ -147,6 +153,7 @@ class UploadPicturesTest {
     composeTestRule.setContent {
       UploadPictureScreen(
           viewModel = viewModel,
+          addPersonViewModel = addPersonViewModel,
           onUpload = { uploadCallbackCount++ },
           goBack = { goBackCallbackCount++ },
       )
@@ -195,7 +202,7 @@ class UploadPicturesTest {
       }
     }
     CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
-      UploadPictureScreen(viewModel = viewModel)
+      UploadPictureScreen(viewModel = viewModel, addPersonViewModel = addPersonViewModel)
     }
   }
 
@@ -723,31 +730,21 @@ class UploadPicturesTest {
 
   @Test
   fun anOfflinePhotoErrorShowsOverTheAddPersonDialogAndLetsTheUserRetry() {
-    uiStateFlow.value =
-        UploadPictureUIState(
-            common =
-                CommonMediaUIState(
-                    isAddPersonOpen = true,
-                    personFirstName = PERSON_FIRST_NAME,
-                    personPhotoPreviewPath = PERSON_PHOTO_PATH,
-                )
+    addPersonFlow.value =
+        com.github.se.amber.ui.common.people.AddPersonUIState(
+            isAddPersonOpen = true,
+            personFirstName = PERSON_FIRST_NAME,
+            personPhotoPreviewPath = PERSON_PHOTO_PATH,
         )
     // Make the mocked ViewModel answer like the real one does offline with a photo
-    every { viewModel.addPerson() } answers
+    every { addPersonViewModel.addPerson(any()) } answers
         {
-          uiStateFlow.value =
-              uiStateFlow.value.let { state ->
-                state.withCommon(
-                    state.common.copy(errorMsgRes = R.string.uploadMediaErrorPersonPhotoOffline)
-                )
-              }
+          addPersonFlow.value =
+              addPersonFlow.value.copy(errorMsgRes = R.string.uploadMediaErrorPersonPhotoOffline)
         }
-    every { viewModel.clearErrorMsg() } answers
+    every { addPersonViewModel.clearErrorMsg() } answers
         {
-          uiStateFlow.value =
-              uiStateFlow.value.let { state ->
-                state.withCommon(state.common.copy(errorMsgRes = null))
-              }
+          addPersonFlow.value = addPersonFlow.value.copy(errorMsgRes = null)
         }
     launchScreen()
 
@@ -764,8 +761,8 @@ class UploadPicturesTest {
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
 
-    verify(exactly = 2) { viewModel.addPerson() }
-    verify(exactly = 1) { viewModel.clearErrorMsg() }
-    verify(exactly = 0) { viewModel.dismissAddPerson() }
+    verify(exactly = 2) { addPersonViewModel.addPerson(any()) }
+    verify(exactly = 1) { addPersonViewModel.clearErrorMsg() }
+    verify(exactly = 0) { addPersonViewModel.dismissAddPerson() }
   }
 }

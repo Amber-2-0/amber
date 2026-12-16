@@ -35,6 +35,7 @@ import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTag
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
 import com.github.se.amber.ui.caregiver.upload.media.STUB_DEFAULT_DATE
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
 import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.common.location.LocationFieldTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
@@ -404,17 +405,25 @@ class UploadTextScreenTest {
         .assertTextEquals("${STUB_DEFAULT_DATE.year}")
   }
 
-  private fun viewModel(state: UploadTextUIState = UploadTextUIState()): UploadTextViewModel {
-    return mockk<UploadTextViewModel>(relaxed = true).stubScreenState(MutableStateFlow(state))
-  }
+  private fun viewModel(state: UploadTextUIState = UploadTextUIState()): UploadTextViewModel =
+      mockk<UploadTextViewModel>(relaxed = true).stubScreenState(MutableStateFlow(state))
+
+  private fun addPersonViewModel() = stubAddPersonViewModel()
 
   private fun showScreen(
       viewModel: UploadTextViewModel = viewModel(),
+      addPersonViewModel: com.github.se.amber.ui.common.people.AddPersonViewModel =
+          addPersonViewModel(),
       onUpload: () -> Unit = {},
       goBack: () -> Unit = {},
   ) {
     composeTestRule.setContent {
-      UploadTextScreen(viewModel = viewModel, onUpload = onUpload, goBack = goBack)
+      UploadTextScreen(
+          viewModel = viewModel,
+          addPersonViewModel = addPersonViewModel,
+          onUpload = onUpload,
+          goBack = goBack,
+      )
     }
   }
 

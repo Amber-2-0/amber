@@ -58,6 +58,7 @@ import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialog
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.common.location.DisplayLocation
+import com.github.se.amber.ui.common.people.AddPersonViewModel
 import com.github.se.amber.ui.media.audio.DisplayAudioRecorder
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -103,6 +104,7 @@ object UploadAudioScreenTestTags {
  * Displays the Audio upload screen.
  *
  * @param viewModel The view model that manages the screen state and actions.
+ * @param addPersonViewModel The view model that owns the add-person dialog draft.
  * @param onUpload The callback invoked once the audio has been saved (on [MediaEvent.Uploaded]),
  *   not when the user taps the upload button. The audio is only saved locally at that point:
  *   sending it to Firebase may still be pending, so the callback must not assume it has been
@@ -116,6 +118,7 @@ object UploadAudioScreenTestTags {
 @Composable
 fun UploadAudioScreen(
     viewModel: UploadAudioViewModel = viewModel(),
+    addPersonViewModel: AddPersonViewModel = viewModel(),
     onUpload: () -> Unit = {},
     goBack: () -> Unit = {},
 ) {
@@ -123,6 +126,7 @@ fun UploadAudioScreen(
   val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
   val isLoadingPeople by viewModel.isLoadingPeople.collectAsStateWithLifecycle()
   val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
+  val circle by viewModel.careCircle.collectAsStateWithLifecycle()
   val context = LocalContext.current
   // Configuration-aware resources
   val resources = LocalResources.current
@@ -177,6 +181,9 @@ fun UploadAudioScreen(
         MediaEvent.Uploaded -> currentOnUpload()
       }
     }
+  }
+  LaunchedEffect(addPersonViewModel) {
+    addPersonViewModel.personAdded.collect { viewModel.onPersonAdded(it) }
   }
 
   Scaffold(
@@ -284,7 +291,7 @@ fun UploadAudioScreen(
               options = options.mapValues { (_, label) -> label.asString(resources) },
               shownIds = uiState.common.shownIds,
               toggleShownId = viewModel::toggleShownId,
-              onAddPerson = viewModel::onAddPerson,
+              onAddPerson = addPersonViewModel::onAddPerson,
               isLoading = isLoadingPeople,
           )
 
@@ -338,8 +345,8 @@ fun UploadAudioScreen(
   )
 
   AddPersonDialog(
-      common = uiState.common,
-      viewModel = viewModel,
+      viewModel = addPersonViewModel,
+      circle = circle,
       resources = resources,
   )
 }

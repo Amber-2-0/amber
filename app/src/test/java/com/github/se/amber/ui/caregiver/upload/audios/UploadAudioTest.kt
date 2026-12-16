@@ -16,6 +16,7 @@ import com.github.se.amber.R
 import com.github.se.amber.model.media.AudioRecordingState
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
 import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
@@ -43,16 +44,24 @@ class UploadAudioTest {
   @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
   private lateinit var viewModel: UploadAudioViewModel
+  private lateinit var addPersonViewModel: com.github.se.amber.ui.common.people.AddPersonViewModel
   private val state = MutableStateFlow(UploadAudioUIState())
 
   @Before
   fun setUp() {
     state.value = UploadAudioUIState()
     viewModel = mockk<UploadAudioViewModel>(relaxed = true).stubScreenState(state)
+    addPersonViewModel = stubAddPersonViewModel()
   }
 
   private fun launchScreen(onUpload: () -> Unit = {}) {
-    composeTestRule.setContent { UploadAudioScreen(viewModel = viewModel, onUpload = onUpload) }
+    composeTestRule.setContent {
+      UploadAudioScreen(
+          viewModel = viewModel,
+          addPersonViewModel = addPersonViewModel,
+          onUpload = onUpload,
+      )
+    }
     composeTestRule.waitForIdle()
   }
 

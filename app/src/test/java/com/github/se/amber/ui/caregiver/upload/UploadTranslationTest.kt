@@ -26,12 +26,14 @@ import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaViewModelErrorMessage
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
 import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModelErrorMessage
+import com.github.se.amber.ui.common.people.AddPersonUIState
 import com.github.se.amber.ui.common.people.unknownMemberLabel
 import com.github.se.amber.ui.utils.FrenchTranslationAssertions
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -67,11 +69,15 @@ class UploadTranslationTest {
   private fun setPictureScreen(
       state: UploadPictureUIState = UploadPictureUIState(),
       options: Map<String, UiText> = emptyMap(),
+      addPerson: AddPersonUIState = AddPersonUIState(),
   ) {
     val viewModel =
         mockk<UploadPictureViewModel>(relaxed = true)
             .stubScreenState(MutableStateFlow(state), involvedOptions = MutableStateFlow(options))
-    composeTestRule.setContent { UploadPictureScreen(viewModel = viewModel) }
+    val addPersonViewModel = stubAddPersonViewModel(state = MutableStateFlow(addPerson))
+    composeTestRule.setContent {
+      UploadPictureScreen(viewModel = viewModel, addPersonViewModel = addPersonViewModel)
+    }
     composeTestRule.waitForIdle()
   }
 
@@ -189,14 +195,12 @@ class UploadTranslationTest {
   @Test
   fun addPersonDialogAndItsNameErrorAreInFrench() {
     setPictureScreen(
-        UploadPictureUIState(
-            common =
-                CommonMediaUIState(
-                    isAddPersonOpen = true,
-                    personFirstName = "Anne",
-                    personNickname = "Nana2",
-                )
-        )
+        addPerson =
+            AddPersonUIState(
+                isAddPersonOpen = true,
+                personFirstName = "Anne",
+                personNickname = "Nana2",
+            )
     )
 
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertIsDisplayed()

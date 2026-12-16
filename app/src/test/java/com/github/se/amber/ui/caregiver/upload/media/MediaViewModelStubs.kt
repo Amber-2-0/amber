@@ -1,12 +1,16 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MemoryDate
+import com.github.se.amber.ui.common.people.AddPersonUIState
+import com.github.se.amber.ui.common.people.AddPersonViewModel
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.every
+import io.mockk.mockk
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -58,6 +62,20 @@ fun <S : MediaUIState<S>, VM : MediaViewModel<S>> VM.stubScreenState(
   every { viewModel.placeOptions } returns placeOptions
   every { viewModel.isLoadingPeople } returns MutableStateFlow(false)
   every { viewModel.events } returns emptyFlow()
+  return viewModel
+}
+
+/**
+ * Stubs what upload screens read from [AddPersonViewModel], on a relaxed mock.
+ *
+ * @param state the add-person dialog state. Closed by default.
+ */
+fun stubAddPersonViewModel(
+    state: StateFlow<AddPersonUIState> = MutableStateFlow(AddPersonUIState()),
+): AddPersonViewModel {
+  val viewModel = mockk<AddPersonViewModel>(relaxed = true)
+  every { viewModel.uiState } returns state
   every { viewModel.personCaptureRequests } returns emptyFlow()
+  every { viewModel.personAdded } returns emptyFlow()
   return viewModel
 }
