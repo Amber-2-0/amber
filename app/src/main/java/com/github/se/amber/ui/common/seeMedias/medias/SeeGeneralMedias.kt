@@ -204,7 +204,10 @@ fun <T : MediaItem> SeeGeneralMedias(
               // Without a role (the profile failed to load), the larger patient button is the
               // fallback
               if (uiState.isPatient != false) {
-                DisplayPatientButton(text = stringResource(R.string.seeMediasRetry), onClick = onRetry)
+                DisplayPatientButton(
+                    text = stringResource(R.string.seeMediasRetry),
+                    onClick = onRetry,
+                )
               } else {
                 DisplayCaregiverButton(
                     text = stringResource(R.string.seeMediasRetry),
