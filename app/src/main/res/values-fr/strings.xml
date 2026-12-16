@@ -20,8 +20,8 @@
     <string name="screenTitleCaregiverHome">Accueil</string>
     <string name="screenTitleCaregiverUpload">Ajouter des photos, des audios ou des textes</string>
     <string name="screenTitleCaregiverUploadPicture">Ajouter une photo</string>
-    <string name="screenTitleCaregiverUploadAudio">Ajouter un audio</string>
-    <string name="screenTitleCaregiverUploadText">Ajouter un texte</string>
+    <string name="screenTitleCaregiverUploadAudio">Enregistrer un audio</string>
+    <string name="screenTitleCaregiverUploadText">Écrire un texte</string>
     <string name="screenTitleCaregiverParameters">Paramètres</string>
     <string name="screenTitleSignOut">Déconnexion</string>
     <string name="screenTitleCaregiverCreateInvitationCode">Créer un code d\'invitation</string>
@@ -36,8 +36,8 @@
     <string name="screenTitlePatientParameters">Paramètres</string>
     <string name="screenTitleCommonBoardOfPeople">Voir les personnes dans ma communauté</string>
     <string name="screenTitleCommonSeePictures">Voir les photos</string>
-    <string name="screenTitleCommonSeeAudios">Voir les audios</string>
-    <string name="screenTitleCommonSeeTexts">Voir les textes</string>
+    <string name="screenTitleCommonSeeAudios">Écouter les audios</string>
+    <string name="screenTitleCommonSeeTexts">Lire les textes</string>
     <string name="screenTitleCommonSeeMediasSpecificPerson">Voir les médias avec une personne</string>
 
     <!-- EmailSignIn -->
@@ -198,7 +198,7 @@
     <string name="changeCareCircleCurrent">Communauté actuelle&#160;:</string>
     <string name="changeCareCircleAll">Toutes les communautés&#160;:</string>
     <string name="changeCareCircleNone">Aucune communauté active</string>
-    <string name="changeCareCircleInfo">Appuyez sur une communauté de la liste pour accéder à cette communauté.</string>
+    <string name="changeCareCircleInfo">Appuyez sur une communauté de la liste pour y accéder.</string>
     <string name="changeCareCircleEmpty">Vous n\'êtes lié à aucune communauté.\nVous pouvez en créer une depuis %1$s &gt; %2$s, ou en rejoindre une depuis %1$s &gt; %3$s.</string>
     <string name="changeCareCircleErrorLoadProfile">Impossible de charger votre profil.</string>
     <string name="changeCareCircleErrorLoadCircle">Impossible de charger vos communautés.</string>
@@ -319,7 +319,7 @@
     <string name="uploadChooseTextIcon">Texte</string>
     <string name="uploadSeePictures">Voir les photos</string>
     <string name="uploadSeePicturesIcon">Photos</string>
-    <string name="uploadSeeAudios">Écouter les enregistrements</string>
+    <string name="uploadSeeAudios">Écouter les audios</string>
     <string name="uploadSeeAudiosIcon">Audios</string>
     <string name="uploadSeeTexts">Lire les textes</string>
     <string name="uploadSeeTextsIcon">Textes</string>
@@ -353,7 +353,7 @@
     <string name="cameraPermissionSettingsTextSecond">Pour prendre une photo, activez l\'appareil photo pour cette application dans les paramètres de votre téléphone.</string>
 
     <!-- UploadAudio -->
-    <string name="uploadAudioTitle">Ajouter un audio</string>
+    <string name="uploadAudioTitle">Enregistrer un audio</string>
     <string name="uploadAudioRecordIcon">Micro</string>
     <string name="uploadAudioRecord">Enregistrer un audio</string>
     <string name="uploadAudioDescriptionLabel">Description</string>
@@ -378,11 +378,11 @@
     <string name="uploadAudioRecordedInfo">Votre audio est enregistré&#160;!</string>
 
     <!-- UploadText -->
-    <string name="uploadTextTitle">Ajouter un texte</string>
+    <string name="uploadTextTitle">Écrire un texte</string>
     <string name="uploadTextTitleLabel">Titre</string>
     <string name="uploadTextTitlePlaceholder">Saisissez un titre pour le texte.</string>
     <string name="uploadTextTitleEmpty">Le titre ne peut pas être vide</string>
-    <string name="uploadTextDescriptionLabel">Description</string>
+    <string name="uploadTextDescriptionLabel">Texte</string>
     <string name="uploadTextDescriptionPlaceholder">Saisissez une description du texte.</string>
     <string name="uploadTextDescriptionEmpty">La description ne peut pas être vide</string>
     <string name="uploadTextUpload">Ajouter le texte</string>
@@ -465,7 +465,7 @@
     <string name="patientHomeGreeting">Bonjour %1$s&#160;!</string>
     <string name="patientHomeGreetingNoName">Bonjour&#160;!</string>
     <string name="patientHomeBoardOfPeopleButton">Voir mes proches</string>
-    <string name="patientHomeBoardOfPeopleButtonIcon">recherche personne</string>
+    <string name="patientHomeBoardOfPeopleButtonIcon">Proches</string>
     <string name="patientHomeErrorNoProfile">Aucun profil trouvé.</string>
     <string name="patientHomeErrorLoadProfile">Impossible de charger le profil.</string>
 
@@ -478,9 +478,9 @@
     <string name="seeMediasTitle">Voir les médias</string>
     <string name="seeMediasPictures">Voir les photos</string>
     <string name="seeMediasPicturesIcon">Photo</string>
-    <string name="seeMediasAudios">Voir les audios</string>
+    <string name="seeMediasAudios">Écouter les audios</string>
     <string name="seeMediasAudiosIcon">Audio</string>
-    <string name="seeMediasTexts">Voir les textes</string>
+    <string name="seeMediasTexts">Lire les textes</string>
     <string name="seeMediasTextsIcon">Texte</string>
 
     <!-- SeePictures -->
@@ -494,7 +494,7 @@
     <string name="seePicturesErrorLoadMedia">Impossible de charger les médias.</string>
 
     <!-- SeeAudios -->
-    <string name="seeAudiosTitle">Voir les audios</string>
+    <string name="seeAudiosTitle">Écouter les audios</string>
     <string name="seeAudiosEmpty">Il n\'y a pas encore d\'audios.</string>
     <string name="seeAudiosRetry">Réessayer</string>
     <string name="seeAudiosErrorNoProfile">Aucun profil trouvé.</string>
@@ -504,7 +504,7 @@
     <string name="seeAudiosErrorLoadMedia">Impossible de charger les médias.</string>
 
     <!-- SeeTexts -->
-    <string name="seeTextsTitle">Voir les textes</string>
+    <string name="seeTextsTitle">Lire les textes</string>
     <string name="seeTextsEmpty">Il n\'y a pas encore de textes.</string>
     <string name="seeTextsRetry">Réessayer</string>
     <string name="seeTextsErrorNoProfile">Aucun profil trouvé.</string>
@@ -552,7 +552,7 @@
     <string name="patientMapSearchHint">Rechercher un lieu</string>
     <string name="patientMapMemories">Souvenirs sur la carte</string>
     <string name="patientMapClearSearch">Effacer le lieu</string>
-    <string name="patientMapOverview">VUE D\'ENSEMBLE</string>
+    <string name="patientMapOverview">Vue d\'ensemble</string>
     <string name="patientMapYourPosition">Votre position</string>
     <string name="patientMapPermissionNeeded">Autorisez la localisation pour voir votre position</string>
     <string name="patientMapLocationOff">Activez la localisation pour voir votre position</string>
@@ -664,7 +664,7 @@
     <string name="appointmentErrorNoCircle">Aucune communauté trouvée.</string>
     <string name="addAppointmentErrorAdd">Impossible d\'ajouter l\'événement</string>
     <string name="addAppointmentErrorUntilBeforeStart">La date de fin ne peut pas être avant le jour de l\'événement</string>
-    <string name="addAppointmentRecurrent">Récurrent</string>
+    <string name="addAppointmentRecurrent">Répétition</string>
     <string name="addAppointmentRepeatEvery">Fréquence</string>
     <string name="addAppointmentRepeatLess">Répéter moins souvent</string>
     <string name="addAppointmentRepeatMore">Répéter plus souvent</string>
@@ -797,7 +797,7 @@
     <string name="calendarHintClickCaregiver">Cliquez sur un jour pour voir ses événements ou en ajouter un.</string>
 
     <!-- BoardOfPeople -->
-    <string name="boardOfPeopleTitle">Toutes les personnes dans la communauté</string>
+    <string name="boardOfPeopleTitle">Toutes les personnes dans votre communauté</string>
     <string name="boardOfPeopleEmpty">Vous ne faites partie d\'aucune communauté.</string>
     <string name="boardOfPeopleRetry">Réessayer</string>
     <string name="boardOfPeoplePatientSection">Personnage principal</string>
