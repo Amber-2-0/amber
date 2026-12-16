@@ -103,24 +103,7 @@ class CaregiverHomeViewModel(
   private fun load() {
     viewModelScope.launch {
       // 1. Caregiver profile
-      val caregiver =
-          profileRepository
-              .getCurrentProfile()
-              .fold(
-                  onSuccess = { profile ->
-                    if (profile == null) setErrorMsg(R.string.caregiverHomeErrorNoProfile)
-                    profile
-                  },
-                  onFailure = { e ->
-                    Log.e(TAG, "Error fetching caregiver profile", e)
-                    setErrorMsg(R.string.caregiverHomeErrorLoadProfile)
-                    null
-                  },
-              )
-              ?: run {
-                _uiState.update { it.copy(isLoadingCircle = false) }
-                return@launch
-              }
+      val caregiver = loadCaregiver() ?: return@launch
       _uiState.update { it.copy(caregiver = caregiver) }
 
       // 2. Active care circle id of the caregiver
@@ -177,6 +160,23 @@ class CaregiverHomeViewModel(
       }
     }
   }
+
+  /** Reads the signed-in caregiver. When it can't, sets the error and ends the circle loading. */
+  private suspend fun loadCaregiver(): UserProfile? =
+      profileRepository
+          .getCurrentProfile()
+          .fold(
+              onSuccess = { profile ->
+                if (profile == null) setErrorMsg(R.string.caregiverHomeErrorNoProfile)
+                profile
+              },
+              onFailure = { e ->
+                Log.e(TAG, "Error fetching caregiver profile", e)
+                setErrorMsg(R.string.caregiverHomeErrorLoadProfile)
+                null
+              },
+          )
+          .also { if (it == null) _uiState.update { state -> state.copy(isLoadingCircle = false) } }
 
   private companion object {
     const val TAG = "CaregiverHomeViewModel"
