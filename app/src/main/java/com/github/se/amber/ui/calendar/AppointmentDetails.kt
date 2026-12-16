@@ -212,6 +212,7 @@ fun AppointmentDetailsPopup(
       uiState.repeatRhythm?.let { rhythm ->
         val until = uiState.repeatUntil
         AppointmentDetailsLine(
+            isPatient = isPatient,
             icon = Icons.Outlined.Repeat,
             contentDescriptionRes = R.string.appointmentDetailsRepeatIcon,
             sentences =
