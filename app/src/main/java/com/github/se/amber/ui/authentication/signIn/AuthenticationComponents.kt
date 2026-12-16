@@ -399,9 +399,15 @@ internal fun AuthenticationHighlights(
 internal fun AuthenticationComponentsPreview() {
   AmberAppTheme {
     AuthenticationLayout {
-      AuthenticationText(text = "Screen heading", style = MaterialTheme.typography.titleMedium)
-      AuthenticationButton(text = "Continue")
-      AuthenticationButton(text = "Disabled", enabled = false)
+      AuthenticationText(
+          text = stringResource(R.string.previewAuthenticationHeading),
+          style = MaterialTheme.typography.titleMedium,
+      )
+      AuthenticationButton(text = stringResource(R.string.previewAuthenticationContinue))
+      AuthenticationButton(
+          text = stringResource(R.string.previewAuthenticationDisabled),
+          enabled = false,
+      )
       AuthenticationHighlights(
           icons = listOf(Icons.Outlined.CheckCircle, Icons.Outlined.CheckCircle)
       )

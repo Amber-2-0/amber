@@ -4,26 +4,21 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.parameters.createIntivation
 
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.ActiveCircleRepository
-import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
-import com.github.se.amber.data.circle.CareCircleRepositoryProvider
-import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
 import com.github.se.amber.data.invitation.InvitationCreationError
 import com.github.se.amber.data.invitation.InvitationCreationRepository
-import com.github.se.amber.data.invitation.InvitationCreationRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationLookupRepository
-import com.github.se.amber.data.invitation.InvitationLookupRepositoryProvider
 import com.github.se.amber.data.invitation.InvitationStatus
 import com.github.se.amber.data.invitation.InvitationSummary
 import com.github.se.amber.data.profile.ProfileReadError
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
@@ -32,8 +27,6 @@ import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvita
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationViewModel
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -106,6 +99,7 @@ class CreateInvitationViewModelTest {
         assertNull(viewModel.uiState.value.selectedCircleId)
         assertEquals(emptyList<String>(), lookup.requestedCircleIds)
         assertEquals(emptyList<String>(), creation.requestedCircleIds)
+        assertFalse(viewModel.uiState.value.isLoading)
       }
 
   @Test
@@ -145,6 +139,7 @@ class CreateInvitationViewModelTest {
         assertNull(viewModel.uiState.value.selectedCircleId)
         assertEquals(R.string.createInvitationErrorNoCircle, viewModel.uiState.value.errorMsgRes)
         assertTrue(lookup.requestedCircleIds.isEmpty())
+        assertFalse(viewModel.uiState.value.isLoading)
       }
 
   @Test
@@ -166,6 +161,32 @@ class CreateInvitationViewModelTest {
       }
 
   @Test
+  fun createAfterProfileLoadFailedDoesNotShowTheFullScreenSpinner() =
+      runTest(dispatcher) {
+        profiles.result = Result.failure(ProfileReadError.Network)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isLoading)
+
+        profiles.result = Result.success(profile("circle-1"))
+        circles.gates["circle-1"] = CompletableDeferred()
+        creation.result = Result.success("AB12CD34")
+
+        viewModel.createInvitation()
+        runCurrent()
+
+        // Creating a code after a failed first load must not bring the full-screen spinner back
+        assertTrue(viewModel.uiState.value.isCreating)
+        assertFalse(viewModel.uiState.value.isLoadingCircle)
+        assertFalse(viewModel.uiState.value.isLoading)
+
+        circles.gates.getValue("circle-1").complete(Unit)
+        advanceUntilIdle()
+        assertEquals("AB12CD34", viewModel.uiState.value.generatedCode)
+        assertFalse(viewModel.uiState.value.isLoading)
+      }
+
+  @Test
   fun missingProfileSetsNotFound() =
       runTest(dispatcher) {
         profiles.result = Result.success(null)
@@ -178,6 +199,7 @@ class CreateInvitationViewModelTest {
             viewModel.uiState.value.errorMsgRes,
         )
         assertNull(viewModel.uiState.value.selectedCircleId)
+        assertFalse(viewModel.uiState.value.isLoading)
       }
 
   @Test
@@ -193,6 +215,7 @@ class CreateInvitationViewModelTest {
             viewModel.uiState.value.errorMsgRes,
         )
         assertEquals(emptyList<String>(), lookup.requestedCircleIds)
+        assertFalse(viewModel.uiState.value.isLoading)
       }
 
   @Test
@@ -253,44 +276,6 @@ class CreateInvitationViewModelTest {
       }
 
   @Test
-  fun defaultRepositoriesComeFromProviders() =
-      runTest(dispatcher) {
-        mockkObject(
-            ProfileRepositoryProvider.default,
-            InvitationCreationRepositoryProvider.default,
-            InvitationLookupRepositoryProvider.default,
-            ActiveCircleRepositoryProvider.default,
-            CareCircleRepositoryProvider.default,
-            ConnectivityMonitorProvider,
-        )
-        try {
-          every { ProfileRepositoryProvider.default.repository } returns profiles
-          every { InvitationCreationRepositoryProvider.default.repository } returns creation
-          every { InvitationLookupRepositoryProvider.default.repository } returns lookup
-          every { ActiveCircleRepositoryProvider.default.repository } returns activeCircleRepository
-          every { CareCircleRepositoryProvider.default.repository } returns circles
-          every { ConnectivityMonitorProvider.default.monitor } returns connectivity
-
-          val prepared =
-              CreateInvitationUIState(circleName = "Grandma's circle", generatedCode = "AB12CD34")
-          val viewModel = CreateInvitationViewModel(initialState = prepared)
-          advanceUntilIdle()
-
-          assertEquals(prepared, viewModel.uiState.value)
-          assertTrue(lookup.requestedCircleIds.isEmpty())
-        } finally {
-          unmockkObject(
-              ProfileRepositoryProvider.default,
-              InvitationCreationRepositoryProvider.default,
-              InvitationLookupRepositoryProvider.default,
-              ActiveCircleRepositoryProvider.default,
-              CareCircleRepositoryProvider.default,
-              ConnectivityMonitorProvider,
-          )
-        }
-      }
-
-  @Test
   fun usedInvitationsAreLeftOutOfTheList() =
       runTest(dispatcher) {
         lookup.results =
@@ -340,6 +325,74 @@ class CreateInvitationViewModelTest {
         assertEquals(listOf(stored), viewModel.uiState.value.invitations)
         assertNull(viewModel.uiState.value.errorMsgRes)
         assertNull(viewModel.uiState.value.generatedCode)
+        assertFalse(viewModel.uiState.value.isLoading)
+      }
+
+  @Test
+  fun loadingLastsUntilTheNameAndTheInvitationsHaveLoaded() =
+      runTest(dispatcher) {
+        circles.gates["circle-1"] = CompletableDeferred()
+        lookup.gates["circle-1"] = CompletableDeferred()
+
+        val viewModel = viewModel()
+        assertTrue(viewModel.uiState.value.isLoadingCircle)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isLoading)
+
+        circles.gates.getValue("circle-1").complete(Unit)
+        runCurrent()
+        // The name is there, but "no active code" must still wait for the invitations
+        assertEquals("Circle circle-1", viewModel.uiState.value.circleName)
+        assertFalse(viewModel.uiState.value.isLoadingCircle)
+        assertTrue(viewModel.uiState.value.isLoadingInvitations)
+        assertTrue(viewModel.uiState.value.isLoading)
+
+        lookup.gates.getValue("circle-1").complete(Unit)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isLoading)
+      }
+
+  @Test
+  fun switchingCircleLoadsAgainUntilTheNewInvitationsArrive() =
+      runTest(dispatcher) {
+        profiles.result = Result.success(profile("circle-1", "circle-2"))
+        val active = MutableStateFlow("circle-1")
+        every {
+          activeCircleRepository.activeCircleId("caregiver-1", listOf("circle-1", "circle-2"))
+        } returns active
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isLoading)
+        lookup.gates["circle-2"] = CompletableDeferred()
+
+        active.value = "circle-2"
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isLoadingInvitations)
+        assertTrue(viewModel.uiState.value.isLoading)
+
+        lookup.gates.getValue("circle-2").complete(Unit)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isLoading)
+      }
+
+  @Test
+  fun refreshAfterCreateDoesNotLoadAgain() =
+      runTest(dispatcher) {
+        val existing = invitation("OLD12345")
+        lookup.results = mapOf("circle-1" to Result.success(listOf(existing)))
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        lookup.gates["circle-1"] = CompletableDeferred()
+
+        viewModel.createInvitation()
+        runCurrent()
+
+        // The list being refreshed stays on screen, with the new code
+        assertEquals("AB12CD34", viewModel.uiState.value.generatedCode)
+        assertEquals(listOf(existing), viewModel.uiState.value.invitations)
+        assertFalse(viewModel.uiState.value.isLoading)
+        lookup.gates.getValue("circle-1").complete(Unit)
+        advanceUntilIdle()
       }
 
   @Test
@@ -528,6 +581,8 @@ class CreateInvitationViewModelTest {
             R.string.createInvitationErrorLoadInvitations,
             withMessage.uiState.value.errorMsgRes,
         )
+        // The invitations failed, so they are no longer awaited
+        assertFalse(withMessage.uiState.value.isLoading)
 
         lookup.results = mapOf("circle-1" to Result.failure(IllegalStateException(" ")))
         val withoutMessage = viewModel()

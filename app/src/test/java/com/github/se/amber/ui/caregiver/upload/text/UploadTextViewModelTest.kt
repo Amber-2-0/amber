@@ -1,6 +1,8 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -12,6 +14,7 @@ import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.MemoryDate
@@ -20,12 +23,15 @@ import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
+import com.github.se.amber.ui.caregiver.upload.media.NEW_YEAR
+import com.github.se.amber.ui.caregiver.upload.media.NEW_YEARS_EVE_CLOCK
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.unmockkAll
+import java.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -187,6 +193,11 @@ class UploadTextViewModelTest {
   }
 
   @Test
+  fun startsOnTheYearOfTheClock() {
+    assertEquals(NEW_YEAR, openViewModel().uiState.value.common.date)
+  }
+
+  @Test
   fun createItemBuildsATextStory() {
     val viewModel = openViewModel()
     val item =
@@ -213,6 +224,7 @@ class UploadTextViewModelTest {
     assertEquals("user1", text.authorId)
     assertNull(text.description)
     assertEquals(MemoryDate(year = 2024), text.date)
+    assertEquals(NEW_YEARS_EVE_CLOCK.millis(), text.createdAt)
     assertEquals(lausanne, text.location)
     assertEquals(listOf("person1"), text.shownIds)
     assertEquals("Market day", text.title)
@@ -225,7 +237,7 @@ class UploadTextViewModelTest {
     viewModel.setTitle("Market day")
     viewModel.setText("We bought bread.")
     viewModel.setDate(MemoryDate(year = 2024))
-    viewModel.selectPlace(lausanne)
+    viewModel.selectPlace(FoundPlace(lausanne))
 
     viewModel.uploadMedia()
 
@@ -249,6 +261,7 @@ class UploadTextViewModelTest {
               circleRepo = circleRepo,
               activeCircleRepo = activeCircleRepo,
               placeRepo = placeRepo,
+              clock = NEW_YEARS_EVE_CLOCK,
           )
           .also { viewModels += it }
 }
@@ -264,6 +277,7 @@ private class OpenUploadTextViewModel(
     circleRepo: CareCircleRepository,
     activeCircleRepo: ActiveCircleRepository,
     placeRepo: PlaceSearchRepository,
+    clock: Clock,
 ) :
     UploadTextViewModel(
         mediaRepo = mediaRepo,
@@ -272,6 +286,7 @@ private class OpenUploadTextViewModel(
         circleRepo = circleRepo,
         activeCircleRepo = activeCircleRepo,
         placeRepo = placeRepo,
+        clock = clock,
     ) {
   fun contentError(state: UploadTextUIState) = checkContent(state)
 

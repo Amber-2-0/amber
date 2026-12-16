@@ -26,6 +26,7 @@ import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaViewModelErrorMessage
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
@@ -39,11 +40,9 @@ import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DateField
 import com.github.se.amber.ui.utils.picker.DatePickerTestTags
 import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
-import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -69,12 +68,9 @@ class UploadTranslationTest {
       state: UploadPictureUIState = UploadPictureUIState(),
       options: Map<String, UiText> = emptyMap(),
   ) {
-    val viewModel = mockk<UploadPictureViewModel>(relaxed = true)
-    every { viewModel.uiState } returns MutableStateFlow(state)
-    every { viewModel.careCircle } returns MutableStateFlow(null)
-    every { viewModel.involvedOptions } returns MutableStateFlow(options)
-    every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.personCaptureRequests } returns emptyFlow()
+    val viewModel =
+        mockk<UploadPictureViewModel>(relaxed = true)
+            .stubScreenState(MutableStateFlow(state), involvedOptions = MutableStateFlow(options))
     composeTestRule.setContent { UploadPictureScreen(viewModel = viewModel) }
     composeTestRule.waitForIdle()
   }

@@ -3,6 +3,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -19,6 +20,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,6 +90,7 @@ class CaregiverHomeViewModelTest {
     assertEquals(patient, state.patient)
     assertEquals(Role.PATIENT, state.patient.role)
     assertNull(state.errorMsgRes)
+    assertFalse(state.isLoadingCircle)
   }
 
   @Test
@@ -139,6 +142,7 @@ class CaregiverHomeViewModelTest {
 
     assertEquals(R.string.caregiverHomeErrorNoProfile, state.errorMsgRes)
     assertFalse(state.hasNoCircle)
+    assertFalse(state.isLoadingCircle)
   }
 
   @Test
@@ -149,6 +153,7 @@ class CaregiverHomeViewModelTest {
 
     assertEquals(R.string.caregiverHomeErrorLoadProfile, state.errorMsgRes)
     assertFalse(state.hasNoCircle)
+    assertFalse(state.isLoadingCircle)
   }
 
   @Test
@@ -160,6 +165,7 @@ class CaregiverHomeViewModelTest {
 
     assertTrue(state.hasNoCircle)
     assertNull(state.errorMsgRes)
+    assertFalse(state.isLoadingCircle)
   }
 
   @Test
@@ -171,6 +177,7 @@ class CaregiverHomeViewModelTest {
 
     assertEquals(R.string.caregiverHomeErrorLoadCircle, state.errorMsgRes)
     assertFalse(state.hasNoCircle)
+    assertFalse(state.isLoadingCircle)
   }
 
   @Test
@@ -203,6 +210,58 @@ class CaregiverHomeViewModelTest {
         R.string.caregiverHomeErrorLoadPatientProfile,
         createVm().uiState.value.errorMsgRes,
     )
+  }
+
+  @Test
+  fun isLoadingCircle_staysTrueUntilTheCircleIsLoaded() {
+    val circleRead = CompletableDeferred<Result<CareCircle>>()
+    coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
+    coEvery { circleRepo.getCircle("circle1") } coAnswers { circleRead.await() }
+    coEvery { profileRepo.getProfile("p1") } returns Result.success(patient)
+    val vm = createVm()
+    assertTrue(vm.uiState.value.isLoadingCircle)
+    assertFalse(vm.uiState.value.hasNoCircle)
+
+    circleRead.complete(Result.success(circle))
+
+    assertFalse(vm.uiState.value.isLoadingCircle)
+    assertEquals(circle, vm.uiState.value.careCircle)
+  }
+
+  @Test
+  fun isLoadingCircle_endsWhenTheCircleFailsToLoad() {
+    val circleRead = CompletableDeferred<Result<CareCircle>>()
+    coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiver)
+    coEvery { circleRepo.getCircle("circle1") } coAnswers { circleRead.await() }
+    val vm = createVm()
+    assertTrue(vm.uiState.value.isLoadingCircle)
+
+    circleRead.complete(Result.failure(Exception("offline")))
+
+    assertFalse(vm.uiState.value.isLoadingCircle)
+    assertEquals(R.string.caregiverHomeErrorLoadCircle, vm.uiState.value.errorMsgRes)
+  }
+
+  @Test
+  fun isLoadingCircle_isTrueAgainWhileANewActiveCircleLoads() {
+    val caregiverWithTwoCircles = caregiver.copy(circleIds = listOf("circle1", "circle2"))
+    val activeCircleId = MutableStateFlow<String?>("circle1")
+    val secondCircleRead = CompletableDeferred<Result<CareCircle>>()
+    coEvery { profileRepo.getCurrentProfile() } returns Result.success(caregiverWithTwoCircles)
+    every {
+      activeCircleRepository.activeCircleId("cg1", caregiverWithTwoCircles.circleIds)
+    } returns activeCircleId
+    coEvery { circleRepo.getCircle("circle1") } returns Result.success(circle)
+    coEvery { circleRepo.getCircle("circle2") } coAnswers { secondCircleRead.await() }
+    coEvery { profileRepo.getProfile(any()) } returns Result.success(patient)
+    val vm = createVm()
+    assertFalse(vm.uiState.value.isLoadingCircle)
+
+    activeCircleId.value = "circle2"
+    assertTrue(vm.uiState.value.isLoadingCircle)
+
+    secondCircleRead.complete(Result.success(CareCircle(id = "circle2", patientId = "p1")))
+    assertFalse(vm.uiState.value.isLoadingCircle)
   }
 
   @Test

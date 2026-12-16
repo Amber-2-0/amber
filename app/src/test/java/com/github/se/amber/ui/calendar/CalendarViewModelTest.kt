@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from Codex.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -53,22 +54,23 @@ class CalendarViewModelTest {
 
   @Test
   fun startsOnTheInitialMonth() {
-    assertEquals(november, CalendarViewModel(november).uiState.value.month)
+    assertEquals(november, viewModel().uiState.value.month)
   }
 
+  // 30 November at 23:30 UTC is already 1 December in Tokyo: today and the month are the zone's.
   @Test
-  fun todayUsesTheCalendarZoneAtInitialization() {
-    val zone = ZoneId.of("Asia/Tokyo")
-    val clock = Clock.fixed(Instant.parse("2026-11-30T23:30:00Z"), zone)
-    val viewModel = CalendarViewModel(november, zone, observer, clock)
+  fun todayAndTheDefaultMonthComeFromTheClock() {
+    val clock = Clock.fixed(Instant.parse("2026-11-30T23:30:00Z"), ZoneId.of("Asia/Tokyo"))
+    val viewModel = CalendarViewModel(observer, clock).also { viewModels += it }
 
     assertEquals(LocalDate.of(2026, 12, 1), viewModel.uiState.value.today)
+    assertEquals(YearMonth.of(2026, 12), viewModel.uiState.value.month)
   }
 
   @Test
   fun loadingAgainRefreshesTodayEvenWithoutAppointments() {
     val clock = MutableClock(Instant.parse("2026-11-30T23:30:00Z"), ZoneOffset.UTC)
-    val viewModel = CalendarViewModel(november, ZoneOffset.UTC, observer, clock)
+    val viewModel = CalendarViewModel(observer, clock, november)
     viewModels += viewModel
     observer.answer = { emptyFlow() }
 
@@ -80,40 +82,24 @@ class CalendarViewModelTest {
     assertEquals(LocalDate.of(2026, 12, 1), viewModel.uiState.value.today)
   }
 
+  // Each case: the first month, the moves, and the month shown after them. The year changes too.
   @Test
-  fun showNextMonthMovesToTheFollowingMonth() {
-    val viewModel = CalendarViewModel(november)
-    viewModel.showNextMonth()
-    assertEquals(YearMonth.of(2026, 12), viewModel.uiState.value.month)
-  }
-
-  @Test
-  fun showPreviousMonthMovesToThePrecedingMonth() {
-    val viewModel = CalendarViewModel(november)
-    viewModel.showPreviousMonth()
-    assertEquals(YearMonth.of(2026, 10), viewModel.uiState.value.month)
-  }
-
-  @Test
-  fun showNextMonthAfterDecemberChangesYear() {
-    val viewModel = CalendarViewModel(YearMonth.of(2026, 12))
-    viewModel.showNextMonth()
-    assertEquals(YearMonth.of(2027, 1), viewModel.uiState.value.month)
-  }
-
-  @Test
-  fun showPreviousMonthBeforeJanuaryChangesYear() {
-    val viewModel = CalendarViewModel(YearMonth.of(2026, 1))
-    viewModel.showPreviousMonth()
-    assertEquals(YearMonth.of(2025, 12), viewModel.uiState.value.month)
-  }
-
-  @Test
-  fun nextThenPreviousComesBackToTheInitialMonth() {
-    val viewModel = CalendarViewModel(november)
-    viewModel.showNextMonth()
-    viewModel.showPreviousMonth()
-    assertEquals(november, viewModel.uiState.value.month)
+  fun theMonthMovesOneMonthAtATime() {
+    val next = CalendarViewModel::showNextMonth
+    val previous = CalendarViewModel::showPreviousMonth
+    val cases =
+        listOf(
+            Triple(november, listOf(next), YearMonth.of(2026, 12)),
+            Triple(november, listOf(previous), YearMonth.of(2026, 10)),
+            Triple(YearMonth.of(2026, 12), listOf(next), YearMonth.of(2027, 1)),
+            Triple(YearMonth.of(2026, 1), listOf(previous), YearMonth.of(2025, 12)),
+            Triple(november, listOf(next, previous), november),
+        )
+    cases.forEachIndexed { index, (first, moves, expected) ->
+      val viewModel = viewModel(first)
+      moves.forEach { it(viewModel) }
+      assertEquals("Case $index", expected, viewModel.uiState.value.month)
+    }
   }
 
   // ---------- days with an appointment ----------
@@ -251,12 +237,11 @@ class CalendarViewModelTest {
 
   // ---------- helpers ----------
 
-  private fun viewModel() =
+  private fun viewModel(initialMonth: YearMonth = november) =
       CalendarViewModel(
-              november,
-              ZoneOffset.UTC,
               observer,
               Clock.fixed(Instant.parse("2026-11-15T12:00:00Z"), ZoneOffset.UTC),
+              initialMonth,
           )
           .also { viewModels += it }
 
