@@ -34,7 +34,6 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModelErrorMessage
 import com.github.se.amber.ui.common.people.AddPersonUIState
-import com.github.se.amber.ui.common.people.AddPersonViewModel
 import com.github.se.amber.ui.common.people.unknownMemberLabel
 import com.github.se.amber.ui.utils.FrenchTranslationAssertions
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -43,7 +42,6 @@ import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DateField
 import com.github.se.amber.ui.utils.picker.DatePickerTestTags
 import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
-import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,8 +74,7 @@ class UploadTranslationTest {
     val viewModel =
         mockk<UploadPictureViewModel>(relaxed = true)
             .stubScreenState(MutableStateFlow(state), involvedOptions = MutableStateFlow(options))
-    val addPersonViewModel =
-        stubAddPersonViewModel(state = MutableStateFlow(addPerson))
+    val addPersonViewModel = stubAddPersonViewModel(state = MutableStateFlow(addPerson))
     composeTestRule.setContent {
       UploadPictureScreen(viewModel = viewModel, addPersonViewModel = addPersonViewModel)
     }

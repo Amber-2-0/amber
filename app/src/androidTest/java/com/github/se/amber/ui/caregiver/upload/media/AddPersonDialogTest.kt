@@ -40,17 +40,12 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.common.people.AddPersonUIState
 import com.github.se.amber.ui.common.people.AddPersonViewModel
-import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
-import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
-<<<<<<< Updated upstream
-=======
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
->>>>>>> Stashed changes
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Rule
