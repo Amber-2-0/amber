@@ -5,6 +5,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -55,6 +57,7 @@ object CaregiverHomeTestTags {
   const val ENTER_INVITATION_BUTTON = "caregiver_home_enter_invitation_button"
   const val CALENDAR_TITLE = "caregiver_home_calendar_title"
   const val CALENDAR_HINT = "caregiver_home_calendar_hint"
+  const val LOADING = "caregiver_home_loading"
 }
 
 /**
@@ -63,8 +66,9 @@ object CaregiverHomeTestTags {
  * It will evolve over the coming weeks. This basic structure is here to enable the implementation
  * of navigation. Sign-out is available from the parameters screen.
  *
- * When the caregiver belongs to no care circle, the calendar is replaced by two buttons: one to
- * create a care circle and one to enter an invitation.
+ * Until the active care circle is known, only a loading indicator shows under the title. When the
+ * caregiver belongs to no care circle, the calendar is replaced by two buttons: one to create a
+ * care circle and one to enter an invitation.
  *
  * Otherwise, a click on a day of the calendar opens the popup of that day, from which an
  * appointment can be added on that day.
@@ -132,68 +136,77 @@ fun CaregiverHomeScreen(
             verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_SMALL),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          Text(
-              text =
-                  when {
-                    uiState.patient.uid.isNotBlank() ->
-                        stringResource(
-                            R.string.caregiverHomeWelcomePatient,
-                            uiState.patient.person.firstName,
-                        )
-                    uiState.hasNoCircle -> stringResource(R.string.caregiverHomeWelcomeNoCareCircle)
-                    shouldShowNoPatient -> stringResource(R.string.caregiverHomeWelcomeNoPatient)
-                    // Keep the welcome area empty until a linked patient's profile has loaded.
-                    else -> ""
-                  },
-              modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.WELCOME_TEXT),
-              color = MaterialTheme.colorScheme.onBackground,
-              style = MaterialTheme.typography.bodyLarge,
-              textAlign = TextAlign.Center,
-          )
-          if (uiState.hasNoCircle) {
-            DisplayButton(
-                modifier =
-                    Modifier.testTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
-                        .padding(top = CAREGIVER_PADDING_ENORMOUS),
-                icon = Icons.Outlined.Add,
-                text = stringResource(R.string.caregiverParameterCreateCareCircle),
-                description = stringResource(R.string.caregiverParameterCreateCareCircle),
-                onClick = onCreateCareCircleClick,
-            )
-            DisplayButton(
-                modifier = Modifier.testTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON),
-                icon = Icons.Outlined.Mail,
-                text = stringResource(R.string.caregiverParameterEnterInvitation),
-                description = stringResource(R.string.caregiverParameterEnterInvitation),
-                onClick = onEnterInvitationClick,
-            )
-          } else {
-            DisplayCaregiverTitle(
+          if (uiState.isLoadingCircle) {
+            CircularProgressIndicator(
                 modifier =
                     Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
-                        .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
-                title =
-                    if (uiState.careCircle.name.isNotBlank()) {
-                      stringResource(R.string.caregiverHomeCalendarTitle, uiState.careCircle.name)
-                    } else {
-                      // Until the care circle has loaded, its name is unknown.
-                      stringResource(R.string.calendarTitle)
+                        .testTag(CaregiverHomeTestTags.LOADING)
+            )
+          } else {
+            Text(
+                text =
+                    when {
+                      uiState.patient.uid.isNotBlank() ->
+                          stringResource(
+                              R.string.caregiverHomeWelcomePatient,
+                              uiState.patient.person.firstName,
+                          )
+                      uiState.hasNoCircle ->
+                          stringResource(R.string.caregiverHomeWelcomeNoCareCircle)
+                      shouldShowNoPatient -> stringResource(R.string.caregiverHomeWelcomeNoPatient)
+                      // Keep the welcome area empty until a linked patient's profile has loaded.
+                      else -> ""
                     },
-                titleStyle = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.WELCOME_TEXT),
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
             )
-            Calendar(
-                onAddAppointmentClick = onAddAppointmentClick,
-                isPatient = false,
-            )
-            // Its default text and icon sizes are the ones of the caregiver calendar.
-            DisplayInformation(
-                modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.CALENDAR_HINT),
-                sentences =
-                    listOf(
-                        stringResource(R.string.calendarHintCircle),
-                        stringResource(R.string.calendarHintClickCaregiver),
-                    ),
-            )
+            if (uiState.hasNoCircle) {
+              DisplayButton(
+                  modifier =
+                      Modifier.testTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
+                          .padding(top = CAREGIVER_PADDING_ENORMOUS),
+                  icon = Icons.Outlined.Add,
+                  text = stringResource(R.string.caregiverParameterCreateCareCircle),
+                  description = stringResource(R.string.caregiverParameterCreateCareCircle),
+                  onClick = onCreateCareCircleClick,
+              )
+              DisplayButton(
+                  modifier = Modifier.testTag(CaregiverHomeTestTags.ENTER_INVITATION_BUTTON),
+                  icon = Icons.Outlined.Mail,
+                  text = stringResource(R.string.caregiverParameterEnterInvitation),
+                  description = stringResource(R.string.caregiverParameterEnterInvitation),
+                  onClick = onEnterInvitationClick,
+              )
+            } else {
+              DisplayCaregiverTitle(
+                  modifier =
+                      Modifier.padding(top = CAREGIVER_PADDING_ENORMOUS)
+                          .testTag(CaregiverHomeTestTags.CALENDAR_TITLE),
+                  title =
+                      if (uiState.careCircle.name.isNotBlank()) {
+                        stringResource(R.string.caregiverHomeCalendarTitle, uiState.careCircle.name)
+                      } else {
+                        // The care circle failed to load, or has no name.
+                        stringResource(R.string.calendarTitle)
+                      },
+                  titleStyle = MaterialTheme.typography.titleLarge,
+              )
+              Calendar(
+                  onAddAppointmentClick = onAddAppointmentClick,
+                  isPatient = false,
+              )
+              // Its default text and icon sizes are the ones of the caregiver calendar.
+              DisplayInformation(
+                  modifier = Modifier.fillMaxWidth().testTag(CaregiverHomeTestTags.CALENDAR_HINT),
+                  sentences =
+                      listOf(
+                          stringResource(R.string.calendarHintCircle),
+                          stringResource(R.string.calendarHintClickCaregiver),
+                      ),
+              )
+            }
           }
         }
       },

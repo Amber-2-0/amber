@@ -1,6 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
@@ -147,6 +146,11 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
         setErrorMsg(it)
       }
   val careCircle: StateFlow<CareCircle?> = uploadCircle.circle
+  /**
+   * Whether the people who can be tagged are still loading (the circle, then its members'
+   * profiles). False once they are loaded or the circle failed to load.
+   */
+  val isLoadingPeople: StateFlow<Boolean> = uploadCircle.isLoading
   /**
    * “Upload finished, navigate away” is an event: it should happen once and then be gone. A Channel
    * is built for that.

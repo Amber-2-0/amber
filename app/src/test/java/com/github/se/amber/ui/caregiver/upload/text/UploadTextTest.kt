@@ -346,6 +346,36 @@ class UploadTextScreenTest {
   }
 
   @Test
+  fun whileThePeopleLoad_onlyTheTitleAndTheIndicatorShowForWhoIsInvolved() {
+    val isLoadingPeople = MutableStateFlow(true)
+    val viewModel = viewModel()
+    every { viewModel.isLoadingPeople } returns isLoadingPeople
+    showScreen(viewModel)
+
+    composeTestRule.onNodeWithText(string(R.string.personInvolvedTitle)).performScrollTo()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.LOADING)
+        .performScrollTo()
+        .assertIsDisplayed()
+    // "No one" could be wrong, and a person can only be added to a loaded circle
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.NO_PERSON_INVOLVED)
+        .assertDoesNotExist()
+    composeTestRule.onNodeWithText(string(R.string.personInvolvedEmpty)).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertDoesNotExist()
+
+    isLoadingPeople.value = false
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.LOADING).assertDoesNotExist()
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.NO_PERSON_INVOLVED)
+        .performScrollTo()
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertIsDisplayed()
+  }
+
+  @Test
   fun darkPreviewShowsTheUploadTextScreen() {
     composeTestRule.setContent { UploadTextScreenDarkPreview(viewModel()) }
 

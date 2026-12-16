@@ -229,6 +229,8 @@ sealed interface GuidancePhase {
  *   several, the appointment is kept first, then the saved place, then the memory.
  * @param destinationsErrorRes why some places are missing (the profile, or one of the places, could
  *   not be read), as a string resource, or null.
+ * @param isLoadingDestinations true until every kind of place is loaded or failed to load; "no
+ *   places" waits for it.
  * @param searchQuery the address typed in the search field.
  * @param searchResults the places found for the typed address.
  * @param isSearching whether a search is waiting for the patient to stop typing, or running.
@@ -239,6 +241,7 @@ data class GuidanceUIState(
     val phase: GuidancePhase = GuidancePhase.Choosing,
     val destinations: List<GuidanceDestination> = emptyList(),
     @param:StringRes val destinationsErrorRes: Int? = null,
+    val isLoadingDestinations: Boolean = true,
     val searchQuery: String = "",
     val searchResults: List<GuidanceDestination> = emptyList(),
     val isSearching: Boolean = false,
@@ -653,15 +656,23 @@ class GuidanceViewModel(
               .getOrNull()
       if (profile == null) {
         showDestinationsError()
+        _uiState.update { it.copy(isLoadingDestinations = false) }
         return@launch
       }
       activeCircleRepository
           .activeCircleId(profile.uid, profile.circleIds)
           .distinctUntilChanged()
           .flatMapLatest { circleId -> reloads().flatMapLatest { freshDestinationsOf(circleId) } }
-          .collect { destinations -> _uiState.update { it.copy(destinations = destinations) } }
+          .collect { loaded ->
+            _uiState.update {
+              it.copy(destinations = loaded.value, isLoadingDestinations = !loaded.isDone)
+            }
+          }
     }
   }
+
+  /** What a source of places has given so far, and whether it is done loading (or failed). */
+  private data class SourceState<T>(val value: T, val isDone: Boolean)
 
   /**
    * Emits once right away, then each time the phone is back online while some places are missing:
@@ -672,31 +683,34 @@ class GuidanceViewModel(
           .filter { _uiState.value.destinationsErrorRes != null }
           .onStart { emit(Unit) }
 
-  private fun freshDestinationsOf(circleId: String?): Flow<List<GuidanceDestination>> {
+  private fun freshDestinationsOf(circleId: String?): Flow<SourceState<List<GuidanceDestination>>> {
     // A new circle, or a new try, loads its own places: an earlier error no longer applies
     _uiState.update { it.copy(destinationsErrorRes = null) }
-    return if (circleId == null) flowOf(emptyList()) else destinationsOf(circleId)
+    return if (circleId == null) flowOf(SourceState(emptyList(), isDone = true))
+    else destinationsOf(circleId)
   }
 
   /**
    * The destinations of [circleId], in the order of [GuidanceUIState.destinations]. Each source
-   * shows as soon as it loads. One that fails is left out without stopping the others, and sets
-   * [GuidanceUIState.destinationsErrorRes].
+   * shows as soon as it loads; the list is done once all of them are. One that fails is left out
+   * without stopping the others, and sets [GuidanceUIState.destinationsErrorRes].
    */
-  private fun destinationsOf(circleId: String): Flow<List<GuidanceDestination>> =
+  private fun destinationsOf(circleId: String): Flow<SourceState<List<GuidanceDestination>>> =
       combine(
           nextAppointment(circleId).orOnError(null, "appointments"),
           savedPlacesRepository.observePlaces(circleId).orOnError(emptyList(), "saved places"),
           mediaLocationRepository.observeMarkers(circleId).orOnError(emptyList(), "memory places"),
       ) { appointment, places, pins ->
-        val saved = places.mapNotNull { it.toDestination() }.sortedBy { it.name }
-        val memories = pins.mapNotNull { it.toDestination() }.sortedBy { it.name }
+        val saved = places.value.mapNotNull { it.toDestination() }.sortedBy { it.name }
+        val memories = pins.value.mapNotNull { it.toDestination() }.sortedBy { it.name }
         // Sorted after the same places are dropped, so the appointment still wins a shared spot
         // (it says more than the saved place it is at); the sort only keeps the list in the
         // screen's order of groups
-        (listOfNotNull(appointment?.toDestination()) + saved + memories)
-            .withoutSamePlaces()
-            .sortedBy { LISTED_DESTINATION_KINDS.indexOf(it.kind) }
+        val destinations =
+            (listOfNotNull(appointment.value?.toDestination()) + saved + memories)
+                .withoutSamePlaces()
+                .sortedBy { LISTED_DESTINATION_KINDS.indexOf(it.kind) }
+        SourceState(destinations, isDone = appointment.isDone && places.isDone && pins.isDone)
       }
 
   /**
@@ -720,16 +734,18 @@ class GuidanceViewModel(
   }
 
   /**
-   * Starts with [fallback], so the other sources show without waiting for this one. If the flow
-   * fails, it goes on with [fallback], logged, and the screen is told some places are missing.
+   * Starts with [fallback], not done yet, so the other sources show without waiting for this one.
+   * If the flow fails, it goes on with [fallback], done, logged, and the screen is told some places
+   * are missing.
    */
-  private fun <T> Flow<T>.orOnError(fallback: T, what: String): Flow<T> = onStart {
-    emit(fallback)
+  private fun <T> Flow<T>.orOnError(fallback: T, what: String): Flow<SourceState<T>> = map {
+    SourceState(it, isDone = true)
   }
+      .onStart { emit(SourceState(fallback, isDone = false)) }
       .catch { e ->
         Log.e(TAG, "Error loading the $what", e)
         showDestinationsError()
-        emit(fallback)
+        emit(SourceState(fallback, isDone = true))
       }
 
   private fun showDestinationsError() {

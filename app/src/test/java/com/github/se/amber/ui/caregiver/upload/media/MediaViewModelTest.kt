@@ -3,6 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -467,6 +468,72 @@ class MediaViewModelTest {
   fun circleFailureLeavesCircleNull() {
     coEvery { circleRepo.getCircle(any()) } returns Result.failure(IOException("boom"))
     assertNull(createViewModel().careCircle.value)
+  }
+
+  // ---------- isLoadingPeople ----------
+
+  @Test
+  fun isLoadingPeople_staysTrueUntilTheCircleAndEveryMemberProfileAreRead() {
+    val circleReply = CompletableDeferred<Result<CareCircle>>()
+    val profileReply = CompletableDeferred<Result<UserProfile?>>()
+    coEvery { circleRepo.getCircle("circle1") } coAnswers { circleReply.await() }
+    coEvery { profileRepo.getProfile("member1") } coAnswers { profileReply.await() }
+    val vm = createViewModel()
+    assertTrue(vm.isLoadingPeople.value)
+
+    circleReply.complete(Result.success(fakeCircle(members = listOf("member1"))))
+    // The circle is there, but a member could still be added to the choices
+    assertTrue(vm.isLoadingPeople.value)
+
+    profileReply.complete(Result.failure(IOException("boom")))
+    assertFalse(vm.isLoadingPeople.value)
+  }
+
+  @Test
+  fun isLoadingPeople_endsWhenTheCircleFailsToLoad() {
+    val circleReply = CompletableDeferred<Result<CareCircle>>()
+    coEvery { circleRepo.getCircle("circle1") } coAnswers { circleReply.await() }
+    val vm = createViewModel()
+    assertTrue(vm.isLoadingPeople.value)
+
+    circleReply.complete(Result.failure(IOException("boom")))
+
+    assertFalse(vm.isLoadingPeople.value)
+  }
+
+  @Test
+  fun isLoadingPeople_endsWhenNoCircleCanBeLoaded() {
+    signIn(null)
+    assertFalse(createViewModel().isLoadingPeople.value)
+
+    signIn("user1")
+    coEvery { profileRepo.getProfile(any()) } returns Result.failure(IOException("boom"))
+    assertFalse(createViewModel().isLoadingPeople.value)
+
+    stubProfile(null)
+    assertFalse(createViewModel().isLoadingPeople.value)
+
+    stubProfile(listOf("circle1"))
+    every { activeCircleRepo.activeCircleId(any(), any()) } returns flowOf(null)
+    assertFalse(createViewModel().isLoadingPeople.value)
+  }
+
+  @Test
+  fun isLoadingPeople_isTrueAgainWhileANewActiveCircleLoads() {
+    stubProfile(listOf("circle1", "circle2"))
+    val activeCircleId = MutableStateFlow<String?>("circle1")
+    every { activeCircleRepo.activeCircleId("user1", listOf("circle1", "circle2")) } returns
+        activeCircleId
+    val secondCircleLoad = CompletableDeferred<Result<CareCircle>>()
+    coEvery { circleRepo.getCircle("circle2") } coAnswers { secondCircleLoad.await() }
+    val vm = createViewModel()
+    assertFalse(vm.isLoadingPeople.value)
+
+    activeCircleId.value = "circle2"
+    assertTrue(vm.isLoadingPeople.value)
+
+    secondCircleLoad.complete(Result.success(fakeCircle(circleId = "circle2")))
+    assertFalse(vm.isLoadingPeople.value)
   }
 
   // ---------- simple setters ----------

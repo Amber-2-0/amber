@@ -4,6 +4,7 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.text
 
@@ -88,6 +89,7 @@ fun UploadTextScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
+  val isLoadingPeople by viewModel.isLoadingPeople.collectAsStateWithLifecycle()
   val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
   val resources = LocalResources.current
 
@@ -160,6 +162,7 @@ fun UploadTextScreen(
               shownIds = uiState.common.shownIds,
               toggleShownId = viewModel::toggleShownId,
               onAddPerson = viewModel::onAddPerson,
+              isLoading = isLoadingPeople,
           )
 
           DisplayLocation(

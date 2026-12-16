@@ -1,4 +1,5 @@
 // Written by Alaabrine with the aid of an AI coding agent
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.onboarding.choice
 
@@ -16,9 +17,12 @@ import kotlinx.coroutines.launch
  * UI state for the caregiver join-or-create care circle step.
  *
  * @param displayName first name shown in the welcome header.
+ * @param isLoading true until the name is loaded or failed to load; the welcome header waits for
+ *   it.
  */
 data class CaregiverChoiceUiState(
     val displayName: String = "",
+    val isLoading: Boolean = true,
 )
 
 /**
@@ -39,10 +43,8 @@ class CaregiverChoiceViewModel(
 
   private fun loadDisplayName() {
     viewModelScope.launch {
-      profileRepository.getCurrentProfile().onSuccess { profile ->
-        val firstName = profile?.person?.firstName.orEmpty()
-        _uiState.update { it.copy(displayName = firstName) }
-      }
+      val firstName = profileRepository.getCurrentProfile().getOrNull()?.person?.firstName.orEmpty()
+      _uiState.update { it.copy(displayName = firstName, isLoading = false) }
     }
   }
 }

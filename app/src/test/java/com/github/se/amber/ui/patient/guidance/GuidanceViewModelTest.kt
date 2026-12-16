@@ -70,6 +70,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -333,6 +334,24 @@ class GuidanceViewModelTest {
 
     assertEquals(listOf("Lake"), viewModel.destinationNames())
     assertEquals(R.string.guidanceDestinationsError, viewModel.uiState.value.destinationsErrorRes)
+    // A failed source counts as answered: the list is final, so "no places" may show
+    assertFalse(viewModel.uiState.value.isLoadingDestinations)
+  }
+
+  @Test
+  fun destinationsLoad_untilEverySourceHasAnswered() {
+    val saved = MutableSharedFlow<List<Place>>()
+    every { savedPlaces.observePlaces("circle1") } returns saved
+    pins.markers.value = mapOf("circle1" to listOf(pin("m1", lake, "Lake")))
+    val viewModel = createViewModel()
+    // The places already known show, but the list may still grow
+    assertEquals(listOf("Lake"), viewModel.destinationNames())
+    assertTrue(viewModel.uiState.value.isLoadingDestinations)
+
+    runBlocking { saved.emit(listOf(Place("a", "Aunt", aunt))) }
+
+    assertEquals(listOf("Aunt", "Lake"), viewModel.destinationNames())
+    assertFalse(viewModel.uiState.value.isLoadingDestinations)
   }
 
   @Test
@@ -344,6 +363,8 @@ class GuidanceViewModelTest {
 
     assertEquals(listOf("Lake"), viewModel.destinationNames())
     assertNull(viewModel.uiState.value.destinationsErrorRes)
+    // Until the saved places answer, the list isn't final: no "no places" yet
+    assertTrue(viewModel.uiState.value.isLoadingDestinations)
   }
 
   @Test
@@ -360,6 +381,8 @@ class GuidanceViewModelTest {
 
     assertEquals(listOf("Aunt"), viewModel.destinationNames())
     assertNull(viewModel.uiState.value.destinationsErrorRes)
+    // Coming back online restarts the sources, so loading must end again once they finish
+    assertFalse(viewModel.uiState.value.isLoadingDestinations)
   }
 
   @Test
@@ -1051,6 +1074,7 @@ class GuidanceViewModelTest {
     viewModel.type("Lausanne")
 
     assertTrue(viewModel.uiState.value.destinations.isEmpty())
+    assertFalse(viewModel.uiState.value.isLoadingDestinations)
     assertNull(viewModel.uiState.value.destinationsErrorRes)
     assertEquals(listOf("Lausanne"), viewModel.uiState.value.searchResults.map { it.name })
   }
@@ -1067,6 +1091,7 @@ class GuidanceViewModelTest {
       viewModel.type("Lausanne")
 
       assertTrue(viewModel.uiState.value.destinations.isEmpty())
+      assertFalse(viewModel.uiState.value.isLoadingDestinations)
       assertEquals(R.string.guidanceDestinationsError, viewModel.uiState.value.destinationsErrorRes)
       assertEquals(listOf("Lausanne"), viewModel.uiState.value.searchResults.map { it.name })
     }

@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
@@ -42,6 +43,7 @@ fun <S : MediaUIState<S>, VM : MediaViewModel<S>> VM.stubScreenState(
   every { viewModel.careCircle } returns careCircle
   every { viewModel.involvedOptions } returns involvedOptions
   every { viewModel.placeOptions } returns placeOptions
+  every { viewModel.isLoadingPeople } returns MutableStateFlow(false)
   every { viewModel.events } returns emptyFlow()
   every { viewModel.personCaptureRequests } returns emptyFlow()
   return viewModel
