@@ -5,6 +5,7 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -13,7 +14,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
@@ -66,13 +65,12 @@ import com.github.se.amber.ui.common.location.FoundPlaceRow
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
-import com.github.se.amber.ui.theme.ROUND_CORNER
+import com.github.se.amber.ui.theme.POPUP_DIALOG_FIT_CONTENT
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
@@ -380,28 +378,24 @@ private fun SavedPlaceRow(
   Row(
       modifier =
           Modifier.fillMaxWidth()
-              .border(
-                  width = BORDER_THICKNESS,
-                  color = MaterialTheme.colorScheme.tertiary,
-                  shape = RoundedCornerShape(ROUND_CORNER),
-              )
-              .clip(RoundedCornerShape(ROUND_CORNER))
+              .clip(MaterialTheme.shapes.medium)
+              .background(MaterialTheme.colorScheme.surfaceContainer)
               .padding(CAREGIVER_PADDING_MEDIUM)
               .testTag(SavedPlacesTestTags.placeRow(place.id)),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_BIG),
+      horizontalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
   ) {
     Box(
         modifier =
             Modifier.size(SURFACE_MEDIUM)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.tertiary),
+                .background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
     ) {
       Icon(
           imageVector = Icons.Outlined.Place,
           contentDescription = stringResource(R.string.savedPlacesPlaceIcon),
-          tint = MaterialTheme.colorScheme.onTertiary,
+          tint = MaterialTheme.colorScheme.onSecondaryContainer,
       )
     }
     Column(modifier = Modifier.weight(WEIGHT_ONE)) {
@@ -463,6 +457,8 @@ private fun AddSavedPlaceDialog(
       isPatient = false,
       title = stringResource(R.string.savedPlacesAddTitle),
       onDismiss = onDismiss,
+      // Fits its fields, so no empty space is left above the save button
+      minHeightFraction = POPUP_DIALOG_FIT_CONTENT,
       actionText = stringResource(R.string.savedPlacesSave),
       onAction = onSave,
       actionEnabled = canSave,

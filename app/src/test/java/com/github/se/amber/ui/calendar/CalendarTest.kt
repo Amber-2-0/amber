@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -21,13 +22,17 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.filterToOne
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onChild
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.ViewModelProvider
@@ -186,6 +191,7 @@ class CalendarTest {
     for (index in 0 until 7) {
       composeTestRule.onNodeWithTag(CalendarTestTags.weekday(index)).assertIsDisplayed()
     }
+    composeTestRule.onNodeWithTag(CalendarTestTags.DIVIDER).assertIsDisplayed()
     composeTestRule.onNodeWithTag(CalendarTestTags.day(30)).assertIsDisplayed()
   }
 
@@ -339,25 +345,36 @@ class CalendarTest {
   }
 
   @Test
-  fun currentDateIsHeavyUnderlinedAndInPrimaryColor() {
+  fun currentDateIsRedBolderAndUnderlined_appointmentDayInItsCircleContentColor() {
     val today = LocalDate.of(2026, 11, 15)
     val otherDay = if (today.dayOfMonth == 1) 2 else 1
-    var primaryColor = Color.Unspecified
+    val appointmentDay = 20
+    var todayColor = Color.Unspecified
     var normalColor = Color.Unspecified
+    var appointmentColor = Color.Unspecified
+    var todayStyle: TextStyle? = null
     composeTestRule.setContent {
       AmberAppTheme {
-        primaryColor = MaterialTheme.colorScheme.primary
+        todayColor = MaterialTheme.colorScheme.error
         normalColor = MaterialTheme.colorScheme.onSurface
-        CalendarDays(month = YearMonth.from(today), today = today)
+        appointmentColor = MaterialTheme.colorScheme.onTertiaryContainer
+        todayStyle = calendarTodayTextStyle()
+        CalendarDays(
+            month = YearMonth.from(today),
+            today = today,
+            appointmentDays = setOf(appointmentDay),
+        )
       }
     }
 
+    // Appointment days have two children (circle + number); pick the text node.
     fun dayStyle(day: Int) =
         mutableListOf<TextLayoutResult>()
             .also { results ->
               composeTestRule
                   .onNodeWithTag(CalendarTestTags.day(day), useUnmergedTree = true)
-                  .onChild()
+                  .onChildren()
+                  .filterToOne(hasText(day.toString()))
                   .fetchSemanticsNode()
                   .config[SemanticsActions.GetTextLayoutResult]
                   .action
@@ -367,10 +384,54 @@ class CalendarTest {
             .layoutInput
             .style
 
-    assertEquals(FontWeight.Black, dayStyle(today.dayOfMonth).fontWeight)
+    assertEquals(todayStyle!!.fontWeight, dayStyle(today.dayOfMonth).fontWeight)
     assertEquals(TextDecoration.Underline, dayStyle(today.dayOfMonth).textDecoration)
-    assertEquals(primaryColor, dayStyle(today.dayOfMonth).color)
+    assertEquals(todayColor, dayStyle(today.dayOfMonth).color)
     assertEquals(normalColor, dayStyle(otherDay).color)
+    assertNotEquals(TextDecoration.Underline, dayStyle(otherDay).textDecoration)
+    assertEquals(appointmentColor, dayStyle(appointmentDay).color)
+  }
+
+  // ---------- the hint under the calendar ----------
+
+  // One render per role: the circle and its sentence, then the click sentence of that role only.
+  @Test
+  fun hintShowsTheCircleThenTheClickSentenceOfACaregiver() {
+    composeTestRule.setContent { AmberAppTheme { CalendarHint(isPatient = false) } }
+    composeTestRule
+        .onNodeWithTag(CalendarTestTags.HINT_CIRCLE, useUnmergedTree = true)
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(composeTestRule.activity.getString(R.string.calendarHintCircle))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(composeTestRule.activity.getString(R.string.calendarHintClickCaregiver))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(composeTestRule.activity.getString(R.string.calendarHintClickPatient))
+        .assertDoesNotExist()
+  }
+
+  @Test
+  fun hintShowsTheCircleThenTheClickSentenceOfAPatient() {
+    composeTestRule.setContent { AmberAppTheme { CalendarHint() } }
+    composeTestRule
+        .onNodeWithTag(CalendarTestTags.HINT_CIRCLE, useUnmergedTree = true)
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(composeTestRule.activity.getString(R.string.calendarHintClickPatient))
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(composeTestRule.activity.getString(R.string.calendarHintClickCaregiver))
+        .assertDoesNotExist()
+  }
+
+  @Test
+  fun hintPreviewRendersTheCircle() {
+    composeTestRule.setContent { CalendarHintPreview() }
+    composeTestRule
+        .onNodeWithTag(CalendarTestTags.HINT_CIRCLE, useUnmergedTree = true)
+        .assertIsDisplayed()
   }
 
   // ---------- the details of an appointment of the day ----------

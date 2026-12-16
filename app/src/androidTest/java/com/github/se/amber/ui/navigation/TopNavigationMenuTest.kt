@@ -1,5 +1,6 @@
 // Written by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Grok Build.
 
 package com.github.se.amber.ui.navigation
 
@@ -54,7 +55,9 @@ class TopNavigationMenuTest {
   @Test
   fun titleIsDisplayed() {
     setMenu()
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
+        .assertIsDisplayed()
   }
 
   @Test
@@ -74,7 +77,7 @@ class TopNavigationMenuTest {
   fun cancelActionDisplaysCancelText() {
     setMenu(action = TopNavigationAction.CANCEL)
     composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
         .assertTextEquals(string(R.string.navigationCancel))
   }
 
@@ -82,7 +85,7 @@ class TopNavigationMenuTest {
   fun signOutActionDisplaysSignOutText() {
     setMenu(action = TopNavigationAction.SIGN_OUT)
     composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
         .assertTextEquals(string(R.string.navigationSignOut))
   }
 

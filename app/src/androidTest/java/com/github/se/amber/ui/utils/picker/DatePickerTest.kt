@@ -150,10 +150,10 @@ class DatePickerTest {
     launch(MemoryDate(2024))
     composeRule
         .onNodeWithTag(DatePickerTestTags.boxValue(DateField.MONTH), useUnmergedTree = true)
-        .assertTextEquals(context.getString(R.string.datePickerUnknown))
+        .assertTextEquals(context.getString(R.string.datePickerMonth))
     composeRule
         .onNodeWithTag(DatePickerTestTags.boxValue(DateField.DAY), useUnmergedTree = true)
-        .assertTextEquals(context.getString(R.string.datePickerUnknown))
+        .assertTextEquals(context.getString(R.string.datePickerDay))
   }
 
   @Test

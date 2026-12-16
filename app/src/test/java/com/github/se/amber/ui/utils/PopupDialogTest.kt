@@ -2,6 +2,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.utils
 
@@ -125,12 +126,13 @@ class PopupDialogTest {
     composeTestRule.onNodeWithTag(DISMISS_TAG).assertIsDisplayed()
     composeTestRule.onNodeWithTag(CONTENT_TAG).assertIsDisplayed()
     composeTestRule.onNodeWithTag(ACTION_TAG).assertIsDisplayed()
-    // The close icon is in the top corner, above the title.
-    assertTrue(
-        composeTestRule.onNodeWithTag(DISMISS_TAG).getUnclippedBoundsInRoot().top <
-            composeTestRule.onNodeWithTag(TITLE_TAG).getUnclippedBoundsInRoot().top
-    )
+    // The close icon shares the title row (vertically aligned), at the top end.
+    val dismissBounds = composeTestRule.onNodeWithTag(DISMISS_TAG).getUnclippedBoundsInRoot()
     val titleBounds = composeTestRule.onNodeWithTag(TITLE_TAG).getUnclippedBoundsInRoot()
+    assertTrue(
+        "Close button must be vertically aligned with the title",
+        dismissBounds.top < titleBounds.bottom && titleBounds.top < dismissBounds.bottom,
+    )
     val contentBounds = composeTestRule.onNodeWithTag(CONTENT_TAG).getUnclippedBoundsInRoot()
     val actionBounds = composeTestRule.onNodeWithTag(ACTION_TAG).getUnclippedBoundsInRoot()
 

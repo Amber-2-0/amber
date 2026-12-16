@@ -3,6 +3,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.createInvitation
 
@@ -44,8 +45,8 @@ private const val TAG = "CreateInvitationViewModel"
  * UI state of the create invitation screen.
  *
  * @property generatedCode the code created last, or null before the first one.
- * @property invitations the active circle's invitations that can still be shown. A code that has
- *   already been used is left out.
+ * @property invitations the active circle's invitations that can still be used. A code that has
+ *   already been used or has expired is left out.
  * @property errorMsgRes the error to show, as a string resource, or null for none.
  * @property selectedCircleId the active circle new invitations are created for.
  * @property circleName the name of [selectedCircleId], shown as "Invitation for: …".
@@ -314,7 +315,7 @@ class CreateInvitationViewModel(
               state
             } else {
               state.copy(
-                  invitations = invitations.filter { it.status != InvitationStatus.USED },
+                  invitations = invitations.filter { it.status == InvitationStatus.ACTIVE },
                   errorMsgRes = if (state.circleName == null) state.errorMsgRes else null,
               )
             }

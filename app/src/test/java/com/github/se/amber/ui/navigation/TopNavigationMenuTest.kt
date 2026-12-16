@@ -1,13 +1,20 @@
 // Written by Alaabrine, with assistance from Cursor.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.navigation
 
 import android.content.Context
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -15,6 +22,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.theme.AmberAppTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,9 +40,16 @@ class TopNavigationMenuRobolectricTest {
     composeTestRule.setContent { AmberAppTheme { TopNavigationMenu() } }
 
     composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.navigationCancel))
+  }
+
+  @Test
+  fun signOutHasItsOwnIconAndTheOtherActionsAnArrow() {
+    assertEquals(Icons.AutoMirrored.Outlined.Logout, TopNavigationAction.SIGN_OUT.icon)
+    assertEquals(Icons.AutoMirrored.Outlined.ArrowBack, TopNavigationAction.CANCEL.icon)
+    assertEquals(Icons.AutoMirrored.Outlined.ArrowBack, TopNavigationAction.GO_BACK.icon)
   }
 
   @Test
@@ -60,7 +75,7 @@ class TopNavigationMenuRobolectricTest {
     }
 
     composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
         .assertTextEquals(string(R.string.navigationSignOut))
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
 
@@ -72,9 +87,62 @@ class TopNavigationMenuRobolectricTest {
     composeTestRule.setContent { TopNavigationMenuPreview() }
 
     composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
         .assertIsDisplayed()
         .assertTextEquals(string(R.string.navigationCancel))
+  }
+
+  @Test
+  fun topBarWithoutAnActionShowsOnlyTheTitle() {
+    composeTestRule.setContent {
+      AmberAppTheme { AmberTopBar { Text("Screen", Modifier.testTag(SCREEN_TITLE)) } }
+    }
+
+    composeTestRule.onNodeWithTag(AmberTopBarTestTags.TOP_BAR).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SCREEN_TITLE).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TOP_NAVIGATION_MENU)
+        .assertDoesNotExist()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertDoesNotExist()
+  }
+
+  @Test
+  fun topBarWithAnActionShowsTheBackArrowBesideTheTitle() {
+    var backClicks = 0
+    composeTestRule.setContent {
+      AmberAppTheme {
+        AmberTopBar(action = TopNavigationAction.CANCEL, onBackClick = { backClicks++ }) {
+          Text("Screen", Modifier.testTag(SCREEN_TITLE))
+        }
+      }
+    }
+
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
+    val backBounds =
+        composeTestRule
+            .onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON)
+            .getUnclippedBoundsInRoot()
+    val titleBounds = composeTestRule.onNodeWithTag(SCREEN_TITLE).getUnclippedBoundsInRoot()
+    assertTrue(
+        "The back arrow is on the same row as the title",
+        backBounds.top < titleBounds.bottom && backBounds.bottom > titleBounds.top,
+    )
+    assertTrue(
+        "The back arrow is to the left of the title center",
+        backBounds.left < titleBounds.left + (titleBounds.right - titleBounds.left) / 2,
+    )
+
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+    assertEquals(1, backClicks)
+  }
+
+  @Test
+  fun topBarPreviewRendersWithoutCrashing() {
+    composeTestRule.setContent { AmberTopBarPreview() }
+
+    composeTestRule.onNodeWithTag(AmberTopBarTestTags.TOP_BAR).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
   }
 
   @Test
@@ -82,7 +150,9 @@ class TopNavigationMenuRobolectricTest {
   fun labelsAreInFrenchWhenThePhoneIsInFrench() {
     composeTestRule.setContent { AmberAppTheme { TopNavigationMenu() } }
 
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertTextEquals("Annuler")
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
+        .assertTextEquals("Annuler")
   }
 
   @Test
@@ -92,7 +162,9 @@ class TopNavigationMenuRobolectricTest {
       AmberAppTheme { TopNavigationMenu(action = TopNavigationAction.GO_BACK) }
     }
 
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertTextEquals("Retour")
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
+        .assertTextEquals("Retour")
   }
 
   @Test
@@ -100,13 +172,15 @@ class TopNavigationMenuRobolectricTest {
   fun labelsFallBackToEnglishForAnUnsupportedLanguage() {
     composeTestRule.setContent { AmberAppTheme { TopNavigationMenu() } }
 
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertTextEquals("Cancel")
+    composeTestRule
+        .onNodeWithTag(TopNavigationMenuTestTags.TITLE, useUnmergedTree = true)
+        .assertTextEquals("Cancel")
   }
 
   // ---------- CancelTopBar ----------
 
   @Test
-  fun cancelTopBar_showsCancelMenuAndCaregiverTitle_andInvokesOnBackClick() {
+  fun cancelTopBar_showsBackArrowAndCaregiverTitle_andInvokesOnBackClick() {
     var backClicks = 0
     composeTestRule.setContent {
       AmberAppTheme {
@@ -125,7 +199,7 @@ class TopNavigationMenuRobolectricTest {
   }
 
   @Test
-  fun cancelTopBar_showCancelFalse_hidesCancelMenu_andKeepsTitle() {
+  fun cancelTopBar_showCancelFalse_hidesBackArrow_andKeepsTitle() {
     composeTestRule.setContent {
       AmberAppTheme {
         CancelTopBar(
@@ -144,7 +218,7 @@ class TopNavigationMenuRobolectricTest {
   }
 
   @Test
-  fun cancelTopBar_showTitleFalse_hidesTitle_andKeepsCancel() {
+  fun cancelTopBar_showTitleFalse_hidesTitle_andKeepsBackArrow() {
     composeTestRule.setContent {
       AmberAppTheme { CancelTopBar(title = "Guiding", titleTestTag = TITLE_TAG, showTitle = false) }
     }
@@ -154,17 +228,15 @@ class TopNavigationMenuRobolectricTest {
   }
 
   @Test
-  fun cancelTopBar_defaultActionShowsCancel() {
+  fun cancelTopBar_defaultActionShowsBackArrow() {
     composeTestRule.setContent { AmberAppTheme { CancelTopBar() } }
 
-    composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
-        .assertIsDisplayed()
-        .assertTextEquals(string(R.string.navigationCancel))
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertDoesNotExist()
   }
 
   @Test
-  fun cancelTopBar_goBackActionShowsGoBack_andInvokesOnBackClick() {
+  fun cancelTopBar_goBackActionShowsBackArrow_andInvokesOnBackClick() {
     var backClicks = 0
     composeTestRule.setContent {
       AmberAppTheme {
@@ -172,10 +244,8 @@ class TopNavigationMenuRobolectricTest {
       }
     }
 
-    composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
-        .assertIsDisplayed()
-        .assertTextEquals(string(R.string.navigationGoBack))
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
     assertEquals(1, backClicks)
   }
@@ -192,6 +262,7 @@ class TopNavigationMenuRobolectricTest {
   }
 
   private companion object {
+    const val SCREEN_TITLE = "screen_title"
     const val TITLE_TAG = "cancel_top_bar_test_title"
   }
 }

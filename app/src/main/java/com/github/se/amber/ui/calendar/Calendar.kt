@@ -5,6 +5,7 @@
 
 package com.github.se.amber.ui.calendar
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -16,10 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +38,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
@@ -47,11 +47,10 @@ import com.github.se.amber.R
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BORDER_THICKNESS
 import com.github.se.amber.ui.theme.CALENDAR_CELL_ASPECT_RATIO
-import com.github.se.amber.ui.theme.CALENDAR_CIRCLE_THICKNESS
 import com.github.se.amber.ui.theme.CALENDAR_WIDTH_FRACTION
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
+import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.PADDING_MINI
-import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -69,6 +68,8 @@ internal object CalendarTestTags {
   const val PREVIOUS_MONTH_ICON = "calendar_previous_month_icon"
   const val NEXT_MONTH_ICON = "calendar_next_month_icon"
   const val ERROR_MESSAGE = "calendar_error_message"
+  const val DIVIDER = "calendar_divider"
+  const val HINT_CIRCLE = "calendar_hint_circle"
 
   fun weekday(index: Int) = "calendar_weekday_$index"
 
@@ -81,12 +82,13 @@ internal object CalendarTestTags {
 private const val MONTH_TITLE_PATTERN = "LLLL yyyy"
 
 /**
- * Displays a calendar in a box: the month and the arrows to change it at the top, the days of the
- * week under it, then every day of the month, week after week.
+ * Displays a calendar in a box outlined like the chips: the month and the arrows to change it at
+ * the top, the days of the week under it, a thin line, then every day of the month, week after
+ * week.
  *
  * The month names, the weekday names and the first day of the week follow the app language. A day
- * with an appointment is circled with the tertiary color. A click on a day opens the popup of that
- * day ([DayAppointmentsPopup]). A click on an appointment of that popup opens its details
+ * with an appointment sits on a filled tertiaryContainer circle. A click on a day opens the popup
+ * of that day ([DayAppointmentsPopup]). A click on an appointment of that popup opens its details
  * ([AppointmentDetailsPopup]) over it; closing them goes back to the list of the day. When the
  * appointments can't be loaded, an error is shown under the days.
  *
@@ -125,10 +127,11 @@ fun Calendar(
           modifier
               .fillMaxWidth(CALENDAR_WIDTH_FRACTION)
               .testTag(CalendarTestTags.CALENDAR)
+              // Not filled: a thin outline of the color of the chips sets the calendar apart.
               .border(
                   BORDER_THICKNESS,
-                  MaterialTheme.colorScheme.outline,
-                  RoundedCornerShape(ROUND_CORNER),
+                  MaterialTheme.colorScheme.outlineVariant,
+                  MaterialTheme.shapes.medium,
               )
               .padding(CAREGIVER_PADDING_SMALL)
   ) {
@@ -142,6 +145,12 @@ fun Calendar(
     )
     // Under the header: the names of the days of the week.
     CalendarWeekdays(locale = locale, isPatient = isPatient)
+    // A thin line separates the header from the days.
+    HorizontalDivider(
+        modifier = Modifier.testTag(CalendarTestTags.DIVIDER),
+        thickness = DIVIDER_THICKNESS,
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
     // Then the days of the month; a click opens the popup of that day.
     CalendarDays(
         month = uiState.month,
@@ -233,7 +242,7 @@ internal fun CalendarHeader(
       Icon(
           imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
           contentDescription = stringResource(R.string.calendarPreviousMonth),
-          tint = MaterialTheme.colorScheme.secondary,
+          tint = MaterialTheme.colorScheme.primary,
           modifier =
               Modifier.size(calendarIconSize(isPatient))
                   .testTag(CalendarTestTags.PREVIOUS_MONTH_ICON),
@@ -246,7 +255,7 @@ internal fun CalendarHeader(
       Icon(
           imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
           contentDescription = stringResource(R.string.calendarNextMonth),
-          tint = MaterialTheme.colorScheme.secondary,
+          tint = MaterialTheme.colorScheme.primary,
           modifier =
               Modifier.size(calendarIconSize(isPatient)).testTag(CalendarTestTags.NEXT_MONTH_ICON),
       )
@@ -272,7 +281,7 @@ internal fun CalendarWeekdays(
       Text(
           text = firstDayOfWeek.plus(index.toLong()).getDisplayName(TextStyle.SHORT, locale),
           style = calendarBodyTextStyle(isPatient),
-          color = MaterialTheme.colorScheme.secondary,
+          color = MaterialTheme.colorScheme.onSurface,
           textAlign = TextAlign.Center,
           modifier = Modifier.weight(WEIGHT_ONE).testTag(CalendarTestTags.weekday(index)),
       )
@@ -333,9 +342,8 @@ internal fun CalendarDays(
  * A clickable day number. The click flash is round.
  *
  * @param isPatient Boolean indicating if the user viewing the calendar is a Patient.
- * @param hasAppointment whether the day has an appointment, and so is circled.
- * @param isToday whether this is the current date, shown bold, underlined, and in the primary
- *   color.
+ * @param hasAppointment whether the day has an appointment, and so sits on a filled circle.
+ * @param isToday whether this is the current date, shown red, in a title weight and underlined.
  */
 @Composable
 internal fun CalendarDay(
@@ -355,29 +363,31 @@ internal fun CalendarDay(
               .testTag(CalendarTestTags.day(day)),
       contentAlignment = Alignment.Center,
   ) {
-    // Its own node, so that tests can find the circle with its test tag.
+    // Its own node, so that tests can find the circle with its test tag. Filled with the color of
+    // the selected chips.
     if (hasAppointment) {
       Box(
           modifier =
               Modifier.matchParentSize()
-                  .border(
-                      CALENDAR_CIRCLE_THICKNESS,
-                      MaterialTheme.colorScheme.tertiary,
-                      CircleShape,
-                  )
+                  .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
                   .testTag(CalendarTestTags.appointmentCircle(day))
       )
     }
     Text(
         text = day.toString(),
+        // Today is red, and also bolder and underlined, so it is not shown by its color alone.
         style =
-            calendarBodyTextStyle(isPatient).let {
-              if (isToday)
-                  it.copy(fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)
-              else it
+            if (isToday) {
+              calendarTodayTextStyle(isPatient).copy(textDecoration = TextDecoration.Underline)
+            } else {
+              calendarBodyTextStyle(isPatient)
             },
         color =
-            if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            when {
+              isToday -> MaterialTheme.colorScheme.error
+              hasAppointment -> MaterialTheme.colorScheme.onTertiaryContainer
+              else -> MaterialTheme.colorScheme.onSurface
+            },
     )
   }
 }

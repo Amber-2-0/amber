@@ -2,17 +2,22 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -473,6 +478,20 @@ class MapUtilsTest {
   }
 
   @Test
+  fun recenterButton_usesWarmOrangeTertiary() {
+    var tertiary = Color.Unspecified
+    composeTestRule.setContent {
+      AmberAppTheme(dynamicColor = false) {
+        tertiary = MaterialTheme.colorScheme.tertiary
+        MapRecenterButton()
+      }
+    }
+
+    val pixels = composeTestRule.onNodeWithTag(MapTestTags.RECENTER).captureToImage().toPixelMap()
+    assertEquals(tertiary, pixels[RECENTER_CONTAINER_X, pixels.height / 2])
+  }
+
+  @Test
   fun mediaPopupPreviewRendersItsDefaultDialog() {
     composeTestRule.setContent { MapMediaPopupPreview() }
     composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertIsDisplayed()
@@ -510,5 +529,10 @@ class MapUtilsTest {
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     composeTestRule.onNodeWithTag(MapMediaPopupTestTags.DIALOG).assertIsDisplayed()
+  }
+
+  private companion object {
+    /** Inside the recenter button fill, away from the edge. */
+    const val RECENTER_CONTAINER_X = 8
   }
 }

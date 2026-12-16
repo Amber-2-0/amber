@@ -1,8 +1,8 @@
 // Written by Alaabrine with the aid of AI coding agent.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.invitationRedemption
 
@@ -10,6 +10,7 @@ import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
@@ -30,7 +32,6 @@ import com.github.se.amber.data.invitation.InvitationRedemptionResult
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
-import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.onboarding.invitationRedemption.InvitationRedemptionPreview
 import com.github.se.amber.ui.onboarding.invitationRedemption.InvitationRedemptionScreen
@@ -114,7 +115,10 @@ class InvitationRedemptionUITests {
   fun emptyCodeErrorIsShownInFrench() {
     setScreen()
 
-    composeTestRule.onNodeWithTag(InvitationRedemptionTestTags.SUBMIT_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(InvitationRedemptionTestTags.SUBMIT_BUTTON)
+        .performScrollTo()
+        .performClick()
     composeTestRule.waitForIdle()
 
     assertCodeErrorIs("Saisissez un code d'invitation, puis réessayez.")
@@ -126,7 +130,10 @@ class InvitationRedemptionUITests {
     setScreen()
 
     composeTestRule.onNodeWithTag(InvitationRedemptionTestTags.CODE_INPUT).performTextInput("ABCD")
-    composeTestRule.onNodeWithTag(InvitationRedemptionTestTags.SUBMIT_BUTTON).performClick()
+    composeTestRule
+        .onNodeWithTag(InvitationRedemptionTestTags.SUBMIT_BUTTON)
+        .performScrollTo()
+        .performClick()
     composeTestRule.waitForIdle()
 
     assertCodeErrorIs("Saisissez les 8 caractères")
@@ -170,10 +177,12 @@ class InvitationRedemptionUITests {
   fun cancelButton_showsCancelAndLeaves() {
     setScreen()
 
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.TITLE).assertDoesNotExist()
     composeTestRule
-        .onNodeWithTag(TopNavigationMenuTestTags.TITLE)
-        .assertTextEquals(string(TopNavigationAction.CANCEL.label))
-    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).performClick()
+        .onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON)
+        .assertIsDisplayed()
+        .assertContentDescriptionEquals(string(R.string.navigationCancel))
+        .performClick()
     composeTestRule.waitForIdle()
 
     assertEquals(1, backCount)
@@ -318,7 +327,7 @@ class InvitationRedemptionUITests {
     composeTestRule.setContent { InvitationRedemptionPreview() }
 
     composeTestRule.onNodeWithText(string(R.string.invitationRedemptionTitle)).assertIsDisplayed()
-    composeTestRule.onNodeWithText(string(R.string.navigationCancel)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(TopNavigationMenuTestTags.BACK_BUTTON).assertIsDisplayed()
   }
 
   private companion object {

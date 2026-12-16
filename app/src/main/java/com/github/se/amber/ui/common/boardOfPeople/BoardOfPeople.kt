@@ -35,7 +35,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.user.Person
-import com.github.se.amber.ui.media.DisplayRelatedPersonButton
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CancelTopBar
@@ -255,7 +254,7 @@ private fun LazyGridScope.peopleSection(
       HorizontalDivider(
           modifier = Modifier.testTag(BoardOfPeopleTestTags.DIVIDER),
           thickness = DIVIDER_THICKNESS,
-          color = MaterialTheme.colorScheme.tertiary,
+          color = MaterialTheme.colorScheme.outlineVariant,
       )
     }
   }
@@ -274,13 +273,12 @@ private fun LazyGridScope.peopleSection(
     )
   }
   items(people) { person ->
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-      DisplayRelatedPersonButton(
-          person = person,
-          onClick = onPersonClick,
-          testTag = BoardOfPeopleTestTags.person(person.id),
-      )
-    }
+    DisplayBoardOfPeoplePerson(
+        person = person,
+        onClick = onPersonClick,
+        isPatient = isPatient,
+        testTag = BoardOfPeopleTestTags.person(person.id),
+    )
   }
 }
 

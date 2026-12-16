@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -72,6 +72,7 @@ import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientTextField
+import com.github.se.amber.ui.patient.PatientButtonStyle
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.GUIDANCE_MAP_ZOOM
@@ -84,7 +85,6 @@ import com.github.se.amber.ui.theme.MEMORY_ROWS_SHOWN
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
-import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.SURFACE_BIG
 import com.github.se.amber.ui.theme.WEIGHT_ONE
 import com.google.android.gms.maps.model.CameraPosition
@@ -190,7 +190,7 @@ internal fun GuidanceChoosing(
         GuidanceMessage(stringResource(state.searchErrorRes), GuidanceTestTags.SEARCH_ERROR, true)
         DisplayPatientButton(
             buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
-            outlined = true,
+            buttonStyle = PatientButtonStyle.OUTLINED,
             text = stringResource(R.string.guidanceTryAgain),
             textStyle = MaterialTheme.typography.titleLarge,
             onClick = onSearch,
@@ -343,7 +343,7 @@ private fun GuidancePlacesCard(
   val density = LocalDensity.current
   Card(
       modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(ROUND_CORNER),
+      shape = MaterialTheme.shapes.medium,
       colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
       elevation = CardDefaults.cardElevation(defaultElevation = PATIENT_PADDING_MINI),
   ) {
@@ -408,7 +408,7 @@ internal fun GuidanceStepCard(
 ) {
   Card(
       modifier = modifier.fillMaxWidth().testTag(GuidanceTestTags.STEP),
-      shape = RoundedCornerShape(ROUND_CORNER),
+      shape = MaterialTheme.shapes.medium,
       colors =
           CardDefaults.cardColors(
               containerColor = MaterialTheme.colorScheme.surface,
@@ -550,7 +550,7 @@ internal fun GuidanceProblemContent(
         testTag = GuidanceTestTags.PROBLEM_ACTION,
     )
     DisplayPatientButton(
-        outlined = true,
+        buttonStyle = PatientButtonStyle.OUTLINED,
         text = stringResource(R.string.guidanceChooseAnother),
         onClick = onChooseAnother,
         testTag = GuidanceTestTags.CHOOSE_ANOTHER,
@@ -592,9 +592,10 @@ private fun GuidanceIconBox(
       modifier =
           Modifier.size(boxSize)
               .background(
-                  if (isTappable) MaterialTheme.colorScheme.tertiary
-                  else MaterialTheme.colorScheme.tertiaryContainer,
-                  RoundedCornerShape(ROUND_CORNER),
+                  // A place to choose gets the selected-chip tint, a plain box a quieter tone
+                  if (isTappable) MaterialTheme.colorScheme.secondaryContainer
+                  else MaterialTheme.colorScheme.surfaceContainerHighest,
+                  MaterialTheme.shapes.medium,
               ),
       contentAlignment = Alignment.Center,
   ) {
@@ -602,7 +603,9 @@ private fun GuidanceIconBox(
         icon,
         contentDescription = null,
         modifier = Modifier.size(boxSize * ICON_IN_BOX),
-        tint = MaterialTheme.colorScheme.onTertiary,
+        tint =
+            if (isTappable) MaterialTheme.colorScheme.onSecondaryContainer
+            else MaterialTheme.colorScheme.onSurface,
     )
   }
 }

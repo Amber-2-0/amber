@@ -2,6 +2,8 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.parameters.createIntivation
 
@@ -41,7 +43,6 @@ import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvita
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationTestTags
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationUIState
 import com.github.se.amber.ui.caregiver.parameters.createInvitation.CreateInvitationViewModel
-import com.github.se.amber.ui.caregiver.parameters.createInvitation.labelRes
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.Tab
@@ -122,7 +123,6 @@ class CreateInvitationScreenTest {
         .assertTextEquals(
             "AB12CD34",
             string(R.string.createInvitationCreatedAt, createdAtText(Locale.US)),
-            string(R.string.createInvitationStatusActive),
         )
     composeTestRule.onNodeWithTag(CreateInvitationTestTags.EMPTY_LIST).assertDoesNotExist()
     composeTestRule
@@ -153,11 +153,6 @@ class CreateInvitationScreenTest {
     composeTestRule
         .onNodeWithTag(CreateInvitationTestTags.CIRCLE_NAME)
         .assertTextEquals(string(R.string.createInvitationForCircle, "Arthur's family"))
-  }
-
-  @Test
-  fun usedStatusKeepsItsLabelThoughTheListLeavesItOut() {
-    assertEquals(R.string.createInvitationStatusUsed, InvitationStatus.USED.labelRes())
   }
 
   /**
@@ -254,34 +249,6 @@ class CreateInvitationScreenTest {
         .assertTextEquals(
             "ACTIV123",
             string(R.string.createInvitationCreatedAt, createdAtText(Locale.FRENCH)),
-            string(R.string.createInvitationStatusActive),
-        )
-  }
-
-  @Test
-  @Config(qualifiers = "+en-rUS")
-  fun expiredInvitationShowsTheExpiredStatus() {
-    setScreen(
-        viewModel(
-            CreateInvitationUIState(
-                invitations =
-                    listOf(
-                        invitation(
-                            "EXP12345",
-                            InvitationStatus.EXPIRED,
-                            expiresAt = CREATED_AT_MS,
-                        ),
-                    ),
-            ),
-        ),
-    )
-
-    composeTestRule
-        .onNodeWithTag(CreateInvitationTestTags.codeRow("EXP12345"))
-        .assertTextEquals(
-            "EXP12345",
-            string(R.string.createInvitationCreatedAt, createdAtText(Locale.US)),
-            string(R.string.createInvitationStatusExpired),
         )
   }
 
@@ -293,7 +260,7 @@ class CreateInvitationScreenTest {
                 invitations =
                     listOf(
                         invitation("FIRST123"),
-                        invitation("SECOND12", InvitationStatus.EXPIRED),
+                        invitation("SECOND12"),
                     ),
             ),
         )
