@@ -172,7 +172,7 @@
     <string name="invitationRedemptionErrorNotFound">No invitation matches this code. Check it and try again.</string>
     <string name="invitationRedemptionErrorExpired">This invitation has expired. Ask for a new one.</string>
     <string name="invitationRedemptionErrorAlreadyUsed">This invitation was already used. Ask for a new one.</string>
-    <string name="invitationRedemptionErrorAlreadyInCircle">You\'re already in a community.</string>
+    <string name="invitationRedemptionErrorAlreadyInCircle">You\'re already in this community.</string>
     <string name="invitationRedemptionErrorProfileMissing">Complete your profile, then try again.</string>
     <string name="invitationRedemptionErrorCircleUnavailable">This community is unavailable. Ask for a new invitation.</string>
     <string name="invitationRedemptionErrorPatientSlotTaken">This community already has a main character. Ask the loved one for help.</string>
@@ -353,7 +353,7 @@
     <!-- UploadAudio -->
     <string name="uploadAudioTitle">Record an audio</string>
     <string name="uploadAudioRecordIcon">Microphone</string>
-    <string name="uploadAudioRecord">Tap to record an audio</string>
+    <string name="uploadAudioRecord">Record an audio</string>
     <string name="uploadAudioDescriptionLabel">Description</string>
     <string name="uploadAudioDescriptionPlaceholder">Enter a description of the audio</string>
     <string name="uploadAudioDescriptionEmpty">Description cannot be empty</string>

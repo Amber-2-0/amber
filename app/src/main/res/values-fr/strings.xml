@@ -171,7 +171,7 @@
     <string name="invitationRedemptionErrorNotFound">Aucune invitation ne correspond à ce code. Vérifiez-le, puis réessayez.</string>
     <string name="invitationRedemptionErrorExpired">Cette invitation a expiré. Demandez-en une nouvelle.</string>
     <string name="invitationRedemptionErrorAlreadyUsed">Cette invitation a déjà été utilisée. Demandez-en une nouvelle.</string>
-    <string name="invitationRedemptionErrorAlreadyInCircle">Vous faites déjà partie d\'une communauté.</string>
+    <string name="invitationRedemptionErrorAlreadyInCircle">Vous faites déjà partie de cette communauté.</string>
     <string name="invitationRedemptionErrorProfileMissing">Complétez votre profil, puis réessayez.</string>
     <string name="invitationRedemptionErrorCircleUnavailable">Cette communauté n\'est pas disponible. Demandez une nouvelle invitation.</string>
     <string name="invitationRedemptionErrorPatientSlotTaken">Cette communauté a déjà un personnage principal. Demandez de l\'aide à un proche.</string>
@@ -355,7 +355,7 @@
     <!-- UploadAudio -->
     <string name="uploadAudioTitle">Ajouter un audio</string>
     <string name="uploadAudioRecordIcon">Micro</string>
-    <string name="uploadAudioRecord">Appuyez pour enregistrer un audio</string>
+    <string name="uploadAudioRecord">Enregistrer un audio</string>
     <string name="uploadAudioDescriptionLabel">Description</string>
     <string name="uploadAudioDescriptionPlaceholder">Saisissez une description de l\'audio</string>
     <string name="uploadAudioDescriptionEmpty">La description ne peut pas être vide</string>
