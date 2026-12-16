@@ -443,52 +443,31 @@ open class AddAppointmentViewModel(
 
   /**
    * Loads the active circle's saved places and the member chips for attendees. Saved places are
-   * published as soon as the circle is read. A failure loading attendees only clears the loading
-   * flag: the places stay, the place can still be searched, and the add reports its own errors.
+   * published as soon as the circle is read. A failure leaves the attendees empty and clears the
+   * loading flag: the places stay when they were already loaded, the place can still be searched,
+   * and the add reports its own errors.
    */
   private fun loadCircleExtras() {
     viewModelScope.launch {
       try {
         val circleId =
-            findActiveCircleId(authRepo, profileRepo, activeCircleRepo).getOrNull()
-                ?: run {
-                  _uiState.update { it.copy(isLoadingAttendees = false) }
-                  return@launch
-                }
-        val circle =
-            careCircleRepo.getCircle(circleId).getOrNull()
-                ?: run {
-                  _uiState.update { it.copy(isLoadingAttendees = false) }
-                  return@launch
-                }
+            findActiveCircleId(authRepo, profileRepo, activeCircleRepo).getOrNull() ?: return@launch
+        val circle = careCircleRepo.getCircle(circleId).getOrNull() ?: return@launch
         savedPlaces = circle.pickablePlaces()
-        _uiState.update {
-          it.copy(savedPlaceNamesById = savedPlaces.mapValues { place -> place.value.name })
+        _uiState.update { state ->
+          state.copy(savedPlaceNamesById = savedPlaces.mapValues { it.value.name })
         }
-        try {
-          val candidateIds = circle.attendeeCandidateIds()
-          val members = profileRepo.peopleOf(candidateIds)
-          val viewerUid = authRepo.currentUser?.uid
-          val options = circle.peopleOptions(candidateIds, members, viewerUid)
-          val defaultAttendees =
-              viewerUid?.takeIf { it in options.keys }?.let { setOf(it) }.orEmpty()
-          _uiState.update {
-            it.copy(
-                attendeeOptions = options,
-                attendeeIds = defaultAttendees,
-                isLoadingAttendees = false,
-            )
-          }
-        } catch (e: CancellationException) {
-          throw e
-        } catch (e: Exception) {
-          Log.e(TAG, "Loading the attendees failed", e)
-          _uiState.update { it.copy(isLoadingAttendees = false) }
-        }
+        val candidateIds = circle.attendeeCandidateIds()
+        val members = profileRepo.peopleOf(candidateIds)
+        val viewerUid = authRepo.currentUser?.uid
+        val options = circle.peopleOptions(candidateIds, members, viewerUid)
+        val defaultAttendees = setOfNotNull(viewerUid?.takeIf { it in options })
+        _uiState.update { it.copy(attendeeOptions = options, attendeeIds = defaultAttendees) }
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
         Log.e(TAG, "Loading the saved places or attendees failed", e)
+      } finally {
         _uiState.update { it.copy(isLoadingAttendees = false) }
       }
     }

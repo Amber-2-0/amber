@@ -638,6 +638,17 @@ class AddAppointmentScreenTest {
   }
 
   @Test
+  fun attendeesPickerIsHiddenWhenLoadingFailedWithNoOptions() {
+    val viewModel =
+        viewModel(AddAppointmentUIState(isLoadingAttendees = false, attendeeOptions = emptyMap()))
+    showScreen(viewModel)
+
+    composeTestRule
+        .onNodeWithTag(DisplayWhoIsInvolvedTestTags.SELECT_PERSON_INVOLVED)
+        .assertDoesNotExist()
+  }
+
+  @Test
   fun choosingATimeSendsEachChangeToTheViewModel() {
     val state = MutableStateFlow(AddAppointmentUIState(startTime = LocalTime.of(0, 0)))
     val viewModel = viewModel(state)

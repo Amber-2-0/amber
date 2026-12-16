@@ -348,6 +348,7 @@ class AddAppointmentViewModelTest {
     stubCircleWithMembers(UID, PATIENT, "caregiver2")
     coEvery { profileRepo.getProfile(UID) } coAnswers { membersReady.await() }
     val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
     assertTrue(viewModel.uiState.value.isLoadingAttendees)
     membersReady.complete(
         Result.success(

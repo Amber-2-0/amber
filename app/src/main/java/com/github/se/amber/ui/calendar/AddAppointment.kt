@@ -202,15 +202,16 @@ fun AddAppointmentScreen(
               noPlaceFoundText = stringResource(R.string.addAppointmentLocationNoPlaceFound),
           )
 
-          DisplayWhoIsInvolved(
-              options = uiState.attendeeOptions.mapValues { it.value.asString(resources) },
-              shownIds = uiState.attendeeIds,
-              toggleShownId = viewModel::toggleAttendee,
-              isLoading = uiState.isLoadingAttendees,
-              allowAddPerson = false,
-              titleRes = R.string.addAppointmentAttendeesTitle,
-              emptyRes = R.string.personInvolvedEmpty,
-          )
+          if (uiState.isLoadingAttendees || uiState.attendeeOptions.isNotEmpty()) {
+            DisplayWhoIsInvolved(
+                options = uiState.attendeeOptions.mapValues { it.value.asString(resources) },
+                shownIds = uiState.attendeeIds,
+                toggleShownId = viewModel::toggleAttendee,
+                isLoading = uiState.isLoadingAttendees,
+                allowAddPerson = false,
+                titleRes = R.string.addAppointmentAttendeesTitle,
+            )
+          }
 
           DisplayAppointmentReminders(
               reminderMinutesBefore = uiState.reminders.minutesBefore,
