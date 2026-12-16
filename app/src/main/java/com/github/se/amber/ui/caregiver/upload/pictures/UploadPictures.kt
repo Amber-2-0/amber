@@ -65,6 +65,7 @@ import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags.SELECT_DATE
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags.UPLOAD_BUTTON
 import com.github.se.amber.ui.common.location.DisplayLocation
+import com.github.se.amber.ui.common.people.AddPersonViewModel
 import com.github.se.amber.ui.media.CameraConsentDialog
 import com.github.se.amber.ui.media.CameraSettingsDialog
 import com.github.se.amber.ui.media.rememberCameraActions
@@ -110,6 +111,7 @@ object UploadPictureScreenTestTags {
  * Displays the picture upload screen.
  *
  * @param viewModel The view model that manages the screen state and actions.
+ * @param addPersonViewModel The view model that owns the add-person dialog draft.
  * @param onUpload The callback invoked after the upload action is requested.
  * @param goBack The callback invoked when the user cancels the upload.
  */
@@ -117,12 +119,14 @@ object UploadPictureScreenTestTags {
 @Composable
 fun UploadPictureScreen(
     viewModel: UploadPictureViewModel = viewModel(factory = UploadPictureViewModel.Factory),
+    addPersonViewModel: AddPersonViewModel = viewModel(),
     onUpload: () -> Unit = {},
     goBack: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
   val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
+  val circle by viewModel.careCircle.collectAsStateWithLifecycle()
   val hasPicture = uiState.pictureFile != null
   // Configuration-aware resources, so the texts follow the app language
   val resources = LocalResources.current
@@ -176,6 +180,9 @@ fun UploadPictureScreen(
         MediaEvent.Uploaded -> currentOnUpload()
       }
     }
+  }
+  LaunchedEffect(addPersonViewModel) {
+    addPersonViewModel.personAdded.collect { viewModel.onPersonAdded(it) }
   }
   LaunchedEffect(camera) { viewModel.cameraRequests.collect(camera.openCamera) }
 
@@ -268,7 +275,7 @@ fun UploadPictureScreen(
               options = options.mapValues { (_, label) -> label.asString(resources) },
               shownIds = uiState.common.shownIds,
               toggleShownId = viewModel::toggleShownId,
-              onAddPerson = viewModel::onAddPerson,
+              onAddPerson = addPersonViewModel::onAddPerson,
           )
 
           DisplayLocation(
@@ -307,7 +314,8 @@ fun UploadPictureScreen(
   )
 
   AddPersonDialog(
-      viewModel = viewModel,
+      viewModel = addPersonViewModel,
+      circle = circle,
       resources = resources,
   )
 

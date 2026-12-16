@@ -42,23 +42,33 @@ class UploadAudioTest {
   @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
   private lateinit var viewModel: UploadAudioViewModel
+  private lateinit var addPersonViewModel: com.github.se.amber.ui.common.people.AddPersonViewModel
   private val state = MutableStateFlow(UploadAudioUIState())
 
   @Before
   fun setUp() {
     viewModel = mockk(relaxed = true)
+    addPersonViewModel = mockk(relaxed = true)
     state.value = UploadAudioUIState()
     every { viewModel.uiState } returns state
     every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.addPersonState } returns
-        MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
-    every { viewModel.personCaptureRequests } returns emptyFlow()
+    every { viewModel.careCircle } returns MutableStateFlow(null)
     every { viewModel.events } returns emptyFlow()
+    every { addPersonViewModel.uiState } returns
+        MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
+    every { addPersonViewModel.personCaptureRequests } returns emptyFlow()
+    every { addPersonViewModel.personAdded } returns emptyFlow()
   }
 
   private fun launchScreen(onUpload: () -> Unit = {}) {
-    composeTestRule.setContent { UploadAudioScreen(viewModel = viewModel, onUpload = onUpload) }
+    composeTestRule.setContent {
+      UploadAudioScreen(
+          viewModel = viewModel,
+          addPersonViewModel = addPersonViewModel,
+          onUpload = onUpload,
+      )
+    }
     composeTestRule.waitForIdle()
   }
 

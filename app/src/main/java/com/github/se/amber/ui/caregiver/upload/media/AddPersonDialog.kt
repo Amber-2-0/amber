@@ -22,11 +22,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.se.amber.R
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.ui.caregiver.DisplayTextField
+import com.github.se.amber.ui.common.people.AddPersonViewModel
 import com.github.se.amber.ui.media.ProfilePhotoField
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_CHAR_NAME
 import com.github.se.amber.ui.utils.PopupDialog
+import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -46,31 +49,41 @@ object AddPersonDialogTestTags {
 }
 
 /**
- * Wires [AddPersonDialog] to a [MediaViewModel]. Keeps the three upload screens from repeating the
- * same argument list.
+ * Wires [AddPersonDialog] to an [AddPersonViewModel]. Keeps the three upload screens from repeating
+ * the same argument list. The screen creates the ViewModel and also listens to
+ * [AddPersonViewModel.personAdded].
  *
- * @param viewModel the media ViewModel that owns add-person actions and the photo draft.
+ * @param viewModel the add-person ViewModel that owns the draft and photo actions.
+ * @param circle the care circle to save into, or null while it is still loading.
  * @param resources resolves name-field error texts in the current app language.
  */
 @Composable
-fun <S : MediaUIState<S>> AddPersonDialog(
-    viewModel: MediaViewModel<S>,
+fun AddPersonDialog(
+    viewModel: AddPersonViewModel,
+    circle: CareCircle?,
     resources: Resources,
 ) {
-  val addPerson by viewModel.addPersonState.collectAsStateWithLifecycle()
+  val state by viewModel.uiState.collectAsStateWithLifecycle()
+  state.errorMsgRes?.let { errorMsgRes ->
+    PopupDialogForErrors(
+        errorMsgRes = errorMsgRes,
+        onDismiss = viewModel::clearErrorMsg,
+        isPatient = false,
+    )
+  }
   AddPersonDialog(
-      isOpen = addPerson.isAddPersonOpen,
-      isAddingPerson = addPerson.isAddingPerson,
-      canAddPerson = addPerson.canAddPerson,
-      firstName = addPerson.personFirstName,
-      lastName = addPerson.personLastName,
-      nickname = addPerson.personNickname,
-      firstNameError = addPerson.personFirstNameError?.asString(resources),
-      lastNameError = addPerson.personLastNameError?.asString(resources),
-      nicknameError = addPerson.personNicknameError?.asString(resources),
-      isPersonPhotoBusy = addPerson.isPersonPhotoBusy,
-      personPhotoPreviewPath = addPerson.personPhotoPreviewPath,
-      personPhotoErrorMsgRes = addPerson.personPhotoErrorMsgRes,
+      isOpen = state.isAddPersonOpen,
+      isAddingPerson = state.isAddingPerson,
+      canAddPerson = state.canAddPerson,
+      firstName = state.personFirstName,
+      lastName = state.personLastName,
+      nickname = state.personNickname,
+      firstNameError = state.personFirstNameError?.asString(resources),
+      lastNameError = state.personLastNameError?.asString(resources),
+      nicknameError = state.personNicknameError?.asString(resources),
+      isPersonPhotoBusy = state.isPersonPhotoBusy,
+      personPhotoPreviewPath = state.personPhotoPreviewPath,
+      personPhotoErrorMsgRes = state.personPhotoErrorMsgRes,
       onFirstNameChange = viewModel::setPersonFirstName,
       onLastNameChange = viewModel::setPersonLastName,
       onNicknameChange = viewModel::setPersonNickname,
@@ -84,7 +97,7 @@ fun <S : MediaUIState<S>> AddPersonDialog(
       onClearPersonPhotoErrorMsg = viewModel::clearPersonPhotoErrorMsg,
       personCaptureRequests = viewModel.personCaptureRequests,
       onDismiss = viewModel::dismissAddPerson,
-      onSave = viewModel::addPerson,
+      onSave = { viewModel.addPerson(circle) },
   )
 }
 

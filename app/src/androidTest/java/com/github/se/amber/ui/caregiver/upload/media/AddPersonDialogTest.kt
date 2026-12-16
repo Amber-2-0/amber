@@ -38,6 +38,7 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.common.people.AddPersonUIState
+import com.github.se.amber.ui.common.people.AddPersonViewModel
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -68,6 +69,7 @@ class AddPersonDialogTest {
       targetContext.getString(R.string.createProfileAddPhotoOptional)
 
   private lateinit var viewModel: UploadPictureViewModel
+  private lateinit var addPersonViewModel: AddPersonViewModel
   private lateinit var uiStateFlow: MutableStateFlow<UploadPictureUIState>
   private lateinit var addPersonFlow: MutableStateFlow<AddPersonUIState>
   private lateinit var mediaRepo: MediaRepository
@@ -80,23 +82,27 @@ class AddPersonDialogTest {
     mediaRepo = mockk(relaxed = true)
     pictureReader = mockk(relaxed = true)
     viewModel = mockk(relaxed = true)
+    addPersonViewModel = mockk(relaxed = true)
     every { viewModel.uiState } returns uiStateFlow
     every { viewModel.careCircle } returns MutableStateFlow(null)
     every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.addPersonState } returns addPersonFlow
-    every { viewModel.personCaptureRequests } returns emptyFlow()
+    every { addPersonViewModel.uiState } returns addPersonFlow
+    every { addPersonViewModel.personCaptureRequests } returns emptyFlow()
+    every { addPersonViewModel.personAdded } returns emptyFlow()
   }
 
   private fun launchScreen() {
-    composeTestRule.setContent { UploadPictureScreen(viewModel = viewModel) }
+    composeTestRule.setContent {
+      UploadPictureScreen(viewModel = viewModel, addPersonViewModel = addPersonViewModel)
+    }
   }
 
   // ---------- add person dialog ----------
 
   @Test
   fun addPersonChipOpensDialog() {
-    every { viewModel.onAddPerson() } answers
+    every { addPersonViewModel.onAddPerson() } answers
         {
           addPersonFlow.value = addPersonFlow.value.copy(isAddPersonOpen = true)
         }
@@ -108,13 +114,13 @@ class AddPersonDialogTest {
         .performClick()
 
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertIsDisplayed()
-    verify(exactly = 1) { viewModel.onAddPerson() }
+    verify(exactly = 1) { addPersonViewModel.onAddPerson() }
   }
 
   @Test
   fun closeButtonDismissesAddPersonDialog() {
     addPersonFlow.value = addPersonFlow.value.copy(isAddPersonOpen = true)
-    every { viewModel.dismissAddPerson() } answers
+    every { addPersonViewModel.dismissAddPerson() } answers
         {
           addPersonFlow.value = addPersonFlow.value.copy(isAddPersonOpen = false)
         }
@@ -123,7 +129,7 @@ class AddPersonDialogTest {
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.CLOSE).performClick()
 
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertDoesNotExist()
-    verify(exactly = 1) { viewModel.dismissAddPerson() }
+    verify(exactly = 1) { addPersonViewModel.dismissAddPerson() }
   }
 
   @Test
@@ -139,10 +145,10 @@ class AddPersonDialogTest {
 
     composeTestRule.onNode(hasText(addLabel) and hasClickAction()).performClick()
 
-    verify(exactly = 1) { viewModel.setPersonFirstName("Anne") }
-    verify(exactly = 1) { viewModel.setPersonLastName("Dupont") }
-    verify(exactly = 1) { viewModel.setPersonNickname("Nana") }
-    verify(exactly = 1) { viewModel.addPerson() }
+    verify(exactly = 1) { addPersonViewModel.setPersonFirstName("Anne") }
+    verify(exactly = 1) { addPersonViewModel.setPersonLastName("Dupont") }
+    verify(exactly = 1) { addPersonViewModel.setPersonNickname("Nana") }
+    verify(exactly = 1) { addPersonViewModel.addPerson(any()) }
   }
 
   @Test
@@ -186,7 +192,7 @@ class AddPersonDialogTest {
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.PHOTO_PREVIEW).assertIsDisplayed()
     composeTestRule.onNode(hasText(addLabel) and hasClickAction()).assertIsEnabled().performClick()
 
-    verify(exactly = 1) { viewModel.addPerson() }
+    verify(exactly = 1) { addPersonViewModel.addPerson(any()) }
   }
 
   @Test
@@ -202,7 +208,7 @@ class AddPersonDialogTest {
         .assertIsDisplayed()
         .performClick()
 
-    verify(exactly = 1) { viewModel.onTakePersonPhoto() }
+    verify(exactly = 1) { addPersonViewModel.onTakePersonPhoto() }
   }
 
   @Test
@@ -216,7 +222,7 @@ class AddPersonDialogTest {
     launchScreen()
     composeTestRule.waitForIdle()
 
-    verify(exactly = 1) { viewModel.clearPersonPhotoErrorMsg() }
+    verify(exactly = 1) { addPersonViewModel.clearPersonPhotoErrorMsg() }
   }
 
   @Test
@@ -274,7 +280,11 @@ class AddPersonDialogTest {
             placeRepo = PlaceSearchRepository { _, _ -> Result.success(emptyList()) },
             pictureReader = pictureReader,
         )
-    launchScreen()
+    addPersonViewModel =
+        AddPersonViewModel(
+            circleRepo = fakeCircleRepo,
+            pictureReader = pictureReader,
+        )
     composeTestRule.waitUntil(10_000) { viewModel.careCircle.value?.id == circleId }
 
     composeTestRule

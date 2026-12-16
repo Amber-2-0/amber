@@ -235,14 +235,21 @@ private fun uploadFixture(rule: ComposeContentTestRule): Fixture {
   every { viewModel.uiState } returns state
   every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
   every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-  every { viewModel.addPersonState } returns
+  val addPersonViewModel =
+      mockk<com.github.se.amber.ui.common.people.AddPersonViewModel>(relaxed = true)
+  every { addPersonViewModel.uiState } returns
       MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
-  every { viewModel.personCaptureRequests } returns emptyFlow()
+  every { addPersonViewModel.personCaptureRequests } returns emptyFlow()
+  every { addPersonViewModel.personAdded } returns emptyFlow()
   every { viewModel.events } returns emptyFlow()
   every { viewModel.cameraRequests } returns emptyFlow()
   return Fixture(
       rule = rule,
-      launchContent = { rule.setContent { UploadPictureScreen(viewModel = viewModel) } },
+      launchContent = {
+        rule.setContent {
+          UploadPictureScreen(viewModel = viewModel, addPersonViewModel = addPersonViewModel)
+        }
+      },
       clickTakeAction = {
         rule.onNodeWithTag(UploadPictureScreenTestTags.TAKE_PICTURE).performClick()
       },

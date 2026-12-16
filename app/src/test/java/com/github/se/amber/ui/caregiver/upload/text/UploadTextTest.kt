@@ -364,19 +364,32 @@ class UploadTextScreenTest {
     every { viewModel.events } returns emptyFlow()
     every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.addPersonState } returns
-        MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
-    every { viewModel.personCaptureRequests } returns emptyFlow()
+    every { viewModel.careCircle } returns MutableStateFlow(null)
     return viewModel
   }
 
+  private fun addPersonViewModel() =
+      mockk<com.github.se.amber.ui.common.people.AddPersonViewModel>(relaxed = true).also { vm ->
+        every { vm.uiState } returns
+            MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
+        every { vm.personCaptureRequests } returns emptyFlow()
+        every { vm.personAdded } returns emptyFlow()
+      }
+
   private fun showScreen(
       viewModel: UploadTextViewModel = viewModel(),
+      addPersonViewModel: com.github.se.amber.ui.common.people.AddPersonViewModel =
+          addPersonViewModel(),
       onUpload: () -> Unit = {},
       goBack: () -> Unit = {},
   ) {
     composeTestRule.setContent {
-      UploadTextScreen(viewModel = viewModel, onUpload = onUpload, goBack = goBack)
+      UploadTextScreen(
+          viewModel = viewModel,
+          addPersonViewModel = addPersonViewModel,
+          onUpload = onUpload,
+          goBack = goBack,
+      )
     }
   }
 

@@ -17,18 +17,10 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
-import com.github.se.amber.data.connectivity.ConnectivityMonitor
-import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
 import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.MediaRepositoryProvider
-import com.github.se.amber.data.media.picture.CapturedPictureSource
-import com.github.se.amber.data.media.picture.PersonPhotoRepository
-import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
-import com.github.se.amber.data.media.picture.SelectedPictureReader
-import com.github.se.amber.data.media.picture.capturedPersonPictures
-import com.github.se.amber.data.media.picture.reader
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
@@ -40,13 +32,10 @@ import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.location.pickablePlaces
-import com.github.se.amber.ui.common.people.AddPersonController
-import com.github.se.amber.ui.common.people.AddPersonUIState
 import com.github.se.amber.ui.common.people.uploadPeopleOptions
 import com.github.se.amber.ui.utils.UiText
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -68,8 +57,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Manages the state and user actions common to every upload screen (text, picture, audio): loading
- * the care circle and its members, the description, the date, the place, the people shown, the
- * add-person dialog and the upload itself.
+ * the care circle and its members, the description, the date, the place, the people shown, and the
+ * upload itself. Add-person lives in [com.github.se.amber.ui.common.people.AddPersonViewModel].
  *
  * A subclass supplies what depends on the kind of media: its initial state ([initialState]), what
  * its content must contain ([checkContent]), its file ([fileOf]) and its [MediaItem]
@@ -82,14 +71,8 @@ import kotlinx.coroutines.launch
  * @param profileRepo The repository used to load the authenticated user's profile.
  * @param circleRepo The repository used to load the user's care circle.
  * @param placeRepo The repository used to find real places from what the user types.
- * @param photoRepository Uploads an optional add-person profile photo after the person is created.
- * @param pictureReader Reads a picture chosen in the gallery for the add-person draft.
- * @param capturedPictureSource Creates, reads and discards camera files for the add-person draft.
  * @param cleanupScope Where [cancel] finishes its cleanup. It is not the ViewModel's own scope,
  *   which ends as soon as the screen is left, and cancel is usually followed by leaving the screen.
- * @param ioDispatcher Dispatcher used to delete a gallery draft file that is no longer needed.
- * @param connectivityMonitor Tells whether an add-person photo can be sent. Null uses the app's,
- *   built only when a person with a photo is added.
  */
 abstract class MediaViewModel<S : MediaUIState<S>>(
     initialState: S,
@@ -102,24 +85,8 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
         ActiveCircleRepositoryProvider.default.repository,
     protected val placeRepo: PlaceSearchRepository =
         PlaceSearchRepositoryProvider.default.repository,
-    photoRepository: PersonPhotoRepository? = null,
-    pictureReader: SelectedPictureReader? = null,
-    capturedPictureSource: CapturedPictureSource? = null,
     private val cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    connectivityMonitor: ConnectivityMonitor? = null,
 ) : ViewModel() {
-  /**
-   * Resolved only when an add-person photo is chosen or uploaded, so subclass unit tests that never
-   * touch that path do not need Firebase.
-   */
-  private val photos by lazy { photoRepository ?: PersonPhotoRepositoryProvider.default.repository }
-  private val connectivity by lazy {
-    connectivityMonitor ?: ConnectivityMonitorProvider.default.monitor
-  }
-  private val personPictureReader by lazy { pictureReader ?: reader }
-  private val personCaptures by lazy { capturedPictureSource ?: capturedPersonPictures }
-
   /** Writable state, for the subclass to update its own fields. */
   protected val _uiState = MutableStateFlow(initialState)
   val uiState: StateFlow<S> = _uiState.asStateFlow()
@@ -129,27 +96,6 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
       }
   val careCircle: StateFlow<CareCircle?> = uploadCircle.circle
 
-  private val addPersonController =
-      AddPersonController(
-          scope = viewModelScope,
-          cleanupScope = cleanupScope,
-          ioDispatcher = ioDispatcher,
-          circleRepo = circleRepo,
-          photos = lazy { photos },
-          connectivity = lazy { connectivity },
-          personPictureReader = lazy { personPictureReader },
-          personCaptures = lazy { personCaptures },
-          getCircle = { careCircle.value },
-          setErrorMsg = ::setErrorMsg,
-          onPersonCreated = { person ->
-            uploadCircle.addSaved(person)
-            updateCommon { it.copy(shownIds = it.shownIds + person.id) }
-          },
-      )
-
-  /** Add-person dialog draft; owned outside this ViewModel's media UI state. */
-  val addPersonState: StateFlow<AddPersonUIState> = addPersonController.state
-
   /**
    * “Upload finished, navigate away” is an event: it should happen once and then be gone. A Channel
    * is built for that.
@@ -158,12 +104,6 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
   val events: Flow<MediaEvent> = _events.receiveAsFlow()
   /** The place field: what the user types, the places it matches, and the place picked. */
   private val locationField = LocationField(placeRepo, viewModelScope, initialState.common.location)
-
-  /**
-   * Capture URIs the camera app should write to for the add-person draft; the dialog launches the
-   * camera for each.
-   */
-  val personCaptureRequests: Flow<String> = addPersonController.personCaptureRequests
 
   // id -> label shown on the "who is involved" chips.
   // All the names in the care circle are clickable, using chips.
@@ -486,44 +426,6 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
       val updated = if (id in state.shownIds) state.shownIds - id else state.shownIds + id
       state.copy(shownIds = updated)
     }
-  }
-
-  fun onAddPerson() = addPersonController.onAddPerson()
-
-  fun dismissAddPerson() = addPersonController.dismissAddPerson()
-
-  /**
-   * Closes the add-person dialog without clearing its photo draft. Tests use it to simulate a late
-   * camera result after the dialog was already closed.
-   */
-  internal fun markAddPersonClosedWithoutCleanup() = addPersonController.markClosedWithoutCleanup()
-
-  fun setPersonFirstName(firstName: String) = addPersonController.setPersonFirstName(firstName)
-
-  fun setPersonLastName(lastName: String) = addPersonController.setPersonLastName(lastName)
-
-  fun setPersonNickname(nickname: String) = addPersonController.setPersonNickname(nickname)
-
-  fun onOpenPersonGallery(): Boolean = addPersonController.onOpenPersonGallery()
-
-  fun onPersonGalleryUnavailable() = addPersonController.onPersonGalleryUnavailable()
-
-  fun onPersonGalleryResult(uri: String?) = addPersonController.onPersonGalleryResult(uri)
-
-  fun onTakePersonPhoto() = addPersonController.onTakePersonPhoto()
-
-  fun onPersonPictureCaptured(uri: String) = addPersonController.onPersonPictureCaptured(uri)
-
-  fun onPersonCaptureCancelled(uri: String) = addPersonController.onPersonCaptureCancelled(uri)
-
-  fun onPersonCameraUnavailable(uri: String) = addPersonController.onPersonCameraUnavailable(uri)
-
-  fun clearPersonPhotoErrorMsg() = addPersonController.clearPersonPhotoErrorMsg()
-
-  fun addPerson() = addPersonController.addPerson()
-
-  override fun onCleared() {
-    addPersonController.onCleared()
   }
 
   private companion object {

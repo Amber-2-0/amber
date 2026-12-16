@@ -4,20 +4,31 @@ package com.github.se.amber.ui.common.people
 
 import android.util.Log
 import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.connectivity.ConnectivityMonitor
+import com.github.se.amber.data.connectivity.ConnectivityMonitorProvider
 import com.github.se.amber.data.media.picture.CapturedPictureSource
 import com.github.se.amber.data.media.picture.PersonPhotoError
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
+import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.media.picture.SelectedPictureReader
+import com.github.se.amber.data.media.picture.capturedPersonPictures
+import com.github.se.amber.data.media.picture.reader
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.validation.InputValidation
+import com.github.se.amber.ui.utils.UiText
+import com.github.se.amber.ui.utils.errorText
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,23 +40,115 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Owns add-person dialog state and actions so upload ViewModels do not hold that draft themselves.
+ * State for the add-person dialog.
+ *
+ * @param isAddPersonOpen Whether the add-person dialog is open.
+ * @param isAddingPerson Whether the person typed in the add-person dialog is being saved.
+ * @param personFirstName The first name typed in the add-person dialog.
+ * @param personLastName The last name typed in the add-person dialog.
+ * @param personNickname The nickname typed in the add-person dialog.
+ * @param isAddPersonSubmitted Whether the user tapped Add in the add-person dialog, after which an
+ *   unfinished name like "Anne-" shows its error too.
+ * @param isPersonPhotoBusy Whether an add-person profile photo is being chosen, taken or read.
+ * @param personPhotoPreviewPath Local preview file for the optional add-person photo, or null.
+ * @param personPhotoErrorMsgRes Toast for the last add-person photo failure, or null when none.
+ * @param errorMsgRes Dialog/validation error to show, or null when none.
  */
-class AddPersonController(
-    private val scope: CoroutineScope,
-    private val cleanupScope: CoroutineScope,
-    private val ioDispatcher: CoroutineDispatcher,
-    private val circleRepo: CareCircleRepository,
-    private val photos: Lazy<PersonPhotoRepository>,
-    private val connectivity: Lazy<ConnectivityMonitor>,
-    private val personPictureReader: Lazy<SelectedPictureReader>,
-    private val personCaptures: Lazy<CapturedPictureSource>,
-    private val getCircle: () -> CareCircle?,
-    private val setErrorMsg: (Int) -> Unit,
-    private val onPersonCreated: (Person) -> Unit,
+data class AddPersonUIState(
+    val isAddPersonOpen: Boolean = false,
+    val isAddingPerson: Boolean = false,
+    val personFirstName: String = "",
+    val personLastName: String = "",
+    val personNickname: String = "",
+    val isAddPersonSubmitted: Boolean = false,
+    val isPersonPhotoBusy: Boolean = false,
+    val personPhotoPreviewPath: String? = null,
+    @param:StringRes val personPhotoErrorMsgRes: Int? = null,
+    @param:StringRes val errorMsgRes: Int? = null,
 ) {
-  private val _state = MutableStateFlow(AddPersonUIState())
-  val state: StateFlow<AddPersonUIState> = _state.asStateFlow()
+  /** Why the first name typed in the add-person dialog is refused; null while it is blank. */
+  val personFirstNameError: UiText?
+    get() =
+        InputValidation.NAME.errorText(
+            personFirstName,
+            submitted = isAddPersonSubmitted,
+            blankRes = null,
+            formatRes = R.string.inputErrorNameFormat,
+        )
+
+  /** Why the surname typed in the add-person dialog is refused, or null. */
+  val personLastNameError: UiText?
+    get() =
+        InputValidation.OPTIONAL_NAME.errorText(
+            personLastName,
+            submitted = isAddPersonSubmitted,
+            formatRes = R.string.inputErrorNameFormat,
+        )
+
+  /** Why the nickname typed in the add-person dialog is refused, or null. */
+  val personNicknameError: UiText?
+    get() =
+        InputValidation.OPTIONAL_NAME.errorText(
+            personNickname,
+            submitted = isAddPersonSubmitted,
+            formatRes = R.string.inputErrorNameFormat,
+        )
+
+  /**
+   * Whether the add-person dialog's Add button is enabled: a first name is typed, no field shows an
+   * error, and no person is being saved. An unfinished name keeps it enabled until it is tapped, so
+   * that its error shows then instead of while the user is still typing.
+   */
+  val canAddPerson: Boolean
+    get() =
+        !isAddingPerson &&
+            personFirstName.isNotBlank() &&
+            personFirstNameError == null &&
+            personLastNameError == null &&
+            personNicknameError == null
+
+  /** Whether the names typed in the add-person dialog can be saved as they are. */
+  val arePersonNamesValid: Boolean
+    get() =
+        InputValidation.NAME.isValid(personFirstName) &&
+            InputValidation.OPTIONAL_NAME.isValid(personLastName) &&
+            InputValidation.OPTIONAL_NAME.isValid(personNickname)
+}
+
+/**
+ * Owns add-person dialog state and actions so upload screens can use it without a media ViewModel.
+ *
+ * @param circleRepo Saves the new person into the care circle.
+ * @param photoRepository Uploads an optional add-person profile photo after the person is created.
+ * @param pictureReader Reads a picture chosen in the gallery for the add-person draft.
+ * @param capturedPictureSource Creates, reads and discards camera files for the add-person draft.
+ * @param connectivityMonitor Tells whether an add-person photo can be sent.
+ * @param cleanupScope Where draft photo cleanup finishes after the screen is left.
+ * @param ioDispatcher Dispatcher used to delete a gallery draft file that is no longer needed.
+ */
+class AddPersonViewModel(
+    private val circleRepo: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
+    photoRepository: PersonPhotoRepository? = null,
+    pictureReader: SelectedPictureReader? = null,
+    capturedPictureSource: CapturedPictureSource? = null,
+    connectivityMonitor: ConnectivityMonitor? = null,
+    private val cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : ViewModel() {
+  private val photos by lazy { photoRepository ?: PersonPhotoRepositoryProvider.default.repository }
+  private val connectivity by lazy {
+    connectivityMonitor ?: ConnectivityMonitorProvider.default.monitor
+  }
+  private val personPictureReader by lazy { pictureReader ?: reader }
+  private val personCaptures by lazy { capturedPictureSource ?: capturedPersonPictures }
+
+  private val _uiState = MutableStateFlow(AddPersonUIState())
+  val uiState: StateFlow<AddPersonUIState> = _uiState.asStateFlow()
+
+  private val personAddedChannel = Channel<Person>(Channel.BUFFERED)
+
+  /** Emits each person once they are saved, for the screen to tag them. */
+  val personAdded: Flow<Person> = personAddedChannel.receiveAsFlow()
 
   private val personCaptureRequestsChannel = Channel<String>(Channel.BUFFERED)
 
@@ -70,7 +173,7 @@ class AddPersonController(
   private var personPhotoInFlightCapture: String? = null
 
   fun onAddPerson() {
-    _state.update { it.copy(isAddPersonOpen = true) }
+    _uiState.update { it.copy(isAddPersonOpen = true) }
   }
 
   /**
@@ -78,13 +181,13 @@ class AddPersonController(
    * camera result after the dialog was already closed another way.
    */
   fun markClosedWithoutCleanup() {
-    _state.update { it.copy(isAddPersonOpen = false) }
+    _uiState.update { it.copy(isAddPersonOpen = false) }
   }
 
   fun dismissAddPerson() {
-    if (_state.value.isAddingPerson) return
+    if (_uiState.value.isAddingPerson) return
     clearPersonPhotoDraft()
-    _state.update {
+    _uiState.update {
       it.copy(
           isAddPersonOpen = false,
           personFirstName = "",
@@ -94,23 +197,28 @@ class AddPersonController(
           isPersonPhotoBusy = false,
           personPhotoPreviewPath = null,
           personPhotoErrorMsgRes = null,
+          errorMsgRes = null,
       )
     }
   }
 
+  fun clearErrorMsg() {
+    _uiState.update { it.copy(errorMsgRes = null) }
+  }
+
   /** Updates the first name typed in the add-person dialog, cut at the names' maximum length. */
   fun setPersonFirstName(firstName: String) {
-    _state.update { it.copy(personFirstName = InputValidation.NAME.clean(firstName)) }
+    _uiState.update { it.copy(personFirstName = InputValidation.NAME.clean(firstName)) }
   }
 
   /** Updates the surname typed in the add-person dialog, cut at the names' maximum length. */
   fun setPersonLastName(lastName: String) {
-    _state.update { it.copy(personLastName = InputValidation.NAME.clean(lastName)) }
+    _uiState.update { it.copy(personLastName = InputValidation.NAME.clean(lastName)) }
   }
 
   /** Updates the nickname typed in the add-person dialog, cut at the names' maximum length. */
   fun setPersonNickname(nickname: String) {
-    _state.update { it.copy(personNickname = InputValidation.NAME.clean(nickname)) }
+    _uiState.update { it.copy(personNickname = InputValidation.NAME.clean(nickname)) }
   }
 
   /**
@@ -124,7 +232,7 @@ class AddPersonController(
   /** The gallery picker could not be opened. Clears [AddPersonUIState.isPersonPhotoBusy]. */
   fun onPersonGalleryUnavailable() {
     Log.e(TAG, "Couldn't open the gallery for the add-person photo")
-    _state.update { it.copy(isPersonPhotoBusy = false) }
+    _uiState.update { it.copy(isPersonPhotoBusy = false) }
   }
 
   /**
@@ -135,14 +243,14 @@ class AddPersonController(
    */
   fun onPersonGalleryResult(uri: String?) {
     if (uri == null) {
-      _state.update { it.copy(isPersonPhotoBusy = false) }
+      _uiState.update { it.copy(isPersonPhotoBusy = false) }
       return
     }
     if (!acceptPersonPhotoResult()) return
-    scope.launch {
+    viewModelScope.launch {
       try {
-        val file = personPictureReader.value.read(uri).file
-        if (!_state.value.isAddPersonOpen) {
+        val file = personPictureReader.read(uri).file
+        if (!_uiState.value.isAddPersonOpen) {
           deletePersonPhotoFile(file)
           return@launch
         }
@@ -152,7 +260,7 @@ class AddPersonController(
       } catch (e: Exception) {
         showPersonPhotoError(e)
       } finally {
-        _state.update { it.copy(isPersonPhotoBusy = false) }
+        _uiState.update { it.copy(isPersonPhotoBusy = false) }
       }
     }
   }
@@ -164,21 +272,21 @@ class AddPersonController(
    */
   fun onTakePersonPhoto() {
     if (!tryStartPersonPhotoBusy()) return
-    scope.launch {
+    viewModelScope.launch {
       try {
-        val uri = personCaptures.value.newCaptureUri(keeping = personPhotoDraftCaptureUri)
-        if (!_state.value.isAddPersonOpen) {
+        val uri = personCaptures.newCaptureUri(keeping = personPhotoDraftCaptureUri)
+        if (!_uiState.value.isAddPersonOpen) {
           cleanupScope.launch { discardPersonCapture(uri) }
           return@launch
         }
         personPhotoInFlightCapture = uri
         personCaptureRequestsChannel.send(uri)
       } catch (e: CancellationException) {
-        _state.update { it.copy(isPersonPhotoBusy = false) }
+        _uiState.update { it.copy(isPersonPhotoBusy = false) }
         throw e
       } catch (e: Exception) {
         Log.e(TAG, "Preparing a file for the add-person camera failed", e)
-        _state.update {
+        _uiState.update {
           it.copy(
               isPersonPhotoBusy = false,
               personPhotoErrorMsgRes = R.string.createProfileErrorPhoto,
@@ -198,13 +306,13 @@ class AddPersonController(
     if (personPhotoInFlightCapture != uri) return
     personPhotoInFlightCapture = null
     if (!acceptPersonPhotoResult()) {
-      scope.launch { discardPersonCapture(uri) }
+      viewModelScope.launch { discardPersonCapture(uri) }
       return
     }
-    scope.launch {
+    viewModelScope.launch {
       try {
-        val file = personCaptures.value.read(uri).file
-        if (!_state.value.isAddPersonOpen) {
+        val file = personCaptures.read(uri).file
+        if (!_uiState.value.isAddPersonOpen) {
           cleanupScope.launch { discardPersonCapture(uri) }
           return@launch
         }
@@ -215,7 +323,7 @@ class AddPersonController(
         discardPersonCapture(uri)
         showPersonPhotoError(e)
       } finally {
-        _state.update { it.copy(isPersonPhotoBusy = false) }
+        _uiState.update { it.copy(isPersonPhotoBusy = false) }
       }
     }
   }
@@ -229,11 +337,11 @@ class AddPersonController(
   fun onPersonCaptureCancelled(uri: String) {
     if (personPhotoInFlightCapture != uri) return
     personPhotoInFlightCapture = null
-    scope.launch {
+    viewModelScope.launch {
       try {
         discardPersonCapture(uri)
       } finally {
-        _state.update { it.copy(isPersonPhotoBusy = false) }
+        _uiState.update { it.copy(isPersonPhotoBusy = false) }
       }
     }
   }
@@ -246,44 +354,46 @@ class AddPersonController(
   fun onPersonCameraUnavailable(uri: String) {
     if (personPhotoInFlightCapture != uri) return
     Log.e(TAG, "Couldn't open the camera for the add-person photo")
-    _state.update { it.copy(personPhotoErrorMsgRes = R.string.createProfileErrorCamera) }
+    _uiState.update { it.copy(personPhotoErrorMsgRes = R.string.createProfileErrorCamera) }
     onPersonCaptureCancelled(uri)
   }
 
   /** Clears [AddPersonUIState.personPhotoErrorMsgRes] once the toast was shown. */
   fun clearPersonPhotoErrorMsg() {
-    _state.update { it.copy(personPhotoErrorMsgRes = null) }
+    _uiState.update { it.copy(personPhotoErrorMsgRes = null) }
   }
 
   /**
-   * Saves a person in the care circle and makes them available for media tagging. Offline, a person
-   * without a photo is saved and sent once back online; one with a photo isn't saved, and the
-   * dialog keeps the photo.
+   * Saves a person in the care circle and emits them on [personAdded] for the screen to tag.
+   * Offline, a person without a photo is saved and sent once back online; one with a photo isn't
+   * saved, and the dialog keeps the photo.
+   *
+   * @param circle the care circle to add into, or null when it is still loading.
    */
-  fun addPerson() {
+  fun addPerson(circle: CareCircle?) {
     val loaded =
-        getCircle()
+        circle
             ?: run {
               setErrorMsg(R.string.uploadMediaErrorStillLoading)
               return
             }
-    val state = _state.value
+    val state = _uiState.value
     if (state.isAddingPerson || state.isPersonPhotoBusy) return
     if (state.personFirstName.isBlank()) {
       setErrorMsg(R.string.uploadMediaErrorFirstNameRequired)
       return
     }
     if (!state.arePersonNamesValid) {
-      _state.update { it.copy(isAddPersonSubmitted = true) }
+      _uiState.update { it.copy(isAddPersonSubmitted = true) }
       setErrorMsg(R.string.uploadMediaErrorInvalidPersonName)
       return
     }
-    if (personPhotoDraftFile != null && !connectivity.value.isOnline.value) {
+    if (personPhotoDraftFile != null && !connectivity.isOnline.value) {
       setErrorMsg(R.string.uploadMediaErrorPersonPhotoOffline)
       return
     }
-    _state.update { it.copy(isAddingPerson = true) }
-    scope.launch {
+    _uiState.update { it.copy(isAddingPerson = true) }
+    viewModelScope.launch {
       try {
         circleRepo
             .addPerson(
@@ -295,10 +405,10 @@ class AddPersonController(
                 ),
             )
             .onSuccess { person ->
-              onPersonCreated(person)
+              personAddedChannel.send(person)
               val photoErrorMsgRes = uploadPersonPhotoDraft(loaded, person.id)
               clearPersonPhotoDraft()
-              _state.update {
+              _uiState.update {
                 it.copy(
                     isAddPersonOpen = false,
                     isAddingPerson = false,
@@ -309,6 +419,7 @@ class AddPersonController(
                     isPersonPhotoBusy = false,
                     personPhotoPreviewPath = null,
                     personPhotoErrorMsgRes = photoErrorMsgRes,
+                    errorMsgRes = null,
                 )
               }
             }
@@ -322,32 +433,35 @@ class AddPersonController(
         Log.e(TAG, "Adding the person failed", e)
         setErrorMsg(R.string.uploadMediaErrorAddPerson)
       } finally {
-        _state.update { it.copy(isAddingPerson = false) }
+        _uiState.update { it.copy(isAddingPerson = false) }
       }
     }
   }
 
-  /** Deletes the optional add-person draft when the screen leaves. */
-  fun onCleared() {
+  override fun onCleared() {
     clearPersonPhotoDraft()
   }
 
+  private fun setErrorMsg(@StringRes errorMsgRes: Int) {
+    _uiState.update { it.copy(errorMsgRes = errorMsgRes) }
+  }
+
   private fun tryStartPersonPhotoBusy(): Boolean {
-    val current = _state.value
+    val current = _uiState.value
     if (current.isPersonPhotoBusy || current.isAddingPerson || !current.isAddPersonOpen)
         return false
-    _state.update { it.copy(isPersonPhotoBusy = true, personPhotoErrorMsgRes = null) }
+    _uiState.update { it.copy(isPersonPhotoBusy = true, personPhotoErrorMsgRes = null) }
     return true
   }
 
   private fun acceptPersonPhotoResult(): Boolean {
-    val current = _state.value
+    val current = _uiState.value
     if (current.isAddingPerson || !current.isAddPersonOpen) {
-      _state.update { it.copy(isPersonPhotoBusy = false) }
+      _uiState.update { it.copy(isPersonPhotoBusy = false) }
       return false
     }
     if (!current.isPersonPhotoBusy) {
-      _state.update { it.copy(isPersonPhotoBusy = true, personPhotoErrorMsgRes = null) }
+      _uiState.update { it.copy(isPersonPhotoBusy = true, personPhotoErrorMsgRes = null) }
     }
     return true
   }
@@ -356,7 +470,7 @@ class AddPersonController(
     val draft = personPhotoDraftFile ?: return null
     val error =
         try {
-          photos.value.setPhoto(circle, personId, draft).exceptionOrNull()
+          photos.setPhoto(circle, personId, draft).exceptionOrNull()
         } catch (e: CancellationException) {
           throw e
         } catch (e: Exception) {
@@ -372,7 +486,7 @@ class AddPersonController(
     val previousFile = personPhotoDraftFile
     personPhotoDraftCaptureUri = captureUri
     personPhotoDraftFile = file
-    _state.update { it.copy(personPhotoPreviewPath = file.path, personPhotoErrorMsgRes = null) }
+    _uiState.update { it.copy(personPhotoPreviewPath = file.path, personPhotoErrorMsgRes = null) }
     cleanupScope.launch {
       if (previousCapture != null && previousCapture != captureUri) {
         discardPersonCapture(previousCapture)
@@ -398,7 +512,7 @@ class AddPersonController(
 
   private suspend fun discardPersonCapture(uri: String) {
     try {
-      personCaptures.value.discard(uri)
+      personCaptures.discard(uri)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
@@ -412,11 +526,11 @@ class AddPersonController(
 
   private fun showPersonPhotoError(error: Throwable) {
     Log.e(TAG, "Couldn't keep the add-person photo", error)
-    _state.update { it.copy(personPhotoErrorMsgRes = error.personPhotoErrorMessage()) }
+    _uiState.update { it.copy(personPhotoErrorMsgRes = error.personPhotoErrorMessage()) }
   }
 
   private companion object {
-    const val TAG = "AddPersonController"
+    const val TAG = "AddPersonViewModel"
   }
 }
 

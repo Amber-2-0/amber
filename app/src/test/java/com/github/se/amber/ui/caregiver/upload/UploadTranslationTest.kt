@@ -32,6 +32,7 @@ import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModel
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureViewModelErrorMessage
 import com.github.se.amber.ui.common.people.AddPersonUIState
+import com.github.se.amber.ui.common.people.AddPersonViewModel
 import com.github.se.amber.ui.common.people.unknownMemberLabel
 import com.github.se.amber.ui.utils.FrenchTranslationAssertions
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -72,13 +73,17 @@ class UploadTranslationTest {
       addPerson: AddPersonUIState = AddPersonUIState(),
   ) {
     val viewModel = mockk<UploadPictureViewModel>(relaxed = true)
+    val addPersonViewModel = mockk<AddPersonViewModel>(relaxed = true)
     every { viewModel.uiState } returns MutableStateFlow(state)
     every { viewModel.careCircle } returns MutableStateFlow(null)
     every { viewModel.involvedOptions } returns MutableStateFlow(options)
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.addPersonState } returns MutableStateFlow(addPerson)
-    every { viewModel.personCaptureRequests } returns emptyFlow()
-    composeTestRule.setContent { UploadPictureScreen(viewModel = viewModel) }
+    every { addPersonViewModel.uiState } returns MutableStateFlow(addPerson)
+    every { addPersonViewModel.personCaptureRequests } returns emptyFlow()
+    every { addPersonViewModel.personAdded } returns emptyFlow()
+    composeTestRule.setContent {
+      UploadPictureScreen(viewModel = viewModel, addPersonViewModel = addPersonViewModel)
+    }
     composeTestRule.waitForIdle()
   }
 

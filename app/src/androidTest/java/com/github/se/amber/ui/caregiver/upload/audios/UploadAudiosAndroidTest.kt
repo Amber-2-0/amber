@@ -67,6 +67,7 @@ class UploadAudiosAndroidTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private lateinit var viewModel: UploadAudioViewModel
+  private lateinit var addPersonViewModel: com.github.se.amber.ui.common.people.AddPersonViewModel
   private lateinit var uiStateFlow: MutableStateFlow<UploadAudioUIState>
   private lateinit var addPersonFlow: MutableStateFlow<AddPersonUIState>
 
@@ -114,12 +115,15 @@ class UploadAudiosAndroidTest {
     uiStateFlow = MutableStateFlow(UploadAudioUIState())
     addPersonFlow = MutableStateFlow(AddPersonUIState())
     viewModel = mockk(relaxed = true)
+    addPersonViewModel = mockk(relaxed = true)
     every { viewModel.uiState } returns uiStateFlow
     every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
     every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.addPersonState } returns addPersonFlow
-    every { viewModel.personCaptureRequests } returns emptyFlow()
+    every { viewModel.careCircle } returns MutableStateFlow(null)
     every { viewModel.events } returns emptyFlow()
+    every { addPersonViewModel.uiState } returns addPersonFlow
+    every { addPersonViewModel.personCaptureRequests } returns emptyFlow()
+    every { addPersonViewModel.personAdded } returns emptyFlow()
   }
 
   private fun launchScreen(
@@ -127,7 +131,13 @@ class UploadAudiosAndroidTest {
       goBack: () -> Unit = {},
   ) {
     uiStateFlow.value = state
-    composeTestRule.setContent { UploadAudioScreen(viewModel = viewModel, goBack = goBack) }
+    composeTestRule.setContent {
+      UploadAudioScreen(
+          viewModel = viewModel,
+          addPersonViewModel = addPersonViewModel,
+          goBack = goBack,
+      )
+    }
   }
 
   private fun setState(state: UploadAudioUIState) {
@@ -392,7 +402,7 @@ class UploadAudiosAndroidTest {
 
     setAddPersonState(open.copy(personFirstName = "Lea"))
     tagged(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
-    verify(exactly = 1) { viewModel.addPerson() }
+    verify(exactly = 1) { addPersonViewModel.addPerson(any()) }
   }
 
   @Test

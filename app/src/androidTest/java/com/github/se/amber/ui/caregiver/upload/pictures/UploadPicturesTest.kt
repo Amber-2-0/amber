@@ -113,6 +113,7 @@ class UploadPicturesTest {
   private val context: Context = ApplicationProvider.getApplicationContext()
 
   private lateinit var viewModel: UploadPictureViewModel
+  private lateinit var addPersonViewModel: com.github.se.amber.ui.common.people.AddPersonViewModel
   private var uploadCallbackCount = 0
   private var goBackCallbackCount = 0
 
@@ -132,12 +133,14 @@ class UploadPicturesTest {
     addPersonFlow = MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
 
     viewModel = mockk(relaxed = true)
+    addPersonViewModel = mockk(relaxed = true)
     every { viewModel.uiState } returns uiStateFlow
     every { viewModel.careCircle } returns careCircleFlow
     every { viewModel.involvedOptions } returns involvedOptionsFlow
     every { viewModel.placeOptions } returns placeOptionsFlow
-    every { viewModel.addPersonState } returns addPersonFlow
-    every { viewModel.personCaptureRequests } returns emptyFlow()
+    every { addPersonViewModel.uiState } returns addPersonFlow
+    every { addPersonViewModel.personCaptureRequests } returns emptyFlow()
+    every { addPersonViewModel.personAdded } returns emptyFlow()
 
     uploadCallbackCount = 0
     goBackCallbackCount = 0
@@ -147,6 +150,7 @@ class UploadPicturesTest {
     composeTestRule.setContent {
       UploadPictureScreen(
           viewModel = viewModel,
+          addPersonViewModel = addPersonViewModel,
           onUpload = { uploadCallbackCount++ },
           goBack = { goBackCallbackCount++ },
       )
@@ -195,7 +199,7 @@ class UploadPicturesTest {
       }
     }
     CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
-      UploadPictureScreen(viewModel = viewModel)
+      UploadPictureScreen(viewModel = viewModel, addPersonViewModel = addPersonViewModel)
     }
   }
 
@@ -729,21 +733,14 @@ class UploadPicturesTest {
             personPhotoPreviewPath = PERSON_PHOTO_PATH,
         )
     // Make the mocked ViewModel answer like the real one does offline with a photo
-    every { viewModel.addPerson() } answers
+    every { addPersonViewModel.addPerson(any()) } answers
         {
-          uiStateFlow.value =
-              uiStateFlow.value.let { state ->
-                state.withCommon(
-                    state.common.copy(errorMsgRes = R.string.uploadMediaErrorPersonPhotoOffline)
-                )
-              }
+          addPersonFlow.value =
+              addPersonFlow.value.copy(errorMsgRes = R.string.uploadMediaErrorPersonPhotoOffline)
         }
-    every { viewModel.clearErrorMsg() } answers
+    every { addPersonViewModel.clearErrorMsg() } answers
         {
-          uiStateFlow.value =
-              uiStateFlow.value.let { state ->
-                state.withCommon(state.common.copy(errorMsgRes = null))
-              }
+          addPersonFlow.value = addPersonFlow.value.copy(errorMsgRes = null)
         }
     launchScreen()
 
@@ -760,8 +757,8 @@ class UploadPicturesTest {
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertIsDisplayed()
     composeTestRule.onNodeWithTag(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
 
-    verify(exactly = 2) { viewModel.addPerson() }
-    verify(exactly = 1) { viewModel.clearErrorMsg() }
-    verify(exactly = 0) { viewModel.dismissAddPerson() }
+    verify(exactly = 2) { addPersonViewModel.addPerson(any()) }
+    verify(exactly = 1) { addPersonViewModel.clearErrorMsg() }
+    verify(exactly = 0) { addPersonViewModel.dismissAddPerson() }
   }
 }
