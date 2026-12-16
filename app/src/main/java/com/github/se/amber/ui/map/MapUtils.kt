@@ -1,10 +1,9 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
@@ -48,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,6 +59,7 @@ import com.github.se.amber.model.location.isSamePlace
 import com.github.se.amber.model.location.pointOrNull
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.common.location.FoundPlaceRow
+import com.github.se.amber.ui.common.location.placeQueryTooShortText
 import com.github.se.amber.ui.media.DisplayTextStory
 import com.github.se.amber.ui.media.MediaCard
 import com.github.se.amber.ui.media.MediaImage
@@ -76,7 +75,6 @@ import com.github.se.amber.ui.patient.DisplayPatientTextField
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
-import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
@@ -332,14 +330,7 @@ internal fun MapSearchField(
 
           // Loading and error messages take priority over suggestions from an earlier search
           when {
-            !isPlaceQueryLongEnough(state.query) ->
-                MapSearchHint(
-                    pluralStringResource(
-                        R.plurals.locationQueryTooShort,
-                        MIN_PLACE_QUERY_LENGTH,
-                        MIN_PLACE_QUERY_LENGTH,
-                    )
-                )
+            !isPlaceQueryLongEnough(state.query) -> MapSearchHint(placeQueryTooShortText())
             state.isSearching -> MapSearchHint(stringResource(R.string.locationSearching))
             state.searchFailed -> {
               MapSearchHint(stringResource(R.string.patientMapSearchFailed))

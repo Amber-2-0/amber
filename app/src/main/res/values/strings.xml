@@ -837,8 +837,8 @@
     <string name="savedPlacesHereLocationOff">Location is turned off in your phone settings.</string>
     <string name="savedPlacesHereNotFound">Couldn\'t find a precise position. Try the address search.</string>
     <plurals name="savedPlacesSearchTooShort">
-        <item quantity="one">Type at least %1$d character to search.</item>
-        <item quantity="other">Type at least %1$d characters to search.</item>
+        <item quantity="one">Type at least %1$d letter to search.</item>
+        <item quantity="other">Type at least %1$d letters to search.</item>
     </plurals>
     <string name="savedPlacesSearchNoResults">No places found. Try another search.</string>
     <string name="savedPlacesRename">Rename</string>

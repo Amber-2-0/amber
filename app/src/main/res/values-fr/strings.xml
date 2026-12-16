@@ -858,9 +858,9 @@
     <string name="savedPlacesHereLocationOff">La localisation est désactivée dans les réglages du téléphone.</string>
     <string name="savedPlacesHereNotFound">Impossible de trouver une position précise. Essayez la recherche d\'adresse.</string>
     <plurals name="savedPlacesSearchTooShort">
-        <item quantity="one">Saisissez au moins %1$d caractère pour lancer la recherche.</item>
-        <item quantity="many">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
-        <item quantity="other">Saisissez au moins %1$d caractères pour lancer la recherche.</item>
+        <item quantity="one">Saisissez au moins %1$d lettre pour rechercher.</item>
+        <item quantity="many">Saisissez au moins %1$d lettres pour rechercher.</item>
+        <item quantity="other">Saisissez au moins %1$d lettres pour rechercher.</item>
     </plurals>
     <string name="savedPlacesSearchNoResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
     <string name="savedPlacesRename">Renommer</string>

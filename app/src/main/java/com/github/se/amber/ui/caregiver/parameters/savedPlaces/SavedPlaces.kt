@@ -4,6 +4,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -74,6 +75,7 @@ import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
+import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialog
 import com.github.se.amber.ui.utils.PopupDialogForErrors
@@ -510,7 +512,7 @@ private fun AddSavedPlaceDialog(
       // Skip search status once a suggestion fills the field; empty results then look like a miss.
       if (query.isNotBlank() && !suggestionSelected) {
         when {
-          query.length < MIN_PLACE_QUERY_LENGTH ->
+          !isPlaceQueryLongEnough(query) ->
               Text(
                   text =
                       pluralStringResource(
