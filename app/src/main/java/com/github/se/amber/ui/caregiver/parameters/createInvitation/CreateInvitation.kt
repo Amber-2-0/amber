@@ -135,51 +135,43 @@ fun CreateInvitationScreen(
         )
       },
       content = { paddingValues ->
-        if (uiState.isLoading) {
-          Box(
-              modifier = Modifier.fillMaxSize().padding(paddingValues),
-              contentAlignment = Alignment.Center,
-          ) {
-            CircularProgressIndicator(modifier = Modifier.testTag(CreateInvitationTestTags.LOADING))
-          }
-        } else {
-          Column(
-              modifier =
-                  Modifier.fillMaxSize()
-                      .padding(paddingValues)
-                      .verticalScroll(rememberScrollState())
-                      .padding(CAREGIVER_PADDING_BIG),
-              verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
-          ) {
-            InvitationCodeCard(
-                circleName = uiState.circleName,
-                generatedCode = uiState.generatedCode,
-                isCreating = uiState.isCreating,
-                onCreate = viewModel::createInvitation,
-                onCopy = viewModel::copyCode,
-            )
-            uiState.errorMsgRes?.let { errorMsgRes ->
-              Text(
-                  text = stringResource(errorMsgRes),
-                  modifier =
-                      Modifier.fillMaxWidth().testTag(CreateInvitationTestTags.ERROR_MESSAGE),
-                  color = MaterialTheme.colorScheme.error,
-                  style = MaterialTheme.typography.bodySmall,
-                  textAlign = TextAlign.Center,
-              )
-            }
+        Column(
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(paddingValues)
+                    .verticalScroll(rememberScrollState())
+                    .padding(CAREGIVER_PADDING_BIG),
+            verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
+        ) {
+          InvitationCodeCard(
+              circleName = uiState.circleName,
+              generatedCode = uiState.generatedCode,
+              isLoadingCircle = uiState.isLoadingCircle,
+              isCreating = uiState.isCreating,
+              onCreate = viewModel::createInvitation,
+              onCopy = viewModel::copyCode,
+          )
+          uiState.errorMsgRes?.let { errorMsgRes ->
             Text(
-                text = stringResource(R.string.createInvitationListHeader),
-                modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleMedium,
-            )
-            InvitationList(
-                invitations = uiState.invitations,
-                locale = locale,
-                onCopy = viewModel::copyCode,
+                text = stringResource(errorMsgRes),
+                modifier = Modifier.fillMaxWidth().testTag(CreateInvitationTestTags.ERROR_MESSAGE),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
             )
           }
+          Text(
+              text = stringResource(R.string.createInvitationListHeader),
+              modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL),
+              color = MaterialTheme.colorScheme.primary,
+              style = MaterialTheme.typography.titleMedium,
+          )
+          InvitationList(
+              invitations = uiState.invitations,
+              isLoading = uiState.isLoadingInvitations,
+              locale = locale,
+              onCopy = viewModel::copyCode,
+          )
         }
       },
   )
@@ -193,6 +185,8 @@ fun CreateInvitationScreen(
  * @param circleName the active care circle this invitation is for, or null when its name could not
  *   be loaded.
  * @param generatedCode the code created last, or null to show the placeholder.
+ * @param isLoadingCircle whether the circle name is still loading; a spinner replaces the title,
+ *   and the create button is disabled.
  * @param isCreating whether a code is being created; the create button is disabled meanwhile.
  * @param onCreate called when the caregiver asks for a new code.
  * @param onCopy called with [generatedCode] when its copy button is tapped.
@@ -201,6 +195,7 @@ fun CreateInvitationScreen(
 private fun InvitationCodeCard(
     circleName: String? = null,
     generatedCode: String? = null,
+    isLoadingCircle: Boolean = false,
     isCreating: Boolean = false,
     onCreate: () -> Unit = {},
     onCopy: (String) -> Unit = {},
@@ -210,15 +205,24 @@ private fun InvitationCodeCard(
         modifier = Modifier.padding(CAREGIVER_PADDING_MEDIUM),
         verticalArrangement = Arrangement.spacedBy(CAREGIVER_PADDING_MEDIUM),
     ) {
-      Text(
-          text =
-              circleName?.let { stringResource(R.string.createInvitationForCircle, it) }
-                  ?: stringResource(R.string.createInvitationHeroTitle),
-          modifier = Modifier.fillMaxWidth().testTag(CreateInvitationTestTags.CIRCLE_NAME),
-          color = MaterialTheme.colorScheme.onSurface,
-          textAlign = TextAlign.Center,
-          style = MaterialTheme.typography.titleMedium,
-      )
+      if (isLoadingCircle) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(vertical = CAREGIVER_PADDING_SMALL),
+            contentAlignment = Alignment.Center,
+        ) {
+          CircularProgressIndicator(modifier = Modifier.testTag(CreateInvitationTestTags.LOADING))
+        }
+      } else {
+        Text(
+            text =
+                circleName?.let { stringResource(R.string.createInvitationForCircle, it) }
+                    ?: stringResource(R.string.createInvitationHeroTitle),
+            modifier = Modifier.fillMaxWidth().testTag(CreateInvitationTestTags.CIRCLE_NAME),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleMedium,
+        )
+      }
       DisplayInformation(
           modifier =
               Modifier.fillMaxWidth()
@@ -231,7 +235,7 @@ private fun InvitationCodeCard(
       )
       DisplayCaregiverButton(
           onClick = onCreate,
-          enabled = !isCreating,
+          enabled = !isCreating && !isLoadingCircle,
           text = stringResource(R.string.createInvitationButton),
           style = MaterialTheme.typography.titleMedium,
           height = CAREGIVER_BUTTON_HEIGHT_MEDIUM,
@@ -283,17 +287,27 @@ private fun InvitationCodeCard(
  * The circle's invitations in one card, one row each, or a short message when there are none.
  *
  * @param invitations the invitations to list, in the order shown. Used codes are already left out.
+ * @param isLoading whether the invitations are still loading; a spinner replaces the empty message
+ *   and the rows.
  * @param locale the app locale, used to format the creation times.
  * @param onCopy called with the code of the row whose copy button is tapped.
  */
 @Composable
 private fun InvitationList(
     invitations: List<InvitationSummary> = emptyList(),
+    isLoading: Boolean = false,
     locale: Locale = Locale.ROOT,
     onCopy: (String) -> Unit = {},
 ) {
   InvitationCard(modifier = Modifier.testTag(CreateInvitationTestTags.CODE_LIST)) {
-    if (invitations.isEmpty()) {
+    if (isLoading) {
+      Box(
+          modifier = Modifier.fillMaxWidth().padding(CAREGIVER_PADDING_BIG),
+          contentAlignment = Alignment.Center,
+      ) {
+        CircularProgressIndicator(modifier = Modifier.testTag(CreateInvitationTestTags.LOADING))
+      }
+    } else if (invitations.isEmpty()) {
       Text(
           text = stringResource(R.string.createInvitationListEmpty),
           modifier =
@@ -304,15 +318,16 @@ private fun InvitationList(
           style = MaterialTheme.typography.bodyMedium,
           textAlign = TextAlign.Center,
       )
-    }
-    invitations.forEachIndexed { index, invitation ->
-      if (index > 0) {
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = CAREGIVER_PADDING_MEDIUM),
-            thickness = DIVIDER_THICKNESS,
-        )
+    } else {
+      invitations.forEachIndexed { index, invitation ->
+        if (index > 0) {
+          HorizontalDivider(
+              modifier = Modifier.padding(horizontal = CAREGIVER_PADDING_MEDIUM),
+              thickness = DIVIDER_THICKNESS,
+          )
+        }
+        InvitationRow(invitation = invitation, locale = locale, onCopy = onCopy)
       }
-      InvitationRow(invitation = invitation, locale = locale, onCopy = onCopy)
     }
   }
 }
