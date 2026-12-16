@@ -1,6 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
@@ -45,6 +45,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -84,6 +85,10 @@ class AddAppointmentViewModelTest {
   private val careCircleRepo = mockk<CareCircleRepository>()
   private val circle = CareCircle(id = CIRCLE, patientId = PATIENT)
   private val day = LocalDate.of(2026, 11, 21)
+
+  // 20 November 2026 at 12:30:45 UTC: 21 November at 01:30:45 in Auckland, far from UTC.
+  private val aucklandClock =
+      Clock.fixed(Instant.parse("2026-11-20T12:30:45Z"), ZoneId.of("Pacific/Auckland"))
   private val lausanne = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
   private val lausanneAddress = "Place de la Gare, 1003 Lausanne"
   private val doctor =
@@ -206,16 +211,37 @@ class AddAppointmentViewModelTest {
     assertEquals(day, dayOf(saved().startAt))
   }
 
+  // At 12:30 UTC on 20 November it is already 21 November in Auckland (UTC+13): the appointment is
+  // saved on the clock's day, at 09:00 in the clock's zone.
   @Test
-  fun savedAppointmentStartsTodayByDefault() {
-    // The clock is read before and after the add. If midnight passes in between (for example
-    // 23:59:59.999 on the 12th, then 00:00:00.000 on the 13th), the saved day can be either one.
-    val before = LocalDate.now()
-    val viewModel = viewModel()
+  fun savedAppointmentStartsOnTheDayAndInTheZoneOfTheClock() {
+    val viewModel = viewModel(clock = aucklandClock)
     viewModel.setTitle(TITLE)
+    viewModel.setStartTime(9, 0)
     viewModel.addAppointment()
-    val after = LocalDate.now()
-    assertTrue(dayOf(saved().startAt) in setOf(before, after))
+    assertEquals(Instant.parse("2026-11-20T20:00:00Z").toEpochMilli(), saved().startAt)
+  }
+
+  // Auckland moves from UTC+12 to UTC+13 on 27 September 2026: 09:00 stays 09:00 on both days, so
+  // the two starts are 23 hours apart.
+  @Test
+  fun savedAppointmentKeepsItsTimeAcrossADaylightSavingChange() {
+    val cases =
+        listOf(
+            LocalDate.of(2026, 9, 26) to "2026-09-25T21:00:00Z",
+            LocalDate.of(2026, 9, 27) to "2026-09-26T20:00:00Z",
+        )
+    for ((date, expected) in cases) {
+      val viewModel = viewModel(clock = aucklandClock)
+      viewModel.setTitle(TITLE)
+      viewModel.setStartTime(9, 0)
+      viewModel.addAppointment(date)
+      assertEquals(
+          "On $date",
+          Instant.parse(expected).toEpochMilli(),
+          appointments.appointmentsOf(CIRCLE).last().startAt,
+      )
+    }
   }
 
   @Test
@@ -236,11 +262,10 @@ class AddAppointmentViewModelTest {
     assertEquals(start, zoned.toLocalTime())
   }
 
+  // The clock says 01:30:45 in Auckland: the seconds are dropped, so it matches the shown time.
   @Test
-  fun defaultStartTimeHasNoSecondsSoItMatchesTheShownTime() {
-    val startTime = viewModel().uiState.value.startTime
-    assertEquals(0, startTime.second)
-    assertEquals(0, startTime.nano)
+  fun defaultStartTimeIsTheTimeOfTheClockWithoutSeconds() {
+    assertEquals(LocalTime.of(1, 30), viewModel(clock = aucklandClock).uiState.value.startTime)
   }
 
   @Test
@@ -936,7 +961,8 @@ class AddAppointmentViewModelTest {
       Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate()
 
   private fun viewModel(
-      appointmentRepo: AppointmentRepository = appointments
+      appointmentRepo: AppointmentRepository = appointments,
+      clock: Clock = Clock.systemDefaultZone(),
   ): AddAppointmentViewModel =
       AddAppointmentViewModel(
               appointmentRepo = appointmentRepo,
@@ -946,6 +972,7 @@ class AddAppointmentViewModelTest {
               careCircleRepo = careCircleRepo,
               placeRepo =
                   PlaceSearchRepository { query, near -> placeSearch.searchNear(query, near) },
+              clock = clock,
           )
           .also { viewModels += it }
 

@@ -3,10 +3,10 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient
 
-import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -446,62 +446,29 @@ internal fun DisplayPatientTextFieldPreview() {
   }
 }
 
-@Preview(showBackground = true, name = "Patient utils light")
+@Preview
 @Composable
 internal fun DisplayPatientButtonsPreview() {
-  AmberAppTheme(darkTheme = false) {
+  AmberAppTheme {
     Column(
         modifier = Modifier.fillMaxWidth().padding(PATIENT_PADDING_SMALL),
         verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       DisplayPatientButton(
-          text = "Button",
+          text = stringResource(R.string.previewButton),
           onClick = {},
           modifier = Modifier,
       )
       DisplayPatientButton(
-          text = "Add",
+          text = stringResource(R.string.caregiverIconButtonAdd),
           icon = Icons.Default.Add,
-          description = "Add patient",
+          description = stringResource(R.string.addPersonAdd),
           fillWidth = false,
           onClick = {},
       )
       DisplayPatientIconButton(
-          description = "Add patient",
-          onClick = {},
-      )
-    }
-  }
-}
-
-@Preview(
-    showBackground = true,
-    name = "Patient utils dark",
-    uiMode = Configuration.UI_MODE_NIGHT_YES,
-)
-@Composable
-internal fun DisplayPatientButtonsDarkPreview() {
-  AmberAppTheme(darkTheme = true) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(PATIENT_PADDING_SMALL),
-        verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-      DisplayPatientButton(
-          text = "Button",
-          onClick = {},
-          modifier = Modifier,
-      )
-      DisplayPatientButton(
-          text = "Add",
-          icon = Icons.Default.Add,
-          description = "Add patient",
-          fillWidth = false,
-          onClick = {},
-      )
-      DisplayPatientIconButton(
-          description = "Add patient",
+          description = stringResource(R.string.addPersonAdd),
           onClick = {},
       )
     }

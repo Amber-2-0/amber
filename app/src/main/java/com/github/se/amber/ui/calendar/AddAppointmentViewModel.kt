@@ -1,7 +1,7 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
@@ -46,6 +46,7 @@ import com.github.se.amber.ui.calendar.repeat.MIN_RECURRENCE_EVERY
 import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.common.location.pickablePlaces
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -115,8 +116,7 @@ data class AppointmentRepeatUIState(
    * time zone, the one of the phone.
    *
    * An occurrence may start until the last millisecond of [untilDate], so an appointment on that
-   * day still takes place. The day is read in [zone], which should be the phone's zone too, so the
-   * end matches the zone the series gets.
+   * day still takes place. The day is read in [zone], the zone the appointment is added in.
    */
   fun toRecurrence(zone: ZoneId): Recurrence? =
       if (!isRecurrent) {
@@ -197,6 +197,8 @@ sealed interface AddAppointmentEvent {
  * @param activeCircleRepo The repository used to find the care circle the user is working in.
  * @param careCircleRepo The repository used to load that care circle, which the appointment needs.
  * @param placeRepo The repository used to find real places from what the user types.
+ * @param clock Gives the current time, the default start of the appointment, and the time zone it
+ *   is saved in. Defaults to the phone's.
  */
 open class AddAppointmentViewModel(
     private val appointmentRepo: AppointmentRepository =
@@ -207,9 +209,13 @@ open class AddAppointmentViewModel(
         ActiveCircleRepositoryProvider.default.repository,
     private val careCircleRepo: CareCircleRepository =
         CareCircleRepositoryProvider.default.repository,
-    placeRepo: PlaceSearchRepository = PlaceSearchRepositoryProvider.default.repository,
+    private val placeRepo: PlaceSearchRepository = PlaceSearchRepositoryProvider.default.repository,
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
-  private val _uiState = MutableStateFlow(AddAppointmentUIState())
+  private val _uiState =
+      MutableStateFlow(
+          AddAppointmentUIState(startTime = LocalTime.now(clock).truncatedTo(ChronoUnit.MINUTES))
+      )
 
   /** The state shown by the add appointment screen. */
   val uiState: StateFlow<AddAppointmentUIState> = _uiState.asStateFlow()
@@ -442,7 +448,7 @@ open class AddAppointmentViewModel(
    *
    * @param date the day of the appointment, the day clicked on the calendar. Today by default.
    */
-  fun addAppointment(date: LocalDate = LocalDate.now()) {
+  fun addAppointment(date: LocalDate = LocalDate.now(clock)) {
     val state = _uiState.value
     if (!state.canAdd) return
     if (state.repeat.endsBefore(date)) {
@@ -450,8 +456,7 @@ open class AddAppointmentViewModel(
       return
     }
 
-    // Read once, so the start and the end of a series are counted in the same zone.
-    val zone = ZoneId.systemDefault()
+    val zone = clock.zone
     val appointment =
         Appointment(
             id = appointmentRepo.newId(),
