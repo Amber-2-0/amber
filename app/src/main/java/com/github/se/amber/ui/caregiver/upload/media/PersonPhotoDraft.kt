@@ -22,13 +22,13 @@ import kotlinx.coroutines.withContext
  * Replacing or clearing a draft deletes the previous files on [cleanupScope]. Deletion failures are
  * only logged: the user cannot act on them.
  *
- * @param captures Creates, reads and discards camera files for the add-person draft.
+ * @param captures Shared camera source, resolved here only when discarding a capture.
  * @param cleanupScope Where leftover drafts are deleted after they are replaced or cleared. Not the
  *   ViewModel scope, which ends as soon as the screen is left.
  * @param ioDispatcher Dispatcher used to delete a gallery draft file.
  */
 class PersonPhotoDraft(
-    private val captures: CapturedPictureSource,
+    private val captures: Lazy<CapturedPictureSource>,
     private val cleanupScope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
@@ -101,7 +101,7 @@ class PersonPhotoDraft(
    */
   suspend fun discardCapture(uri: String) {
     try {
-      captures.discard(uri)
+      captures.value.discard(uri)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {

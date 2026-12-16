@@ -112,11 +112,8 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
    */
   private val photos by lazy { photoRepository ?: PersonPhotoRepositoryProvider.default.repository }
   private val personPictureReader by lazy { pictureReader ?: reader }
-  private val personCaptures by lazy { capturedPictureSource ?: capturedPersonPictures }
-  /**
-   * Created only when an add-person photo is chosen. [onCleared] checks [Lazy.isInitialized] so
-   * subclass tests that never touch that path do not initialize Firebase captures.
-   */
+  // Share the lazy source with the draft so gallery-only edits never initialize the camera.
+  private val personCaptures = lazy { capturedPictureSource ?: capturedPersonPictures }
   private val personPhotoDraft = lazy {
     PersonPhotoDraft(personCaptures, cleanupScope, ioDispatcher)
   }
@@ -565,7 +562,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     if (!tryStartPersonPhotoBusy()) return
     viewModelScope.launch {
       try {
-        val uri = personCaptures.newCaptureUri(keeping = personPhotoDraft.value.captureUri)
+        val uri = personCaptures.value.newCaptureUri(keeping = personPhotoDraft.value.captureUri)
         if (!_uiState.value.common.isAddPersonOpen) {
           cleanupScope.launch { personPhotoDraft.value.discardCapture(uri) }
           return@launch
@@ -601,7 +598,7 @@ abstract class MediaViewModel<S : MediaUIState<S>>(
     }
     viewModelScope.launch {
       try {
-        val file = personCaptures.read(uri).file
+        val file = personCaptures.value.read(uri).file
         if (!_uiState.value.common.isAddPersonOpen) {
           cleanupScope.launch { personPhotoDraft.value.discardCapture(uri) }
           return@launch

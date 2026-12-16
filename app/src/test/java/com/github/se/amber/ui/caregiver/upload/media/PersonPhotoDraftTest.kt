@@ -33,11 +33,12 @@ class PersonPhotoDraftTest {
 
   @get:Rule val folder = TemporaryFolder()
 
-  private val camera = FakeCapturedPictureSource()
+  private val captures = lazy { FakeCapturedPictureSource() }
+  private val camera by captures
   private val dispatcher = UnconfinedTestDispatcher()
   private val cleanupScope = CoroutineScope(SupervisorJob() + dispatcher)
 
-  private fun draft() = PersonPhotoDraft(camera, cleanupScope, dispatcher)
+  private fun draft() = PersonPhotoDraft(captures, cleanupScope, dispatcher)
 
   @Test
   fun consumeInFlight_acceptsTheMatchingResultOnlyOnce() {
@@ -76,7 +77,7 @@ class PersonPhotoDraftTest {
         assertNull(draft.captureUri)
         assertFalse(first.exists())
         assertTrue(second.exists())
-        assertTrue(camera.discarded.isEmpty())
+        assertFalse(captures.isInitialized())
       }
 
   @Test
@@ -87,10 +88,12 @@ class PersonPhotoDraftTest {
         val draft = draft()
 
         draft.remember(file = first, captureUri = "content://capture/1")
+        assertFalse(captures.isInitialized())
         draft.remember(file = second, captureUri = "content://capture/2")
 
         assertEquals(second, draft.file)
         assertEquals("content://capture/2", draft.captureUri)
+        assertTrue(captures.isInitialized())
         assertEquals(listOf("content://capture/1"), camera.discarded)
         assertTrue(first.exists())
       }
@@ -123,7 +126,7 @@ class PersonPhotoDraftTest {
         assertNull(draft.file)
         assertNull(draft.captureUri)
         assertFalse(file.exists())
-        assertTrue(camera.discarded.isEmpty())
+        assertFalse(captures.isInitialized())
       }
 
   @Test
@@ -152,7 +155,7 @@ class PersonPhotoDraftTest {
         assertNull(draft.file)
         assertNull(draft.captureUri)
         assertNull(draft.inFlightCapture)
-        assertTrue(camera.discarded.isEmpty())
+        assertFalse(captures.isInitialized())
       }
 
   @Test
@@ -183,7 +186,7 @@ class PersonPhotoDraftTest {
         assertEquals(file, draft.file)
         assertNull(draft.captureUri)
         assertTrue(file.exists())
-        assertTrue(camera.discarded.isEmpty())
+        assertFalse(captures.isInitialized())
       }
 
   @Test
@@ -225,11 +228,12 @@ class PersonPhotoDraftTest {
 
   @Test
   fun deleteFile_withDefaultIoDispatcher_deletesTheFile() = runBlocking {
-    val draft = PersonPhotoDraft(camera, cleanupScope)
+    val draft = PersonPhotoDraft(captures, cleanupScope)
     val file = folder.newFile("default-io.jpg").also { it.writeText("x") }
 
     draft.deleteFile(file)
 
     assertFalse(file.exists())
+    assertFalse(captures.isInitialized())
   }
 }
