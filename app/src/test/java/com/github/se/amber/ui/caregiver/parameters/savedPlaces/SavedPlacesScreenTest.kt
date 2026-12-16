@@ -1,7 +1,7 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by OpenAI Codex.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.ui.caregiver.parameters.savedPlaces
 
@@ -438,14 +438,14 @@ class SavedPlacesScreenTest {
       state.value = SavedPlacesUIState.Content(places = samplePlaces, addQuery = "ab")
     }
     composeTestRule
-        .onNodeWithTextContaining(plural(R.plurals.locationQueryTooShort, 3))
+        .onNodeWithText(plural(R.plurals.savedPlacesSearchTooShort, 3))
         .assertIsDisplayed()
 
     composeTestRule.runOnIdle {
       state.value = SavedPlacesUIState.Content(places = samplePlaces, addQuery = "  ab")
     }
     composeTestRule
-        .onNodeWithTextContaining(plural(R.plurals.locationQueryTooShort, 3))
+        .onNodeWithText(plural(R.plurals.savedPlacesSearchTooShort, 3))
         .assertIsDisplayed()
     composeTestRule
         .onNodeWithTextContaining(string(R.string.savedPlacesSearchNoResults))

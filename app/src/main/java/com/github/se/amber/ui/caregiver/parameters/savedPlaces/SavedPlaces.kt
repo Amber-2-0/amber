@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -62,7 +63,6 @@ import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayCaregiverIconButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.common.location.FoundPlaceRow
-import com.github.se.amber.ui.common.location.placeQueryTooShortText
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -71,6 +71,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
+import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
@@ -513,7 +514,12 @@ private fun AddSavedPlaceDialog(
         when {
           !isPlaceQueryLongEnough(query) ->
               Text(
-                  text = placeQueryTooShortText(),
+                  text =
+                      pluralStringResource(
+                          R.plurals.savedPlacesSearchTooShort,
+                          MIN_PLACE_QUERY_LENGTH,
+                          MIN_PLACE_QUERY_LENGTH,
+                      ),
                   style = MaterialTheme.typography.bodySmall,
               )
           isSearching ->
