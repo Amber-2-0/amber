@@ -2,6 +2,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication.accountDeletion
 
@@ -33,12 +34,12 @@ import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
-import com.github.se.amber.ui.authentication.DisplayAuthenticationButton
 import com.github.se.amber.ui.authentication.authenticationTextStyle
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_FIFTEENTH
+import com.github.se.amber.ui.utils.DisplayRoleButton
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 
@@ -144,7 +145,7 @@ fun DeleteAccountScreen(
                 )
               }
               uiState.warningsLoaded -> {
-                DisplayAuthenticationButton(
+                DisplayRoleButton(
                     isPatient = isPatient,
                     text =
                         if (uiState.localCleanupNeeded)
@@ -162,7 +163,7 @@ fun DeleteAccountScreen(
                 )
               }
               else -> {
-                DisplayAuthenticationButton(
+                DisplayRoleButton(
                     isPatient = isPatient,
                     text = stringResource(R.string.deleteAccountRetryLabel),
                     onClick = viewModel::loadWarnings,

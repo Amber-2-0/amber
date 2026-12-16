@@ -6,6 +6,7 @@
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.authentication.signOut
 
@@ -37,12 +38,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
-import com.github.se.amber.ui.authentication.DisplayAuthenticationButton
 import com.github.se.amber.ui.authentication.authenticationTextStyle
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
+import com.github.se.amber.ui.utils.DisplayRoleButton
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 
 /** Test tags of [SignOutScreen]. */
@@ -136,7 +137,7 @@ fun SignOutScreen(
                   modifier = Modifier.fillMaxWidth().testTag(SignOutTestTags.UNSENT_WARNING),
               )
             }
-            DisplayAuthenticationButton(
+            DisplayRoleButton(
                 isPatient = isPatient,
                 text = stringResource(R.string.signOutButton),
                 onClick = viewModel::signOut,

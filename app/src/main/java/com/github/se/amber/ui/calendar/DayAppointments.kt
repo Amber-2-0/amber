@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -34,7 +35,6 @@ import com.github.se.amber.data.appointment.AppointmentWindow
 import com.github.se.amber.data.appointment.UserAppointmentsObserver
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
-import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -42,6 +42,7 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.utils.DisplayInformation
+import com.github.se.amber.ui.utils.DisplayRoleButton
 import com.github.se.amber.ui.utils.PopupDialog
 import java.time.LocalDate
 import java.time.ZoneId
@@ -147,22 +148,13 @@ fun DayAppointmentsPopup(
           // Loads the day again, as when the popup opens, without having to close it.
           val retryText = stringResource(R.string.dayAppointmentsRetry)
           val retry = { viewModel.loadAppointments(date, isPatient) }
-          val retryModifier = Modifier.align(Alignment.CenterHorizontally)
-          if (isPatient) {
-            DisplayPatientButton(
-                modifier = retryModifier,
-                text = retryText,
-                onClick = retry,
-                testTag = DayAppointmentsTestTags.RETRY_BUTTON,
-            )
-          } else {
-            DisplayCaregiverButton(
-                modifier = retryModifier,
-                text = retryText,
-                onClick = retry,
-                buttonTestTag = DayAppointmentsTestTags.RETRY_BUTTON,
-            )
-          }
+          DisplayRoleButton(
+              modifier = Modifier.align(Alignment.CenterHorizontally),
+              isPatient = isPatient,
+              text = retryText,
+              onClick = retry,
+              testTag = DayAppointmentsTestTags.RETRY_BUTTON,
+          )
         }
         uiState.appointments.isEmpty() -> {
           DayAppointmentsMessage(
