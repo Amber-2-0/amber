@@ -195,9 +195,20 @@ class AppointmentDetailsTest {
   @Test
   fun filledCaregiverPopupShowsEveryPartWithCaregiverIconsAndTheCloseButtonDismissesIt() {
     var dismissed = 0
-    setPopup(isPatient = false, onDismiss = { dismissed++ })
+    setPopup(
+        filledState.copy(repeatRhythm = recurrenceRhythm(RecurrenceUnit.WEEK, 2)),
+        isPatient = false,
+        onDismiss = { dismissed++ },
+    )
     allParts.forEach { composeTestRule.onNodeWithTag(it).assertIsDisplayed() }
     dateIcon().assertWidthIsEqualTo(CAREGIVER_ICON_SIZE)
+    // The repeat line follows the caregiver size too.
+    composeTestRule
+        .onNodeWithContentDescription(
+            resources.getString(R.string.appointmentDetailsRepeatIcon),
+            useUnmergedTree = true,
+        )
+        .assertWidthIsEqualTo(CAREGIVER_ICON_SIZE)
     composeTestRule.onNodeWithTag(DIVIDER).assertHeightIsEqualTo(DIVIDER_THICKNESS)
     // The close button dismisses the popup.
     composeTestRule.onNodeWithTag(CLOSE_BUTTON).performClick()
