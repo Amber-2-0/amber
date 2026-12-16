@@ -235,6 +235,7 @@ private fun uploadFixture(rule: ComposeContentTestRule): Fixture {
   every { viewModel.uiState } returns state
   every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
   every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
+  every { viewModel.careCircle } returns MutableStateFlow(null)
   val addPersonViewModel =
       mockk<com.github.se.amber.ui.common.people.AddPersonViewModel>(relaxed = true)
   every { addPersonViewModel.uiState } returns
