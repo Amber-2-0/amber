@@ -48,18 +48,40 @@ class PersonInvolvedTest {
       options: Map<String, String> = emptyMap(),
       shownIds: Set<String> = emptySet(),
       allowAddPerson: Boolean = true,
-      titleRes: Int = R.string.personInvolvedTitle,
+      titleRes: Int? = null,
+      emptyRes: Int? = null,
   ) {
     composeTestRule.setContent {
       AmberAppTheme(dynamicColor = false) {
-        DisplayWhoIsInvolved(
-            options = options,
-            shownIds = shownIds,
-            toggleShownId = { toggledIds.add(it) },
-            onAddPerson = { addPersonCount++ },
-            allowAddPerson = allowAddPerson,
-            titleRes = titleRes,
-        )
+        // Omit titleRes/emptyRes when null so Kotlin default-parameter branches stay covered.
+        if (titleRes != null && emptyRes != null) {
+          DisplayWhoIsInvolved(
+              options = options,
+              shownIds = shownIds,
+              toggleShownId = { toggledIds.add(it) },
+              onAddPerson = { addPersonCount++ },
+              allowAddPerson = allowAddPerson,
+              titleRes = titleRes,
+              emptyRes = emptyRes,
+          )
+        } else if (titleRes != null) {
+          DisplayWhoIsInvolved(
+              options = options,
+              shownIds = shownIds,
+              toggleShownId = { toggledIds.add(it) },
+              onAddPerson = { addPersonCount++ },
+              allowAddPerson = allowAddPerson,
+              titleRes = titleRes,
+          )
+        } else {
+          DisplayWhoIsInvolved(
+              options = options,
+              shownIds = shownIds,
+              toggleShownId = { toggledIds.add(it) },
+              onAddPerson = { addPersonCount++ },
+              allowAddPerson = allowAddPerson,
+          )
+        }
       }
     }
   }
@@ -153,14 +175,16 @@ class PersonInvolvedTest {
   // ---------- appointments: no add-person chip ----------
 
   @Test
-  fun withoutOptionsAndAddPersonDisabled_hidesAddChip_andShowsCustomTitle() {
+  fun withoutOptionsAndAddPersonDisabled_hidesAddChip_andShowsCustomLabels() {
     launch(
         noOptions,
         allowAddPerson = false,
         titleRes = R.string.addPersonTitle,
+        emptyRes = R.string.addPersonAdd,
     )
     composeTestRule.onNodeWithTag(DisplayWhoIsInvolvedTestTags.ADD_PERSON).assertDoesNotExist()
     composeTestRule.onNodeWithText(context.getString(R.string.addPersonTitle)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(context.getString(R.string.addPersonAdd)).assertIsDisplayed()
   }
 
   @Test
