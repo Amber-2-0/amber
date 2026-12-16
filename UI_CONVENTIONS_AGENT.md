@@ -120,7 +120,7 @@ Replace `Name` with the screen name.
 - Screen titles are localized and centered when shown. Use `DisplayCaregiverTitle` or `DisplayPatientTitle` for the role; these helpers provide the shared primary color, typography and spacing. Do not duplicate the screen title in the body when it is already in the top bar.
 - Top-level destinations (the screens reached directly from the bottom navigation) use `CenterAlignedTopAppBar` with the role's title helper. They have no back arrow or Cancel/Go back action row.
 - Other caregiver and patient screens that can be left use `CancelTopBar` in `Scaffold.topBar`. It places `TopNavigationMenu` above the centered role-specific title.
-- Choose the action label by what leaving the screen does: `TopNavigationAction.CANCEL` for an unfinished form or upload, and `TopNavigationAction.GO_BACK` when it simply returns to the previous screen. `TopNavigationMenu` owns the back arrow, action text and divider; do not rebuild them in a screen.
+- Choose the action label by what leaving the screen does: `TopNavigationAction.CANCEL` for an unfinished form or upload, `TopNavigationAction.GO_BACK` when it simply returns to the previous screen, and `TopNavigationAction.SIGN_OUT` when the screen should let the user sign out. `TopNavigationMenu` owns the back arrow, action text and divider; do not rebuild them in a screen.
 - Onboarding keeps its heading below `AmberHeader` and uses `TopNavigationMenu` for the navigation action; profile creation uses `SIGN_OUT`. `CancelTopBar` can hide the title during active guidance or while the role is unknown, and can hide the navigation action during account deletion.
 
 | Thing     | File               | Identifier                                                                       |
