@@ -328,19 +328,29 @@ class SeeMediasSpecificPersonViewModelTest {
 
   @Test
   fun `personName follows the active circle`() {
-    val circle2 =
-        CareCircle(id = "circle2", people = mapOf(personId to Person(firstName = "Vangie")))
+    val circle2 = CareCircle(id = "circle2", people = emptyMap())
     val activeCircle = MutableStateFlow("circle1")
     every { activeCircleRepository.activeCircleId(any(), any()) } returns activeCircle
     coEvery { mediaRepository.observeApprovedMedia("circle2") } returns flowOf(emptyList())
-    val circle2Read = CompletableDeferred<Result<CareCircle>>()
-    coEvery { circleRepository.getCircle("circle2") } coAnswers { circle2Read.await() }
+    coEvery { circleRepository.getCircle("circle2") } returns Result.success(circle2)
+    val profileRead = CompletableDeferred<Result<UserProfile?>>()
+    coEvery { profileRepository.getProfile(personId) } coAnswers { profileRead.await() }
     val viewModel = createViewModel()
     assertEquals(PersonNameState.Loaded("Eva"), viewModel.personName.value)
 
     activeCircle.value = "circle2"
-    circle2Read.complete(Result.success(circle2))
+    // The old name must not stay while the new one is read
+    assertEquals(PersonNameState.Loading, viewModel.personName.value)
 
+    profileRead.complete(
+        Result.success(
+            UserProfile(
+                uid = personId,
+                role = Role.CAREGIVER,
+                person = Person(firstName = "Vangie"),
+            )
+        )
+    )
     assertEquals(PersonNameState.Loaded("Vangie"), viewModel.personName.value)
   }
 
