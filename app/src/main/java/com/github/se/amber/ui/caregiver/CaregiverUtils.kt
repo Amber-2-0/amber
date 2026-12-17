@@ -133,14 +133,20 @@ fun DisplayCaregiverTitle(
  *
  * @param modifier Modifier applied to the full-width heading and divider group.
  * @param title Localized title displayed above the divider.
+ * @param titleStyle Typography style of the title, e.g. a bigger one on a patient screen. Null
+ *   keeps the style of the caregiver sections.
  */
 @Composable
-fun DisplayCaregiverSectionTitle(modifier: Modifier = Modifier, title: String = "") {
+fun DisplayCaregiverSectionTitle(
+    modifier: Modifier = Modifier,
+    title: String = "",
+    titleStyle: TextStyle? = null,
+) {
   Column(modifier = modifier.fillMaxWidth()) {
     Text(
         text = title,
         color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleSmall,
+        style = titleStyle ?: MaterialTheme.typography.titleSmall,
     )
     HorizontalDivider(
         modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL),

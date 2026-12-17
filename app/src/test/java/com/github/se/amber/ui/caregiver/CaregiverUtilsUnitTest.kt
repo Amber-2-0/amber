@@ -1,10 +1,13 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
 import android.content.Context
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
@@ -42,6 +45,28 @@ class CaregiverUtilsUnitTest {
     composeTestRule
         .onNodeWithText(context.getString(R.string.caregiverParameterPeopleSection))
         .assertIsDisplayed()
+  }
+
+  @Test
+  fun sectionTitleWithAStyle_isBiggerThanTheDefaultOne() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        Column {
+          DisplayCaregiverSectionTitle(modifier = Modifier.testTag("default_title"), title = "A")
+          DisplayCaregiverSectionTitle(
+              modifier = Modifier.testTag("styled_title"),
+              title = "A",
+              titleStyle = MaterialTheme.typography.headlineSmall,
+          )
+        }
+      }
+    }
+
+    val defaultHeight =
+        composeTestRule.onNodeWithTag("default_title").getUnclippedBoundsInRoot().height
+    val styledHeight =
+        composeTestRule.onNodeWithTag("styled_title").getUnclippedBoundsInRoot().height
+    assertTrue(styledHeight > defaultHeight)
   }
 
   @Test
