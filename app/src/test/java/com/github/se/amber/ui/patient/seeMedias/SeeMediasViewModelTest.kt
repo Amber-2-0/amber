@@ -1,5 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.patient.seeMedias
 
@@ -27,22 +28,22 @@ class SeeMediasViewModelTest {
 
   @Test
   fun setErrorMsg_updatesUiState() {
-    viewModel.setErrorMsg(R.string.seePicturesErrorLoadMedia)
+    viewModel.setErrorMsg(R.string.seeMediasErrorLoadMedia)
 
-    assertEquals(R.string.seePicturesErrorLoadMedia, viewModel.uiState.value.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadMedia, viewModel.uiState.value.errorMsgRes)
   }
 
   @Test
   fun setErrorMsg_overwritesPreviousError() {
-    viewModel.setErrorMsg(R.string.seePicturesErrorLoadMedia)
-    viewModel.setErrorMsg(R.string.seePicturesErrorLoadProfile)
+    viewModel.setErrorMsg(R.string.seeMediasErrorLoadMedia)
+    viewModel.setErrorMsg(R.string.seeMediasErrorLoadProfile)
 
-    assertEquals(R.string.seePicturesErrorLoadProfile, viewModel.uiState.value.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadProfile, viewModel.uiState.value.errorMsgRes)
   }
 
   @Test
   fun clearErrorMsg_resetsErrorToNull() {
-    viewModel.setErrorMsg(R.string.seePicturesErrorLoadMedia)
+    viewModel.setErrorMsg(R.string.seeMediasErrorLoadMedia)
 
     viewModel.clearErrorMsg()
 
@@ -59,12 +60,12 @@ class SeeMediasViewModelTest {
 
   @Test
   fun setThenClearThenSet_worksAsExpected() {
-    viewModel.setErrorMsg(R.string.seePicturesErrorLoadMedia)
+    viewModel.setErrorMsg(R.string.seeMediasErrorLoadMedia)
     viewModel.clearErrorMsg()
     assertNull(viewModel.uiState.value.errorMsgRes)
 
-    viewModel.setErrorMsg(R.string.seePicturesErrorLoadProfile)
-    assertEquals(R.string.seePicturesErrorLoadProfile, viewModel.uiState.value.errorMsgRes)
+    viewModel.setErrorMsg(R.string.seeMediasErrorLoadProfile)
+    assertEquals(R.string.seeMediasErrorLoadProfile, viewModel.uiState.value.errorMsgRes)
   }
 
   @Test
@@ -74,10 +75,10 @@ class SeeMediasViewModelTest {
 
   @Test
   fun uiStateDataClass_copyAndEquality() {
-    val state = SeeMediasUIState(errorMsgRes = R.string.seePicturesErrorLoadMedia)
+    val state = SeeMediasUIState(errorMsgRes = R.string.seeMediasErrorLoadMedia)
 
-    assertEquals(SeeMediasUIState(errorMsgRes = R.string.seePicturesErrorLoadMedia), state)
+    assertEquals(SeeMediasUIState(errorMsgRes = R.string.seeMediasErrorLoadMedia), state)
     assertEquals(SeeMediasUIState(errorMsgRes = null), state.copy(errorMsgRes = null))
-    assertEquals(R.string.seePicturesErrorLoadMedia, state.component1())
+    assertEquals(R.string.seeMediasErrorLoadMedia, state.component1())
   }
 }

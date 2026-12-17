@@ -86,7 +86,6 @@ class SeeGeneralMediasTest {
   private val config =
       SeeGeneralMediasConfig(
           titleRes = R.string.seeAudiosTitle,
-          retryRes = R.string.seeAudiosRetry,
           emptyRes = R.string.seeAudiosEmpty,
           titleTag = Tags.TITLE,
           errorTag = Tags.ERROR,
@@ -263,13 +262,13 @@ class SeeGeneralMediasTest {
     val statesAndVisibility: List<Pair<SeeGeneralMediasUIState<MediaItem.Audio>, Boolean>> =
         listOf(
             SeeGeneralMediasUIState.Loading to false,
-            SeeGeneralMediasUIState.BlockingError(R.string.seeAudiosErrorLoadMedia) to false,
+            SeeGeneralMediasUIState.BlockingError(R.string.seeMediasErrorLoadMedia) to false,
             SeeGeneralMediasUIState.BlockingError(
-                R.string.seeAudiosErrorLoadMedia,
+                R.string.seeMediasErrorLoadMedia,
                 isPatient = true,
             ) to true,
             SeeGeneralMediasUIState.BlockingError(
-                R.string.seeAudiosErrorLoadMedia,
+                R.string.seeMediasErrorLoadMedia,
                 isPatient = false,
             ) to true,
             empty(isPatient = true) to true,
@@ -372,15 +371,15 @@ class SeeGeneralMediasTest {
   fun blocking_error_shows_the_message_and_the_retry_button() {
     var retries = 0
     setContent(
-        SeeGeneralMediasUIState.BlockingError(R.string.seeAudiosErrorLoadMedia),
+        SeeGeneralMediasUIState.BlockingError(R.string.seeMediasErrorLoadMedia),
         onRetry = { retries++ },
     )
 
     composeTestRule
         .onNodeWithTag(Tags.ERROR)
         .assertIsDisplayed()
-        .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
-    composeTestRule.onNodeWithText(string(R.string.seeAudiosRetry)).assertIsDisplayed()
+        .assertTextEquals(string(R.string.seeMediasErrorLoadMedia))
+    composeTestRule.onNodeWithText(string(R.string.seeMediasRetry)).assertIsDisplayed()
     composeTestRule.onNodeWithTag(Tags.TITLE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(Tags.LOADING).assertDoesNotExist()
     composeTestRule.onNodeWithTag(Tags.EMPTY).assertDoesNotExist()
@@ -399,7 +398,7 @@ class SeeGeneralMediasTest {
     var retries = 0
     val selected = mutableListOf<Tab>()
     setContent(
-        SeeGeneralMediasUIState.BlockingError(R.string.seeAudiosErrorLoadMedia, isPatient = false),
+        SeeGeneralMediasUIState.BlockingError(R.string.seeMediasErrorLoadMedia, isPatient = false),
         onRetry = { retries++ },
         onTabSelected = { selected.add(it) },
     )
@@ -509,14 +508,14 @@ class SeeGeneralMediasTest {
   fun error_on_empty_is_shown_in_a_popup_without_hiding_the_screen() {
     var dismissed = 0
     setContent(
-        empty(errorMsgRes = R.string.seeAudiosErrorLoadMedia),
+        empty(errorMsgRes = R.string.seeMediasErrorLoadMedia),
         onErrorDismissed = { dismissed++ },
     )
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
+        .assertTextEquals(string(R.string.seeMediasErrorLoadMedia))
     composeTestRule.onNodeWithTag(Tags.EMPTY).assertIsDisplayed()
     composeTestRule.onNodeWithTag(Tags.ERROR).assertDoesNotExist()
     // Showing the popup is not enough to clear the error
@@ -531,13 +530,13 @@ class SeeGeneralMediasTest {
   fun error_on_content_of_a_caregiver_is_shown_in_a_popup_and_keeps_the_items() {
     var dismissed = 0
     setContent(
-        content(first, isPatient = false, errorMsgRes = R.string.seeAudiosErrorLoadMedia),
+        content(first, isPatient = false, errorMsgRes = R.string.seeMediasErrorLoadMedia),
         onErrorDismissed = { dismissed++ },
     )
 
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.seeAudiosErrorLoadMedia))
+        .assertTextEquals(string(R.string.seeMediasErrorLoadMedia))
     composeTestRule.onNodeWithTag(Tags.item("a1")).assertIsDisplayed()
     // The popup uses the style of the caregiver
     composeTestRule
@@ -614,7 +613,7 @@ class SeeGeneralMediasTest {
 
   @Test
   fun default_callbacks_do_nothing_and_keep_the_screen_displayed() {
-    uiState.value = content(first, errorMsgRes = R.string.seeAudiosErrorLoadMedia)
+    uiState.value = content(first, errorMsgRes = R.string.seeMediasErrorLoadMedia)
     composeTestRule.setContent {
       CompositionLocalProvider(LocalViewModelStoreOwner provides mediaCardOwner) {
         AmberAppTheme(dynamicColor = false) {
@@ -636,7 +635,7 @@ class SeeGeneralMediasTest {
         .performClick()
     composeTestRule.runOnIdle {
       uiState.value =
-          SeeGeneralMediasUIState.BlockingError(R.string.seeAudiosErrorLoadMedia, isPatient = true)
+          SeeGeneralMediasUIState.BlockingError(R.string.seeMediasErrorLoadMedia, isPatient = true)
     }
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
 

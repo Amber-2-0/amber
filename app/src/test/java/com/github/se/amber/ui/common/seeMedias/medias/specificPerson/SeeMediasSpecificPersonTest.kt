@@ -1,8 +1,8 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.medias.specificPerson
 
@@ -274,7 +274,7 @@ class SeeMediasSpecificPersonScreenTest {
     setContent(
         state =
             SeeGeneralMediasUIState.BlockingError(
-                R.string.seeMediasSpecificPersonErrorLoadCircle,
+                R.string.seeMediasErrorLoadCircle,
                 isPatient = true,
             ),
         personName = MutableStateFlow(PersonNameState.Loading),
@@ -282,7 +282,7 @@ class SeeMediasSpecificPersonScreenTest {
 
     composeTestRule
         .onNodeWithTag(SeeMediasSpecificPersonTestTags.ERROR)
-        .assertTextEquals(string(R.string.seeMediasSpecificPersonErrorLoadCircle))
+        .assertTextEquals(string(R.string.seeMediasErrorLoadCircle))
     composeTestRule
         .onNodeWithTag(SeeMediasSpecificPersonTestTags.TITLE)
         .assertTextEquals(
@@ -358,16 +358,11 @@ class SeeMediasSpecificPersonScreenTest {
   @Test
   fun blocking_error_shows_the_message_and_retry_calls_the_view_model() {
     val viewModel =
-        setContent(
-            state =
-                SeeGeneralMediasUIState.BlockingError(
-                    R.string.seeMediasSpecificPersonErrorLoadMedia
-                )
-        )
+        setContent(state = SeeGeneralMediasUIState.BlockingError(R.string.seeMediasErrorLoadMedia))
 
     composeTestRule
         .onNodeWithTag(SeeMediasSpecificPersonTestTags.ERROR)
-        .assertTextEquals(string(R.string.seeMediasSpecificPersonErrorLoadMedia))
+        .assertTextEquals(string(R.string.seeMediasErrorLoadMedia))
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.NO_MEDIAS).assertDoesNotExist()
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).performClick()
@@ -695,13 +690,13 @@ class SeeMediasSpecificPersonScreenTest {
                     profile,
                     circle,
                     isPatient = true,
-                    errorMsgRes = R.string.seeMediasSpecificPersonErrorLoadMedia,
+                    errorMsgRes = R.string.seeMediasErrorLoadMedia,
                 )
         )
 
     composeTestRule
         .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
-        .assertTextEquals(string(R.string.seeMediasSpecificPersonErrorLoadMedia))
+        .assertTextEquals(string(R.string.seeMediasErrorLoadMedia))
     composeTestRule.onNodeWithTag(SeeMediasSpecificPersonTestTags.NO_MEDIAS).assertIsDisplayed()
 
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()

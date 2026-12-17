@@ -1,7 +1,7 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.medias
 
@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
@@ -56,7 +57,6 @@ import com.github.se.amber.ui.utils.PopupDialogForErrors
  * compiler makes every screen provide all of them.
  *
  * @param titleRes title of the screen.
- * @param retryRes text of the Retry button of the blocking error.
  * @param emptyRes message shown when there is no media of this kind.
  * @param titleTag test tag of the title.
  * @param errorTag test tag of the blocking error message.
@@ -66,7 +66,6 @@ import com.github.se.amber.ui.utils.PopupDialogForErrors
  */
 data class SeeGeneralMediasConfig(
     @param:StringRes val titleRes: Int,
-    @param:StringRes val retryRes: Int,
     @param:StringRes val emptyRes: Int,
     val titleTag: String,
     val errorTag: String,
@@ -203,9 +202,15 @@ fun <T : MediaItem> SeeGeneralMedias(
               // Without a role (the profile failed to load), the larger patient button is the
               // fallback
               if (uiState.isPatient != false) {
-                DisplayPatientButton(text = stringResource(config.retryRes), onClick = onRetry)
+                DisplayPatientButton(
+                    text = stringResource(R.string.seeMediasRetry),
+                    onClick = onRetry,
+                )
               } else {
-                DisplayCaregiverButton(text = stringResource(config.retryRes), onClick = onRetry)
+                DisplayCaregiverButton(
+                    text = stringResource(R.string.seeMediasRetry),
+                    onClick = onRetry,
+                )
               }
             }
           }

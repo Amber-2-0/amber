@@ -37,7 +37,6 @@ object SeePicturesTestTags {
 private val picturesScreenConfig =
     SeeGeneralMediasConfig(
         titleRes = R.string.seePicturesTitle,
-        retryRes = R.string.seePicturesRetry,
         emptyRes = R.string.seePicturesEmpty,
         titleTag = SeePicturesTestTags.TITLE,
         errorTag = SeePicturesTestTags.ERROR,

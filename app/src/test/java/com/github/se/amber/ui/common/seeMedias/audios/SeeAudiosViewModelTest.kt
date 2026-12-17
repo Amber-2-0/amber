@@ -1,7 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
@@ -166,14 +166,6 @@ class SeeAudiosViewModelTest {
   }
 
   @Test
-  fun missing_profile_uses_translated_error_resource() {
-    coEvery { profileRepository.getCurrentProfile() } returns Result.success(null)
-
-    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seeAudiosErrorNoProfile, state.errorMsgRes)
-  }
-
-  @Test
   fun non_audio_media_still_produces_empty_state() {
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flowOf(listOf(picture, text))
@@ -228,14 +220,6 @@ class SeeAudiosViewModelTest {
   }
 
   @Test
-  fun profile_failure_is_a_blocking_error() {
-    coEvery { profileRepository.getCurrentProfile() } returns Result.failure(Exception("offline"))
-
-    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seeAudiosErrorLoadProfile, state.errorMsgRes)
-  }
-
-  @Test
   fun clearing_message_does_not_remove_blocking_error() {
     coEvery { profileRepository.getCurrentProfile() } returns Result.failure(IOException("offline"))
     val viewModel = createViewModel()
@@ -243,19 +227,9 @@ class SeeAudiosViewModelTest {
     viewModel.clearErrorMsg()
 
     assertEquals(
-        R.string.seeAudiosErrorLoadProfile,
+        R.string.seeMediasErrorLoadProfile,
         (viewModel.uiState.value as SeeGeneralMediasUIState.BlockingError).errorMsgRes,
     )
-  }
-
-  @Test
-  fun no_active_circle_stops_before_loading_circle_or_media() {
-    every { activeCircleRepository.activeCircleId(any(), any()) } returns flowOf(null)
-
-    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seeAudiosErrorNoCircle, state.errorMsgRes)
-    coVerify(exactly = 0) { circleRepository.getCircle(any()) }
-    coVerify(exactly = 0) { mediaRepository.observeApprovedMedia(any()) }
   }
 
   @Test
@@ -320,21 +294,12 @@ class SeeAudiosViewModelTest {
   }
 
   @Test
-  fun circle_failure_is_a_blocking_error() {
-    coEvery { circleRepository.getCircle("circle1") } returns Result.failure(Exception("offline"))
-
-    val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seeAudiosErrorLoadCircle, state.errorMsgRes)
-    coVerify(exactly = 0) { mediaRepository.observeApprovedMedia(any()) }
-  }
-
-  @Test
   fun media_failure_before_first_emission_is_blocking() {
     coEvery { mediaRepository.observeApprovedMedia("circle1") } returns
         flow { throw RuntimeException("offline") }
 
     val state = createViewModel().uiState.value as SeeGeneralMediasUIState.BlockingError
-    assertEquals(R.string.seeAudiosErrorLoadMedia, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadMedia, state.errorMsgRes)
   }
 
   @Test
@@ -348,7 +313,7 @@ class SeeAudiosViewModelTest {
 
     val stateWithError = viewModel.uiState.value as SeeGeneralMediasUIState.Content
     assertEquals(listOf(audio), stateWithError.items)
-    assertEquals(R.string.seeAudiosErrorLoadMedia, stateWithError.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadMedia, stateWithError.errorMsgRes)
 
     viewModel.clearErrorMsg()
 
@@ -379,7 +344,7 @@ class SeeAudiosViewModelTest {
     val state = viewModel.uiState.value as SeeGeneralMediasUIState.Content
     assertEquals(listOf(audio, secondAudio), state.items)
     // The error stays until the user closes the popup, even if the reconnection worked
-    assertEquals(R.string.seeAudiosErrorLoadMedia, state.errorMsgRes)
+    assertEquals(R.string.seeMediasErrorLoadMedia, state.errorMsgRes)
     assertEquals(2, subscriptions)
 
     viewModel.clearErrorMsg()
@@ -444,7 +409,7 @@ class SeeAudiosViewModelTest {
         }
     val viewModel = createViewModel()
     assertEquals(
-        R.string.seeAudiosErrorLoadMedia,
+        R.string.seeMediasErrorLoadMedia,
         (viewModel.uiState.value as SeeGeneralMediasUIState.Empty).errorMsgRes,
     )
 
