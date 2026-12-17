@@ -2,9 +2,11 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by OpenAI Codex.
 
 package com.github.se.amber.ui.patient.seeMedias
 
+import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -15,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import com.github.se.amber.R
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
@@ -154,9 +158,12 @@ class SeeMediasScreenTest {
   fun screenIsShownInFrench() {
     composeTestRule.setContent { SeeMediasScreen(viewModel = viewModel) }
 
-    composeTestRule.onNodeWithTag(SeeMediasTestTags.TITLE).assertTextEquals("Voir les médias")
-    composeTestRule.onNodeWithText("Voir les photos").assertExists()
-    composeTestRule.onNodeWithText("Voir les textes").assertExists()
-    composeTestRule.onNodeWithText("Voir les audios").assertExists()
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    composeTestRule
+        .onNodeWithTag(SeeMediasTestTags.TITLE)
+        .assertTextEquals(context.getString(R.string.seeMediasTitle))
+    composeTestRule.onNodeWithText(context.getString(R.string.seeMediasPictures)).assertExists()
+    composeTestRule.onNodeWithText(context.getString(R.string.seeMediasTexts)).assertExists()
+    composeTestRule.onNodeWithText(context.getString(R.string.seeMediasAudios)).assertExists()
   }
 }

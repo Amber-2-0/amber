@@ -23,8 +23,8 @@
     <string name="screenTitleCreateCareCircle">Create a Community</string>
     <string name="screenTitleEnterInvitation">Enter an invitation</string>
     <string name="screenTitleCaregiverHome">Home</string>
-    <string name="screenTitleCaregiverUpload">Upload pictures, audios or texts</string>
-    <string name="screenTitleCaregiverUploadPicture">Upload a picture</string>
+    <string name="screenTitleCaregiverUpload">Upload photos, audios or texts</string>
+    <string name="screenTitleCaregiverUploadPicture">Upload a photo</string>
     <string name="screenTitleCaregiverUploadAudio">Record an audio</string>
     <string name="screenTitleCaregiverUploadText">Write a text</string>
     <string name="screenTitleCaregiverParameters">Settings</string>
@@ -40,14 +40,14 @@
     <string name="screenTitlePatientGuidance">Go somewhere</string>
     <string name="screenTitlePatientParameters">Settings</string>
     <string name="screenTitleCommonBoardOfPeople">See people in my community</string>
-    <string name="screenTitleCommonSeePictures">See pictures</string>
+    <string name="screenTitleCommonSeePictures">See photos</string>
     <string name="screenTitleCommonSeeAudios">Listen to voice messages</string>
     <string name="screenTitleCommonSeeTexts">Read texts</string>
     <string name="screenTitleCommonSeeMediasSpecificPerson">See memories with a person</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Your memories, close at hand</string>
-    <string name="signInDescription">Pictures, voices, places and events, kept close with your loved ones.</string>
+    <string name="signInDescription">Photos, voices, places and events, kept close with your loved ones.</string>
     <string name="signInGoogle">Sign in with Google</string>
     <string name="signInGoogleLoading">Signing in…</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
@@ -58,12 +58,12 @@
     <string name="termsOfServiceTitle">Terms of Service</string>
     <string name="privacyPolicyTitle">Privacy Policy</string>
     <string name="termsClose">Close</string>
-    <string name="termsOfServiceBody">Amber is a student project made at EPFL. It helps people with memory loss, and their loved ones, share memories and plan daily life.\n\nYou need a Google account to use Amber. Keep it safe: anyone who can sign in with it can see your communities.\n\nOnly add pictures, voice messages and texts you have the right to share, and that the people in them would be happy to share with the community.\n\nAmber helps, but it doesn\'t replace medical care or a person\'s judgement. For example, guidance to a place can be imprecise, so it is recommended to check by yourself in case of doubts.\n\nAmber is provided as it is, without any guarantee. As a student project, it can change or stop at any time.\n\nYou can stop using Amber and delete your account whenever you wish to from the settings.</string>
-    <string name="privacyPolicyBody">What Amber keeps: your profile (name, nickname and role), your communities, and what you add to them: pictures, voice messages, texts, places and events.\n\nWho can see it: only the members of the community it belongs to. Amber doesn\'t sell your data or show you ads.\n\nYour location: when you use the map or guidance, your phone\'s location shows where you are and is used to find a walking route. Amber sends it to Google to find the route.\n\nWhere it\'s kept: with Google Firebase, which Amber uses for signing in and for keeping your data.\n\nOn your phone: Amber keeps some data so it still works offline, such as the last route and the community you chose.\n\nDeleting your data: deleting your account in the settings permanently deletes your account and the pictures, voice messages, texts and events you added.</string>
+    <string name="termsOfServiceBody">Amber is a student project made at EPFL. It helps people with memory loss, and their loved ones, share memories and plan daily life.\n\nYou need a Google account to use Amber. Keep it safe: anyone who can sign in with it can see your communities.\n\nOnly add photos, voice messages and texts you have the right to share, and that the people in them would be happy to share with the community.\n\nAmber helps, but it doesn\'t replace medical care or a person\'s judgement. For example, guidance to a place can be imprecise, so it is recommended to check by yourself in case of doubts.\n\nAmber is provided as it is, without any guarantee. As a student project, it can change or stop at any time.\n\nYou can stop using Amber and delete your account whenever you wish to from the settings.</string>
+    <string name="privacyPolicyBody">What Amber keeps: your profile (name, nickname and role), your communities, and what you add to them: photos, voice messages, texts, places and events.\n\nWho can see it: only the members of the community it belongs to. Amber doesn\'t sell your data or show you ads.\n\nYour location: when you use the map or guidance, your phone\'s location shows where you are and is used to find a walking route. Amber sends it to Google to find the route.\n\nWhere it\'s kept: with Google Firebase, which Amber uses for signing in and for keeping your data.\n\nOn your phone: Amber keeps some data so it still works offline, such as the last route and the community you chose.\n\nDeleting your data: deleting your account in the settings permanently deletes your account and the photos, voice messages, texts and events you added.</string>
     <string name="consentTitle">Before you start</string>
     <string name="consentIntro">By using Amber, you agree that:</string>
     <string name="consentPointData">Your profile and what you add are kept for your community.</string>
-    <string name="consentPointShare">Pictures, voice messages and texts you add are shared with the people in the community.</string>
+    <string name="consentPointShare">Photos, voice messages and texts you add are shared with the people in the community.</string>
     <string name="consentPointLocation">Your location is used when you use the map or guidance.</string>
     <string name="consentPointDelete">You can delete your account and its data at any time.</string>
     <string name="consentAccept">Accept and continue</string>
@@ -309,46 +309,46 @@
     <string name="uploadTitle">Upload and see memories</string>
     <string name="uploadSectionAdd">Add a memory</string>
     <string name="uploadSectionSee">See all memories of this community</string>
-    <string name="uploadChoosePicture">Upload a picture</string>
-    <string name="uploadChoosePictureIcon">Picture</string>
+    <string name="uploadChoosePicture">Upload a photo</string>
+    <string name="uploadChoosePictureIcon">Photo</string>
     <string name="uploadChooseAudio">Record an audio</string>
     <string name="uploadChooseAudioIcon">Audio</string>
     <string name="uploadChooseText">Write a text</string>
     <string name="uploadChooseTextIcon">Text</string>
-    <string name="uploadSeePictures">See pictures</string>
-    <string name="uploadSeePicturesIcon">Pictures</string>
+    <string name="uploadSeePictures">See photos</string>
+    <string name="uploadSeePicturesIcon">Photos</string>
     <string name="uploadSeeAudios">Listen to voice messages</string>
     <string name="uploadSeeAudiosIcon">Audio</string>
     <string name="uploadSeeTexts">Read texts</string>
     <string name="uploadSeeTextsIcon">Texts</string>
 
     <!-- UploadPicture -->
-    <string name="uploadPictureTitle">Upload a picture</string>
-    <string name="uploadPictureIcon">Picture</string>
-    <string name="uploadPictureTake">Take a picture</string>
-    <string name="uploadPictureTakeAnother">Take another picture</string>
-    <string name="uploadPictureChoose">Choose an existing picture</string>
-    <string name="uploadPictureChooseAnother">Choose another picture</string>
-    <string name="uploadPictureSelected">Picture selected</string>
-    <string name="uploadPictureReplaceInfo">Taking or choosing another picture replaces this one.</string>
+    <string name="uploadPictureTitle">Upload a photo</string>
+    <string name="uploadPictureIcon">Photo</string>
+    <string name="uploadPictureTake">Take a photo</string>
+    <string name="uploadPictureTakeAnother">Take another photo</string>
+    <string name="uploadPictureChoose">Choose an existing photo</string>
+    <string name="uploadPictureChooseAnother">Choose another photo</string>
+    <string name="uploadPictureSelected">Photo selected</string>
+    <string name="uploadPictureReplaceInfo">Taking or choosing another photo replaces this one.</string>
     <string name="uploadPictureDescriptionLabel">Description</string>
-    <string name="uploadPictureDescriptionPlaceholder">Enter a description of the picture</string>
+    <string name="uploadPictureDescriptionPlaceholder">Enter a description of the photo</string>
     <string name="uploadPictureDescriptionEmpty">Description cannot be empty</string>
     <string name="uploadPictureUploading">Uploading…</string>
-    <string name="uploadPictureUpload">Upload the picture</string>
-    <string name="uploadPictureErrorSelect">Please select a picture first</string>
-    <string name="uploadPictureErrorRead">Could not read your picture</string>
+    <string name="uploadPictureUpload">Upload the photo</string>
+    <string name="uploadPictureErrorSelect">Please select a photo first</string>
+    <string name="uploadPictureErrorRead">Could not read your photo</string>
     <string name="uploadPictureErrorCamera">Could not open the camera</string>
-    <string name="uploadPictureErrorNotAPhoto">Only pictures can be uploaded. Tap the camera to take a picture.</string>
+    <string name="uploadPictureErrorNotAPhoto">Only photos can be uploaded. Tap the camera to take a photo.</string>
 
     <!-- Camera permission (Upload Pictures, Create Profile) -->
     <string name="cameraPermissionTitle">Use of the camera</string>
     <string name="cameraPermissionUnderstood">Got it</string>
     <string name="cameraPermissionOpenSettings">Settings</string>
-    <string name="cameraPermissionConsentTextFirst">Camera access is needed to take a picture.</string>
-    <string name="cameraPermissionConsentTextSecond">It is only used when you take a picture, after you tap the camera button.</string>
+    <string name="cameraPermissionConsentTextFirst">Camera access is needed to take a photo.</string>
+    <string name="cameraPermissionConsentTextSecond">It is only used when you take a photo, after you tap the camera button.</string>
     <string name="cameraPermissionSettingsTextFirst">Camera access is turned off for this app, so Android won\'t ask again.</string>
-    <string name="cameraPermissionSettingsTextSecond">To take a picture, enable camera access for this app in your phone\'s settings.</string>
+    <string name="cameraPermissionSettingsTextSecond">To take a photo, enable camera access for this app in your phone\'s settings.</string>
 
     <!-- UploadAudio -->
     <string name="uploadAudioTitle">Record an audio</string>
@@ -448,9 +448,9 @@
     <string name="audioRecorderStopListening">Stop listening</string>
 
     <!-- MediaImage -->
-    <string name="mediaImageFallbackDescription">Picture</string>
-    <string name="mediaImageRetryDescription">Load the picture again</string>
-    <string name="mediaImageOffline">This picture isn\'t on your phone yet. It will appear when you\'re back online.</string>
+    <string name="mediaImageFallbackDescription">Photo</string>
+    <string name="mediaImageRetryDescription">Load the photo again</string>
+    <string name="mediaImageOffline">This photo isn\'t on your phone yet. It will appear when you\'re back online.</string>
 
     <!-- PersonPhoto -->
     <string name="personPhotoDescription">Photo of %1$s</string>
@@ -472,16 +472,16 @@
 
     <!-- SeeMedias -->
     <string name="seeMediasTitle">All your memories</string>
-    <string name="seeMediasPictures">See pictures</string>
-    <string name="seeMediasPicturesIcon">Pictures</string>
+    <string name="seeMediasPictures">See photos</string>
+    <string name="seeMediasPicturesIcon">Photos</string>
     <string name="seeMediasAudios">Listen to voice messages</string>
     <string name="seeMediasAudiosIcon">Audio</string>
     <string name="seeMediasTexts">Read texts</string>
     <string name="seeMediasTextsIcon">Text</string>
 
     <!-- SeePictures -->
-    <string name="seePicturesTitle">See pictures</string>
-    <string name="seePicturesEmpty">There are no pictures yet.</string>
+    <string name="seePicturesTitle">See photos</string>
+    <string name="seePicturesEmpty">There are no photos yet.</string>
     <string name="seePicturesRetry">Retry</string>
     <string name="seePicturesErrorNoProfile">No profile found.</string>
     <string name="seePicturesErrorLoadProfile">Failed to load the profile.</string>

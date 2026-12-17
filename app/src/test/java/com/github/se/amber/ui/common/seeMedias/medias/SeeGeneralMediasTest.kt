@@ -1,5 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by OpenAI Codex.
 
 package com.github.se.amber.ui.common.seeMedias.medias
 
@@ -625,8 +626,8 @@ class SeeGeneralMediasTest {
   fun screen_is_shown_in_french() {
     setContent(empty())
 
-    composeTestRule.onNodeWithTag(Tags.TITLE).assertTextEquals("Voir les audios")
-    composeTestRule.onNodeWithTag(Tags.EMPTY).assertTextEquals("Il n'y a pas encore d'audios.")
+    composeTestRule.onNodeWithTag(Tags.TITLE).assertTextEquals(string(R.string.seeAudiosTitle))
+    composeTestRule.onNodeWithTag(Tags.EMPTY).assertTextEquals(string(R.string.seeAudiosEmpty))
   }
 
   @Test

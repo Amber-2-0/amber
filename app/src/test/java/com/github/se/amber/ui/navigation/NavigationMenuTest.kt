@@ -1,6 +1,7 @@
 // Written by Yuhan YANG, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by OpenAI Codex.
 
 package com.github.se.amber.ui.navigation
 
@@ -102,9 +103,17 @@ class NavigationMenuTest {
       BottomNavigationMenu(selectedTab = PatientTab.Home, tabs = PatientTab.patientTabs)
     }
 
-    listOf("Accueil", "Médias", "Paramètres").forEach { label ->
-      composeTestRule.onNodeWithText(label, useUnmergedTree = true).assertIsDisplayed()
-    }
+    listOf(
+            PatientTab.Home to "Accueil",
+            PatientTab.SeeMedias to "Souvenirs",
+            PatientTab.Map to "Carte",
+            PatientTab.Setting to "Paramètres",
+        )
+        .forEach { (tab, label) ->
+          composeTestRule
+              .onNodeWithTag(BottomNavigationMenuTestTags.tabTag(tab))
+              .assertTextEquals(label)
+        }
   }
 
   @Test

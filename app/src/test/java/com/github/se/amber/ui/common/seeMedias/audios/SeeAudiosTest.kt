@@ -4,6 +4,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by OpenAI Codex.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
@@ -486,9 +487,11 @@ class SeeAudiosScreenTest {
   fun screenIsShownInFrench() {
     setContent()
 
-    composeTestRule.onNodeWithTag(SeeAudiosTestTags.TITLE).assertTextEquals("Voir les audios")
+    composeTestRule
+        .onNodeWithTag(SeeAudiosTestTags.TITLE)
+        .assertTextEquals(string(R.string.seeAudiosTitle))
     composeTestRule
         .onNodeWithTag(SeeAudiosTestTags.NO_AUDIOS)
-        .assertTextEquals("Il n'y a pas encore d'audios.")
+        .assertTextEquals(string(R.string.seeAudiosEmpty))
   }
 }
