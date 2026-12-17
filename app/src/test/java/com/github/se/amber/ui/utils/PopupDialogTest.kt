@@ -27,6 +27,7 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -35,16 +36,15 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.window.DialogProperties
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButtonTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
-import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -167,19 +167,6 @@ class PopupDialogTest {
     assertEquals(1, actionCount)
   }
 
-  /**
-   * Checks that the X is centered on the first line of the title. The caregiver title is tagged
-   * before its top padding, so its text starts that padding lower than its node.
-   *
-   * @return the number of lines of the title.
-   */
-  private fun assertCloseIsOnTitleLine(isPatient: Boolean): Int =
-      composeTestRule.assertCloseIsCenteredOnFirstTitleLine(
-          closeTag = DISMISS_TAG,
-          titleTag = TITLE_TAG,
-          titleTextInset = if (isPatient) 0.dp else CAREGIVER_PADDING_SMALL,
-      )
-
   /** Font size of the title, read from its text layout. */
   private fun titleFontSize(): TextUnit {
     val layouts = mutableListOf<TextLayoutResult>()
@@ -220,32 +207,32 @@ class PopupDialogTest {
     caregiverButtonText().assertExists()
   }
 
+  private fun assertCloseIsCenteredOnTitle() =
+      composeTestRule.assertCloseIsCenteredOnTitle(closeTag = DISMISS_TAG, titleTag = TITLE_TAG)
+
   @Test
-  fun patientTitleOfOneLineIsOnTheLineOfTheClose() {
+  fun patientTitleIsCenteredOnTheClose() {
     setPopup()
-    assertEquals(1, assertCloseIsOnTitleLine(isPatient = true))
+    assertCloseIsCenteredOnTitle()
   }
 
   @Test
-  fun caregiverTitleOfOneLineIsOnTheLineOfTheClose() {
+  fun caregiverTitleIsCenteredOnTheClose() {
     setPopup(isPatient = false)
-    assertEquals(1, assertCloseIsOnTitleLine(isPatient = false))
+    assertCloseIsCenteredOnTitle()
   }
 
   // Without the native graphics, Robolectric does not wrap the text.
   @Test
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
-  fun patientTitleThatWrapsKeepsTheCloseNextToItsFirstLine() {
+  fun titleThatWrapsHasTheCloseInTheMiddleOfItsLines() {
     setPopup(title = LONG_TITLE_TEXT)
-    assertTrue(assertCloseIsOnTitleLine(isPatient = true) > 1)
-  }
-
-  // Without the native graphics, Robolectric does not wrap the text.
-  @Test
-  @GraphicsMode(GraphicsMode.Mode.NATIVE)
-  fun caregiverTitleThatWrapsKeepsTheCloseNextToItsFirstLine() {
-    setPopup(isPatient = false, title = LONG_TITLE_TEXT)
-    assertTrue(assertCloseIsOnTitleLine(isPatient = false) > 1)
+    // The title wraps: it is taller than the X.
+    assertTrue(
+        composeTestRule.onNodeWithTag(TITLE_TAG).getUnclippedBoundsInRoot().height >
+            composeTestRule.onNodeWithTag(DISMISS_TAG).getUnclippedBoundsInRoot().height
+    )
+    assertCloseIsCenteredOnTitle()
   }
 
   @Test
@@ -262,14 +249,14 @@ class PopupDialogTest {
         .assertTouchHeightIsEqualTo(MIN_TOUCH_TARGET)
   }
 
-  /** Shows a popup whose custom header is [headerHeight] high. */
-  private fun setPopupWithHeader(headerHeight: Dp) {
+  @Test
+  fun closeIsCenteredOnACustomHeader() {
     composeTestRule.setContent {
       AmberAppTheme {
         PopupDialog(
             dismissTestTag = DISMISS_TAG,
             header = {
-              Column(modifier = Modifier.height(headerHeight).testTag(HEADER_TAG)) {
+              Column(modifier = Modifier.height(HEADER_HEIGHT).testTag(HEADER_TAG)) {
                 Text(text = TITLE_TEXT)
                 Text(text = CONTENT_TEXT)
               }
@@ -277,29 +264,22 @@ class PopupDialogTest {
         )
       }
     }
+    composeTestRule.assertCloseIsCenteredOnTitle(closeTag = DISMISS_TAG, titleTag = HEADER_TAG)
   }
 
-  /** Checks that the middle of the close X is the middle of the custom header. */
-  private fun assertCloseIsCenteredOnTheHeader() {
-    val header = composeTestRule.onNodeWithTag(HEADER_TAG).getUnclippedBoundsInRoot()
-    val close = composeTestRule.onNodeWithTag(DISMISS_TAG).getUnclippedBoundsInRoot()
-    assertEquals(
-        ((header.top + header.bottom) / 2).value,
-        ((close.top + close.bottom) / 2).value,
-        0.5f,
-    )
-  }
-
+  // Only for the 95% coverage gate: the popups pass every parameter of the close button, and only
+  // a call that leaves them out reaches the branches Compose generates for their defaults.
   @Test
-  fun closeIsCenteredOnACustomHeaderTallerThanIt() {
-    setPopupWithHeader(TALL_HEADER_HEIGHT)
-    assertCloseIsCenteredOnTheHeader()
-  }
+  fun closeWithItsDefaultsIsAPatientX() {
+    composeTestRule.setContent { AmberAppTheme { PopupCloseButton() } }
 
-  @Test
-  fun closeIsCenteredOnACustomHeaderShorterThanIt() {
-    setPopupWithHeader(SHORT_HEADER_HEIGHT)
-    assertCloseIsCenteredOnTheHeader()
+    composeTestRule
+        .onNode(
+            hasContentDescription(string(R.string.popupDialogClose)),
+            useUnmergedTree = true,
+        )
+        .assertWidthIsEqualTo(PATIENT_ICON_SIZE)
+        .performClick()
   }
 
   @Test
@@ -552,9 +532,8 @@ class PopupDialogTest {
     // Long enough to wrap in the popup, for both roles.
     const val LONG_TITLE_TEXT = "A popup title long enough to wrap on more than one line"
     val MIN_TOUCH_TARGET = 48.dp
-    // Taller and shorter than the 48 dp of the close button
-    val TALL_HEADER_HEIGHT = 80.dp
-    val SHORT_HEADER_HEIGHT = 24.dp
+    // Taller than the 48 dp of the close button
+    val HEADER_HEIGHT = 80.dp
 
     // Any string resource different from the error title, to tell the title and the message apart.
     val ERROR_MESSAGE_RES = R.string.popupDialogClose

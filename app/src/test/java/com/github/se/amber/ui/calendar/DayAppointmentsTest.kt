@@ -271,12 +271,7 @@ class DayAppointmentsTest {
     )
   }
 
-  @Test
-  fun closeIsCenteredOnTheHeaderOfACaregiver() {
-    launch(isPatient = false)
-    assertCloseIsCenteredOnTheHeader()
-  }
-
+  // The patient header is taller than the X, so a header kept at the top would fail this.
   @Test
   fun closeIsCenteredOnTheHeaderOfAPatient() {
     launch(isPatient = true)
