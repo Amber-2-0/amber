@@ -5,6 +5,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.createCareCircle
 
@@ -26,6 +27,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.RecordingActiveCircle
+import com.github.se.amber.data.media.picture.FakeCurrentUser
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.data.onboarding.OnboardingError
 import com.github.se.amber.data.onboarding.OnboardingRepository
@@ -75,7 +78,14 @@ class CreateCareCircleScreenTest {
     val circles = mockk<CareCircleRepository>()
     coEvery { circles.getCircle(any()) } returns
         Result.success(CareCircle(id = "circle-1", storageBucket = "bucket"))
-    viewModel = CreateCareCircleViewModel(repository, FakePersonPhotoRepository(), circles)
+    viewModel =
+        CreateCareCircleViewModel(
+            repository,
+            FakePersonPhotoRepository(),
+            circles,
+            activeCircleRepository = RecordingActiveCircle(),
+            authRepository = FakeCurrentUser("user-1"),
+        )
     backCount = 0
     showScreen()
   }

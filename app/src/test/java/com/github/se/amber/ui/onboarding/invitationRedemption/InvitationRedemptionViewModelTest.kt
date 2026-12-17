@@ -3,6 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.invitationRedemption
 
@@ -10,10 +11,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.RecordingActiveCircle
 import com.github.se.amber.data.invitation.InvitationError
 import com.github.se.amber.data.invitation.InvitationRedemptionRepository
 import com.github.se.amber.data.invitation.InvitationRedemptionResult
+import com.github.se.amber.data.media.picture.FakeCurrentUser
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
@@ -24,7 +29,9 @@ import com.github.se.amber.ui.onboarding.invitationRedemption.errorMessage
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
@@ -32,6 +39,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -59,6 +67,7 @@ class InvitationRedemptionViewModelTest {
   private lateinit var invitationRedemptionRepository: InvitationRedemptionRepository
   private val circles = mockk<CareCircleRepository>()
   private val photos = FakePersonPhotoRepository()
+  private val activeCircles = RecordingActiveCircle()
   private var successCount = 0
   private var lastSuccessResult: InvitationRedemptionResult? = null
   private lateinit var viewModel: InvitationRedemptionViewModel
@@ -75,6 +84,8 @@ class InvitationRedemptionViewModelTest {
     photos.files.clear()
     photos.pendingPhoto = null
     photos.uploadGate = null
+    activeCircles.stored.clear()
+    activeCircles.gate = null
     coEvery { circles.getCircle(any()) } returns
         Result.success(CareCircle(id = "circle-1", storageBucket = "bucket"))
     successCount = 0
@@ -85,6 +96,8 @@ class InvitationRedemptionViewModelTest {
             circleRepository = circles,
             photoRepository = photos,
             uploadScope = CoroutineScope(Dispatchers.Main),
+            activeCircleRepository = activeCircles,
+            authRepository = FakeCurrentUser(UID),
         )
   }
 
@@ -371,6 +384,8 @@ class InvitationRedemptionViewModelTest {
             circleRepository = circles,
             photoRepository = photos,
             uploadScope = this,
+            activeCircleRepository = activeCircles,
+            authRepository = FakeCurrentUser(UID),
         )
     coEvery { invitationRedemptionRepository.redeemInvitation(any()) } returns
         Result.success(InvitationRedemptionResult(careCircleId = "circle-1", role = Role.PATIENT))
@@ -438,5 +453,104 @@ class InvitationRedemptionViewModelTest {
         },
     )[InvitationRedemptionViewModel::class.java]
     store.clear()
+  }
+
+  // ---------- Active circle after a redeem ----------
+
+  @Test
+  fun onSubmit_caregiverSuccess_makesTheJoinedCircleActive() = runTest {
+    redeem(Role.CAREGIVER)
+
+    assertEquals(listOf(UID to "circle-2"), activeCircles.stored)
+  }
+
+  @Test
+  fun onSubmit_caregiverSuccess_makesTheCircleActiveBeforeOnSuccess() = runTest {
+    var storedAtSuccess: List<Pair<String, String>>? = null
+    coEvery { invitationRedemptionRepository.redeemInvitation(any()) } returns
+        Result.success(InvitationRedemptionResult(careCircleId = "circle-2", role = Role.CAREGIVER))
+    viewModel.onInviteCodeChange("ABCD2345")
+
+    viewModel.onSubmit { storedAtSuccess = activeCircles.stored.toList() }
+    advanceUntilIdle()
+
+    assertEquals(listOf(UID to "circle-2"), storedAtSuccess)
+  }
+
+  @Test
+  fun onSubmit_pressedAgainWhileTheCircleIsSwitched_doesNotCallOnSuccessYet() = runTest {
+    activeCircles.gate = CompletableDeferred()
+    coEvery { invitationRedemptionRepository.redeemInvitation(any()) } returns
+        Result.success(InvitationRedemptionResult(careCircleId = "circle-2", role = Role.CAREGIVER))
+    viewModel.onInviteCodeChange("ABCD2345")
+    viewModel.onSubmit(onSuccess)
+    runCurrent()
+
+    viewModel.onSubmit(onSuccess)
+    runCurrent()
+
+    assertEquals(0, successCount)
+  }
+
+  @Test
+  fun onSubmit_patientSuccess_leavesTheActiveCircleUnchanged() = runTest {
+    redeem(Role.PATIENT)
+
+    assertTrue(activeCircles.stored.isEmpty())
+  }
+
+  @Test
+  fun onSubmit_failure_leavesTheActiveCircleUnchanged() = runTest {
+    coEvery { invitationRedemptionRepository.redeemInvitation(any()) } returns
+        Result.failure(InvitationError.InvitationExpired)
+    viewModel.onInviteCodeChange("ABCD2345")
+
+    viewModel.onSubmit(onSuccess)
+    advanceUntilIdle()
+
+    assertTrue(activeCircles.stored.isEmpty())
+  }
+
+  @Test
+  fun onSubmit_caregiverSuccess_stillSucceedsWhenTheActiveCircleCannotBeStored() = runTest {
+    activeCircles.failure = IllegalStateException("disk full")
+
+    redeem(Role.CAREGIVER)
+
+    assertEquals(1, successCount)
+  }
+
+  @Test
+  fun onSubmit_withoutRepositoriesGiven_theDefaultProvidersMakeTheJoinedCircleActive() = runTest {
+    val defaultActiveCircles = RecordingActiveCircle()
+    mockkObject(ActiveCircleRepositoryProvider.Companion)
+    every { ActiveCircleRepositoryProvider.default } returns
+        ActiveCircleRepositoryProvider { defaultActiveCircles }
+    mockkObject(AuthRepositoryProvider)
+    every { AuthRepositoryProvider.default.repository } returns FakeCurrentUser(UID)
+    viewModel =
+        InvitationRedemptionViewModel(
+            invitationRedemptionRepository = invitationRedemptionRepository,
+            circleRepository = circles,
+            photoRepository = photos,
+            uploadScope = CoroutineScope(Dispatchers.Main),
+        )
+
+    redeem(Role.CAREGIVER)
+
+    assertEquals(listOf(UID to "circle-2"), defaultActiveCircles.stored)
+  }
+
+  /** Redeems a valid code that joins "circle-2" with [role]. */
+  private fun TestScope.redeem(role: Role) {
+    coEvery { invitationRedemptionRepository.redeemInvitation(any()) } returns
+        Result.success(InvitationRedemptionResult(careCircleId = "circle-2", role = role))
+    viewModel.onInviteCodeChange("ABCD2345")
+    viewModel.onSubmit(onSuccess)
+    advanceUntilIdle()
+  }
+
+  private companion object {
+    const val UID = "user-1"
   }
 }

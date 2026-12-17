@@ -3,6 +3,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.invitationRedemption
 
@@ -24,9 +25,11 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.data.circle.CareCircleRepository
+import com.github.se.amber.data.circle.RecordingActiveCircle
 import com.github.se.amber.data.invitation.InvitationError
 import com.github.se.amber.data.invitation.InvitationRedemptionRepository
 import com.github.se.amber.data.invitation.InvitationRedemptionResult
+import com.github.se.amber.data.media.picture.FakeCurrentUser
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Role
@@ -74,6 +77,8 @@ class InvitationRedemptionUITests {
             invitationRedemptionRepository = repository,
             circleRepository = circles,
             photoRepository = FakePersonPhotoRepository(),
+            activeCircleRepository = RecordingActiveCircle(),
+            authRepository = FakeCurrentUser("user-1"),
         )
     composeTestRule.setContent {
       InvitationRedemptionScreen(

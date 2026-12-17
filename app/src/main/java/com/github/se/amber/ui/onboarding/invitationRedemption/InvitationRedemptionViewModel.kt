@@ -3,6 +3,7 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.onboarding.invitationRedemption
 
@@ -10,8 +11,13 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.circle.ActiveCircleRepository
+import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.circle.switchToCircle
 import com.github.se.amber.data.invitation.InvitationError
 import com.github.se.amber.data.invitation.InvitationRedemptionRepository
 import com.github.se.amber.data.invitation.InvitationRedemptionRepositoryProvider
@@ -20,6 +26,7 @@ import com.github.se.amber.data.media.picture.PendingPhotoUploadScope
 import com.github.se.amber.data.media.picture.PersonPhotoRepository
 import com.github.se.amber.data.media.picture.PersonPhotoRepositoryProvider
 import com.github.se.amber.data.media.picture.uploadPendingProfilePhoto
+import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.errorText
@@ -87,6 +94,10 @@ data class InvitationRedemptionUIState(
  *   circle is known.
  * @param uploadScope where the pending photo is sent. It outlives this ViewModel, because leaving
  *   the screen cancels [viewModelScope] while the upload may still be running.
+ * @param activeCircleRepository where a caregiver's joined circle is stored as the active one.
+ *   Defaults to the app repository, built only once a caregiver joins a circle.
+ * @param authRepository source of the signed-in user whose active circle changes. Defaults to the
+ *   app repository, built only once a caregiver joins a circle.
  */
 class InvitationRedemptionViewModel(
     private val invitationRedemptionRepository: InvitationRedemptionRepository =
@@ -96,7 +107,15 @@ class InvitationRedemptionViewModel(
     private val photoRepository: PersonPhotoRepository =
         PersonPhotoRepositoryProvider.default.repository,
     private val uploadScope: CoroutineScope = PendingPhotoUploadScope.default,
+    activeCircleRepository: ActiveCircleRepository? = null,
+    authRepository: AuthRepository? = null,
 ) : ViewModel() {
+  private val activeCircles: ActiveCircleRepository by lazy {
+    activeCircleRepository ?: ActiveCircleRepositoryProvider.default.repository
+  }
+  private val auth: AuthRepository by lazy {
+    authRepository ?: AuthRepositoryProvider.default.repository
+  }
 
   private val _uiState = MutableStateFlow(InvitationRedemptionUIState())
   val uiState: StateFlow<InvitationRedemptionUIState> = _uiState.asStateFlow()
@@ -120,9 +139,11 @@ class InvitationRedemptionViewModel(
    * [onSuccess] is invoked after a successful redeem (and again if the user returns and presses
    * Submit), so the navigation owner can route without observing UI state. The pending photo is
    * sent on [uploadScope], so it does not hold [InvitationRedemptionUIState.isRedeeming] and
-   * leaving the screen does not cancel it. Does nothing while a redeem is already in progress. Does
-   * not call the repository when the code is blank or isn't in the format codes are generated in;
-   * the derived [InvitationRedemptionUIState.errorMessage] is shown instead.
+   * leaving the screen does not cancel it. A caregiver's joined circle becomes the active one
+   * before [onSuccess], so the screen that opens next shows it; a patient is in a single circle, so
+   * theirs is left as it is. Does nothing while a redeem, or that switch, is in progress. Does not
+   * call the repository when the code is blank or isn't in the format codes are generated in; the
+   * derived [InvitationRedemptionUIState.errorMessage] is shown instead.
    */
   fun onSubmit(onSuccess: (InvitationRedemptionResult) -> Unit = {}) {
     redeemedResult?.let {
@@ -145,10 +166,15 @@ class InvitationRedemptionViewModel(
       invitationRedemptionRepository
           .redeemInvitation(trimmedCode)
           .onSuccess { result ->
-            redeemedResult = result
             uploadScope.launch {
               uploadPendingProfilePhoto(circleRepository, photoRepository, result.careCircleId)
             }
+            if (result.role == Role.CAREGIVER) {
+              switchToCircle(auth, activeCircles, result.careCircleId)
+            }
+            // Kept only once the circle is active, so a Submit pressed during the switch is
+            // stopped by isRedeeming instead of navigating before the circle is stored
+            redeemedResult = result
             _uiState.update { it.copy(isRedeeming = false, errorMsgRes = null) }
             onSuccess(result)
           }
