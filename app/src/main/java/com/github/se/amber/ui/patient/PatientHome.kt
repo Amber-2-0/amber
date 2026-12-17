@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.PersonSearch
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -37,6 +38,8 @@ import com.github.se.amber.model.user.Role
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.Calendar
 import com.github.se.amber.ui.calendar.CalendarHint
+import com.github.se.amber.ui.fake.FakeNotificationButton
+import com.github.se.amber.ui.fake.WithFakeButton
 import com.github.se.amber.ui.navigation.AmberTopBar
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
@@ -65,6 +68,7 @@ private object PreviewPatientHomeProfileRepository : ProfileRepository {
 
 object PatientHomeTestTags {
   const val GREETINGS = "patient_home_greetings"
+  const val LOADING = "patient_home_loading"
   const val TITLE = "patient_home_title"
   const val BOARD_OF_PEOPLE_BUTTON = "patient_home_board_of_people_button"
   const val GO_SOMEWHERE = "patient_home_go_somewhere"
@@ -100,7 +104,9 @@ fun PatientHomeScreen(
 
   Scaffold(
       topBar = {
-        AmberTopBar { DisplayPatientTitle(title = stringResource(R.string.patientHomeTitle)) }
+        WithFakeButton({ FakeNotificationButton(it) }) {
+          AmberTopBar { DisplayPatientTitle(title = stringResource(R.string.patientHomeTitle)) }
+        }
       },
       bottomBar = {
         BottomNavigationMenu(
@@ -119,14 +125,18 @@ fun PatientHomeScreen(
                     .padding(PATIENT_PADDING_SMALL),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          val firstName = uiState.patientProfile.person.firstName
-          PatientHomeHeadline(
-              text =
-                  // Until the profile loads, or if it can't, rather than "Hello !"
-                  if (firstName.isBlank()) stringResource(R.string.patientHomeGreetingNoName)
-                  else stringResource(R.string.patientHomeGreeting, firstName),
-              testTag = PatientHomeTestTags.GREETINGS,
-          )
+          if (!uiState.isProfileLoaded) {
+            CircularProgressIndicator(modifier = Modifier.testTag(PatientHomeTestTags.LOADING))
+          } else {
+            val firstName = uiState.patientProfile.person.firstName
+            PatientHomeHeadline(
+                text =
+                    // Only once the profile load finished: blank name keeps the no-name greeting
+                    if (firstName.isBlank()) stringResource(R.string.patientHomeGreetingNoName)
+                    else stringResource(R.string.patientHomeGreeting, firstName),
+                testTag = PatientHomeTestTags.GREETINGS,
+            )
+          }
           DisplayPatientButton(
               modifier = Modifier.padding(top = PATIENT_PADDING_BIG),
               buttonWidth = PATIENT_BUTTON_WIDTH_BIG,

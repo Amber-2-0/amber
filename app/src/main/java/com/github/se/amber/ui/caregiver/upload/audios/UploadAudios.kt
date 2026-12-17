@@ -56,6 +56,8 @@ import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialog
 import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
+import com.github.se.amber.ui.fake.FakePrefillAudioButton
+import com.github.se.amber.ui.fake.WithFakeButton
 import com.github.se.amber.ui.media.audio.DisplayAudioRecorder
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -178,11 +180,13 @@ fun UploadAudioScreen(
 
   Scaffold(
       topBar = {
-        CancelTopBar(
-            title = stringResource(R.string.uploadAudioTitle),
-            titleTestTag = UploadAudioScreenTestTags.TITLE,
-            onBackClick = cancel,
-        )
+        WithFakeButton({ FakePrefillAudioButton(viewModel, it) }) {
+          CancelTopBar(
+              title = stringResource(R.string.uploadAudioTitle),
+              titleTestTag = UploadAudioScreenTestTags.TITLE,
+              onBackClick = cancel,
+          )
+        }
       },
       content = { paddingValues ->
         Column(

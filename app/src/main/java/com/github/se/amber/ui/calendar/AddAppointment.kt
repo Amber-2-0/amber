@@ -44,6 +44,8 @@ import com.github.se.amber.ui.calendar.repeat.DisplayAppointmentRepeat
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
+import com.github.se.amber.ui.fake.FakePrefillAppointmentButton
+import com.github.se.amber.ui.fake.WithFakeButton
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
@@ -124,11 +126,13 @@ fun AddAppointmentScreen(
 
   Scaffold(
       topBar = {
-        CancelTopBar(
-            title = stringResource(R.string.addAppointmentTitle),
-            titleTestTag = AddAppointmentTestTags.TITLE,
-            onBackClick = goBack,
-        )
+        WithFakeButton({ FakePrefillAppointmentButton(viewModel, it) }) {
+          CancelTopBar(
+              title = stringResource(R.string.addAppointmentTitle),
+              titleTestTag = AddAppointmentTestTags.TITLE,
+              onBackClick = goBack,
+          )
+        }
       },
       content = { paddingValues ->
         Column(

@@ -193,6 +193,7 @@
     <string name="caregiverParameterEnterInvitation">Enter invitation</string>
     <string name="caregiverParameterSignOut">Sign out</string>
     <string name="caregiverParameterDeleteAccount">Delete account</string>
+    <string name="caregiverParameterFakeSignIn">Show the sign-in screen</string>
 
     <!-- ChangeCareCircle -->
     <string name="changeCareCircleTitle">Switch community</string>
@@ -588,7 +589,7 @@
     <string name="guidanceKindMemory">Memory</string>
     <string name="guidanceKindSearch">Address</string>
     <string name="guidanceGroupSavedPlaces">Saved places</string>
-    <string name="guidanceGroupAppointment">Today\'s event</string>
+    <string name="guidanceGroupAppointment">Next appointment</string>
     <string name="guidanceGroupMemories">Memories</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Finding the way to %1$s…</string>
