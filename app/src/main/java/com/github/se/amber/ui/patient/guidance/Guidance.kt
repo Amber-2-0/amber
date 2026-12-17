@@ -1,5 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -130,11 +131,20 @@ fun GuidanceScreen(
     val placed: @Composable (Alignment, @Composable ColumnScope.() -> Unit) -> Unit =
         { alignment, content ->
           Box(
-              Modifier.fillMaxSize().padding(paddingValues).padding(PATIENT_PADDING_SMALL),
+              Modifier.fillMaxSize()
+                  .padding(paddingValues)
+                  .padding(
+                      start = PATIENT_PADDING_SMALL,
+                      top = PATIENT_PADDING_SMALL,
+                      end = PATIENT_PADDING_SMALL,
+                  ),
               contentAlignment = alignment,
           ) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier.verticalScroll(rememberScrollState())
+                        // Bottom margin inside the scroll, so the last card's shadow isn't cut
+                        .padding(bottom = PATIENT_PADDING_SMALL),
                 verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
                 content = content,
             )
