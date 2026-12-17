@@ -38,7 +38,7 @@
     <string name="screenTitleCommonSeePictures">Voir les photos</string>
     <string name="screenTitleCommonSeeAudios">Écouter les audios</string>
     <string name="screenTitleCommonSeeTexts">Lire les textes</string>
-    <string name="screenTitleCommonSeeMediasSpecificPerson">Voir les souvenirs avec une personne</string>
+    <string name="screenTitleCommonSeeMediasSpecificPerson">Tous les souvenirs avec …</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Vos souvenirs, à portée de main</string>
@@ -384,7 +384,7 @@
     <string name="uploadTextTitleEmpty">Le titre ne peut pas être vide</string>
     <string name="uploadTextDescriptionLabel">Saisissez un text</string>
     <string name="uploadTextDescriptionPlaceholder">Saisissez une description du texte.</string>
-    <string name="uploadTextDescriptionEmpty">La texte ne peut pas être vide</string>
+    <string name="uploadTextDescriptionEmpty">Le texte ne peut pas être vide</string>
     <string name="uploadTextUpload">Ajouter le texte</string>
 
     <!-- PopupDialog: shared by the add-person and date picker dialogs (ui/utils/PopupDialog.kt) -->
@@ -476,11 +476,11 @@
 
     <!-- SeeMedias -->
     <string name="seeMediasTitle">Tous vos souvenirs</string>
-    <string name="seeMediasPictures">Voir les photos</string>
+    <string name="seeMediasPictures">Voir vos photos</string>
     <string name="seeMediasPicturesIcon">Photo</string>
-    <string name="seeMediasAudios">Écouter les audios</string>
+    <string name="seeMediasAudios">Écouter vos audios</string>
     <string name="seeMediasAudiosIcon">Audio</string>
-    <string name="seeMediasTexts">Lire les textes</string>
+    <string name="seeMediasTexts">Lire vos textes</string>
     <string name="seeMediasTextsIcon">Texte</string>
 
     <!-- SeePictures -->
@@ -491,27 +491,27 @@
     <string name="seePicturesErrorLoadProfile">Impossible de charger le profil.</string>
     <string name="seePicturesErrorNoCircle">Aucune communauté trouvée pour ce personnage principal.</string>
     <string name="seePicturesErrorLoadCircle">Impossible de charger la communauté.</string>
-    <string name="seePicturesErrorLoadMedia">Impossible de charger les souvenirs.</string>
+    <string name="seePicturesErrorLoadMedia">Impossible de charger vos souvenirs.</string>
 
     <!-- SeeAudios -->
-    <string name="seeAudiosTitle">Écouter les audios</string>
+    <string name="seeAudiosTitle">Écouter vos audios</string>
     <string name="seeAudiosEmpty">Il n\'y a pas encore d\'audios.</string>
     <string name="seeAudiosRetry">Réessayer</string>
     <string name="seeAudiosErrorNoProfile">Aucun profil trouvé.</string>
     <string name="seeAudiosErrorLoadProfile">Impossible de charger le profil.</string>
     <string name="seeAudiosErrorNoCircle">Vous ne faites pas encore partie d\'une communauté.</string>
     <string name="seeAudiosErrorLoadCircle">Impossible de charger la communauté.</string>
-    <string name="seeAudiosErrorLoadMedia">Impossible de charger les souvenirs.</string>
+    <string name="seeAudiosErrorLoadMedia">Impossible de charger vos souvenirs.</string>
 
     <!-- SeeTexts -->
-    <string name="seeTextsTitle">Lire les textes</string>
+    <string name="seeTextsTitle">Lire vos textes</string>
     <string name="seeTextsEmpty">Il n\'y a pas encore de textes.</string>
     <string name="seeTextsRetry">Réessayer</string>
     <string name="seeTextsErrorNoProfile">Aucun profil trouvé.</string>
     <string name="seeTextsErrorLoadProfile">Impossible de charger le profil.</string>
     <string name="seeTextsErrorNoCircle">Aucune communauté trouvée pour ce personnage principal.</string>
     <string name="seeTextsErrorLoadCircle">Impossible de charger la communauté.</string>
-    <string name="seeTextsErrorLoadMedia">Impossible de charger les souvenirs.</string>
+    <string name="seeTextsErrorLoadMedia">Impossible de charger vos souvenirs.</string>
 
     <!-- SeeMediasSpecificPerson -->
     <string name="seeMediasSpecificPersonTitle">Voir les souvenirs avec %1$s</string>

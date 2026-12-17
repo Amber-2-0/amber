@@ -379,8 +379,8 @@
     <string name="uploadTextTitle">Write a text</string>
     <string name="uploadTextTitleLabel">Title</string>
     <string name="uploadTextTitlePlaceholder">Enter a title for the text.</string>
-    <string name="uploadTextTitleEmpty">the Title cannot be empty</string>
-    <string name="uploadTextDescriptionLabel">Enter a text</string>
+    <string name="uploadTextTitleEmpty">The title cannot be empty</string>
+    <string name="uploadTextDescriptionLabel">Text</string>
     <string name="uploadTextDescriptionPlaceholder">Enter a description of the text.</string>
     <string name="uploadTextDescriptionEmpty">The text cannot be empty</string>
     <string name="uploadTextUpload">Upload the text</string>
