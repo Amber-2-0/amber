@@ -3,8 +3,8 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
@@ -75,7 +75,6 @@ import com.github.se.amber.ui.theme.ICON_IN_BOX
 import com.github.se.amber.ui.theme.MAX_CHAR_DEFAULT
 import com.github.se.amber.ui.theme.MAX_LINE_DEFAULT
 import com.github.se.amber.ui.theme.MIN_LINE_DEFAULT
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_ELEVATION
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_MIN_HEIGHT
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_PADDING_BETWEEN
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH
@@ -258,10 +257,7 @@ fun DisplayPatientButton(
       enabled = enabled,
       shape = MaterialTheme.shapes.extraLarge,
       border = if (outlined) BorderStroke(BORDER_THICKNESS_PATIENT, outlineColor) else null,
-      // A filled button casts a small shadow, so that it reads as something to press.
-      elevation =
-          if (outlined) null
-          else ButtonDefaults.buttonElevation(defaultElevation = PATIENT_BUTTON_ELEVATION),
+      elevation = null,
       colors =
           ButtonDefaults.buttonColors(
               containerColor = resolvedContainer,

@@ -4,8 +4,8 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.theme
 
@@ -99,9 +99,6 @@ val BORDER_THICKNESS = 1.dp
 
 // Thicker than the caregiver border: a patient must see the edge of a control at a glance.
 val BORDER_THICKNESS_PATIENT = 2.dp
-
-/** Shadow under a filled patient button, so that it reads as something to press. */
-val PATIENT_BUTTON_ELEVATION = 2.dp
 
 /** The border of an outlined caregiver button, such as "Only this one" in the delete popup. */
 val CAREGIVER_BUTTON_BORDER_WIDTH = 2.dp
