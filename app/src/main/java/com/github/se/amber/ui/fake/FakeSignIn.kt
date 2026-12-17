@@ -47,6 +47,7 @@ import com.github.se.amber.ui.authentication.signIn.AuthenticationHighlights
 import com.github.se.amber.ui.authentication.signIn.AuthenticationText
 import com.github.se.amber.ui.navigation.CaregiverScreen
 import com.github.se.amber.ui.navigation.NavigationActions
+import com.github.se.amber.ui.navigation.Screen
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
@@ -54,8 +55,11 @@ import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_REGULAR
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 
-/** The route of [FakeSignInScreen]. */
+/** The route of [FakeSignInScreen] opened from the caregiver parameters. */
 const val FAKE_SIGN_IN_ROUTE = "fake_sign_in"
+
+/** The route of [FakeSignInScreen] opened from the patient parameters. */
+const val PATIENT_FAKE_SIGN_IN_ROUTE = "patient_fake_sign_in"
 
 /** Test tag of [FakeSignInScreen]. */
 const val FAKE_SIGN_IN_SCREEN_TAG = "fakeSignInScreen"
@@ -64,14 +68,18 @@ const val FAKE_SIGN_IN_SCREEN_TAG = "fakeSignInScreen"
 private val FAKE_SIGN_IN_LOGO_SIZE = 112.dp
 
 /**
- * Adds [FakeSignInScreen] to the graph. A tap on it goes to the caregiver home.
+ * Adds [FakeSignInScreen] to the graph. A tap on it goes to [home].
  *
- * @param navigationActions navigates to the caregiver home.
+ * @param navigationActions navigates to [home].
+ * @param route route of the screen.
+ * @param home screen opened by a tap.
  */
-fun NavGraphBuilder.fakeSignInDestination(navigationActions: NavigationActions) {
-  composable(route = FAKE_SIGN_IN_ROUTE) {
-    FakeSignInScreen(onClick = { navigationActions.navigateTo(CaregiverScreen.Home) })
-  }
+fun NavGraphBuilder.fakeSignInDestination(
+    navigationActions: NavigationActions,
+    route: String = FAKE_SIGN_IN_ROUTE,
+    home: Screen = CaregiverScreen.Home,
+) {
+  composable(route = route) { FakeSignInScreen(onClick = { navigationActions.navigateTo(home) }) }
 }
 
 /**
