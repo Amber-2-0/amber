@@ -1,4 +1,5 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.calendar
 
@@ -13,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithTag
@@ -87,6 +89,8 @@ class DayAppointmentsTest {
   private companion object {
     // The tag of the parent of a helper shown without its own test tag.
     const val PARENT = "day_appointments_test_parent"
+    // How far apart, in dp, the middle of the X and the middle of the header may be.
+    const val ALIGNMENT_TOLERANCE_DP = 1f
   }
 
   private val day = LocalDate.of(2026, 12, 4)
@@ -253,6 +257,25 @@ class DayAppointmentsTest {
         .onNodeWithTag(CLOSE_BUTTON, useUnmergedTree = true)
         .onChild()
         .assertWidthIsEqualTo(PATIENT_ICON_SIZE)
+  }
+
+  /** Checks that the close X is centered on the header: the label and the date below it. */
+  private fun assertCloseIsCenteredOnTheHeader() {
+    val headerTop = composeTestRule.onNodeWithTag(TITLE).getUnclippedBoundsInRoot().top
+    val headerBottom = composeTestRule.onNodeWithTag(DATE).getUnclippedBoundsInRoot().bottom
+    val close = composeTestRule.onNodeWithTag(CLOSE_BUTTON).getUnclippedBoundsInRoot()
+    assertEquals(
+        ((headerTop + headerBottom) / 2).value,
+        ((close.top + close.bottom) / 2).value,
+        ALIGNMENT_TOLERANCE_DP,
+    )
+  }
+
+  // The patient header is taller than the X, so a header kept at the top would fail this.
+  @Test
+  fun closeIsCenteredOnTheHeaderOfAPatient() {
+    launch(isPatient = true)
+    assertCloseIsCenteredOnTheHeader()
   }
 
   // From 23:00 the day before to 01:00 on the day of the popup: the start is written with its date,

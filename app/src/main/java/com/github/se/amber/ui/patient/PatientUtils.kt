@@ -30,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -88,6 +87,7 @@ import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.SURFACE_BIG
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.WEIGHT_ONE
+import com.github.se.amber.ui.utils.PopupCloseButton
 
 object PatientUtilsTestTags {
   const val TITLE = "PatientUtils_test_tag_title"
@@ -757,32 +757,22 @@ fun DisplayPatientDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
         ) {
+          val titleStyle = MaterialTheme.typography.headlineMedium
           DisplayPatientTitle(
               modifier = Modifier.weight(WEIGHT_ONE),
               title = title,
-              titleStyle = MaterialTheme.typography.headlineMedium,
+              titleStyle = titleStyle,
           )
-          // Icon is decorative: the visible label names the action for TalkBack.
-          Column(
-              modifier =
-                  Modifier.clip(MaterialTheme.shapes.small)
-                      .clickable(role = Role.Button, onClick = onDismiss)
-                      .testTag(PatientUtilsTestTags.DIALOG_CLOSE),
-              horizontalAlignment = Alignment.CenterHorizontally,
-          ) {
-            Icon(
-                Icons.Default.Close,
-                contentDescription = null,
-                modifier = Modifier.size(PATIENT_ICON_SIZE),
-                tint = colorScheme.onSurface,
-            )
-            Text(
-                text = stringResource(R.string.popupDialogClose),
-                color = colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
-          }
+          // The X sits on the first line of the title, like in the other popups.
+          PopupCloseButton(
+              onClick = onDismiss,
+              iconSize = PATIENT_ICON_SIZE,
+              testTag = PatientUtilsTestTags.DIALOG_CLOSE,
+              titleStyle = titleStyle,
+              // Must equal the top padding of DisplayPatientTitle, or the X drifts off its first
+              // line.
+              titleTopPadding = PATIENT_PADDING_SMALL,
+          )
         }
         if (message.isNotEmpty()) {
           Text(
