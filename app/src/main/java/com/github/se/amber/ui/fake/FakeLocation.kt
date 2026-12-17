@@ -26,9 +26,9 @@ const val FAKE_ARRIVE_BUTTON_TAG = "fakeArriveButton"
 /**
  * The made-up position of [FakeLocationUpdatesRepository], for the presentation.
  *
- * Priya's home is the saved place the guidance goes to. Save it in the app by searching "SwissTech
- * Hotel": it is a short walk from the start, so the route has a first step to show. Any other place
- * works too: [FakeArriveButton] goes to the exact point stored for the place being guided to.
+ * Priya's home is the saved place the guidance goes to. Save it in the app by searching
+ * "Saint-Sulpice": it is about 1.5 km from the start, so the route has steps to show. Any other
+ * place works too: [FakeArriveButton] goes to the exact point stored for the place being guided to.
  */
 object FakeLocationValues {
   /**
