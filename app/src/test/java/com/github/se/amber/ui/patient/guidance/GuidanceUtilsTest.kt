@@ -1,5 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -48,6 +49,7 @@ import com.github.se.amber.model.directions.TestRoutes.L_ROUTE
 import com.github.se.amber.model.directions.TestRoutes.OFF_FIRST_LEG
 import com.github.se.amber.model.directions.TestRoutes.START
 import com.github.se.amber.ui.calendar.appointmentClockText
+import com.github.se.amber.ui.calendar.appointmentTimeOnDayText
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.GUIDANCE_PLACE_ICON_SIZE
@@ -146,14 +148,20 @@ class GuidanceUtilsTest {
     kinds.values.forEach { composeTestRule.onNodeWithText(string(it)).assertIsDisplayed() }
     composeTestRule.onNodeWithTag(GuidanceTestTags.destination(pharmacy)).performClick()
 
-    // An appointment with its start time says when it is, which tells today's appointments apart
-    val start = LocalDate.now().atTime(LocalTime.NOON)
-    val timed = doctor.copy(startTime = start)
-    state = state.copy(destinations = listOf(timed))
-    val clock = appointmentClockText(start, context.resources.configuration.locales[0])
-    composeTestRule
-        .onNodeWithTag(GuidanceTestTags.destination(timed))
-        .assertTextEquals(timed.name, string(R.string.guidanceAppointmentAt, clock))
+    // An appointment with its start time says when it is, which tells today's appointments apart,
+    // and one that started yesterday and isn't over says its day, so it isn't read as tonight
+    val locale = context.resources.configuration.locales[0]
+    val today = LocalDate.now()
+    val start = today.atTime(LocalTime.NOON)
+    listOf(start to appointmentClockText(start, locale))
+        .plus(start.minusDays(1).let { it to appointmentTimeOnDayText(it, today, locale) })
+        .forEach { (startTime, time) ->
+          val timed = doctor.copy(startTime = startTime)
+          state = state.copy(destinations = listOf(timed))
+          composeTestRule
+              .onNodeWithTag(GuidanceTestTags.destination(timed))
+              .assertTextEquals(timed.name, string(R.string.guidanceAppointmentAt, time))
+        }
 
     state = state.copy(isSearching = false, searchErrorRes = R.string.guidanceSearchError)
     composeTestRule

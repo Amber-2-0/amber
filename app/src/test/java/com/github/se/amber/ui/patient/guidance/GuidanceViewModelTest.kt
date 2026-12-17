@@ -1,6 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -19,6 +19,8 @@ import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
+import com.github.se.amber.model.calendar.toEpochMillis
+import com.github.se.amber.model.calendar.toLocalDateTime
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.OFF_ROUTE_METERS
@@ -59,9 +61,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 import kotlin.math.roundToInt
@@ -102,7 +102,7 @@ class GuidanceViewModelTest {
       )
   // Any day works: noon leaves room for appointments before and after
   private val today = LocalDate.now(ZoneOffset.UTC)
-  private val now = today.atTime(LocalTime.NOON).toInstant(ZoneOffset.UTC).toEpochMilli()
+  private val now = today.atTime(LocalTime.NOON).toEpochMillis(ZoneOffset.UTC)
   private val hour = 1.hours.inWholeMilliseconds
 
   private val routes = FakeRouteRepository()
@@ -271,7 +271,8 @@ class GuidanceViewModelTest {
 
     val destinations = createViewModel().uiState.value.destinations
 
-    // Every appointment still to come, and a memory at a saved place shows once, as the saved place
+    // Every appointment still to come at its own place, and a memory at a saved place shows once,
+    // as the saved place
     assertEquals(
         listOf(
             "Aunt" to GuidanceDestinationKind.SAVED_PLACE,
@@ -286,17 +287,17 @@ class GuidanceViewModelTest {
   }
 
   @Test
-  fun todaysAppointments_areAllListed_byStartTime_evenAtTheSamePlace() {
+  fun todaysAppointments_areListed_byStartTime_withTheirTimes_theSoonerOnlyAtOnePlace() {
+    addAppointment("Dentist", now + 3 * hour, lake)
     addAppointment("Physio", now + 2 * hour, doctor)
     addAppointment("Check-up", now + hour, doctor)
 
     val destinations = createViewModel().uiState.value.destinations
 
-    assertEquals(listOf("Check-up", "Physio"), destinations.map { it.name })
+    // Physio leads to the same route as Check-up, so only the sooner is listed
+    assertEquals(listOf("Check-up", "Dentist"), destinations.map { it.name })
     assertEquals(
-        listOf(now + hour, now + 2 * hour).map {
-          LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneOffset.UTC)
-        },
+        listOf(now + hour, now + 3 * hour).map { it.toLocalDateTime(ZoneOffset.UTC) },
         destinations.map { it.startTime },
     )
   }

@@ -1,5 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -72,7 +73,7 @@ import com.github.se.amber.R
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.Route
 import com.github.se.amber.model.directions.RoutePoint
-import com.github.se.amber.ui.calendar.appointmentClockText
+import com.github.se.amber.ui.calendar.appointmentTimeOnDayText
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.DisplayPatientTextField
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -334,9 +335,10 @@ private fun GuidanceMemoriesCard(
 
 /**
  * A card of places, one row each to tap to choose it: its icon in a yellow box, its name, and under
- * it the kind of place. An appointment also says when it starts ("Appointment at 10:00"), which
- * tells today's appointments apart. Search results show their address under their name instead,
- * which tells apart places of the same name ("Migros"): they are all of the same kind.
+ * it the kind of place. An appointment also says when it starts ("Event at 10:00"), which tells
+ * today's appointments apart, with its day when it started before today. Search results show their
+ * address under their name instead, which tells apart places of the same name ("Migros"): they are
+ * all of the same kind.
  *
  * @param modifier for the rows inside the card's frame, which stays put when they scroll.
  * @param places the places, in the order shown.
@@ -388,7 +390,7 @@ private fun GuidancePlacesCard(
                       place.startTime != null ->
                           stringResource(
                               R.string.guidanceAppointmentAt,
-                              appointmentClockText(place.startTime, locale),
+                              appointmentTimeOnDayText(place.startTime, LocalDate.now(), locale),
                           )
                       else -> stringResource(kindRes)
                     },

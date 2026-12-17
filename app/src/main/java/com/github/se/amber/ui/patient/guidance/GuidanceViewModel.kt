@@ -1,5 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -32,6 +33,7 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.calendar.CalendarStatus
 import com.github.se.amber.model.calendar.startDateTime
 import com.github.se.amber.model.calendar.statusAt
+import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.OFF_ROUTE_METERS
 import com.github.se.amber.model.directions.Route
@@ -53,7 +55,6 @@ import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.utils.networkErrorMessage
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.seconds
@@ -232,8 +233,8 @@ sealed interface GuidancePhase {
  * @param phase where the patient is in the guidance.
  * @param destinations the places to choose from: the saved places by name, then today's
  *   appointments with a place that aren't over, by start time, then the memory places by name
- *   ([LISTED_DESTINATION_KINDS]). Every appointment is listed, even two at the same spot. A saved
- *   place or a memory at the spot of an appointment is left out, and a memory at a saved place.
+ *   ([LISTED_DESTINATION_KINDS]). At a spot with several, only the first is kept: the sooner
+ *   appointment, then the saved place, then the memory.
  * @param destinationsErrorRes why some places are missing (the profile, or one of the places, could
  *   not be read), as a string resource, or null.
  * @param isLoadingDestinations true until every kind of place is loaded or failed to load; "no
@@ -712,8 +713,8 @@ class GuidanceViewModel(
         val planned = appointments.value.mapNotNull { it.toDestination(zone) }
         val saved = places.value.mapNotNull { it.toDestination() }.sortedBy { it.name }
         val memories = pins.value.mapNotNull { it.toDestination() }.sortedBy { it.name }
-        // Sorted after the same places are dropped, so an appointment still wins a shared spot
-        // (it says more than the saved place it is at); the sort only keeps the list in the
+        // Sorted after the same places are dropped, so the sooner appointment still wins a shared
+        // spot (it says more than the saved place it is at); the sort only keeps the list in the
         // screen's order of groups
         val destinations =
             (planned + saved + memories).withoutSamePlaces().sortedBy {
@@ -729,7 +730,7 @@ class GuidanceViewModel(
    * so one that ends while the screen stays open is listed until the next change.
    */
   private fun todaysAppointments(circleId: String): Flow<List<Appointment>> {
-    val today = Instant.ofEpochMilli(nowMillis()).atZone(appointmentRepository.zone()).toLocalDate()
+    val today = nowMillis().toLocalDate(appointmentRepository.zone())
     return appointmentRepository
         .observeOccurrences(circleId, today, GUIDANCE_APPOINTMENT_DAYS)
         .map { occurrences ->
@@ -813,13 +814,13 @@ internal fun GuidancePhase.Guiding.movedTo(
     }
 
 /**
- * Keeps the first destination at each place, in the order of the list. Every appointment is kept:
- * two at the same place are two times to go there.
+ * Keeps the first destination at each place, in the order of the list. Two appointments at one
+ * place lead to the same route, so only the sooner is listed; the later one is listed once the
+ * sooner is over, at the list's next change.
  */
 private fun List<GuidanceDestination>.withoutSamePlaces(): List<GuidanceDestination> =
     fold(emptyList()) { kept, next ->
-      val isTaken = kept.any { it.point.isSamePlaceAs(next.point) }
-      if (isTaken && next.kind != GuidanceDestinationKind.APPOINTMENT) kept else kept + next
+      if (kept.any { it.point.isSamePlaceAs(next.point) }) kept else kept + next
     }
 
 /** This appointment as a destination, starting at its time in [zone]. */

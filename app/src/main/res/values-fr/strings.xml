@@ -585,12 +585,12 @@
     <string name="guidanceNoSearchResults">Aucun lieu trouvé. Essayez une autre recherche.</string>
     <string name="guidanceYourPlaces">Vos lieux</string>
     <string name="guidanceKindAppointment">Rendez-vous</string>
-    <string name="guidanceAppointmentAt">Rendez-vous à %1$s</string>
+    <string name="guidanceAppointmentAt">Événement à %1$s</string>
     <string name="guidanceKindSavedPlace">Lieu enregistré</string>
     <string name="guidanceKindMemory">Souvenir</string>
     <string name="guidanceKindSearch">Adresse</string>
     <string name="guidanceGroupSavedPlaces">Lieux enregistrés</string>
-    <string name="guidanceGroupAppointment">Rendez-vous d\'aujourd\'hui</string>
+    <string name="guidanceGroupAppointment">Événements d\'aujourd\'hui</string>
     <string name="guidanceGroupMemories">Souvenirs</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Recherche du chemin vers %1$s…</string>
