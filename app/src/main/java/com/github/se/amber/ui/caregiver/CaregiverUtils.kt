@@ -19,7 +19,6 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -108,20 +107,17 @@ import com.github.se.amber.ui.theme.WEIGHT_ONE
  * @param title Text to display.
  * @param titleStyle Typography style of the title, e.g. a smaller one for a section title inside a
  *   screen. Null keeps the style of the screen titles.
- * @param padding space around the title. A popup puts the space on its header row instead.
  */
 @Composable
 fun DisplayCaregiverTitle(
     modifier: Modifier = Modifier,
     title: String,
     titleStyle: TextStyle? = null,
-    padding: PaddingValues =
-        PaddingValues(top = CAREGIVER_PADDING_SMALL, bottom = CAREGIVER_PADDING_MEDIUM),
 ) {
   // Do not force fillMaxWidth here: CenterAlignedTopAppBar centers wrap-content titles. Callers
   // that need a full-width block (e.g. a non-centered Column) pass Modifier.fillMaxWidth().
   Text(
-      modifier = modifier.padding(padding),
+      modifier = modifier.padding(top = CAREGIVER_PADDING_SMALL, bottom = CAREGIVER_PADDING_MEDIUM),
       text = title,
       textAlign = TextAlign.Center,
       color = MaterialTheme.colorScheme.primary,

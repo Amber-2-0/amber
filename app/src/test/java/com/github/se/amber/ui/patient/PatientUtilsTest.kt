@@ -67,7 +67,7 @@ import com.github.se.amber.ui.theme.PATIENT_BUTTON_MIN_HEIGHT
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_PADDING_BETWEEN
 import com.github.se.amber.ui.theme.PATIENT_ICON_BUTTON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
-import com.github.se.amber.ui.utils.assertCloseIsCenteredOnTitle
+import com.github.se.amber.ui.utils.assertCloseIsCenteredOnFirstTitleLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -1266,13 +1266,27 @@ class PatientUtilsTest {
   }
 
   @Test
-  fun dialogTitle_isCenteredOnTheClose() {
+  fun dialogTitle_ofOneLine_isOnTheLineOfTheClose() {
     composeTestRule.setContent { AmberAppTheme { DisplayPatientDialog(title = DIALOG_TITLE) } }
 
-    composeTestRule.assertCloseIsCenteredOnTitle(
-        closeTag = PatientUtilsTestTags.DIALOG_CLOSE,
-        titleTag = PatientUtilsTestTags.TITLE,
-    )
+    val lines =
+        composeTestRule.assertCloseIsCenteredOnFirstTitleLine(
+            closeTag = PatientUtilsTestTags.DIALOG_CLOSE,
+            titleTag = PatientUtilsTestTags.TITLE,
+        )
+    assertEquals(1, lines)
+  }
+
+  @Test
+  fun dialogTitle_thatWraps_keepsTheCloseNextToItsFirstLine() {
+    composeTestRule.setContent { AmberAppTheme { DisplayPatientDialog(title = DIALOG_LONG_TITLE) } }
+
+    val lines =
+        composeTestRule.assertCloseIsCenteredOnFirstTitleLine(
+            closeTag = PatientUtilsTestTags.DIALOG_CLOSE,
+            titleTag = PatientUtilsTestTags.TITLE,
+        )
+    assertTrue(lines > 1)
   }
 
   // Only for the 95% coverage gate: every parameter must have a default (UI conventions), and only
@@ -1303,6 +1317,8 @@ class PatientUtilsTest {
   private companion object {
     // What the dialog test shows: a question, a message, a detail line and its two buttons
     const val DIALOG_TITLE = "Stop?"
+    // Long enough to wrap beside the close X
+    const val DIALOG_LONG_TITLE = "Do you really want to stop the guidance right now?"
     val DIALOG_CLOSE_MIN_SIZE = 48.dp
     const val DIALOG_MESSAGE = "Really"
     const val DIALOG_DETAIL = "Details"

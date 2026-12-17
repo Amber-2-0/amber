@@ -116,7 +116,6 @@ object PatientUtilsTestTags {
  * @param title title to display
  * @param titleStyle typography style of the title
  * @param testTag test tag of the title
- * @param padding space around the title. A popup puts the space on its header row instead.
  */
 @NonRestartableComposable
 @Composable
@@ -125,8 +124,6 @@ fun DisplayPatientTitle(
     title: String = "",
     titleStyle: TextStyle = MaterialTheme.typography.headlineLarge,
     testTag: String = PatientUtilsTestTags.TITLE,
-    padding: PaddingValues =
-        PaddingValues(top = PATIENT_PADDING_SMALL, bottom = PATIENT_PADDING_MEDIUM),
 ) {
   // Do not force fillMaxWidth here: CenterAlignedTopAppBar centers wrap-content titles. Callers
   // that need a full-width block (e.g. a non-centered Column) pass Modifier.fillMaxWidth().
@@ -134,7 +131,10 @@ fun DisplayPatientTitle(
       text = title,
       color = MaterialTheme.colorScheme.primary,
       style = titleStyle,
-      modifier = modifier.padding(padding).testTag(testTag),
+      modifier =
+          modifier
+              .padding(top = PATIENT_PADDING_SMALL, bottom = PATIENT_PADDING_MEDIUM)
+              .testTag(testTag),
       textAlign = TextAlign.Center,
   )
 }
@@ -753,24 +753,25 @@ fun DisplayPatientDialog(
           modifier = Modifier.verticalScroll(rememberScrollState()).padding(PATIENT_PADDING_MEDIUM),
           verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
       ) {
-        // The row holds the padding of the title, so the X is centered on the text itself. A
-        // title that wraps has the X in the middle of its lines.
         Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(top = PATIENT_PADDING_SMALL, bottom = PATIENT_PADDING_MEDIUM),
-            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
         ) {
+          val titleStyle = MaterialTheme.typography.headlineMedium
           DisplayPatientTitle(
               modifier = Modifier.weight(WEIGHT_ONE),
               title = title,
-              titleStyle = MaterialTheme.typography.headlineMedium,
-              padding = PaddingValues(),
+              titleStyle = titleStyle,
           )
+          // The X sits on the first line of the title, like in the other popups.
           PopupCloseButton(
               onClick = onDismiss,
               iconSize = PATIENT_ICON_SIZE,
               testTag = PatientUtilsTestTags.DIALOG_CLOSE,
+              titleStyle = titleStyle,
+              // Must equal the top padding of DisplayPatientTitle, or the X drifts off its first
+              // line.
+              titleTopPadding = PATIENT_PADDING_SMALL,
           )
         }
         if (message.isNotEmpty()) {
