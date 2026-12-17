@@ -1,11 +1,11 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber
 
@@ -55,6 +55,8 @@ import com.github.se.amber.ui.common.seeMedias.audios.SeeAudiosScreen
 import com.github.se.amber.ui.common.seeMedias.medias.specificPerson.SeeMediasSpecificPersonScreen
 import com.github.se.amber.ui.common.seeMedias.pictures.SeePicturesScreen
 import com.github.se.amber.ui.common.seeMedias.texts.SeeTextsScreen
+import com.github.se.amber.ui.fake.FAKE_SIGN_IN_ROUTE
+import com.github.se.amber.ui.fake.fakeSignInDestination
 import com.github.se.amber.ui.map.MapScreen
 import com.github.se.amber.ui.media.LocalMediaRetrySignal
 import com.github.se.amber.ui.navigation.AuthScreen
@@ -310,8 +312,10 @@ fun AmberApp(
             },
             onSignOutClick = { navigationActions.navigateTo(CaregiverScreen.SignOut) },
             onDeleteAccountClick = { navigationActions.navigateTo(CaregiverScreen.DeleteAccount) },
+            onFakeSignInClick = { navController.navigate(FAKE_SIGN_IN_ROUTE) },
         )
       }
+      fakeSignInDestination(navigationActions)
       composable(route = CaregiverScreen.SavedPlaces.route) {
         SavedPlacesScreen(
             onBackClick = { navigationActions.goBack() },

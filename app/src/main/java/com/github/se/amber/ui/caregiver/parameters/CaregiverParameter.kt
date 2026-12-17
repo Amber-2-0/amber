@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
@@ -64,6 +65,7 @@ object CaregiverParametersTestTags {
   const val ENTER_INVITATION_BUTTON = "caregiver_parameter_enter_invitation_button"
   const val SIGN_OUT_BUTTON = "caregiver_parameter_sign_out_button"
   const val DELETE_ACCOUNT_BUTTON = "caregiver_parameter_delete_account_button"
+  const val FAKE_SIGN_IN_BUTTON = "caregiver_parameter_fake_sign_in_button"
   const val PEOPLE_SECTION = "caregiver_parameter_people_section"
   const val PLACES_SECTION = "caregiver_parameter_places_section"
   const val CIRCLES_SECTION = "caregiver_parameter_circles_section"
@@ -86,6 +88,8 @@ object CaregiverParametersTestTags {
  * @param onEnterInvitationClick Callback invoked when the user enters an invitation.
  * @param onSignOutClick Callback invoked when the user opens the sign-out confirmation screen.
  * @param onDeleteAccountClick Callback invoked when the user opens account deletion.
+ * @param onFakeSignInClick Callback invoked when the user opens the fake sign-in screen, shown
+ *   during the presentation.
  */
 @Composable
 fun CaregiverParameterScreen(
@@ -99,6 +103,7 @@ fun CaregiverParameterScreen(
     onEnterInvitationClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
     onDeleteAccountClick: () -> Unit = {},
+    onFakeSignInClick: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -208,6 +213,13 @@ fun CaregiverParameterScreen(
                 text = stringResource(R.string.caregiverParameterDeleteAccount),
                 isDestructive = true,
                 onClick = onDeleteAccountClick,
+            )
+            // For the presentation: shows the sign-in screen without signing out
+            ParameterRow(
+                testTag = CaregiverParametersTestTags.FAKE_SIGN_IN_BUTTON,
+                icon = Icons.AutoMirrored.Outlined.Login,
+                text = stringResource(R.string.caregiverParameterFakeSignIn),
+                onClick = onFakeSignInClick,
             )
           }
         }

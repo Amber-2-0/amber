@@ -143,6 +143,8 @@ sonar {
     property("sonar.projectName", "Amber")
     property("sonar.organization", "amber-swent")
     property("sonar.host.url", "https://sonarcloud.io")
+    // The fake buttons will be deleted after the presentation: Sonar does not check them
+    property("sonar.exclusions", "**/ui/fake/**")
     // Comma-separated paths to the various directories containing the *.xml JUnit report files.
     // Each path may be absolute or relative to the project base directory.
     property(
