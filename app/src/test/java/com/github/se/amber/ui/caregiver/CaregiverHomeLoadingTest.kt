@@ -1,12 +1,16 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextAlign
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
 import com.github.se.amber.model.authentication.AuthRepository
@@ -19,6 +23,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -89,10 +94,23 @@ class CaregiverHomeLoadingTest {
         .assertTextEquals(
             context.getString(R.string.caregiverHomeCalendarTitle, loadedCircle.name),
         )
+    assertEquals(TextAlign.Center, textAlignOf(CaregiverHomeTestTags.CALENDAR_TITLE))
     composeTestRule.onNodeWithTag(CaregiverHomeTestTags.LOADING).assertDoesNotExist()
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.CREATE_CARE_CIRCLE_BUTTON)
         .assertDoesNotExist()
+  }
+
+  /** Text alignment of the text tagged [tag], as it is drawn. */
+  private fun textAlignOf(tag: String): TextAlign? {
+    val results = mutableListOf<TextLayoutResult>()
+    composeTestRule
+        .onNodeWithTag(tag)
+        .fetchSemanticsNode()
+        .config[SemanticsActions.GetTextLayoutResult]
+        .action
+        ?.invoke(results)
+    return results.first().layoutInput.style.textAlign
   }
 
   @Test

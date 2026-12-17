@@ -45,6 +45,7 @@ import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
@@ -457,7 +458,7 @@ class PatientHomeScreenTest {
   }
 
   // The test renders the screen once, then checks the title above the calendar: it says what the
-  // calendar is for, with the secondary title size.
+  // calendar is for, with the secondary title size, and sits right above the calendar.
   @Test
   fun displaysTheCalendarTitleAboveTheCalendar() {
     setScreen()
@@ -472,8 +473,11 @@ class PatientHomeScreenTest {
         textStyleOf(PatientHomeTestTags.GREETINGS).color,
         textStyleOf(PatientHomeTestTags.CALENDAR_TITLE).color,
     )
+    val titleBounds = title.getBoundsInRoot()
     val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()
-    assertTrue(title.getBoundsInRoot().bottom <= calendar.top)
+    assertTrue(titleBounds.bottom <= calendar.top)
+    // No padding between the title and the calendar: the gap stays under the smallest shared pad.
+    assertTrue(calendar.top - titleBounds.bottom < PATIENT_PADDING_MINI)
   }
 
   // The test renders the screen once, then checks the hint under the calendar: it explains the

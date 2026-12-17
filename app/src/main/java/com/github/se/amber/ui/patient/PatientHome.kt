@@ -47,7 +47,7 @@ import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
-import com.github.se.amber.ui.theme.PATIENT_PADDING_BIG
+import com.github.se.amber.ui.theme.PATIENT_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
@@ -138,7 +138,7 @@ fun PatientHomeScreen(
             )
           }
           DisplayPatientButton(
-              modifier = Modifier.padding(top = PATIENT_PADDING_BIG),
+              modifier = Modifier.padding(top = PATIENT_PADDING_ENORMOUS),
               buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.patientHomeBoardOfPeopleButton),
               icon = Icons.Outlined.PersonSearch,
@@ -155,10 +155,9 @@ fun PatientHomeScreen(
               onClick = onGoSomewhere,
               testTag = PatientHomeTestTags.GO_SOMEWHERE,
           )
-          // Written like the greeting at the top of the screen.
+          // Written like the greeting at the top of the screen; sits right above the calendar.
           PatientHomeHeadline(
-              modifier =
-                  Modifier.padding(top = PATIENT_PADDING_BIG, bottom = PATIENT_PADDING_MEDIUM),
+              modifier = Modifier.padding(top = PATIENT_PADDING_ENORMOUS),
               text = stringResource(R.string.calendarTitle),
               testTag = PatientHomeTestTags.CALENDAR_TITLE,
           )

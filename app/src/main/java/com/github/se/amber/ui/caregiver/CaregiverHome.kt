@@ -194,7 +194,7 @@ fun CaregiverHomeScreen(
                   color = MaterialTheme.colorScheme.onSurface,
                   style = MaterialTheme.typography.titleLarge,
                   fontWeight = FontWeight.Normal,
-                  textAlign = TextAlign.Start,
+                  textAlign = TextAlign.Center,
               )
               Calendar(
                   onAddAppointmentClick = onAddAppointmentClick,
