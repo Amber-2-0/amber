@@ -159,13 +159,12 @@ fun PatientHomeScreen(
               onClick = onGoSomewhere,
               testTag = PatientHomeTestTags.GO_SOMEWHERE,
           )
-          // Written like the greeting; MEDIUM under the title matches the gap between the two
-          // buttons.
+          // Written like the greeting; SMALL under the title keeps All events near the calendar.
           PatientHomeHeadline(
               modifier =
                   Modifier.padding(
                       top = PATIENT_PADDING_ENORMOUS - PATIENT_PADDING_MINI,
-                      bottom = PATIENT_PADDING_MEDIUM,
+                      bottom = PATIENT_PADDING_SMALL,
                   ),
               text = stringResource(R.string.calendarTitle),
               testTag = PatientHomeTestTags.CALENDAR_TITLE,
