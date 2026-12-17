@@ -50,9 +50,6 @@ object FakeNotificationValues {
   /** The people who come along, shown as "with …". */
   val OTHER_NAMES = listOf("Alice")
 
-  /** How long after now the made-up appointment starts. The text says "Today" and its time. */
-  const val MINUTES_BEFORE_START = 30L
-
   /** The name of the notification channel, shown in the phone's settings of the app. */
   const val CHANNEL_NAME = "Demo reminders"
 }
@@ -74,8 +71,8 @@ object FakeAppointmentValues {
   const val SAVED_PLACE_NAME = "Priya"
 
   /**
-   * Where it takes place when no saved place matches [SAVED_PLACE_NAME]: Saint-Sulpice, which is
-   * saved as Priya's home before the demo. The point comes from OpenStreetMap.
+   * Where it takes place when no saved place matches [SAVED_PLACE_NAME]: Saint-Sulpice, where Priya
+   * lives. Nothing has to be saved before the demo. The point comes from OpenStreetMap.
    */
   val FALLBACK_PLACE = GeoLocation(lat = 46.5100832, lng = 6.5580607, placeName = "Saint-Sulpice")
 
@@ -159,7 +156,14 @@ fun prefillFakeAppointment(viewModel: AddAppointmentViewModel, now: LocalTime = 
  * [FakeAppointmentValues.START_ROUNDING_MINUTES]. Close to midnight it goes over to the next
  * morning, while the day stays the one opened on the calendar.
  */
-internal fun fakeAppointmentStart(now: LocalTime): LocalTime {
+internal fun fakeAppointmentStart(now: LocalTime): LocalTime =
+    fakeAppointmentStart(LocalDate.ofEpochDay(0).atTime(now)).toLocalTime()
+
+/**
+ * The same start as for a [LocalTime], with its day: close to midnight it is the next day. The
+ * reminder banner uses it, so it shows the same time as the lunch on the calendar.
+ */
+internal fun fakeAppointmentStart(now: LocalDateTime): LocalDateTime {
   val start = now.plusMinutes(FakeAppointmentValues.START_MINUTES_FROM_NOW)
   val rounding = FakeAppointmentValues.START_ROUNDING_MINUTES
   val extra = (rounding - start.minute % rounding) % rounding
@@ -298,18 +302,17 @@ class FakeViewModel(
 ) : ViewModel() {
 
   /**
-   * Shows a reminder for an appointment that starts [FakeNotificationValues.MINUTES_BEFORE_START]
-   * minutes from now. Each call shows a new notification, so the demo can be repeated without
-   * clearing the old one.
+   * Shows a reminder for an appointment that starts at the same time as the lunch filled in by
+   * [prefillFakeAppointment] when tapped now. Each call shows a new notification, so the demo can
+   * be repeated without clearing the old one.
    */
   fun sendFakeReminder() {
     val now = LocalDateTime.now(clock)
-    val start = now.plusMinutes(FakeNotificationValues.MINUTES_BEFORE_START)
     notifier.show(
         ReminderNotification(
             tag = "$TAG_PREFIX${clock.millis()}",
             title = FakeNotificationValues.APPOINTMENT_TITLE,
-            start = start.truncatedTo(ChronoUnit.MINUTES),
+            start = fakeAppointmentStart(now),
             today = now.toLocalDate(),
             otherNames = FakeNotificationValues.OTHER_NAMES,
         )

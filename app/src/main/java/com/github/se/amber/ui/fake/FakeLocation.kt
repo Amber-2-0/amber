@@ -26,9 +26,9 @@ const val FAKE_ARRIVE_BUTTON_TAG = "fakeArriveButton"
 /**
  * The made-up position of [FakeLocationUpdatesRepository], for the presentation.
  *
- * Priya's home is the saved place the guidance goes to. Save it in the app by searching
- * "Saint-Sulpice": it is about 1.5 km from the start, so the route has steps to show. Any other
- * place works too: [FakeArriveButton] goes to the exact point stored for the place being guided to.
+ * The guidance goes to the lunch at Priya's home in Saint-Sulpice, which Go somewhere lists. It is
+ * about 1.5 km from the start, so the route has steps to show. Any other place works too:
+ * [FakeArriveButton] goes to the exact point stored for the place being guided to.
  */
 object FakeLocationValues {
   /**
