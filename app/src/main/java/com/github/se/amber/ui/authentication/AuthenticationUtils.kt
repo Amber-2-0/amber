@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.authentication
 
@@ -9,7 +10,6 @@ import androidx.compose.ui.text.TextStyle
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.patient.PatientButtonStyle
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 
 /**
@@ -51,7 +51,6 @@ fun DisplayAuthenticationButton(
     DisplayPatientButton(
         text = text,
         textStyle = MaterialTheme.typography.headlineMedium,
-        buttonHeight = PATIENT_BUTTON_HEIGHT_MEDIUM,
         buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
         buttonStyle =
             if (isIrreversible) PatientButtonStyle.DESTRUCTIVE else PatientButtonStyle.MAIN,

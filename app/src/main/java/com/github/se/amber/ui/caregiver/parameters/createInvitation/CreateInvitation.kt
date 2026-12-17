@@ -54,7 +54,6 @@ import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.navigation.CaregiverTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_HEIGHT_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -218,7 +217,6 @@ private fun InvitationCodeCard(
           enabled = !isCreating && !isLoadingCircle,
           text = stringResource(R.string.createInvitationButton),
           style = MaterialTheme.typography.titleMedium,
-          height = CAREGIVER_BUTTON_HEIGHT_MEDIUM,
           widthPercentage = CAREGIVER_BUTTON_WIDTH_ENORMOUS,
           buttonTestTag = CreateInvitationTestTags.CREATE_CARD,
       )

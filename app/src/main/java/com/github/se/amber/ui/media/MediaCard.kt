@@ -41,7 +41,6 @@ import com.github.se.amber.ui.patient.PatientButtonStyle
 import com.github.se.amber.ui.patient.PatientUtilsTestTags
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PADDING_MINI
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
@@ -143,7 +142,6 @@ fun MediaCard(
     // see+/- button, always under the date and at the same place in every card. It is outlined:
     // the media is what the card is about, the details are a secondary action.
     DisplayPatientButton(
-        buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
         buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
         icon = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
         buttonStyle = PatientButtonStyle.OUTLINED,
