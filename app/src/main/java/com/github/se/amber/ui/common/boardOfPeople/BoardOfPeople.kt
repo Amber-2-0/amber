@@ -1,5 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.boardOfPeople
 
@@ -18,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.user.Person
+import com.github.se.amber.ui.caregiver.DisplayCaregiverSectionTitle
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CancelTopBar
@@ -45,9 +46,9 @@ import com.github.se.amber.ui.navigation.TopNavigationAction
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.BOARD_OF_PEOPLE_MIN_CELL_WIDTH
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
-import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 
 /** Test tags used by the Board of people screen. */
 object BoardOfPeopleTestTags {
@@ -60,8 +61,6 @@ object BoardOfPeopleTestTags {
   const val PATIENT_TITLE = "board_of_people_patient_title"
   const val CAREGIVERS_TITLE = "board_of_people_caregivers_title"
   const val OTHERS_TITLE = "board_of_people_others_title"
-
-  const val DIVIDER = "board_of_people_divider"
 
   fun person(id: String) = "board_of_people_person_$id"
 }
@@ -180,14 +179,18 @@ fun BoardOfPeopleScreen(
                       } else {
                         MaterialTheme.typography.headlineSmall
                       }
+                  // Extra space below, so the name stands apart from the first section
                   Text(
                       text = state.careCircleName,
                       modifier =
-                          Modifier.fillMaxWidth().testTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME),
+                          Modifier.padding(bottom = CAREGIVER_PADDING_BIG)
+                              .fillMaxWidth()
+                              .testTag(BoardOfPeopleTestTags.CARE_CIRCLE_NAME),
                       style = actualStyle,
                       color = MaterialTheme.colorScheme.onBackground,
                       textAlign = TextAlign.Center,
-                      fontWeight = FontWeight.Bold,
+                      // The headline styles of the theme are semi-bold: the name is not
+                      fontWeight = FontWeight.Normal,
                   )
                 }
                 val patientNaming: Int =
@@ -200,7 +203,6 @@ fun BoardOfPeopleScreen(
                     titleRes = patientNaming,
                     titleTag = BoardOfPeopleTestTags.PATIENT_TITLE,
                     people = listOfNotNull(state.patient),
-                    withDivider = false,
                     onPersonClick = onPersonClick,
                     isPatient = isPatient,
                 )
@@ -208,7 +210,6 @@ fun BoardOfPeopleScreen(
                     titleRes = R.string.boardOfPeopleCaregiversSection,
                     titleTag = BoardOfPeopleTestTags.CAREGIVERS_TITLE,
                     people = state.caregivers,
-                    withDivider = true,
                     onPersonClick = onPersonClick,
                     isPatient = isPatient,
                 )
@@ -216,7 +217,6 @@ fun BoardOfPeopleScreen(
                     titleRes = R.string.boardOfPeopleOthersSection,
                     titleTag = BoardOfPeopleTestTags.OTHERS_TITLE,
                     people = state.others,
-                    withDivider = true,
                     onPersonClick = onPersonClick,
                     isPatient = isPatient,
                 )
@@ -229,13 +229,12 @@ fun BoardOfPeopleScreen(
 }
 
 /**
- * Adds a section of the board to the grid: an optional divider, the title, then one button per
- * person. Nothing is added when [people] is empty.
+ * Adds a section of the board to the grid: the title, underlined like the sections of the caregiver
+ * parameters, then one button per person. Nothing is added when [people] is empty.
  *
  * @param titleRes The string resource of the section title.
  * @param titleTag The test tag of the section title.
  * @param people The people of the section.
- * @param withDivider Whether a divider is drawn above the title.
  * @param onPersonClick The callback invoked with the id of a person when its button is clicked.
  * @param isPatient Whether the current user is a patient or a caregiver
  */
@@ -243,33 +242,19 @@ private fun LazyGridScope.peopleSection(
     @StringRes titleRes: Int,
     titleTag: String = "",
     people: List<Person>,
-    withDivider: Boolean,
     onPersonClick: (String) -> Unit,
     isPatient: Boolean = true,
 ) {
   if (people.isEmpty()) return
 
-  if (withDivider) {
-    item(span = { GridItemSpan(maxLineSpan) }) {
-      HorizontalDivider(
-          modifier = Modifier.testTag(BoardOfPeopleTestTags.DIVIDER),
-          thickness = DIVIDER_THICKNESS,
-          color = MaterialTheme.colorScheme.outlineVariant,
-      )
-    }
-  }
   item(span = { GridItemSpan(maxLineSpan) }) {
-    val actualStyle =
-        if (isPatient) {
-          MaterialTheme.typography.headlineSmall
-        } else {
-          MaterialTheme.typography.titleLarge
-        }
-    Text(
-        text = stringResource(titleRes),
-        modifier = Modifier.testTag(titleTag),
-        style = actualStyle,
-        color = MaterialTheme.colorScheme.onBackground,
+    // Same size for patients and caregivers, bigger than in the caregiver parameters. The space
+    // above separates the title from the care circle name or the section above, like between the
+    // sections of the caregiver parameters.
+    DisplayCaregiverSectionTitle(
+        modifier = Modifier.padding(top = CAREGIVER_PADDING_MEDIUM).testTag(titleTag),
+        title = stringResource(titleRes),
+        titleStyle = MaterialTheme.typography.headlineSmall,
     )
   }
   items(people) { person ->
