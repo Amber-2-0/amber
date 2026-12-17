@@ -56,6 +56,7 @@ import com.github.se.amber.ui.common.seeMedias.medias.specificPerson.SeeMediasSp
 import com.github.se.amber.ui.common.seeMedias.pictures.SeePicturesScreen
 import com.github.se.amber.ui.common.seeMedias.texts.SeeTextsScreen
 import com.github.se.amber.ui.fake.FAKE_SIGN_IN_ROUTE
+import com.github.se.amber.ui.fake.PATIENT_FAKE_SIGN_IN_ROUTE
 import com.github.se.amber.ui.fake.fakeSignInDestination
 import com.github.se.amber.ui.map.MapScreen
 import com.github.se.amber.ui.media.LocalMediaRetrySignal
@@ -386,8 +387,10 @@ fun AmberApp(
             onTabSelected = { tab -> navigationActions.navigateToTab(tab) },
             onSignOutClick = { navigationActions.navigateTo(PatientScreen.SignOut) },
             onDeleteAccountClick = { navigationActions.navigateTo(PatientScreen.DeleteAccount) },
+            onFakeSignInClick = { navController.navigate(PATIENT_FAKE_SIGN_IN_ROUTE) },
         )
       }
+      fakeSignInDestination(navigationActions, PATIENT_FAKE_SIGN_IN_ROUTE, PatientScreen.Home)
       composable(route = PatientScreen.SignOut.route) {
         SignOutScreen(
             isPatient = true,
