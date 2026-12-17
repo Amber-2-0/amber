@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -31,7 +32,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.R
 import com.github.se.amber.ui.theme.AUDIO_WAVEFORM_HEIGHT
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_MIN_HEIGHT
+import com.github.se.amber.ui.theme.PATIENT_ICON_BUTTON_SIZE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -287,7 +289,7 @@ class AudioPlaybackTest {
     composeTestRule.onNodeWithText(string(R.string.audioPlaybackRetry)).assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(AudioPlaybackTestTags.RETRY)
-        .assertHeightIsEqualTo(PATIENT_BUTTON_HEIGHT_SMALL)
+        .assertHeightIsAtLeast(PATIENT_BUTTON_MIN_HEIGHT)
     composeTestRule.onAllNodesWithTag(AudioPlaybackTestTags.PLAY_PAUSE).assertCountEquals(0)
     composeTestRule.onAllNodesWithTag(AudioPlaybackTestTags.RESTART).assertCountEquals(0)
     composeTestRule.onAllNodesWithTag(AudioPlaybackTestTags.PROGRESS).assertCountEquals(0)
@@ -512,8 +514,8 @@ class AudioPlaybackTest {
   }
 
   private fun assertSquareButton(tag: String) {
-    composeTestRule.onNodeWithTag(tag).assertWidthIsEqualTo(PATIENT_BUTTON_HEIGHT_SMALL)
-    composeTestRule.onNodeWithTag(tag).assertHeightIsEqualTo(PATIENT_BUTTON_HEIGHT_SMALL)
+    composeTestRule.onNodeWithTag(tag).assertWidthIsEqualTo(PATIENT_ICON_BUTTON_SIZE)
+    composeTestRule.onNodeWithTag(tag).assertHeightIsEqualTo(PATIENT_ICON_BUTTON_SIZE)
   }
 
   private fun rangeInfo(progress: Float) = ProgressBarRangeInfo(progress, 0f..1f)

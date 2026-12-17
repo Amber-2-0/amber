@@ -13,10 +13,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -61,7 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.github.se.amber.R
 import com.github.se.amber.ui.onboarding.AmberHeader
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_HEIGHT_BIG
+import com.github.se.amber.ui.theme.BUTTON_MIN_HEIGHT
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -192,7 +193,10 @@ internal fun AuthenticationButton(
   Button(
       onClick = onClick,
       enabled = enabled,
-      modifier = modifier.fillMaxWidth().height(CAREGIVER_BUTTON_HEIGHT_BIG),
+      modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_MIN_HEIGHT),
+      // The button takes the height of its content: the padding keeps it roomy with one line.
+      contentPadding =
+          PaddingValues(horizontal = CAREGIVER_PADDING_BIG, vertical = CAREGIVER_PADDING_MEDIUM),
       shape = MaterialTheme.shapes.large,
       colors =
           ButtonDefaults.buttonColors(
