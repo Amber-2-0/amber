@@ -1,5 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -30,7 +31,9 @@ import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.calendar.CalendarStatus
+import com.github.se.amber.model.calendar.startDateTime
 import com.github.se.amber.model.calendar.statusAt
+import com.github.se.amber.model.calendar.toLocalDate
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.OFF_ROUTE_METERS
 import com.github.se.amber.model.directions.Route
@@ -52,7 +55,8 @@ import com.github.se.amber.model.validation.InputValidation
 import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.location.LocationUIState
 import com.github.se.amber.ui.utils.networkErrorMessage
-import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
@@ -104,7 +108,7 @@ internal const val ARRIVED_POSITIONS_BEFORE_ARRIVAL = 2
  */
 internal const val GUIDANCE_MAX_ACCURACY_METERS = OFF_ROUTE_METERS
 
-/** How many days, from today, the next appointment is looked for in. Today only. */
+/** How many days, from today, appointments are listed for. Today only. */
 internal const val GUIDANCE_APPOINTMENT_DAYS = 1
 
 /**
@@ -126,7 +130,7 @@ enum class GuidanceDestinationKind {
 
 /**
  * The kinds of places the patient chooses from, in the order they are listed: their saved places
- * first, then today's appointment, and their memories last.
+ * first, then today's appointments, and their memories last.
  */
 internal val LISTED_DESTINATION_KINDS =
     listOf(
@@ -145,6 +149,8 @@ internal val LISTED_DESTINATION_KINDS =
  * @param point where to go.
  * @param kind where it comes from.
  * @param address the full address of a search result, to tell results apart and check the place.
+ * @param startTime when an appointment starts, in the calendar's zone, to tell today's appointments
+ *   apart; null for the other kinds.
  */
 data class GuidanceDestination(
     val id: String,
@@ -152,6 +158,7 @@ data class GuidanceDestination(
     val point: RoutePoint,
     val kind: GuidanceDestinationKind,
     val address: String? = null,
+    val startTime: LocalDateTime? = null,
 )
 
 /**
@@ -224,9 +231,10 @@ sealed interface GuidancePhase {
  * UI state of the guidance screen.
  *
  * @param phase where the patient is in the guidance.
- * @param destinations the places to choose from: the saved places, then today's next appointment
- *   with a place, then the memory places, each by name ([LISTED_DESTINATION_KINDS]). At a spot with
- *   several, the appointment is kept first, then the saved place, then the memory.
+ * @param destinations the places to choose from: the saved places by name, then today's
+ *   appointments with a place that aren't over, by start time, then the memory places by name
+ *   ([LISTED_DESTINATION_KINDS]). At a spot with several, only the first is kept: the sooner
+ *   appointment, then the saved place, then the memory.
  * @param destinationsErrorRes why some places are missing (the profile, or one of the places, could
  *   not be read), as a string resource, or null.
  * @param isLoadingDestinations true until every kind of place is loaded or failed to load; "no
@@ -697,37 +705,39 @@ class GuidanceViewModel(
    */
   private fun destinationsOf(circleId: String): Flow<SourceState<List<GuidanceDestination>>> =
       combine(
-          nextAppointment(circleId).orOnError(null, "appointments"),
+          todaysAppointments(circleId).orOnError(emptyList(), "appointments"),
           savedPlacesRepository.observePlaces(circleId).orOnError(emptyList(), "saved places"),
           mediaLocationRepository.observeMarkers(circleId).orOnError(emptyList(), "memory places"),
-      ) { appointment, places, pins ->
+      ) { appointments, places, pins ->
+        val zone = appointmentRepository.zone()
+        val planned = appointments.value.mapNotNull { it.toDestination(zone) }
         val saved = places.value.mapNotNull { it.toDestination() }.sortedBy { it.name }
         val memories = pins.value.mapNotNull { it.toDestination() }.sortedBy { it.name }
-        // Sorted after the same places are dropped, so the appointment still wins a shared spot
-        // (it says more than the saved place it is at); the sort only keeps the list in the
+        // Sorted after the same places are dropped, so the sooner appointment still wins a shared
+        // spot (it says more than the saved place it is at); the sort only keeps the list in the
         // screen's order of groups
         val destinations =
-            (listOfNotNull(appointment.value?.toDestination()) + saved + memories)
-                .withoutSamePlaces()
-                .sortedBy { LISTED_DESTINATION_KINDS.indexOf(it.kind) }
-        SourceState(destinations, isDone = appointment.isDone && places.isDone && pins.isDone)
+            (planned + saved + memories).withoutSamePlaces().sortedBy {
+              LISTED_DESTINATION_KINDS.indexOf(it.kind)
+            }
+        SourceState(destinations, isDone = appointments.isDone && places.isDone && pins.isDone)
       }
 
   /**
-   * Today's next appointment that isn't over and has a place. It follows the appointments as they
-   * change. Today is read once, when the list starts (when the screen opens or the circle changes),
-   * in the repository's zone. The time is read on each change, not on a timer, so one that ends
-   * while the screen stays open is listed until the next change.
+   * Today's appointments that aren't over and have a place, by start time. It follows the
+   * appointments as they change. Today is read once, when the list starts (when the screen opens or
+   * the circle changes), in the repository's zone. The time is read on each change, not on a timer,
+   * so one that ends while the screen stays open is listed until the next change.
    */
-  private fun nextAppointment(circleId: String): Flow<Appointment?> {
-    val today = Instant.ofEpochMilli(nowMillis()).atZone(appointmentRepository.zone()).toLocalDate()
+  private fun todaysAppointments(circleId: String): Flow<List<Appointment>> {
+    val today = nowMillis().toLocalDate(appointmentRepository.zone())
     return appointmentRepository
         .observeOccurrences(circleId, today, GUIDANCE_APPOINTMENT_DAYS)
         .map { occurrences ->
           val now = nowMillis()
           occurrences
               .map { it.value }
-              .firstOrNull {
+              .filter {
                 it.statusAt(now) != CalendarStatus.PASSED && it.location?.pointOrNull() != null
               }
         }
@@ -803,15 +813,26 @@ internal fun GuidancePhase.Guiding.movedTo(
       )
     }
 
-/** Keeps the first destination at each place, in the order of the list. */
+/**
+ * Keeps the first destination at each place, in the order of the list. Two appointments at one
+ * place lead to the same route, so only the sooner is listed; the later one is listed once the
+ * sooner is over, at the list's next change.
+ */
 private fun List<GuidanceDestination>.withoutSamePlaces(): List<GuidanceDestination> =
     fold(emptyList()) { kept, next ->
       if (kept.any { it.point.isSamePlaceAs(next.point) }) kept else kept + next
     }
 
-private fun Appointment.toDestination(): GuidanceDestination? =
+/** This appointment as a destination, starting at its time in [zone]. */
+private fun Appointment.toDestination(zone: ZoneId): GuidanceDestination? =
     location?.toRoutePointOrNull()?.let {
-      GuidanceDestination(id, title, it, GuidanceDestinationKind.APPOINTMENT)
+      GuidanceDestination(
+          id,
+          title,
+          it,
+          GuidanceDestinationKind.APPOINTMENT,
+          startTime = startDateTime(zone),
+      )
     }
 
 private fun Place.toDestination(): GuidanceDestination? =

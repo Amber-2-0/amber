@@ -1,6 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -19,6 +19,8 @@ import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
+import com.github.se.amber.model.calendar.toEpochMillis
+import com.github.se.amber.model.calendar.toLocalDateTime
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.directions.Maneuver
 import com.github.se.amber.model.directions.OFF_ROUTE_METERS
@@ -100,7 +102,7 @@ class GuidanceViewModelTest {
       )
   // Any day works: noon leaves room for appointments before and after
   private val today = LocalDate.now(ZoneOffset.UTC)
-  private val now = today.atTime(LocalTime.NOON).toInstant(ZoneOffset.UTC).toEpochMilli()
+  private val now = today.atTime(LocalTime.NOON).toEpochMillis(ZoneOffset.UTC)
   private val hour = 1.hours.inWholeMilliseconds
 
   private val routes = FakeRouteRepository()
@@ -238,7 +240,7 @@ class GuidanceViewModelTest {
   private fun GuidanceViewModel.destinationNames() = uiState.value.destinations.map { it.name }
 
   @Test
-  fun destinations_areSavedPlaces_thenTodaysNextAppointment_thenOtherNamedMemoryPlaces() {
+  fun destinations_areSavedPlaces_thenTodaysAppointments_thenOtherNamedMemoryPlaces() {
     addAppointment(
         "Passed",
         now - (DEFAULT_DURATION_MINUTES * 2).minutes.inWholeMilliseconds,
@@ -246,7 +248,7 @@ class GuidanceViewModelTest {
     )
     addAppointment("No place", now + hour)
     addAppointment("Doctor", now + 2 * hour, doctor)
-    addAppointment("Later", now + 3 * hour, lake)
+    addAppointment("Later", now + 3 * hour, doctor.nextDoor())
     every { savedPlaces.observePlaces("circle1") } returns
         flowOf(
             listOf(
@@ -269,17 +271,35 @@ class GuidanceViewModelTest {
 
     val destinations = createViewModel().uiState.value.destinations
 
-    // The sooner appointment wins, and a memory at a saved place shows once, as the saved place
+    // Every appointment still to come at its own place, and a memory at a saved place shows once,
+    // as the saved place
     assertEquals(
         listOf(
             "Aunt" to GuidanceDestinationKind.SAVED_PLACE,
             "Bakery" to GuidanceDestinationKind.SAVED_PLACE,
             "Doctor" to GuidanceDestinationKind.APPOINTMENT,
+            "Later" to GuidanceDestinationKind.APPOINTMENT,
             "Lake" to GuidanceDestinationKind.MEMORY,
         ),
         destinations.map { it.name to it.kind },
     )
     assertEquals(doctor.point(), destinations.single { it.name == "Doctor" }.point)
+  }
+
+  @Test
+  fun todaysAppointments_areListed_byStartTime_withTheirTimes_theSoonerOnlyAtOnePlace() {
+    addAppointment("Dentist", now + 3 * hour, lake)
+    addAppointment("Physio", now + 2 * hour, doctor)
+    addAppointment("Check-up", now + hour, doctor)
+
+    val destinations = createViewModel().uiState.value.destinations
+
+    // Physio leads to the same route as Check-up, so only the sooner is listed
+    assertEquals(listOf("Check-up", "Dentist"), destinations.map { it.name })
+    assertEquals(
+        listOf(now + hour, now + 3 * hour).map { it.toLocalDateTime(ZoneOffset.UTC) },
+        destinations.map { it.startTime },
+    )
   }
 
   @Test
