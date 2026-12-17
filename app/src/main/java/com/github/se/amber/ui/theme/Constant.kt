@@ -60,19 +60,19 @@ private fun PaddingPreview() {
   )
 }
 
-// ------- CAREGIVER BUTTON -------
-val CAREGIVER_BUTTON_HEIGHT_SMALL = 32.dp
-val CAREGIVER_BUTTON_HEIGHT_MEDIUM = 52.dp
-val CAREGIVER_BUTTON_HEIGHT_BIG = 64.dp
+// ------- BUTTON -------
+// Buttons take the height of their content. They are never shorter than Material's 48.dp touch
+// target.
+val BUTTON_MIN_HEIGHT = 48.dp
 
+// ------- CAREGIVER BUTTON -------
 const val CAREGIVER_BUTTON_WIDTH_MEDIUM = 0.5f
 const val CAREGIVER_BUTTON_WIDTH_ENORMOUS = 1f
 
 // ------- PATIENT BUTTON -------
 // 56.dp is the smallest target a patient is given, a little above Material's 48.dp minimum.
-val PATIENT_BUTTON_HEIGHT_SMALL = 56.dp
-val PATIENT_BUTTON_HEIGHT_MEDIUM = 96.dp
-val PATIENT_BUTTON_HEIGHT_BIG = 120.dp
+val PATIENT_BUTTON_MIN_HEIGHT = 56.dp
+val PATIENT_ICON_BUTTON_SIZE = PATIENT_BUTTON_MIN_HEIGHT
 
 val PATIENT_BUTTON_PADDING_BETWEEN = 15.dp
 

@@ -37,7 +37,6 @@ import com.github.se.amber.data.media.audio.WAVEFORM_BARS
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.HALF
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
@@ -263,7 +262,6 @@ internal fun PlaybackError(
     )
   }
   DisplayPatientButton(
-      buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
       buttonWidth = WEIGHT_ONE,
       text = stringResource(R.string.audioPlaybackRetry),
       textStyle = MaterialTheme.typography.bodyLarge,

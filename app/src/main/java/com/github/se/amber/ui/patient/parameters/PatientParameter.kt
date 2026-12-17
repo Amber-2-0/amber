@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Scaffold
@@ -44,6 +45,7 @@ object PatientParameterTestTags {
   const val TITLE = "patient_parameter_title"
   const val SIGN_OUT_BUTTON = "patient_parameter_sign_out_button"
   const val DELETE_BUTTON = "patient_parameter_delete_button"
+  const val FAKE_SIGN_IN_BUTTON = "patient_parameter_fake_sign_in_button"
 }
 
 /**
@@ -55,6 +57,8 @@ object PatientParameterTestTags {
  * @param onTabSelected Callback invoked when the user selects a bottom navigation tab.
  * @param onSignOutClick Callback invoked when the user chooses to open the sign-out screen.
  * @param onDeleteAccountClick Callback invoked when the user chooses to open the delete screen.
+ * @param onFakeSignInClick Callback invoked when the user opens the fake sign-in screen, shown
+ *   during the presentation.
  */
 @Composable
 fun PatientParameterScreen(
@@ -62,6 +66,7 @@ fun PatientParameterScreen(
     onTabSelected: (Tab) -> Unit = {},
     onSignOutClick: () -> Unit = {},
     onDeleteAccountClick: () -> Unit = {},
+    onFakeSignInClick: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -112,6 +117,13 @@ fun PatientParameterScreen(
               text = stringResource(R.string.patientParameterDeleteAccount),
               rowStyle = PatientBoxWithIconTextStyle.ATTENTION,
               onClick = onDeleteAccountClick,
+          )
+          // For the presentation: shows the sign-in screen without signing out
+          DisplayPatientBoxWithIconText(
+              modifier = Modifier.testTag(PatientParameterTestTags.FAKE_SIGN_IN_BUTTON),
+              icon = Icons.AutoMirrored.Outlined.Login,
+              text = stringResource(R.string.caregiverParameterFakeSignIn),
+              onClick = onFakeSignInClick,
           )
         }
       },
