@@ -48,6 +48,7 @@ import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_BIG
+import com.github.se.amber.ui.theme.PATIENT_PADDING_ENORMOUS
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
@@ -122,7 +123,9 @@ fun PatientHomeScreen(
                 Modifier.fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(PATIENT_PADDING_SMALL),
+                    // No top pad: greeting stays under Home; side/bottom pad kept for the page.
+                    .padding(horizontal = PATIENT_PADDING_SMALL)
+                    .padding(bottom = PATIENT_PADDING_SMALL),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
           if (!uiState.isProfileLoaded) {
@@ -137,8 +140,9 @@ fun PatientHomeScreen(
                 testTag = PatientHomeTestTags.GREETINGS,
             )
           }
+          // A bit more than BIG: still under Home, clearer gap before the first button.
           DisplayPatientButton(
-              modifier = Modifier.padding(top = PATIENT_PADDING_BIG),
+              modifier = Modifier.padding(top = PATIENT_PADDING_BIG + PATIENT_PADDING_MEDIUM),
               buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
               text = stringResource(R.string.patientHomeBoardOfPeopleButton),
               icon = Icons.Outlined.PersonSearch,
@@ -155,10 +159,13 @@ fun PatientHomeScreen(
               onClick = onGoSomewhere,
               testTag = PatientHomeTestTags.GO_SOMEWHERE,
           )
-          // Written like the greeting at the top of the screen.
+          // Written like the greeting; SMALL under the title keeps All events near the calendar.
           PatientHomeHeadline(
               modifier =
-                  Modifier.padding(top = PATIENT_PADDING_BIG, bottom = PATIENT_PADDING_MEDIUM),
+                  Modifier.padding(
+                      top = PATIENT_PADDING_ENORMOUS - PATIENT_PADDING_MINI,
+                      bottom = PATIENT_PADDING_SMALL,
+                  ),
               text = stringResource(R.string.calendarTitle),
               testTag = PatientHomeTestTags.CALENDAR_TITLE,
           )
