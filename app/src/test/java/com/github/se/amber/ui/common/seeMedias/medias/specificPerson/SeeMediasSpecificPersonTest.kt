@@ -274,7 +274,7 @@ class SeeMediasSpecificPersonScreenTest {
     setContent(
         state =
             SeeGeneralMediasUIState.BlockingError(
-                R.string.seeMediasSpecificPersonErrorLoadCircle,
+                R.string.seeMediasErrorLoadCircle,
                 isPatient = true,
             ),
         personName = MutableStateFlow(PersonNameState.Loading),
@@ -282,7 +282,7 @@ class SeeMediasSpecificPersonScreenTest {
 
     composeTestRule
         .onNodeWithTag(SeeMediasSpecificPersonTestTags.ERROR)
-        .assertTextEquals(string(R.string.seeMediasSpecificPersonErrorLoadCircle))
+        .assertTextEquals(string(R.string.seeMediasErrorLoadCircle))
     composeTestRule
         .onNodeWithTag(SeeMediasSpecificPersonTestTags.TITLE)
         .assertTextEquals(
