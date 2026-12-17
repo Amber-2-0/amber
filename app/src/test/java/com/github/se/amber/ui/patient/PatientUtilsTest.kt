@@ -11,17 +11,14 @@ package com.github.se.amber.ui.patient
 import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -58,7 +55,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.sp
@@ -67,8 +63,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.se.amber.R
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_MIN_HEIGHT
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_PADDING_BETWEEN
+import com.github.se.amber.ui.theme.PATIENT_ICON_BUTTON_SIZE
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.utils.assertCloseIsCenteredOnTitle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -468,52 +466,56 @@ class PatientUtilsTest {
     assertEquals(1, clickCount)
   }
 
-  // ---------- Custom height (fixed by default, minimum with growWithText) ----------
-
-  @Composable
-  private fun WrappingButton(tag: String, text: String, growWithText: Boolean) {
-    DisplayPatientButton(
-        text = text,
-        fillWidth = false,
-        growWithText = growWithText,
-        buttonHeight = 80.dp,
-        modifier = Modifier.width(100.dp),
-        testTag = tag,
-    )
-  }
+  // ---------- Height (taken from the content) ----------
 
   @Test
-  fun buttons_customHeight_isFixedByDefault_andAMinimumWithGrowWithText() {
-    val longText = "Alexandro Esmeralda Donna"
+  fun buttons_withAShortLabel_areAtLeastTheMinimumHeight_andDoNotFillTheSpaceGiven() {
     composeTestRule.setContent {
       AmberAppTheme {
-        // Scrollable so that the screen height does not squeeze the last buttons
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-          DisplayPatientButton(text = "Go", buttonHeight = 80.dp)
-          DisplayPatientButton(text = "Add", icon = Icons.Default.Add, buttonHeight = 80.dp)
-          WrappingButton("fixed_long", longText, growWithText = false)
-          WrappingButton("grow_short", "Go", growWithText = true)
-          WrappingButton("grow_long", longText, growWithText = true)
+        // A bounded column: a button must not stretch over the height it is given.
+        Column(Modifier.height(400.dp)) {
+          // A small label with its padding is under the minimum, so the minimum sets the height.
+          DisplayPatientButton(text = "Go", textStyle = MaterialTheme.typography.labelSmall)
+          DisplayPatientButton(text = "Add", icon = Icons.Default.Add)
         }
       }
     }
 
-    // Fixed (default): the button keeps buttonHeight, with or without an icon.
     composeTestRule
         .onNodeWithTag(PatientUtilsTestTags.BUTTON)
-        .assertIsDisplayed()
-        .assertTextEquals("Go")
-        .assertHeightIsEqualTo(80.dp)
-    composeTestRule
-        .onNodeWithTag(PatientUtilsTestTags.BUTTON_WITH_ICON)
-        .assertIsDisplayed()
-        .assertTextEquals("Add")
-        .assertHeightIsEqualTo(80.dp)
-    // Fixed (default): the height doesn't change, even when the label wraps.
-    composeTestRule.onNodeWithTag("fixed_long").assertHeightIsEqualTo(80.dp)
-    // growWithText: a short label keeps buttonHeight, a wrapped label makes the button taller.
-    composeTestRule.onNodeWithTag("grow_short").assertHeightIsEqualTo(80.dp)
-    assertTrue(composeTestRule.onNodeWithTag("grow_long").getUnclippedBoundsInRoot().height > 80.dp)
+        .assertHeightIsEqualTo(PATIENT_BUTTON_MIN_HEIGHT)
+    val iconButtonHeight =
+        composeTestRule
+            .onNodeWithTag(PatientUtilsTestTags.BUTTON_WITH_ICON)
+            .getUnclippedBoundsInRoot()
+            .height
+    assertTrue("$iconButtonHeight", iconButtonHeight in PATIENT_BUTTON_MIN_HEIGHT..200.dp)
+  }
+
+  @Test
+  fun buttons_withALongLabel_areTallerThanWithAShortLabel() {
+    composeTestRule.setContent {
+      AmberAppTheme {
+        Column {
+          DisplayPatientButton(
+              text = "Go",
+              fillWidth = false,
+              modifier = Modifier.width(100.dp),
+              testTag = "short",
+          )
+          DisplayPatientButton(
+              text = "Alexandro Esmeralda Donna",
+              fillWidth = false,
+              modifier = Modifier.width(100.dp),
+              testTag = "long",
+          )
+        }
+      }
+    }
+
+    val short = composeTestRule.onNodeWithTag("short").getUnclippedBoundsInRoot().height
+    val long = composeTestRule.onNodeWithTag("long").getUnclippedBoundsInRoot().height
+    assertTrue("long is $long, short is $short", long > short)
   }
 
   // ---------- Padding between the text and the border (textCloseToButton) ----------
@@ -550,7 +552,7 @@ class PatientUtilsTest {
     fun width(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().width
 
     // The padding is applied on both sides of the content, so the difference is counted twice
-    val defaultPadding = ButtonDefaults.ContentPadding.calculateLeftPadding(LayoutDirection.Ltr)
+    val defaultPadding = PATIENT_PADDING_MEDIUM
     val expectedDifference = (defaultPadding - PATIENT_BUTTON_PADDING_BETWEEN) * 2
 
     assertEquals(
@@ -793,7 +795,7 @@ class PatientUtilsTest {
             iconContainerColor = MaterialTheme.colorScheme.surface,
             iconColor = MaterialTheme.colorScheme.primary,
             iconTextSpacing = PATIENT_BUTTON_PADDING_BETWEEN,
-            iconBoxSize = PATIENT_BUTTON_HEIGHT_SMALL,
+            iconBoxSize = PATIENT_ICON_BUTTON_SIZE,
             contentPadding = PATIENT_BUTTON_PADDING_BETWEEN,
             showChevron = true,
             onClick = { clicks++ },
@@ -859,8 +861,8 @@ class PatientUtilsTest {
         .onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON)
         .assertIsDisplayed()
         .assertIsEnabled()
-        .assertWidthIsEqualTo(PATIENT_BUTTON_HEIGHT_SMALL)
-        .assertHeightIsEqualTo(PATIENT_BUTTON_HEIGHT_SMALL)
+        .assertWidthIsEqualTo(PATIENT_ICON_BUTTON_SIZE)
+        .assertHeightIsEqualTo(PATIENT_ICON_BUTTON_SIZE)
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON).performClick()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.ICON_BUTTON).assertIsEnabled()
   }

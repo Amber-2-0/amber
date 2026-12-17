@@ -192,6 +192,7 @@
     <string name="caregiverParameterEnterInvitation">Saisir une invitation</string>
     <string name="caregiverParameterSignOut">Se déconnecter</string>
     <string name="caregiverParameterDeleteAccount">Supprimer son compte</string>
+    <string name="caregiverParameterFakeSignIn">Afficher l\'écran de connexion</string>
 
     <!-- ChangeCareCircle -->
     <string name="changeCareCircleTitle">Changer de communauté</string>
@@ -591,7 +592,7 @@
     <string name="guidanceKindMemory">Souvenir</string>
     <string name="guidanceKindSearch">Adresse</string>
     <string name="guidanceGroupSavedPlaces">Lieux enregistrés</string>
-    <string name="guidanceGroupAppointment">Rendez-vous d\'aujourd\'hui</string>
+    <string name="guidanceGroupAppointment">Prochain rendez-vous</string>
     <string name="guidanceGroupMemories">Souvenirs</string>
     <!-- %1$s is the place the patient is going to -->
     <string name="guidanceLoading">Recherche du chemin vers %1$s…</string>

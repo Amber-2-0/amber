@@ -1,5 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -35,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
+import com.github.se.amber.ui.fake.FakeArriveButton
+import com.github.se.amber.ui.fake.WithFakeButton
 import com.github.se.amber.ui.navigation.BottomNavigationMenu
 import com.github.se.amber.ui.navigation.BottomNavigationMenuTestTags
 import com.github.se.amber.ui.navigation.CancelTopBar
@@ -101,15 +104,17 @@ fun GuidanceScreen(
   Scaffold(
       modifier = Modifier.testTag(GuidanceTestTags.SCREEN),
       topBar = {
-        CancelTopBar(
-            title = stringResource(R.string.guidanceGoSomewhere),
-            titleTestTag = PatientUtilsTestTags.TITLE,
-            isPatient = true,
-            // While guiding, the map gets the space: the step card says where they're going
-            showTitle = phase !is GuidancePhase.Guiding,
-            action = TopNavigationAction.GO_BACK,
-            onBackClick = askOrLeave,
-        )
+        WithFakeButton({ FakeArriveButton(viewModel, it) }) {
+          CancelTopBar(
+              title = stringResource(R.string.guidanceGoSomewhere),
+              titleTestTag = PatientUtilsTestTags.TITLE,
+              isPatient = true,
+              // While guiding, the map gets the space: the step card says where they're going
+              showTitle = phase !is GuidancePhase.Guiding,
+              action = TopNavigationAction.GO_BACK,
+              onBackClick = askOrLeave,
+          )
+        }
       },
       bottomBar = {
         BottomNavigationMenu(

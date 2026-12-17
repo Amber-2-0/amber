@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -103,8 +104,11 @@ internal const val ARRIVED_POSITIONS_BEFORE_ARRIVAL = 2
  */
 internal const val GUIDANCE_MAX_ACCURACY_METERS = OFF_ROUTE_METERS
 
-/** How many days, from today, the next appointment is looked for in. Today only. */
-internal const val GUIDANCE_APPOINTMENT_DAYS = 1
+/**
+ * How many days, from today, the next appointment is looked for in: a year, so the next one shows
+ * whatever its day.
+ */
+internal const val GUIDANCE_APPOINTMENT_DAYS = 365
 
 /** How long the patient must stop typing before their search is sent. */
 private val SEARCH_DEBOUNCE = 300.milliseconds
@@ -128,7 +132,7 @@ enum class GuidanceDestinationKind {
 
 /**
  * The kinds of places the patient chooses from, in the order they are listed: their saved places
- * first, then today's appointment, and their memories last.
+ * first, then their next appointment, and their memories last.
  */
 internal val LISTED_DESTINATION_KINDS =
     listOf(
@@ -226,8 +230,8 @@ sealed interface GuidancePhase {
  * UI state of the guidance screen.
  *
  * @param phase where the patient is in the guidance.
- * @param destinations the places to choose from: the saved places, then today's next appointment
- *   with a place, then the memory places, each by name ([LISTED_DESTINATION_KINDS]). At a spot with
+ * @param destinations the places to choose from: the saved places, then the next appointment with a
+ *   place, then the memory places, each by name ([LISTED_DESTINATION_KINDS]). At a spot with
  *   several, the appointment is kept first, then the saved place, then the memory.
  * @param destinationsErrorRes why some places are missing (the profile, or one of the places, could
  *   not be read), as a string resource, or null.
@@ -264,7 +268,7 @@ data class GuidanceUIState(
  * @param placeSearchRepository finds places from a typed address.
  * @param savedPlacesRepository gives the saved places of the circle.
  * @param mediaLocationRepository gives the memory places of the circle.
- * @param appointmentRepository gives today's appointments of the circle.
+ * @param appointmentRepository gives the coming appointments of the circle.
  * @param profileRepository gives the signed-in patient's circles.
  * @param activeCircleRepository picks which of their circles to use.
  * @param nowMillis gives the current time, so tests can choose it.
@@ -710,10 +714,11 @@ class GuidanceViewModel(
       }
 
   /**
-   * Today's next appointment that isn't over and has a place. It follows the appointments as they
-   * change. Today is read once, when the list starts (when the screen opens or the circle changes),
-   * in the repository's zone. The time is read on each change, not on a timer, so one that ends
-   * while the screen stays open is listed until the next change.
+   * The next appointment that isn't over and has a place, on any day of the coming
+   * [GUIDANCE_APPOINTMENT_DAYS] days. It follows the appointments as they change. Today is read
+   * once, when the list starts (when the screen opens or the circle changes), in the repository's
+   * zone. The time is read on each change, not on a timer, so one that ends while the screen stays
+   * open is listed until the next change.
    */
   private fun nextAppointment(circleId: String): Flow<Appointment?> {
     val today = Instant.ofEpochMilli(nowMillis()).atZone(appointmentRepository.zone()).toLocalDate()

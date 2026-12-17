@@ -17,9 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -77,13 +75,12 @@ import com.github.se.amber.ui.theme.ICON_IN_BOX
 import com.github.se.amber.ui.theme.MAX_CHAR_DEFAULT
 import com.github.se.amber.ui.theme.MAX_LINE_DEFAULT
 import com.github.se.amber.ui.theme.MIN_LINE_DEFAULT
-import com.github.se.amber.ui.theme.PADDING_NULL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_ELEVATION
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_MEDIUM
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
+import com.github.se.amber.ui.theme.PATIENT_BUTTON_MIN_HEIGHT
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_PADDING_BETWEEN
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
+import com.github.se.amber.ui.theme.PATIENT_ICON_BUTTON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
@@ -164,8 +161,8 @@ enum class PatientButtonStyle {
 /**
  * Displays a button with a label, an optional icon, and a click action.
  *
- * This button needs to be displayed in Scrollable Screens only ! (because it contains a fixed
- * height, unless [growWithText] is true)
+ * The button takes the height of its content plus its padding. It is never shorter than
+ * [PATIENT_BUTTON_MIN_HEIGHT], and a long label or a large font makes it taller.
  *
  * When [showChevron] is true, the button is a navigation row: the icon sits in a surface circle on
  * the left, the label takes the middle, and a chevron on the right marks that it opens another
@@ -173,17 +170,14 @@ enum class PatientButtonStyle {
  * look, with patient sizes.
  *
  * @param modifier modifier applied to the button
- * @param buttonHeight height of the button
  * @param buttonWidth fraction of the available width taken by the button. Ignored when [fillWidth]
  *   is false.
  * @param fillWidth if true, the button fills the available width (scaled by [buttonWidth]) and is
  *   centered. If false, the button only wraps its content.
- * @param growWithText if true, [buttonHeight] is only a minimum: the button grows when the label
- *   wraps on several lines. If false, the height is fixed.
  * @param text label displayed on the button.
  * @param textStyle typography style of the button label
- * @param textCloseToButton boolean that is false if we want to keep the default padding of a button
- *   in Material3, and is true if we want a smaller padding
+ * @param textCloseToButton if true, the label sits closer to the edges, with the same small padding
+ *   on every side. If false, the button keeps its wider patient padding.
  * @param icon icon displayed before the label. No icon is displayed when null.
  * @param description content description for the icon. Only used when [icon] is not null. Leave it
  *   null when [text] already names the action, so TalkBack does not read it twice.
@@ -200,10 +194,8 @@ enum class PatientButtonStyle {
 @Composable
 fun DisplayPatientButton(
     modifier: Modifier = Modifier,
-    buttonHeight: Dp = PATIENT_BUTTON_HEIGHT_MEDIUM,
     buttonWidth: Float = PATIENT_BUTTON_WIDTH,
     fillWidth: Boolean = true,
-    growWithText: Boolean = false,
     text: String = "",
     textStyle: TextStyle = MaterialTheme.typography.headlineMedium,
     textCloseToButton: Boolean = false,
@@ -222,8 +214,6 @@ fun DisplayPatientButton(
             .wrapContentWidth(Alignment.CenterHorizontally)
             .fillMaxWidth(buttonWidth)
       } else Modifier
-  val heightModifier =
-      if (growWithText) Modifier.heightIn(min = buttonHeight) else Modifier.height(buttonHeight)
 
   val resolvedTestTag =
       testTag
@@ -246,18 +236,24 @@ fun DisplayPatientButton(
       if (!enabled) colorScheme.onSurface.copy(alpha = DISABLED_ALPHA) else colorScheme.primary
   Button(
       onClick = onClick,
-      modifier = modifier.then(sizeModifier).then(heightModifier).testTag(resolvedTestTag),
+      modifier =
+          modifier
+              .then(sizeModifier)
+              .heightIn(min = PATIENT_BUTTON_MIN_HEIGHT)
+              .testTag(resolvedTestTag),
+      // The padding gives the button its height around the label, so it keeps a calm look with
+      // one line and grows when the label wraps.
       contentPadding =
           if (textCloseToButton) {
-            PaddingValues(
-                horizontal = PATIENT_BUTTON_PADDING_BETWEEN,
-                vertical = if (growWithText) PATIENT_BUTTON_PADDING_BETWEEN else PADDING_NULL,
-            )
+            PaddingValues(PATIENT_BUTTON_PADDING_BETWEEN)
           } else if (showChevron) {
             // Navigation rows keep a small inset so the circle and chevron sit clear of the edge.
             PaddingValues(PATIENT_PADDING_SMALL)
           } else {
-            ButtonDefaults.ContentPadding
+            PaddingValues(
+                horizontal = PATIENT_PADDING_MEDIUM,
+                vertical = PATIENT_BUTTON_PADDING_BETWEEN,
+            )
           },
       enabled = enabled,
       shape = MaterialTheme.shapes.extraLarge,
@@ -314,7 +310,9 @@ fun DisplayPatientButton(
       // The icon and the label are centered together, the icon first: it is what the eye finds
       // first.
       Row(
-          modifier = if (fillWidth) Modifier.fillMaxSize() else Modifier,
+          // fillMaxWidth and not fillMaxSize: the button has no fixed height, so filling the
+          // height would stretch it over all the space its parent gives.
+          modifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier,
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement =
               Arrangement.spacedBy(PATIENT_PADDING_SMALL, Alignment.CenterHorizontally),
@@ -389,7 +387,7 @@ fun DisplayPatientIconButton(
       enabled = enabled,
       modifier =
           modifier
-              .size(PATIENT_BUTTON_HEIGHT_SMALL)
+              .size(PATIENT_ICON_BUTTON_SIZE)
               .semantics { contentDescription = description }
               .testTag(testTag),
       shape = shape,
@@ -750,7 +748,7 @@ fun DisplayPatientDialog(
         color = colorScheme.background,
         contentColor = colorScheme.onBackground,
     ) {
-      // Scrolls: the patient buttons have a fixed height, and large text may not fit
+      // Scrolls: with a large font, the title, the text and the buttons may not fit on the screen
       Column(
           modifier = Modifier.verticalScroll(rememberScrollState()).padding(PATIENT_PADDING_MEDIUM),
           verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
@@ -793,7 +791,6 @@ fun DisplayPatientDialog(
           )
         }
         DisplayPatientButton(
-            buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
             buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
             text = confirmText,
             textStyle = MaterialTheme.typography.titleLarge,
@@ -801,7 +798,6 @@ fun DisplayPatientDialog(
             testTag = PatientUtilsTestTags.DIALOG_CONFIRM,
         )
         DisplayPatientButton(
-            buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
             buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
             text = dismissText,
             textStyle = MaterialTheme.typography.titleLarge,

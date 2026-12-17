@@ -2,6 +2,7 @@
 // Modified by Alaabrine, with assistance from Cursor.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
@@ -25,6 +26,8 @@ import kotlinx.coroutines.launch
  * UI state of the patient home screen.
  *
  * @property patientProfile profile of the signed-in patient, whose first name is greeted.
+ * @property isProfileLoaded whether [getProfile] has finished (success or failure), so the greeting
+ *   does not flash "Hello!" while the name is still loading.
  * @property errorMsgRes the error to show in a popup, as a string resource, or null for none.
  */
 data class PatientHomeUIState(
@@ -35,6 +38,7 @@ data class PatientHomeUIState(
             person = Person(),
             circleIds = emptyList(),
         ),
+    val isProfileLoaded: Boolean = false,
     @param:StringRes val errorMsgRes: Int? = null,
 )
 
@@ -75,13 +79,15 @@ class PatientHomeViewModel(
           .fold(
               onSuccess = { profile ->
                 if (profile != null) {
-                  _uiState.update { it.copy(patientProfile = profile) }
+                  _uiState.update { it.copy(patientProfile = profile, isProfileLoaded = true) }
                 } else {
+                  _uiState.update { it.copy(isProfileLoaded = true) }
                   setErrorMsg(R.string.patientHomeErrorNoProfile)
                 }
               },
               onFailure = { e ->
                 Log.e("PatientHomeViewModel", "Error fetching profile", e)
+                _uiState.update { it.copy(isProfileLoaded = true) }
                 setErrorMsg(R.string.patientHomeErrorLoadProfile)
               },
           )
