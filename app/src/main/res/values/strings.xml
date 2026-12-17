@@ -23,10 +23,10 @@
     <string name="screenTitleCreateCareCircle">Create a Community</string>
     <string name="screenTitleEnterInvitation">Enter an invitation</string>
     <string name="screenTitleCaregiverHome">Home</string>
-    <string name="screenTitleCaregiverUpload">Upload photos, recordings or texts</string>
+    <string name="screenTitleCaregiverUpload">Upload photos, audios or texts</string>
     <string name="screenTitleCaregiverUploadPicture">Upload a photo</string>
     <string name="screenTitleCaregiverUploadAudio">Record an audio</string>
-    <string name="screenTitleCaregiverUploadText">Upload Text</string>
+    <string name="screenTitleCaregiverUploadText">Write a text</string>
     <string name="screenTitleCaregiverParameters">Settings</string>
     <string name="screenTitleSignOut">Sign out</string>
     <string name="screenTitleCaregiverCreateInvitationCode">Create an invitation code</string>
@@ -35,19 +35,19 @@
     <string name="screenTitleCaregiverSavedPlaces">Saved places</string>
     <string name="screenTitleCaregiverAddAppointment">Add an event</string>
     <string name="screenTitlePatientHome">Home</string>
-    <string name="screenTitlePatientSeeMedias">See your memories</string>
+    <string name="screenTitlePatientSeeMedias">All the memories</string>
     <string name="screenTitlePatientMap">Map</string>
     <string name="screenTitlePatientGuidance">Go somewhere</string>
     <string name="screenTitlePatientParameters">Settings</string>
-    <string name="screenTitleCommonBoardOfPeople">Your community</string>
+    <string name="screenTitleCommonBoardOfPeople">See people in my community</string>
     <string name="screenTitleCommonSeePictures">See photos</string>
-    <string name="screenTitleCommonSeeAudios">Listen to recordings</string>
-    <string name="screenTitleCommonSeeTexts">See Texts</string>
+    <string name="screenTitleCommonSeeAudios">Listen to voice messages</string>
+    <string name="screenTitleCommonSeeTexts">Read texts</string>
     <string name="screenTitleCommonSeeMediasSpecificPerson">See memories with a person</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Your memories, close at hand</string>
-    <string name="signInDescription">Photos, voices, places and appointments, kept close with your loved ones.</string>
+    <string name="signInDescription">Photos, voices, places and events, kept close with your loved ones.</string>
     <string name="signInGoogle">Sign in with Google</string>
     <string name="signInGoogleLoading">Signing in…</string>
     <string name="signInErrorNoGoogleAccount">No Google account found. Please add one to your device.</string>
@@ -59,7 +59,7 @@
     <string name="privacyPolicyTitle">Privacy Policy</string>
     <string name="termsClose">Close</string>
     <string name="termsOfServiceBody">Amber is a student project made at EPFL. It helps people with memory loss, and their loved ones, share memories and plan daily life.\n\nYou need a Google account to use Amber. Keep it safe: anyone who can sign in with it can see your communities.\n\nOnly add photos, voice messages and texts you have the right to share, and that the people in them would be happy to share with the community.\n\nAmber helps, but it doesn\'t replace medical care or a person\'s judgement. For example, guidance to a place can be imprecise, so it is recommended to check by yourself in case of doubts.\n\nAmber is provided as it is, without any guarantee. As a student project, it can change or stop at any time.\n\nYou can stop using Amber and delete your account whenever you wish to from the settings.</string>
-    <string name="privacyPolicyBody">What Amber keeps: your profile (name, nickname and role), your communities, and what you add to them: photos, voice messages, texts, places and appointments.\n\nWho can see it: only the members of the community it belongs to. Amber doesn\'t sell your data or show you ads.\n\nYour location: when you use the map or guidance, your phone\'s location shows where you are and is used to find a walking route. Amber sends it to Google to find the route.\n\nWhere it\'s kept: with Google Firebase, which Amber uses for signing in and for keeping your data.\n\nOn your phone: Amber keeps some data so it still works offline, such as the last route and the community you chose.\n\nDeleting your data: deleting your account in the settings permanently deletes your account and the photos, voice messages, texts and appointments you added.</string>
+    <string name="privacyPolicyBody">What Amber keeps: your profile (name, nickname and role), your communities, and what you add to them: photos, voice messages, texts, places and events.\n\nWho can see it: only the members of the community it belongs to. Amber doesn\'t sell your data or show you ads.\n\nYour location: when you use the map or guidance, your phone\'s location shows where you are and is used to find a walking route. Amber sends it to Google to find the route.\n\nWhere it\'s kept: with Google Firebase, which Amber uses for signing in and for keeping your data.\n\nOn your phone: Amber keeps some data so it still works offline, such as the last route and the community you chose.\n\nDeleting your data: deleting your account in the settings permanently deletes your account and the photos, voice messages, texts and events you added.</string>
     <string name="consentTitle">Before you start</string>
     <string name="consentIntro">By using Amber, you agree that:</string>
     <string name="consentPointData">Your profile and what you add are kept for your community.</string>
@@ -172,7 +172,7 @@
     <string name="invitationRedemptionErrorNotFound">No invitation matches this code. Check it and try again.</string>
     <string name="invitationRedemptionErrorExpired">This invitation has expired. Ask for a new one.</string>
     <string name="invitationRedemptionErrorAlreadyUsed">This invitation was already used. Ask for a new one.</string>
-    <string name="invitationRedemptionErrorAlreadyInCircle">You\'re already in a community.</string>
+    <string name="invitationRedemptionErrorAlreadyInCircle">You\'re already in this community.</string>
     <string name="invitationRedemptionErrorProfileMissing">Complete your profile, then try again.</string>
     <string name="invitationRedemptionErrorCircleUnavailable">This community is unavailable. Ask for a new invitation.</string>
     <string name="invitationRedemptionErrorPatientSlotTaken">This community already has a main character. Ask the loved one for help.</string>
@@ -209,13 +209,13 @@
 
     <!-- DeleteAccount -->
     <string name="deleteAccountTitle">Delete account</string>
-    <string name="deleteAccountCaregiverExplanation">Deletion is permanent.\nEverything you uploaded and your memories are deleted for the whole community, including from other people\'s memories. What others uploaded stays, even if you\'re in it. You\'re also removed from appointments.</string>
+    <string name="deleteAccountCaregiverExplanation">Deletion is permanent.\nEverything you uploaded and your memories are deleted for the whole community, including from other people\'s memories. What others uploaded stays, even if you\'re in it. You\'re also removed from events.</string>
     <string name="deleteAccountPatientExplanation">Deletion is permanent. You won\'t be able to recover your account.</string>
     <string name="deleteAccountProgress">Deleting your account. This may take a few minutes.</string>
     <string name="deleteAccountCleanupLabel">Finish deleting</string>
     <string name="deleteAccountCheckingLabel">Checking your communities…</string>
     <string name="deleteAccountRetryLabel">Retry</string>
-    <string name="deleteAccountLastMemberWarning">You are the last member of %1$s. This community and all its media will be deleted.</string>
+    <string name="deleteAccountLastMemberWarning">You are the last member of %1$s. This community and all its memories will be deleted.</string>
     <string name="deleteAccountLastCaregiverWarning">You are the last loved one of %1$s. This community will continue with no one to manage it.</string>
     <string name="deleteAccountCheckFamiliesError">Could not check your communities. Please try again.</string>
     <string name="deleteAccountCleanupError">Your account was deleted, but this device could not be cleared. Tap Finish deleting to retry.</string>
@@ -318,8 +318,8 @@
     <string name="uploadChooseTextIcon">Text</string>
     <string name="uploadSeePictures">See photos</string>
     <string name="uploadSeePicturesIcon">Photos</string>
-    <string name="uploadSeeAudios">Listen to recordings</string>
-    <string name="uploadSeeAudiosIcon">Recordings</string>
+    <string name="uploadSeeAudios">Listen to voice messages</string>
+    <string name="uploadSeeAudiosIcon">Audio</string>
     <string name="uploadSeeTexts">Read texts</string>
     <string name="uploadSeeTextsIcon">Texts</string>
 
@@ -327,9 +327,9 @@
     <string name="uploadPictureTitle">Upload a photo</string>
     <string name="uploadPictureIcon">Photo</string>
     <string name="uploadPictureTake">Take a photo</string>
-    <string name="uploadPictureTakeAnother">Take another</string>
+    <string name="uploadPictureTakeAnother">Take another photo</string>
     <string name="uploadPictureChoose">Choose an existing photo</string>
-    <string name="uploadPictureChooseAnother">Choose another</string>
+    <string name="uploadPictureChooseAnother">Choose another photo</string>
     <string name="uploadPictureSelected">Photo selected</string>
     <string name="uploadPictureReplaceInfo">Taking or choosing another photo replaces this one.</string>
     <string name="uploadPictureDescriptionLabel">Description</string>
@@ -354,12 +354,12 @@
     <!-- UploadAudio -->
     <string name="uploadAudioTitle">Record an audio</string>
     <string name="uploadAudioRecordIcon">Microphone</string>
-    <string name="uploadAudioRecord">Tap to record an audio</string>
+    <string name="uploadAudioRecord">Record an audio</string>
     <string name="uploadAudioDescriptionLabel">Description</string>
     <string name="uploadAudioDescriptionPlaceholder">Enter a description of the audio</string>
     <string name="uploadAudioDescriptionEmpty">Description cannot be empty</string>
     <string name="uploadAudioUploading">Uploading…</string>
-    <string name="uploadAudioUpload">Save the recording</string>
+    <string name="uploadAudioUpload">Upload the audio</string>
     <string name="uploadAudioErrorRecord">Please record an audio first</string>
     <string name="uploadAudioErrorMicrophoneNotAllowed">The use of the microphone isn\'t permitted</string>
     <string name="uploadAudioErrorStartRecording">Could not start the recording</string>
@@ -377,14 +377,14 @@
     <string name="uploadAudioRecordedInfo">Your audio is recorded!</string>
 
     <!-- UploadText -->
-    <string name="uploadTextTitle">Upload Text</string>
+    <string name="uploadTextTitle">Write a text</string>
     <string name="uploadTextTitleLabel">Title</string>
     <string name="uploadTextTitlePlaceholder">Enter a title for the text.</string>
-    <string name="uploadTextTitleEmpty">Title cannot be empty</string>
-    <string name="uploadTextDescriptionLabel">Description</string>
+    <string name="uploadTextTitleEmpty">The title cannot be empty</string>
+    <string name="uploadTextDescriptionLabel">Text</string>
     <string name="uploadTextDescriptionPlaceholder">Enter a description of the text.</string>
-    <string name="uploadTextDescriptionEmpty">Description cannot be empty</string>
-    <string name="uploadTextUpload">Upload Text</string>
+    <string name="uploadTextDescriptionEmpty">The text cannot be empty</string>
+    <string name="uploadTextUpload">Upload the text</string>
 
     <!-- PopupDialog: shared by the add-person and date picker dialogs (ui/utils/PopupDialog.kt) -->
     <string name="popupDialogClose">Close</string>
@@ -472,12 +472,12 @@
     <string name="patientParameterDeleteAccount">Delete account</string>
 
     <!-- SeeMedias -->
-    <string name="seeMediasTitle">See your memories</string>
+    <string name="seeMediasTitle">All your memories</string>
     <string name="seeMediasPictures">See photos</string>
-    <string name="seeMediasPicturesIcon">Photo</string>
-    <string name="seeMediasAudios">Listen to recordings</string>
+    <string name="seeMediasPicturesIcon">Photos</string>
+    <string name="seeMediasAudios">Listen to voice messages</string>
     <string name="seeMediasAudiosIcon">Audio</string>
-    <string name="seeMediasTexts">See Texts</string>
+    <string name="seeMediasTexts">Read texts</string>
     <string name="seeMediasTextsIcon">Text</string>
 
     <!-- SeePictures -->
@@ -488,30 +488,30 @@
     <string name="seePicturesErrorLoadProfile">Failed to load the profile.</string>
     <string name="seePicturesErrorNoCircle">No community found for this main character.</string>
     <string name="seePicturesErrorLoadCircle">Failed to load the community.</string>
-    <string name="seePicturesErrorLoadMedia">Failed to load the media.</string>
+    <string name="seePicturesErrorLoadMedia">Failed to load the memories.</string>
 
     <!-- SeeAudios -->
-    <string name="seeAudiosTitle">Listen to recordings</string>
-    <string name="seeAudiosEmpty">There are no recordings yet.</string>
+    <string name="seeAudiosTitle">Listen to voice messages</string>
+    <string name="seeAudiosEmpty">There are no audios yet.</string>
     <string name="seeAudiosRetry">Retry</string>
     <string name="seeAudiosErrorNoProfile">No profile found.</string>
     <string name="seeAudiosErrorLoadProfile">Failed to load the profile.</string>
     <string name="seeAudiosErrorNoCircle">You\'re not in a community yet.</string>
     <string name="seeAudiosErrorLoadCircle">Failed to load the community.</string>
-    <string name="seeAudiosErrorLoadMedia">Failed to load the media.</string>
+    <string name="seeAudiosErrorLoadMedia">Failed to load the memories.</string>
 
     <!-- SeeTexts -->
-    <string name="seeTextsTitle">See Texts</string>
+    <string name="seeTextsTitle">Read texts</string>
     <string name="seeTextsEmpty">There are no texts yet.</string>
     <string name="seeTextsRetry">Retry</string>
     <string name="seeTextsErrorNoProfile">No profile found.</string>
     <string name="seeTextsErrorLoadProfile">Failed to load the profile.</string>
     <string name="seeTextsErrorNoCircle">No community found for this main character.</string>
     <string name="seeTextsErrorLoadCircle">Failed to load the community.</string>
-    <string name="seeTextsErrorLoadMedia">Failed to load the media.</string>
+    <string name="seeTextsErrorLoadMedia">Failed to load the memories.</string>
 
     <!-- SeeMediasSpecificPerson -->
-    <string name="seeMediasSpecificPersonTitle">See memories with %1$s</string>
+    <string name="seeMediasSpecificPersonTitle">See all the memories with %1$s</string>
     <string name="seeMediasSpecificPersonEmpty">There are no memories with %1$s yet.</string>
     <string name="seeMediasSpecificPersonUnknownName">this person</string>
     <string name="seeMediasSpecificPersonRetry">Retry</string>
@@ -519,7 +519,7 @@
     <string name="seeMediasSpecificPersonErrorLoadProfile">Failed to load the profile.</string>
     <string name="seeMediasSpecificPersonErrorNoCircle">You\'re not in a community yet.</string>
     <string name="seeMediasSpecificPersonErrorLoadCircle">Failed to load the community.</string>
-    <string name="seeMediasSpecificPersonErrorLoadMedia">Failed to load the media.</string>
+    <string name="seeMediasSpecificPersonErrorLoadMedia">Failed to load the memories.</string>
 
     <!-- TextStory: shared text memory card (ui/media/TextStory.kt) -->
     <string name="textStoryShowMore">Show more</string>
@@ -584,7 +584,7 @@
     <string name="guidanceSearching">Looking for places…</string>
     <string name="guidanceNoSearchResults">No place found. Try another search.</string>
     <string name="guidanceYourPlaces">Your places</string>
-    <string name="guidanceKindAppointment">Appointment</string>
+    <string name="guidanceKindAppointment">Event</string>
     <string name="guidanceKindSavedPlace">Saved place</string>
     <string name="guidanceKindMemory">Memory</string>
     <string name="guidanceKindSearch">Address</string>
@@ -626,8 +626,8 @@
     <string name="guidanceChooseAnother">Choose another place</string>
 
     <!-- AppointmentReminder: the notification before an appointment (AppointmentReminderNotifier.kt) -->
-    <string name="appointmentReminderChannel">Appointment reminders</string>
-    <string name="appointmentReminderTitle">Upcoming appointment</string>
+    <string name="appointmentReminderChannel">Event reminders</string>
+    <string name="appointmentReminderTitle">Upcoming event</string>
     <string name="appointmentReminderToday">Today</string>
     <string name="appointmentReminderTomorrow">Tomorrow</string>
     <!-- %1$s is the day, %2$s the time, %3$s the title, %4$s the other people coming -->
@@ -649,7 +649,7 @@
     <string name="addAppointmentDurationLabel">Duration</string>
     <string name="addAppointmentNoteLabel">Note - Optional</string>
     <string name="addAppointmentNotePlaceholder">Enter a note for yourself or the main character</string>
-    <string name="addAppointmentAddButton">Add event</string>
+    <string name="addAppointmentAddButton">Add the event</string>
     <string name="addAppointmentSuccess">Event saved</string>
     <string name="addAppointmentErrorTitleEmpty">The title cannot be empty</string>
     <string name="appointmentErrorNotSignedIn">Sign in to change events</string>
@@ -712,8 +712,8 @@
     </plurals>
     <string name="addAppointmentReminderAlreadyAdded">This reminder is already in the list.</string>
     <string name="addAppointmentReminderConfirm">Add reminder</string>
-    <string name="addAppointmentLocationSearchFailed">Couldn\'t search places. Check your connection and try again, or clear the field to add the appointment without a location.</string>
-    <string name="addAppointmentLocationNoPlaceFound">No places found. Try another search, or clear the field to add the appointment without a location.</string>
+    <string name="addAppointmentLocationSearchFailed">Couldn\'t search places. Check your connection and try again, or clear the field to add the event without a location.</string>
+    <string name="addAppointmentLocationNoPlaceFound">No places found. Try another search, or clear the field to add the event without a location.</string>
     <plurals name="addAppointmentReminderUnitDays">
         <item quantity="one">day</item>
         <item quantity="other">days</item>
@@ -770,14 +770,14 @@
     <!-- Calendar -->
     <string name="calendarPreviousMonth">Previous month</string>
     <string name="calendarNextMonth">Next month</string>
-    <string name="calendarErrorLoadAppointments">Could not load the appointments</string>
+    <string name="calendarErrorLoadAppointments">Could not load the events.</string>
     <string name="calendarTitle">All events</string>
     <string name="calendarHintCircle">A circle marks an event.</string>
     <string name="calendarHintClickPatient">Tap a day to see its events.</string>
     <string name="calendarHintClickCaregiver">Tap a day to see its events or to add one.</string>
 
     <!-- BoardOfPeople -->
-    <string name="boardOfPeopleTitle">Your community</string>
+    <string name="boardOfPeopleTitle">All the people in my community</string>
     <string name="boardOfPeopleEmpty">You don\'t belong to any community.</string>
     <string name="boardOfPeopleRetry">Retry</string>
     <string name="boardOfPeoplePatientSection">Main character</string>

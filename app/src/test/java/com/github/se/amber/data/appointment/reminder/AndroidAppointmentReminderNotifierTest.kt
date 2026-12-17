@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
 
 package com.github.se.amber.data.appointment.reminder
 
@@ -68,7 +69,7 @@ class AndroidAppointmentReminderNotifierTest {
     val shown = manager.activeNotifications.single()
     assertEquals("t1", shown.tag)
     assertEquals(
-        "Upcoming appointment",
+        "Upcoming event",
         shown.notification.extras.getString(Notification.EXTRA_TITLE),
     )
   }
@@ -85,7 +86,7 @@ class AndroidAppointmentReminderNotifierTest {
     assertEquals(Notification.VISIBILITY_PRIVATE, shown.visibility)
     // a lock screen that hides sensitive content shows the title only
     val lockScreen = shown.publicVersion.extras
-    assertEquals("Upcoming appointment", lockScreen.getString(Notification.EXTRA_TITLE))
+    assertEquals("Upcoming event", lockScreen.getString(Notification.EXTRA_TITLE))
     assertNull(lockScreen.getCharSequence(Notification.EXTRA_TEXT))
   }
 
@@ -109,7 +110,7 @@ class AndroidAppointmentReminderNotifierTest {
 
     assertEquals("Demain 14:00 · Doctor · avec Marie", shownText())
     assertEquals(
-        "Rappels de rendez-vous",
+        "Rappels d'événements",
         manager.getNotificationChannel(AndroidAppointmentReminderNotifier.CHANNEL_ID).name,
     )
     assertEquals(

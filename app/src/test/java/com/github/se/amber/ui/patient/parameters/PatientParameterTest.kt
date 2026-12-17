@@ -96,13 +96,16 @@ class PatientParameterScreenTest {
     // An icon alone is not enough for a patient: each one comes with the name of its action
     composeTestRule
         .onAllNodesWithTag(PatientUtilsTestTags.BOX_WITH_ICON_TEXT_ICON, useUnmergedTree = true)
-        .assertCountEquals(2)
+        .assertCountEquals(3)
     composeTestRule
         .onNodeWithTag(PatientParameterTestTags.SIGN_OUT_BUTTON)
         .assertTextEquals(string(R.string.patientParameterSignOut))
     composeTestRule
         .onNodeWithTag(PatientParameterTestTags.DELETE_BUTTON)
         .assertTextEquals(string(R.string.patientParameterDeleteAccount))
+    composeTestRule
+        .onNodeWithTag(PatientParameterTestTags.FAKE_SIGN_IN_BUTTON)
+        .assertTextEquals(string(R.string.caregiverParameterFakeSignIn))
   }
 
   @Test
