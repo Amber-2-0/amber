@@ -38,7 +38,7 @@
     <string name="screenTitleCommonSeePictures">Voir les photos</string>
     <string name="screenTitleCommonSeeAudios">Écouter les audios</string>
     <string name="screenTitleCommonSeeTexts">Lire les textes</string>
-    <string name="screenTitleCommonSeeMediasSpecificPerson">Tous les souvenirs avec …</string>
+    <string name="screenTitleCommonSeeMediasSpecificPerson">Tous les souvenirs avec une personne</string>
 
     <!-- EmailSignIn -->
     <string name="signInTagline">Vos souvenirs, à portée de main</string>
