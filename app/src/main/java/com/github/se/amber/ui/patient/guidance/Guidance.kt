@@ -131,13 +131,19 @@ fun GuidanceScreen(
     val placed: @Composable (Alignment, @Composable ColumnScope.() -> Unit) -> Unit =
         { alignment, content ->
           Box(
-              Modifier.fillMaxSize().padding(paddingValues).padding(PATIENT_PADDING_SMALL),
+              Modifier.fillMaxSize()
+                  .padding(paddingValues)
+                  .padding(
+                      start = PATIENT_PADDING_SMALL,
+                      top = PATIENT_PADDING_SMALL,
+                      end = PATIENT_PADDING_SMALL,
+                  ),
               contentAlignment = alignment,
           ) {
             Column(
                 modifier =
                     Modifier.verticalScroll(rememberScrollState())
-                        // Room for the shadow of the last card, which the scroll would clip
+                        // Bottom margin inside the scroll, so the last card's shadow isn't cut
                         .padding(bottom = PATIENT_PADDING_SMALL),
                 verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_SMALL),
                 content = content,
