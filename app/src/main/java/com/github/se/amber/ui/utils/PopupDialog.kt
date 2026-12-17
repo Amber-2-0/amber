@@ -4,6 +4,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.utils
 
@@ -32,7 +33,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.github.se.amber.R
@@ -43,8 +47,10 @@ import com.github.se.amber.ui.patient.DisplayPatientTitle
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
+import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
 import com.github.se.amber.ui.theme.DIALOG_WIDTH
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
+import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MAX_HEIGHT_FRACTION
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FOR_ERRORS
 import com.github.se.amber.ui.theme.POPUP_DIALOG_MIN_HEIGHT_FRACTION
@@ -78,7 +84,8 @@ import com.github.se.amber.ui.theme.WEIGHT_ONE
  *   custom header instead.
  * @param dismissTestTag test tag for the close button.
  * @param actionTestTag test tag for the bottom action button.
- * @param header optional header shown at the top left, beside the close icon, in place of [title].
+ * @param header optional header shown at the top left in place of [title]. The close icon is
+ *   centered on the height of the header.
  * @param content caller-provided body between the header and action button.
  */
 @Composable
@@ -129,8 +136,14 @@ fun PopupDialog(
           val closeGap = iconSize * POPUP_HEADER_CLOSE_ICON_GAP_MULTIPLIER
           Box(modifier = Modifier.fillMaxWidth()) {
             if (header != null) {
-              // A custom header starts at the top left, clear of the close IconButton.
-              Box(modifier = Modifier.fillMaxWidth().padding(end = closeGap)) { header() }
+              // A custom header starts at the left, clear of the close IconButton. It is centered
+              // with the X, so a header shorter than the X stays aligned too.
+              Box(
+                  modifier =
+                      Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(end = closeGap)
+              ) {
+                header()
+              }
             } else if (isPatient) {
               // Symmetric end/start inset keeps the centered title clear of the close button.
               DisplayPatientTitle(
@@ -145,17 +158,24 @@ fun PopupDialog(
                   title = title,
               )
             }
-            IconButton(
+            // A plain title sits on the line of the X. A custom header can hold several lines,
+            // like the label and the date of the calendar popup, so the X is centered on all of it.
+            PopupCloseButton(
                 onClick = onDismiss,
-                modifier = Modifier.align(Alignment.TopEnd).testTag(dismissTestTag),
-            ) {
-              Icon(
-                  Icons.Default.Close,
-                  contentDescription = stringResource(R.string.popupDialogClose),
-                  modifier = Modifier.size(iconSize),
-                  tint = MaterialTheme.colorScheme.onSurface,
-              )
-            }
+                iconSize = iconSize,
+                modifier =
+                    Modifier.align(if (header != null) Alignment.CenterEnd else Alignment.TopEnd),
+                testTag = dismissTestTag,
+                titleStyle =
+                    when {
+                      header != null -> null
+                      isPatient -> MaterialTheme.typography.headlineLarge
+                      else -> MaterialTheme.typography.headlineSmall
+                    },
+                // Must equal the top padding of DisplayPatientTitle and DisplayCaregiverTitle, or
+                // the X drifts off the first line of the title.
+                titleTopPadding = if (isPatient) PATIENT_PADDING_SMALL else CAREGIVER_PADDING_SMALL,
+            )
           }
 
           // Only the content scrolls when it is taller than the popup.
@@ -193,6 +213,48 @@ fun PopupDialog(
           }
         }
       }
+    }
+  }
+}
+
+/**
+ * Close X of a popup: an [IconButton] that TalkBack reads as "Close", with no visible label.
+ *
+ * When [titleStyle] is given, the X is centered on the first line of a title drawn in that style,
+ * with [titleTopPadding] above it. So a title of one line sits on the same line as the X. A longer
+ * title wraps below, and the X stays next to its first line. The button stays at least 48 dp.
+ *
+ * @param onClick called when the X is pressed.
+ * @param iconSize size of the X icon.
+ * @param modifier modifier applied to the area that holds the X.
+ * @param testTag test tag for the close button.
+ * @param titleStyle style of the title beside the X, or null to leave the X at the top.
+ * @param titleTopPadding space the title leaves above its first line. It must equal the top padding
+ *   of the title composable, or the X drifts off the first line.
+ */
+@Composable
+fun PopupCloseButton(
+    onClick: () -> Unit,
+    iconSize: Dp,
+    modifier: Modifier = Modifier,
+    testTag: String = "",
+    titleStyle: TextStyle? = null,
+    titleTopPadding: Dp = 0.dp,
+) {
+  // The first line of the title takes its line height, with the top padding above it. The same
+  // padding below gives a band whose middle is the middle of that line.
+  val lineHeight = titleStyle?.lineHeight?.takeIf { it.isSp }
+  val bandHeight =
+      if (lineHeight == null) 0.dp
+      else with(LocalDensity.current) { titleTopPadding * 2 + lineHeight.toDp() }
+  Box(modifier = modifier.heightIn(min = bandHeight), contentAlignment = Alignment.Center) {
+    IconButton(onClick = onClick, modifier = Modifier.testTag(testTag)) {
+      Icon(
+          Icons.Default.Close,
+          contentDescription = stringResource(R.string.popupDialogClose),
+          modifier = Modifier.size(iconSize),
+          tint = MaterialTheme.colorScheme.onSurface,
+      )
     }
   }
 }
