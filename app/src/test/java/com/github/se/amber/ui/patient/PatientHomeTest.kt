@@ -45,7 +45,7 @@ import com.github.se.amber.ui.navigation.PatientTab
 import com.github.se.amber.ui.navigation.Tab
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
-import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
+import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
@@ -476,8 +476,8 @@ class PatientHomeScreenTest {
     val titleBounds = title.getBoundsInRoot()
     val calendar = composeTestRule.onNodeWithTag(CalendarTestTags.CALENDAR).getBoundsInRoot()
     assertTrue(titleBounds.bottom <= calendar.top)
-    // No padding between the title and the calendar: the gap stays under the smallest shared pad.
-    assertTrue(calendar.top - titleBounds.bottom < PATIENT_PADDING_MINI)
+    // Same gap as between the two home buttons (PATIENT_PADDING_MEDIUM).
+    assertEquals(PATIENT_PADDING_MEDIUM, calendar.top - titleBounds.bottom)
   }
 
   // The test renders the screen once, then checks the hint under the calendar: it explains the
