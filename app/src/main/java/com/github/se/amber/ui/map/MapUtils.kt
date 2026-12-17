@@ -6,6 +6,7 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.map
 
@@ -78,7 +79,6 @@ import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
@@ -348,7 +348,6 @@ internal fun MapSearchField(
                   onClick = onRetrySearch,
                   text = stringResource(R.string.locationTryAgain),
                   textStyle = MaterialTheme.typography.bodyMedium,
-                  buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
                   fillWidth = false,
               )
             }
@@ -461,7 +460,6 @@ internal fun MapLoadStatus(
           onClick = onRetry,
           text = stringResource(R.string.locationTryAgain),
           textStyle = MaterialTheme.typography.bodyMedium,
-          buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
           fillWidth = false,
       )
     }
@@ -574,7 +572,6 @@ internal fun MapPositionCard(
           onClick = onGoSomewhere,
           text = stringResource(R.string.guidanceGoSomewhere),
           textStyle = MaterialTheme.typography.labelLarge,
-          buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
           fillWidth = false,
           icon = Icons.AutoMirrored.Outlined.DirectionsWalk,
           testTag = MapTestTags.GO_SOMEWHERE,

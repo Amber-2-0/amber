@@ -1,5 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -82,7 +83,6 @@ import com.github.se.amber.ui.theme.GUIDANCE_ROUTE_WIDTH
 import com.github.se.amber.ui.theme.ICON_IN_BOX
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
 import com.github.se.amber.ui.theme.MEMORY_ROWS_SHOWN
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
 import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.SURFACE_BIG
@@ -189,7 +189,6 @@ internal fun GuidanceChoosing(
       state.searchErrorRes != null -> {
         GuidanceMessage(stringResource(state.searchErrorRes), GuidanceTestTags.SEARCH_ERROR, true)
         DisplayPatientButton(
-            buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
             buttonStyle = PatientButtonStyle.OUTLINED,
             text = stringResource(R.string.guidanceTryAgain),
             textStyle = MaterialTheme.typography.titleLarge,

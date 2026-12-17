@@ -84,8 +84,8 @@ import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_CHAR_MESSAG
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_LINES_MESSAGE
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.TEXT
 import com.github.se.amber.ui.theme.AmberAppTheme
+import com.github.se.amber.ui.theme.BUTTON_MIN_HEIGHT
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_BORDER_WIDTH
-import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_HEIGHT_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_WIDTH_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_ICON_SIZE
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
@@ -133,14 +133,20 @@ fun DisplayCaregiverTitle(
  *
  * @param modifier Modifier applied to the full-width heading and divider group.
  * @param title Localized title displayed above the divider.
+ * @param titleStyle Typography style of the title, e.g. a bigger one on a patient screen. Null
+ *   keeps the style of the caregiver sections.
  */
 @Composable
-fun DisplayCaregiverSectionTitle(modifier: Modifier = Modifier, title: String = "") {
+fun DisplayCaregiverSectionTitle(
+    modifier: Modifier = Modifier,
+    title: String = "",
+    titleStyle: TextStyle? = null,
+) {
   Column(modifier = modifier.fillMaxWidth()) {
     Text(
         text = title,
         color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleSmall,
+        style = titleStyle ?: MaterialTheme.typography.titleSmall,
     )
     HorizontalDivider(
         modifier = Modifier.padding(top = CAREGIVER_PADDING_SMALL),
@@ -205,7 +211,6 @@ enum class CaregiverButtonStyle {
  * @param description content description for [icon], required when an icon is provided.
  * @param text text displayed on the button.
  * @param style style displayed by the text.
- * @param height minimum height of the button; content can make it taller.
  * @param widthPercentage fraction of the available width occupied by the button.
  * @param paddingTextAndIcon padding applied between the button content and its edges.
  * @param buttonTestTag The test tag applied to the button.
@@ -223,7 +228,6 @@ fun DisplayCaregiverButton(
     description: String = "",
     text: String = stringResource(R.string.caregiverButtonDefaultText),
     style: TextStyle = MaterialTheme.typography.bodyMedium,
-    height: Dp = CAREGIVER_BUTTON_HEIGHT_MEDIUM,
     widthPercentage: Float = CAREGIVER_BUTTON_WIDTH_MEDIUM,
     paddingTextAndIcon: Dp = CAREGIVER_PADDING_SMALL,
     buttonTestTag: String = BUTTON,
@@ -252,9 +256,12 @@ fun DisplayCaregiverButton(
   Button(
       onClick = onClick,
       enabled = enabled,
-      // A minimum height lets multiline text expand without being clipped.
+      // The button takes the height of its content: multiline text expands without being clipped.
       modifier =
-          modifier.fillMaxWidth(widthPercentage).heightIn(min = height).testTag(buttonTestTag),
+          modifier
+              .fillMaxWidth(widthPercentage)
+              .heightIn(min = BUTTON_MIN_HEIGHT)
+              .testTag(buttonTestTag),
       // The icon and the text take the content color, which Material fades when disabled.
       colors =
           ButtonDefaults.buttonColors(

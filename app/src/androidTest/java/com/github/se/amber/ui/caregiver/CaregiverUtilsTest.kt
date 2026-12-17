@@ -3,6 +3,7 @@
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver
 
@@ -24,7 +25,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasClickAction
-import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -37,7 +38,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags.BOX
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags.ICON
@@ -46,7 +46,7 @@ import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_CHAR_MESSAG
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.MAX_LINES_MESSAGE
 import com.github.se.amber.ui.caregiver.DisplayTextFieldTestTags.TEXT
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.CAREGIVER_BUTTON_HEIGHT_MEDIUM
+import com.github.se.amber.ui.theme.BUTTON_MIN_HEIGHT
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_BIG
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.CAREGIVER_PADDING_SMALL
@@ -210,7 +210,6 @@ class DisplayCaregiverButtonTest {
       onClick: () -> Unit = {},
       enabled: Boolean = true,
       withIcon: Boolean = false,
-      height: Dp = CAREGIVER_BUTTON_HEIGHT_MEDIUM,
   ) {
     composeTestRule.setContent {
       DisplayCaregiverButton(
@@ -219,7 +218,6 @@ class DisplayCaregiverButtonTest {
           enabled = enabled,
           icon = if (withIcon) icon else null,
           description = if (withIcon) iconDescription else "",
-          height = height,
       )
     }
   }
@@ -319,10 +317,11 @@ class DisplayCaregiverButtonTest {
   }
 
   @Test
-  fun button_usesGivenHeight() {
-    val customHeight = 77.dp
-    setButton(height = customHeight)
-    composeTestRule.onNodeWithTag(buttonTagFromAnotherFunction).assertHeightIsEqualTo(customHeight)
+  fun button_isAtLeastTheMinimumHeight() {
+    setButton()
+    composeTestRule
+        .onNodeWithTag(buttonTagFromAnotherFunction)
+        .assertHeightIsAtLeast(BUTTON_MIN_HEIGHT)
   }
 
   @Test
@@ -356,7 +355,6 @@ class DisplayCaregiverButtonTest {
         DisplayCaregiverButton(
             text =
                 "This is a very long text that should wrap to multiple lines and remain fully visible",
-            height = CAREGIVER_BUTTON_HEIGHT_MEDIUM,
             widthPercentage = 0.8f,
         )
       }

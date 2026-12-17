@@ -1,4 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.media
 
@@ -25,7 +26,6 @@ import com.github.se.amber.R
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.ui.patient.DisplayPatientButton
 import com.github.se.amber.ui.theme.AmberAppTheme
-import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_WIDTH_BIG
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
@@ -95,7 +95,6 @@ fun DisplayTextStory(
       val showMore = !expanded
       DisplayPatientButton(
           modifier = Modifier.padding(start = PATIENT_PADDING_MINI),
-          buttonHeight = PATIENT_BUTTON_HEIGHT_SMALL,
           buttonWidth = PATIENT_BUTTON_WIDTH_BIG,
           fillWidth = false,
           text =

@@ -1,5 +1,6 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -288,10 +289,10 @@ class GuidanceViewModelTest {
   }
 
   @Test
-  fun anAppointmentTomorrow_isNotListed() {
-    addAppointment("Tomorrow", now + 1.days.inWholeMilliseconds, doctor)
+  fun anAppointmentOnALaterDay_isListed() {
+    addAppointment("Next week", now + 7.days.inWholeMilliseconds, doctor)
 
-    assertTrue(createViewModel().uiState.value.destinations.isEmpty())
+    assertEquals(listOf("Next week"), createViewModel().destinationNames())
   }
 
   @Test

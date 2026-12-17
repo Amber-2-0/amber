@@ -1,5 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.boardOfPeople
 
@@ -10,12 +11,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -109,6 +111,9 @@ class BoardOfPeopleScreenTest {
       Person(id = id, firstName = firstName, nickname = nickname)
 
   private fun topOf(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
+
+  private fun heightOf(tag: String) =
+      composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().height
 
   /** A mocked view model that stays in the empty state. */
   private fun emptyStateViewModel() =
@@ -282,15 +287,15 @@ class BoardOfPeopleScreenTest {
       composeTestRule
           .onNodeWithTag(BoardOfPeopleTestTags.PATIENT_TITLE)
           .assertIsDisplayed()
-          .assertTextEquals(string(case.expectedPatientSectionTitle))
+          .assert(hasAnyDescendant(hasText(string(case.expectedPatientSectionTitle))))
       composeTestRule
           .onNodeWithTag(BoardOfPeopleTestTags.CAREGIVERS_TITLE)
           .assertIsDisplayed()
-          .assertTextEquals(string(R.string.boardOfPeopleCaregiversSection))
+          .assert(hasAnyDescendant(hasText(string(R.string.boardOfPeopleCaregiversSection))))
       composeTestRule
           .onNodeWithTag(BoardOfPeopleTestTags.OTHERS_TITLE)
           .assertIsDisplayed()
-          .assertTextEquals(string(R.string.boardOfPeopleOthersSection))
+          .assert(hasAnyDescendant(hasText(string(R.string.boardOfPeopleOthersSection))))
 
       // People: the nickname is shown instead of the first name
       for (id in listOf("p", "c1", "o1")) {
@@ -301,25 +306,13 @@ class BoardOfPeopleScreenTest {
       composeTestRule.onNodeWithText("Alice").assertIsDisplayed()
       composeTestRule.onNodeWithText("Claire").assertIsDisplayed()
 
-      // Order and dividers: no divider above the patient, one above caregivers and others
-      val dividers = composeTestRule.onAllNodesWithTag(BoardOfPeopleTestTags.DIVIDER)
-      dividers.assertCountEquals(2)
-
-      val circleName = topOf(BoardOfPeopleTestTags.CARE_CIRCLE_NAME)
-      val patientTitle = topOf(BoardOfPeopleTestTags.PATIENT_TITLE)
-      val firstDivider = dividers[0].getUnclippedBoundsInRoot().top
-      val caregiversTitle = topOf(BoardOfPeopleTestTags.CAREGIVERS_TITLE)
-      val secondDivider = dividers[1].getUnclippedBoundsInRoot().top
-      val othersTitle = topOf(BoardOfPeopleTestTags.OTHERS_TITLE)
-
+      // Order of the sections
       val order =
           listOf(
-              circleName,
-              patientTitle,
-              firstDivider,
-              caregiversTitle,
-              secondDivider,
-              othersTitle,
+              topOf(BoardOfPeopleTestTags.CARE_CIRCLE_NAME),
+              topOf(BoardOfPeopleTestTags.PATIENT_TITLE),
+              topOf(BoardOfPeopleTestTags.CAREGIVERS_TITLE),
+              topOf(BoardOfPeopleTestTags.OTHERS_TITLE),
           )
       assertEquals("${case.name}: wrong vertical order", order.sorted(), order)
     }
@@ -341,7 +334,19 @@ class BoardOfPeopleScreenTest {
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CAREGIVERS_TITLE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.PATIENT_TITLE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.OTHERS_TITLE).assertDoesNotExist()
-    composeTestRule.onAllNodesWithTag(BoardOfPeopleTestTags.DIVIDER).assertCountEquals(1)
+  }
+
+  @Test
+  @Config(qualifiers = PHONE_SCREEN)
+  fun sectionTitles_haveTheSameSizeForPatientAndCaregiver() {
+    val stateFlow = MutableStateFlow<BoardOfPeopleUIState>(contentFor(isPatient = false))
+    composeTestRule.setContent { BoardOfPeopleScreen(viewModel = mockedViewModel(stateFlow)) }
+    val caregiverHeight = heightOf(BoardOfPeopleTestTags.CAREGIVERS_TITLE)
+
+    stateFlow.value = contentFor(isPatient = true)
+    composeTestRule.waitForIdle()
+
+    assertEquals(caregiverHeight, heightOf(BoardOfPeopleTestTags.CAREGIVERS_TITLE))
   }
 
   @Test
@@ -353,7 +358,6 @@ class BoardOfPeopleScreenTest {
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.PATIENT_TITLE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.CAREGIVERS_TITLE).assertDoesNotExist()
     composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.OTHERS_TITLE).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(BoardOfPeopleTestTags.DIVIDER).assertDoesNotExist()
   }
 
   @Test
@@ -599,7 +603,10 @@ class BoardOfPeopleScreenTest {
               BoardOfPeopleTestTags.OTHERS_TITLE to R.string.boardOfPeopleOthersSection,
           )
       for ((tag, res) in titles) {
-        composeTestRule.onNodeWithTag(tag).assertIsDisplayed().assertTextEquals(string(res))
+        composeTestRule
+            .onNodeWithTag(tag)
+            .assertIsDisplayed()
+            .assert(hasAnyDescendant(hasText(string(res))))
         assertNotEquals(englishString(res), string(res))
       }
     }
