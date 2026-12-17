@@ -1,6 +1,7 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.common.seeMedias.audios
 
@@ -10,13 +11,13 @@ import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
+import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioPlayerProvider
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasErrors
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasUIState
 import com.github.se.amber.ui.common.seeMedias.medias.SeeGeneralMediasViewModel
@@ -45,12 +46,12 @@ private val audiosErrors =
  * @param audioPlayer plays audio and reports playback progress.
  */
 class SeeAudiosViewModel(
-    mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
+    mediaRepository: MediaRepository = MediaRepositoryProvider.default.repository,
     circleRepository: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
     activeCircleRepository: ActiveCircleRepository =
         ActiveCircleRepositoryProvider.default.repository,
-    audioPlayer: AudioPlayer = AudioPlayerProvider.player,
+    audioPlayer: AudioPlayer = AudioPlayerProvider.default.player,
 ) :
     SeeGeneralMediasViewModel<MediaItem.Audio>(
         mediaRepository = mediaRepository,

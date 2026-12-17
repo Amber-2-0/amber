@@ -1,7 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -30,10 +31,10 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.media.audio.WAVEFORM_BARS
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.AudioRecordingState
 import com.github.se.amber.model.user.Person
@@ -41,6 +42,10 @@ import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
+import com.github.se.amber.ui.common.people.AddPersonUIState
+import com.github.se.amber.ui.common.people.AddPersonViewModel
 import com.github.se.amber.ui.media.audio.AudioRecorderTestTags
 import com.github.se.amber.ui.navigation.TopNavigationMenuTestTags
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -49,7 +54,6 @@ import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -65,7 +69,9 @@ class UploadAudiosAndroidTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   private lateinit var viewModel: UploadAudioViewModel
+  private lateinit var addPersonViewModel: AddPersonViewModel
   private lateinit var uiStateFlow: MutableStateFlow<UploadAudioUIState>
+  private lateinit var addPersonFlow: MutableStateFlow<AddPersonUIState>
 
   private val recording =
       UploadAudioUIState(
@@ -109,11 +115,9 @@ class UploadAudiosAndroidTest {
         android.Manifest.permission.RECORD_AUDIO,
     )
     uiStateFlow = MutableStateFlow(UploadAudioUIState())
-    viewModel = mockk(relaxed = true)
-    every { viewModel.uiState } returns uiStateFlow
-    every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.events } returns emptyFlow()
+    addPersonFlow = MutableStateFlow(AddPersonUIState())
+    viewModel = mockk<UploadAudioViewModel>(relaxed = true).stubScreenState(uiStateFlow)
+    addPersonViewModel = stubAddPersonViewModel(state = addPersonFlow)
   }
 
   private fun launchScreen(
@@ -121,11 +125,21 @@ class UploadAudiosAndroidTest {
       goBack: () -> Unit = {},
   ) {
     uiStateFlow.value = state
-    composeTestRule.setContent { UploadAudioScreen(viewModel = viewModel, goBack = goBack) }
+    composeTestRule.setContent {
+      UploadAudioScreen(
+          viewModel = viewModel,
+          addPersonViewModel = addPersonViewModel,
+          goBack = goBack,
+      )
+    }
   }
 
   private fun setState(state: UploadAudioUIState) {
     composeTestRule.runOnIdle { uiStateFlow.value = state }
+  }
+
+  private fun setAddPersonState(state: AddPersonUIState) {
+    composeTestRule.runOnIdle { addPersonFlow.value = state }
   }
 
   private fun tagged(tag: String) = composeTestRule.onNodeWithTag(tag)
@@ -355,29 +369,23 @@ class UploadAudiosAndroidTest {
 
   @Test
   fun theAddPersonDialogShowsTheErrorOfEachNameAndSavesOnlyValidNames() {
-    val open = CommonMediaUIState(isAddPersonOpen = true)
-    launchScreen(UploadAudioUIState(common = open))
+    val open = AddPersonUIState(isAddPersonOpen = true)
+    addPersonFlow.value = open
+    launchScreen()
     tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
 
     // an unfinished first name, once submitted, has an error and can't be saved
-    setState(
-        UploadAudioUIState(
-            common = open.copy(personFirstName = "Anne-", isAddPersonSubmitted = true)
-        )
-    )
+    setAddPersonState(open.copy(personFirstName = "Anne-", isAddPersonSubmitted = true))
     tagged(AddPersonDialogTestTags.FIRST_NAME).assert(hasError)
     tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
 
     // a wrong last name and nickname each show the error under their own field
-    setState(
-        UploadAudioUIState(
-            common =
-                open.copy(
-                    personFirstName = "Lea",
-                    personLastName = "Smith-",
-                    personNickname = "Nan-",
-                    isAddPersonSubmitted = true,
-                )
+    setAddPersonState(
+        open.copy(
+            personFirstName = "Lea",
+            personLastName = "Smith-",
+            personNickname = "Nan-",
+            isAddPersonSubmitted = true,
         )
     )
     tagged(AddPersonDialogTestTags.FIRST_NAME).assert(hasNoError)
@@ -386,9 +394,9 @@ class UploadAudiosAndroidTest {
     composeTestRule.onAllNodes(hasText(nameFormatError)).assertCountEquals(2)
     tagged(AddPersonDialogTestTags.SAVE).assertIsNotEnabled()
 
-    setState(UploadAudioUIState(common = open.copy(personFirstName = "Lea")))
+    setAddPersonState(open.copy(personFirstName = "Lea"))
     tagged(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
-    verify(exactly = 1) { viewModel.addPerson() }
+    verify(exactly = 1) { addPersonViewModel.addPerson(any()) }
   }
 
   @Test
@@ -427,7 +435,14 @@ class UploadAudiosAndroidTest {
             recorder = mockk(relaxed = true),
             player = mockk(relaxed = true),
         )
-    composeTestRule.setContent { UploadAudioScreen(viewModel = realViewModel, goBack = {}) }
+    val realAddPersonViewModel = AddPersonViewModel(circleRepo = circleRepo)
+    composeTestRule.setContent {
+      UploadAudioScreen(
+          viewModel = realViewModel,
+          addPersonViewModel = realAddPersonViewModel,
+          goBack = {},
+      )
+    }
     composeTestRule.waitUntil(WAIT_MILLIS) { realViewModel.careCircle.value?.id == CIRCLE_ID }
 
     tagged(DisplayWhoIsInvolvedTestTags.ADD_PERSON).performScrollTo().performClick()
@@ -455,15 +470,20 @@ class UploadAudiosAndroidTest {
   // ---------- preview ----------
 
   /**
-   * A ViewModel owner whose `viewModel()` returns [mockedViewModel], not the Firebase-backed one.
+   * A ViewModel owner whose `viewModel()` returns [mockedViewModel] for the audio screen, and a
+   * stub [AddPersonViewModel] for the dialog, not the Firebase-backed ones.
    */
   private class FakeViewModelStoreOwner(private val mockedViewModel: ViewModel) :
       ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+    private val addPersonViewModel = stubAddPersonViewModel()
     override val viewModelStore = ViewModelStore()
     override val defaultViewModelProviderFactory =
         object : ViewModelProvider.Factory {
           @Suppress("UNCHECKED_CAST")
-          override fun <T : ViewModel> create(modelClass: Class<T>): T = mockedViewModel as T
+          override fun <T : ViewModel> create(modelClass: Class<T>): T =
+              (if (modelClass == AddPersonViewModel::class.java) addPersonViewModel
+              else mockedViewModel)
+                  as T
         }
   }
 

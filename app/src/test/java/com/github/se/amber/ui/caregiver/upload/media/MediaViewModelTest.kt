@@ -3,25 +3,17 @@
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.media
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.location.PlaceSearchRepository
-import com.github.se.amber.data.media.picture.CapturedPictureSource
-import com.github.se.amber.data.media.picture.FakeCapturedPictureSource
-import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
-import com.github.se.amber.data.media.picture.PersonPhotoError
-import com.github.se.amber.data.media.picture.PersonPhotoRepository
-import com.github.se.amber.data.media.picture.PickedImage
-import com.github.se.amber.data.media.picture.SelectedPictureReader
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.profile.ProfileRepository
-import com.github.se.amber.model.authentication.AuthRepository
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
@@ -29,11 +21,11 @@ import com.github.se.amber.model.location.LAUSANNE_ADDRESS
 import com.github.se.amber.model.location.Place
 import com.github.se.amber.model.location.found
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.model.validation.InputValidation
+import com.github.se.amber.ui.common.people.unknownMemberLabel
 import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -43,11 +35,11 @@ import io.mockk.slot
 import io.mockk.unmockkAll
 import java.io.File
 import java.io.IOException
+import java.time.Clock
 import java.time.Month
+import java.time.Year
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,7 +49,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -70,9 +61,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 /**
  * Unit tests for [MediaViewModel], through [FakeMediaViewModel], a minimal concrete subclass. All
@@ -82,8 +71,6 @@ import org.junit.rules.TemporaryFolder
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MediaViewModelTest {
-  @get:Rule val folder = TemporaryFolder()
-
   private val testDispatcher = UnconfinedTestDispatcher()
   private val SLOW_SEARCH = 1_000.milliseconds
   private val AFTER_DEBOUNCE = 400L // ms: past the 300 ms pause, before SLOW_SEARCH ends
@@ -128,17 +115,32 @@ class MediaViewModelTest {
     unmockkAll()
   }
 
+  // ---------- default date ----------
+
+  @Test
+  fun defaultDateIsTheYearOfTheClockInItsZone() {
+    assertEquals(NEW_YEAR, createViewModel(clock = NEW_YEARS_EVE_CLOCK).defaultDate)
+  }
+
+  // Without a clock, the date is the current year of the phone. The year is read before and after,
+  // so the test also passes when it runs at midnight on New Year's Eve.
+  @Test
+  fun currentYearDateDefaultsToThePhoneClock() {
+    val yearBefore = Year.now().value
+    val date = currentYearDate()
+    val yearAfter = Year.now().value
+
+    assertTrue(date.year in yearBefore..yearAfter)
+    assertNull(date.month)
+    assertNull(date.day)
+  }
+
   // ---------- helpers ----------
 
   private fun createViewModel(
       requiresContent: Boolean = true,
-      photoRepository: PersonPhotoRepository = FakePersonPhotoRepository(),
-      pictureReader: SelectedPictureReader = SelectedPictureReader {
-        error("No gallery picture in MediaViewModelTest")
-      },
-      capturedPictureSource: CapturedPictureSource = FakeCapturedPictureSource(),
       cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + testDispatcher),
-      ioDispatcher: CoroutineDispatcher = testDispatcher,
+      clock: Clock = Clock.systemDefaultZone(),
   ) =
       FakeMediaViewModel(
           mediaRepo = mediaRepo,
@@ -148,35 +150,9 @@ class MediaViewModelTest {
           activeCircleRepo = activeCircleRepo,
           requiresContent = requiresContent,
           placeRepo = placeRepo,
-          photoRepository = photoRepository,
-          pictureReader = pictureReader,
-          capturedPictureSource = capturedPictureSource,
           cleanupScope = cleanupScope,
-          ioDispatcher = ioDispatcher,
+          clock = clock,
       )
-
-  private fun pickedImage(file: File) = PickedImage(file, width = 4, height = 6)
-
-  /** Opens the add-person dialog and delivers a gallery URI as the local draft. */
-  private fun FakeMediaViewModel.choosePersonPhoto(uri: String) {
-    onAddPerson()
-    assertTrue(onOpenPersonGallery())
-    onPersonGalleryResult(uri)
-    testDispatcher.scheduler.advanceUntilIdle()
-  }
-
-  /** Opens the dialog, takes a photo, and delivers the camera result. */
-  private fun FakeMediaViewModel.capturePersonPhoto(
-      camera: FakeCapturedPictureSource,
-      saved: Boolean,
-  ) {
-    onAddPerson()
-    onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-    val uri = "content://capture/${camera.kept.size}"
-    if (saved) onPersonPictureCaptured(uri) else onPersonCaptureCancelled(uri)
-    testDispatcher.scheduler.advanceUntilIdle()
-  }
 
   private val lausanne = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne, Switzerland")
 
@@ -437,6 +413,72 @@ class MediaViewModelTest {
   fun circleFailureLeavesCircleNull() {
     coEvery { circleRepo.getCircle(any()) } returns Result.failure(IOException("boom"))
     assertNull(createViewModel().careCircle.value)
+  }
+
+  // ---------- isLoadingPeople ----------
+
+  @Test
+  fun isLoadingPeople_staysTrueUntilTheCircleAndEveryMemberProfileAreRead() {
+    val circleReply = CompletableDeferred<Result<CareCircle>>()
+    val profileReply = CompletableDeferred<Result<UserProfile?>>()
+    coEvery { circleRepo.getCircle("circle1") } coAnswers { circleReply.await() }
+    coEvery { profileRepo.getProfile("member1") } coAnswers { profileReply.await() }
+    val vm = createViewModel()
+    assertTrue(vm.isLoadingPeople.value)
+
+    circleReply.complete(Result.success(fakeCircle(members = listOf("member1"))))
+    // The circle is there, but a member could still be added to the choices
+    assertTrue(vm.isLoadingPeople.value)
+
+    profileReply.complete(Result.failure(IOException("boom")))
+    assertFalse(vm.isLoadingPeople.value)
+  }
+
+  @Test
+  fun isLoadingPeople_endsWhenTheCircleFailsToLoad() {
+    val circleReply = CompletableDeferred<Result<CareCircle>>()
+    coEvery { circleRepo.getCircle("circle1") } coAnswers { circleReply.await() }
+    val vm = createViewModel()
+    assertTrue(vm.isLoadingPeople.value)
+
+    circleReply.complete(Result.failure(IOException("boom")))
+
+    assertFalse(vm.isLoadingPeople.value)
+  }
+
+  @Test
+  fun isLoadingPeople_endsWhenNoCircleCanBeLoaded() {
+    signIn(null)
+    assertFalse(createViewModel().isLoadingPeople.value)
+
+    signIn("user1")
+    coEvery { profileRepo.getProfile(any()) } returns Result.failure(IOException("boom"))
+    assertFalse(createViewModel().isLoadingPeople.value)
+
+    stubProfile(null)
+    assertFalse(createViewModel().isLoadingPeople.value)
+
+    stubProfile(listOf("circle1"))
+    every { activeCircleRepo.activeCircleId(any(), any()) } returns flowOf(null)
+    assertFalse(createViewModel().isLoadingPeople.value)
+  }
+
+  @Test
+  fun isLoadingPeople_isTrueAgainWhileANewActiveCircleLoads() {
+    stubProfile(listOf("circle1", "circle2"))
+    val activeCircleId = MutableStateFlow<String?>("circle1")
+    every { activeCircleRepo.activeCircleId("user1", listOf("circle1", "circle2")) } returns
+        activeCircleId
+    val secondCircleLoad = CompletableDeferred<Result<CareCircle>>()
+    coEvery { circleRepo.getCircle("circle2") } coAnswers { secondCircleLoad.await() }
+    val vm = createViewModel()
+    assertFalse(vm.isLoadingPeople.value)
+
+    activeCircleId.value = "circle2"
+    assertTrue(vm.isLoadingPeople.value)
+
+    secondCircleLoad.complete(Result.success(fakeCircle(circleId = "circle2")))
+    assertFalse(vm.isLoadingPeople.value)
   }
 
   // ---------- simple setters ----------
@@ -706,6 +748,28 @@ class MediaViewModelTest {
     assertEquals(UiText.Dynamic("Nana"), createViewModel().involvedOptions.value["p1"])
   }
 
+  @Test
+  fun involvedOptionsPassesNullViewerUidWhenCurrentUserBecomesNull() {
+    val activeCircleId = MutableStateFlow<String?>("circle1")
+    stubProfile(listOf("circle1", "circle2"))
+    every { activeCircleRepo.activeCircleId("user1", listOf("circle1", "circle2")) } returns
+        activeCircleId
+    loadCircle(
+        fakeCircle(people = mapOf("p1" to fakePerson("Nana", "Anne", "Dupont"))),
+    )
+    coEvery { circleRepo.getCircle("circle2") } returns
+        Result.success(fakeCircle("circle2", people = mapOf("p2" to fakePerson(null, "Bob", ""))))
+
+    val vm = createViewModel()
+    assertEquals(UiText.Dynamic("Nana"), vm.involvedOptions.value["p1"])
+
+    // Sign out, then switch circles so combine re-runs uploadPeopleOptions with a null viewer.
+    signIn(null)
+    activeCircleId.value = "circle2"
+
+    assertEquals(UiText.Dynamic("Bob"), vm.involvedOptions.value["p2"])
+  }
+
   // ---------- upload: guards ----------
 
   @Test
@@ -849,29 +913,29 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadReportsErrorMessage() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
     vm.uploadMedia()
     assertEquals(
-        MediaViewModelErrorMessage.UNKNOW_ERROR.messageRes,
+        MediaViewModelErrorMessage.UNKNOWN_ERROR.messageRes,
         vm.uiState.value.common.errorMsgRes,
     )
   }
 
   @Test
   fun failedUploadWithoutMessageReportsUnknownError() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException()
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException())
     val vm = readyViewModel()
     vm.uploadMedia()
     assertEquals(
-        MediaViewModelErrorMessage.UNKNOW_ERROR.messageRes,
+        MediaViewModelErrorMessage.UNKNOWN_ERROR.messageRes,
         vm.uiState.value.common.errorMsgRes,
     )
   }
 
   @Test
   fun failedUploadClearsUploadingFlag() {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
     vm.uploadMedia()
     assertFalse(vm.uiState.value.common.isUploading)
@@ -879,7 +943,7 @@ class MediaViewModelTest {
 
   @Test
   fun failedUploadDoesNotEmitUploadedEvent() = runTest {
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } throws IOException("boom")
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } returns Result.failure(IOException("boom"))
     val vm = readyViewModel()
 
     vm.uploadMedia()
@@ -956,11 +1020,11 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     coVerify(exactly = 1) { placeRepo.searchNear("Lausanne", any()) }
-    assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(lausanne)), vm.uiState.value.common.location.suggestions)
   }
 
   @Test
-  fun eachPlaceFound_isSuggestedByItsAddress_orByItsNameWithoutOne_searchingAroundNothing() {
+  fun eachPlaceFoundKeepsItsNameAndAddress_searchingAroundNothing() {
     val migros = lausanne.copy(placeName = "Migros")
     coEvery { placeRepo.searchNear(any(), any()) } returns
         Result.success(listOf(FoundPlace(migros, LAUSANNE_ADDRESS), FoundPlace(geneva)))
@@ -969,7 +1033,7 @@ class MediaViewModelTest {
     vm.searchPlace("Migros")
 
     assertEquals(
-        listOf(migros.copy(placeName = LAUSANNE_ADDRESS), geneva),
+        listOf(FoundPlace(migros, LAUSANNE_ADDRESS), FoundPlace(geneva)),
         vm.uiState.value.common.location.suggestions,
     )
     coVerify(exactly = 1) { placeRepo.searchNear("Migros", null) }
@@ -1015,7 +1079,7 @@ class MediaViewModelTest {
   fun selectPlaceKeepsTheRealPlaceAndShowsItsName() {
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
 
     val state = vm.uiState.value.common
     assertEquals(lausanne, state.location.pickedPlace)
@@ -1026,14 +1090,14 @@ class MediaViewModelTest {
   @Test
   fun selectPlaceIgnoresAPlaceWithoutCoordinates() {
     val vm = createViewModel()
-    vm.selectPlace(GeoLocation(placeName = "Grandma's house"))
+    vm.selectPlace(FoundPlace(GeoLocation(placeName = "Grandma's house")))
     assertNull(vm.uiState.value.common.location.pickedPlace)
   }
 
   @Test
   fun selectPlaceIgnoresAPlaceWithOnlyALatitude() {
     val vm = createViewModel()
-    vm.selectPlace(GeoLocation(lat = 46.52, placeName = "Lausanne"))
+    vm.selectPlace(FoundPlace(GeoLocation(lat = 46.52, placeName = "Lausanne")))
     assertNull(vm.uiState.value.common.location.pickedPlace)
   }
 
@@ -1041,7 +1105,7 @@ class MediaViewModelTest {
   fun aPickedPlaceWithoutNameLeavesTheFieldEmpty() {
     val vm = createViewModel()
     vm.searchPlace("46.52, 6.63")
-    vm.selectPlace(GeoLocation(lat = 46.52, lng = 6.63))
+    vm.selectPlace(FoundPlace(GeoLocation(lat = 46.52, lng = 6.63)))
 
     assertEquals("", vm.uiState.value.common.location.query)
     assertTrue(vm.uiState.value.common.location.hasValidPlace)
@@ -1061,7 +1125,7 @@ class MediaViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     coVerify(exactly = 2) { placeRepo.searchNear("Lausanne", any()) }
-    assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(lausanne)), vm.uiState.value.common.location.suggestions)
     assertFalse(vm.uiState.value.common.location.isSearching)
   }
 
@@ -1092,7 +1156,7 @@ class MediaViewModelTest {
   @Test
   fun typingAfterPickingAPlaceDropsIt() {
     val vm = createViewModel()
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     vm.setPlaceQuery("Grandma's house")
     assertNull(vm.uiState.value.common.location.pickedPlace)
   }
@@ -1126,7 +1190,7 @@ class MediaViewModelTest {
     assertFalse(vm.uiState.value.common.location.isSearching)
 
     vm.setPlaceQuery("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     assertFalse(vm.uiState.value.common.location.isSearching)
 
     coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
@@ -1138,7 +1202,7 @@ class MediaViewModelTest {
   fun uploadedItemHasThePickedPlaceWithItsCoordinates() {
     val vm = readyViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     vm.uploadMedia()
     assertEquals(lausanne, captureUploadedItem().location)
   }
@@ -1199,7 +1263,7 @@ class MediaViewModelTest {
 
     vm.searchPlace("Geneva")
 
-    assertEquals(listOf(geneva), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(geneva)), vm.uiState.value.common.location.suggestions)
   }
 
   @Test
@@ -1212,7 +1276,7 @@ class MediaViewModelTest {
     val vm = createViewModel()
     vm.setPlaceQuery("Lausanne")
     testDispatcher.scheduler.advanceTimeBy(AFTER_DEBOUNCE) // the search is running
-    vm.selectPlace(geneva)
+    vm.selectPlace(FoundPlace(geneva))
 
     testDispatcher.scheduler.advanceUntilIdle()
 
@@ -1224,12 +1288,12 @@ class MediaViewModelTest {
   fun typingTheSameTextAgainAfterPickingSearchesAgain() {
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
     vm.searchPlace("Lausanne")
 
     coVerify(exactly = 2) { placeRepo.searchNear("Lausanne", any()) }
     assertFalse(vm.uiState.value.common.location.isSearching)
-    assertEquals(listOf(lausanne), vm.uiState.value.common.location.suggestions)
+    assertEquals(listOf(FoundPlace(lausanne)), vm.uiState.value.common.location.suggestions)
   }
 
   @Test
@@ -1267,7 +1331,7 @@ class MediaViewModelTest {
     coEvery { placeRepo.searchNear(any(), any()) } returns Result.failure(IOException("offline"))
     val vm = createViewModel()
     vm.searchPlace("Lausanne")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
 
     assertFalse(vm.uiState.value.common.location.searchFailed)
   }
@@ -1375,7 +1439,7 @@ class MediaViewModelTest {
     circleWithPlaces(home)
     val vm = createViewModel()
     vm.selectPlace("home")
-    vm.selectPlace(lausanne)
+    vm.selectPlace(FoundPlace(lausanne))
 
     assertNull(vm.uiState.value.common.location.selectedPlaceId)
     assertEquals(lausanne, vm.uiState.value.common.location.pickedPlace)
@@ -1393,7 +1457,10 @@ class MediaViewModelTest {
   @Test
   fun uploadInProgressDisablesFormAndIgnoresSecondSubmission() {
     val uploadReply = CompletableDeferred<Unit>()
-    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers { uploadReply.await() }
+    coEvery { mediaRepo.addMedia(any(), any(), any()) } coAnswers
+        {
+          Result.success(uploadReply.await())
+        }
     val vm = readyViewModel()
 
     vm.uploadMedia()
@@ -1405,951 +1472,16 @@ class MediaViewModelTest {
     assertFalse(vm.uiState.value.common.isUploading)
   }
 
-  // ---------- add person ----------
-
-  @Test
-  fun onAddPersonOpensDialog() {
-    val vm = createViewModel()
-
-    vm.onAddPerson()
-
-    assertTrue(vm.uiState.value.common.isAddPersonOpen)
-  }
-
-  @Test
-  fun dismissAddPersonClosesDialogAndClearsDraft() {
-    val vm = createViewModel()
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne")
-    vm.setPersonLastName("Dupont")
-    vm.setPersonNickname("Nana")
-
-    vm.dismissAddPerson()
-
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertEquals("", vm.uiState.value.common.personFirstName)
-    assertEquals("", vm.uiState.value.common.personLastName)
-    assertEquals("", vm.uiState.value.common.personNickname)
-  }
-
-  @Test
-  fun addPersonSavesInCircleAndSelectsNewPerson() {
-    coEvery { circleRepo.getCircle("circle1") } returns Result.success(CareCircle(id = "circle1"))
-    val saved = Person(id = "person1", firstName = "Anne", lastName = "Dupont")
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
-    val vm = createViewModel()
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne")
-    vm.setPersonLastName("Dupont")
-
-    vm.addPerson()
-
-    coVerify(exactly = 1) {
-      circleRepo.addPerson("circle1", match { it.firstName == "Anne" && it.lastName == "Dupont" })
-    }
-    assertEquals(saved, vm.careCircle.value?.people?.get("person1"))
-    assertEquals(UiText.Dynamic("Anne"), vm.involvedOptions.value["person1"])
-    assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-  }
-
-  @Test
-  fun blankPersonNameDoesNotCallRepository() {
-    val vm = createViewModel()
-    vm.onAddPerson()
-    vm.setPersonFirstName("  ")
-
-    vm.addPerson()
-
-    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
-    assertEquals(
-        MediaViewModelErrorMessage.FIRST_NAME_REQUIRED.messageRes,
-        vm.uiState.value.common.errorMsgRes,
-    )
-    assertTrue(vm.uiState.value.common.isAddPersonOpen)
-  }
-
-  @Test
-  fun personNameWithDigitsIsRefusedWithErrorUnderTheFieldAndNotSaved() {
-    loadCircle(CareCircle(id = "circle1"))
-    val vm = createViewModel()
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne")
-    vm.setPersonNickname("Nana2")
-
-    val common = vm.uiState.value.common
-    assertEquals(UiText.Resource(R.string.inputErrorNameFormat), common.personNicknameError)
-    assertNull(common.personFirstNameError)
-    assertFalse(common.canAddPerson)
-
-    vm.addPerson()
-
-    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
-    assertEquals(
-        MediaViewModelErrorMessage.INVALID_PERSON_NAME.messageRes,
-        vm.uiState.value.common.errorMsgRes,
-    )
-  }
-
-  @Test
-  fun lastNameWithDigitsIsRefusedWithErrorUnderTheFieldAndNotSaved() {
-    loadCircle(CareCircle(id = "circle1"))
-    val vm = createViewModel()
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne")
-    vm.setPersonLastName("Smith2")
-
-    val common = vm.uiState.value.common
-    assertEquals(UiText.Resource(R.string.inputErrorNameFormat), common.personLastNameError)
-    assertFalse(common.canAddPerson)
-    assertFalse(common.arePersonNamesValid)
-
-    vm.addPerson()
-
-    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
-  }
-
-  @Test
-  fun unfinishedPersonNameShowsItsErrorOnlyOnceAddIsTapped() {
-    loadCircle(CareCircle(id = "circle1"))
-    val vm = createViewModel()
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne-")
-
-    assertNull(vm.uiState.value.common.personFirstNameError)
-    assertTrue(vm.uiState.value.common.canAddPerson)
-
-    vm.addPerson()
-
-    val common = vm.uiState.value.common
-    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
-    assertEquals(UiText.Resource(R.string.inputErrorNameFormat), common.personFirstNameError)
-    assertFalse(common.canAddPerson)
-    assertTrue(common.isAddPersonOpen)
-
-    vm.dismissAddPerson()
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne-")
-
-    assertNull(vm.uiState.value.common.personFirstNameError)
-  }
-
   @Test
   fun typedTextStopsAtEachFieldsMaxLength() {
     val vm = createViewModel()
 
     vm.setDescription("a".repeat(InputValidation.DESCRIPTION_MAX_LENGTH + 1))
     vm.setPlaceQuery("b".repeat(InputValidation.PLACE_QUERY_MAX_LENGTH + 1))
-    vm.setPersonFirstName("c".repeat(InputValidation.NAME_MAX_LENGTH + 1))
 
     val common = vm.uiState.value.common
     assertEquals(InputValidation.DESCRIPTION_MAX_LENGTH, common.description.length)
     assertEquals(InputValidation.PLACE_QUERY_MAX_LENGTH, common.location.query.length)
-    assertEquals(InputValidation.NAME_MAX_LENGTH, common.personFirstName.length)
-  }
-
-  @Test
-  fun descriptionIsSavedTrimmedAndWithoutControlCharacters() {
-    loadCircle(CareCircle(id = "circle1"))
-    val vm = readyViewModel(description = "  Beach\u0000 day\r\nwith Nana \n")
-
-    vm.uploadMedia()
-
-    assertEquals("Beach day\nwith Nana", captureUploadedItem().description)
-  }
-
-  @Test
-  fun failedAddPersonKeepsDraftAndReportsError() {
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.failure(IOException("offline"))
-    val vm = createViewModel()
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-
-    assertEquals(
-        MediaViewModelErrorMessage.COULD_NOT_ADD_PERSON.messageRes,
-        vm.uiState.value.common.errorMsgRes,
-    )
-    assertEquals("Anne", vm.uiState.value.common.personFirstName)
-    assertTrue(vm.uiState.value.common.isAddPersonOpen)
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-  }
-
-  @Test
-  fun addPersonWithoutLoadedCircleReportsRetryError() {
-    coEvery { circleRepo.getCircle(any()) } returns Result.failure(IOException("offline"))
-    val vm = createViewModel()
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-
-    assertEquals(
-        MediaViewModelErrorMessage.STILL_LOADING.messageRes,
-        vm.uiState.value.common.errorMsgRes,
-    )
-    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
-  }
-
-  @Test
-  fun successfulAddPersonSendsAndClearsAllDraftFields() {
-    loadCircle(CareCircle(id = "circle1"))
-    val saved = Person(id = "person1", firstName = "Anne", lastName = "Dupont", nickname = "Nana")
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
-    val vm = createViewModel()
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne")
-    vm.setPersonLastName("Dupont")
-    vm.setPersonNickname("Nana")
-
-    vm.addPerson()
-
-    coVerify(exactly = 1) {
-      circleRepo.addPerson(
-          "circle1",
-          match { it.firstName == "Anne" && it.lastName == "Dupont" && it.nickname == "Nana" },
-      )
-    }
-    assertEquals("", vm.uiState.value.common.personFirstName)
-    assertEquals("", vm.uiState.value.common.personLastName)
-    assertEquals("", vm.uiState.value.common.personNickname)
-    assertTrue("person1" in vm.uiState.value.common.shownIds)
-  }
-
-  @Test
-  fun addPersonInProgressKeepsDialogOpenAndIgnoresSecondSubmission() {
-    loadCircle(CareCircle(id = "circle1"))
-    val personReply = CompletableDeferred<Result<Person>>()
-    coEvery { circleRepo.addPerson(any(), any()) } coAnswers { personReply.await() }
-    val vm = createViewModel()
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-    assertTrue(vm.uiState.value.common.isAddingPerson)
-    assertFalse(vm.uiState.value.common.canAddPerson)
-    vm.dismissAddPerson()
-    assertTrue(vm.uiState.value.common.isAddPersonOpen)
-    assertEquals("Anne", vm.uiState.value.common.personFirstName)
-    vm.addPerson()
-    coVerify(exactly = 1) { circleRepo.addPerson(any(), any()) }
-
-    personReply.complete(Result.success(Person(id = "person1", firstName = "Anne")))
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-  }
-
-  @Test
-  fun addPersonFailureWithoutMessageUsesFallbackError() {
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.failure(IOException())
-    val vm = createViewModel()
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-
-    assertEquals(
-        MediaViewModelErrorMessage.COULD_NOT_ADD_PERSON.messageRes,
-        vm.uiState.value.common.errorMsgRes,
-    )
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-  }
-
-  @Test
-  fun thrownAddPersonFailureClearsSavingStateAndKeepsDraft() {
-    coEvery { circleRepo.addPerson(any(), any()) } throws IOException("broken")
-    val vm = createViewModel()
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-
-    assertEquals(
-        MediaViewModelErrorMessage.COULD_NOT_ADD_PERSON.messageRes,
-        vm.uiState.value.common.errorMsgRes,
-    )
-    assertEquals("Anne", vm.uiState.value.common.personFirstName)
-    assertTrue(vm.uiState.value.common.isAddPersonOpen)
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-  }
-
-  // ---------- add-person optional photo draft ----------
-
-  @Test
-  fun galleryDraftShowsPreviewAndClearsBusy() {
-    val file = folder.newFile("gallery-draft.jpg")
-    val vm = createViewModel(pictureReader = SelectedPictureReader { pickedImage(file) })
-    vm.onAddPerson()
-
-    assertTrue(vm.onOpenPersonGallery())
-    assertTrue(vm.uiState.value.common.isPersonPhotoBusy)
-    vm.onPersonGalleryResult("content://gallery/1")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-  }
-
-  @Test
-  fun cameraDraftShowsPreviewAndClearsBusy() {
-    val file = folder.newFile("camera-draft.jpg")
-    val camera = FakeCapturedPictureSource()
-    camera.files["content://capture/1"] = file
-    val requests = mutableListOf<String>()
-    val vm = createViewModel(capturedPictureSource = camera)
-    val collectJob =
-        CoroutineScope(testDispatcher).launch {
-          vm.personCaptureRequests.collect { requests += it }
-        }
-    vm.capturePersonPhoto(camera, saved = true)
-    collectJob.cancel()
-
-    assertEquals(listOf("content://capture/1"), requests)
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-  }
-
-  @Test
-  fun secondGalleryDraftReplacesPreviewAndDeletesTheFirstFile() {
-    val first = folder.newFile("first-draft.jpg")
-    val second = folder.newFile("second-draft.jpg")
-    val vm =
-        createViewModel(
-            pictureReader =
-                SelectedPictureReader { uri ->
-                  pickedImage(if (uri.endsWith("1")) first else second)
-                },
-        )
-    vm.choosePersonPhoto("content://gallery/1")
-    assertTrue(vm.onOpenPersonGallery())
-    vm.onPersonGalleryResult("content://gallery/2")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(second.path, vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(first.exists())
-    assertTrue(second.exists())
-  }
-
-  @Test
-  fun dismissAddPersonClearsPhotoDraftPreviewAndDeletesDraftFile() {
-    val file = folder.newFile("dismiss-draft.jpg")
-    val vm = createViewModel(pictureReader = SelectedPictureReader { pickedImage(file) })
-    vm.choosePersonPhoto("content://gallery/1")
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
-
-    vm.dismissAddPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertFalse(file.exists())
-  }
-
-  @Test
-  fun addPersonWithDraftCallsSetPhotoForTheNewPerson() {
-    loadCircle(CareCircle(id = "circle1"))
-    val file = folder.newFile("upload-draft.jpg")
-    val photos = FakePersonPhotoRepository()
-    val saved = Person(id = "person1", firstName = "Anne")
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
-    val vm =
-        createViewModel(
-            photoRepository = photos,
-            pictureReader = SelectedPictureReader { pickedImage(file) },
-        )
-    vm.choosePersonPhoto("content://gallery/1")
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(listOf("setPhoto circle1:person1"), photos.calls)
-    assertSame(file, photos.files.values.single())
-    assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertFalse(file.exists())
-  }
-
-  @Test
-  fun setPhotoThrowingStillClosesDialogTagsPersonAndSurfacesPhotoError() {
-    loadCircle(CareCircle(id = "circle1"))
-    val file = folder.newFile("throw-upload.jpg")
-    val photos = mockk<PersonPhotoRepository>()
-    coEvery { photos.setPhoto(any(), any(), any()) } throws IllegalStateException("boom")
-    val saved = Person(id = "person1", firstName = "Anne")
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
-    val vm =
-        createViewModel(
-            photoRepository = photos,
-            pictureReader = SelectedPictureReader { pickedImage(file) },
-        )
-    vm.choosePersonPhoto("content://gallery/1")
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertNull(vm.uiState.value.common.errorMsgRes)
-  }
-
-  @Test
-  fun addPersonWithoutDraftNeverCallsSetPhoto() {
-    loadCircle(CareCircle(id = "circle1"))
-    val photos = FakePersonPhotoRepository()
-    val saved = Person(id = "person1", firstName = "Anne")
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
-    val vm = createViewModel(photoRepository = photos)
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertTrue(photos.calls.isEmpty())
-    assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-  }
-
-  @Test
-  fun setPhotoFailureStillClosesDialogTagsPersonAndSurfacesPhotoError() {
-    loadCircle(CareCircle(id = "circle1"))
-    val file = folder.newFile("fail-upload.jpg")
-    val photos = FakePersonPhotoRepository().apply { error = PersonPhotoError.Network }
-    val saved = Person(id = "person1", firstName = "Anne")
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
-    val vm =
-        createViewModel(
-            photoRepository = photos,
-            pictureReader = SelectedPictureReader { pickedImage(file) },
-        )
-    vm.choosePersonPhoto("content://gallery/1")
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(listOf("setPhoto circle1:person1"), photos.calls)
-    assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertNull(vm.uiState.value.common.errorMsgRes)
-  }
-
-  @Test
-  fun personPhotoBusyGuardsIgnoreGalleryAndCameraWhileBusyOrClosed() {
-    val gate = CompletableDeferred<PickedImage>()
-    val file = folder.newFile("busy-guard.jpg")
-    val camera = FakeCapturedPictureSource()
-    var reads = 0
-    val vm =
-        createViewModel(
-            pictureReader =
-                SelectedPictureReader {
-                  reads++
-                  gate.await()
-                },
-            capturedPictureSource = camera,
-        )
-
-    assertFalse(vm.onOpenPersonGallery())
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-    assertTrue(camera.kept.isEmpty())
-
-    vm.onAddPerson()
-    assertTrue(vm.onOpenPersonGallery())
-    vm.onPersonGalleryResult("content://gallery/1")
-    assertTrue(vm.uiState.value.common.isPersonPhotoBusy)
-    assertFalse(vm.onOpenPersonGallery())
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-    assertTrue(camera.kept.isEmpty())
-
-    gate.complete(pickedImage(file))
-    testDispatcher.scheduler.advanceUntilIdle()
-    assertEquals(1, reads)
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-  }
-
-  @Test
-  fun personPhotoGuardsIgnoreResultsWhileAddingPerson() {
-    loadCircle(CareCircle(id = "circle1"))
-    val personReply = CompletableDeferred<Result<Person>>()
-    coEvery { circleRepo.addPerson(any(), any()) } coAnswers { personReply.await() }
-    val file = folder.newFile("while-adding.jpg")
-    val camera = FakeCapturedPictureSource()
-    camera.files["content://capture/1"] = file
-    val vm =
-        createViewModel(
-            pictureReader = SelectedPictureReader { pickedImage(file) },
-            capturedPictureSource = camera,
-        )
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne")
-    vm.addPerson()
-    assertTrue(vm.uiState.value.common.isAddingPerson)
-
-    assertFalse(vm.onOpenPersonGallery())
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-    assertTrue(camera.kept.isEmpty())
-    vm.onPersonGalleryResult("content://gallery/ignored")
-    vm.onPersonPictureCaptured("content://capture/1")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertTrue(camera.discarded.isEmpty())
-
-    personReply.complete(Result.success(Person(id = "person1", firstName = "Anne")))
-    testDispatcher.scheduler.advanceUntilIdle()
-  }
-
-  @Test
-  fun dismissedGalleryClearsBusyWithoutAPreview() {
-    val vm = createViewModel()
-    vm.onAddPerson()
-    assertTrue(vm.onOpenPersonGallery())
-    assertTrue(vm.uiState.value.common.isPersonPhotoBusy)
-
-    vm.onPersonGalleryResult(null)
-
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-  }
-
-  @Test
-  fun unavailableGalleryClearsBusyWithoutAMessage() {
-    val vm = createViewModel()
-    vm.onAddPerson()
-    assertTrue(vm.onOpenPersonGallery())
-
-    vm.onPersonGalleryUnavailable()
-
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-  }
-
-  @Test
-  fun galleryReadFailureExposesAnErrorThatCanBeCleared() {
-    val vm = createViewModel(pictureReader = SelectedPictureReader { throw IOException("bad") })
-    vm.onAddPerson()
-    assertTrue(vm.onOpenPersonGallery())
-    vm.onPersonGalleryResult("content://gallery/1")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-
-    vm.clearPersonPhotoErrorMsg()
-
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-  }
-
-  @Test
-  fun cancelledGalleryReadClearsBusyWithoutAMessage() {
-    val vm =
-        createViewModel(
-            pictureReader = SelectedPictureReader { throw CancellationException("stop") }
-        )
-    vm.onAddPerson()
-    assertTrue(vm.onOpenPersonGallery())
-    vm.onPersonGalleryResult("content://gallery/1")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-  }
-
-  @Test
-  fun takePersonPhotoFailureSetsPhotoErrorAndClearsBusy() {
-    val camera = FakeCapturedPictureSource().apply { failCreate = IOException("no file") }
-    val vm = createViewModel(capturedPictureSource = camera)
-    vm.onAddPerson()
-
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertTrue(camera.kept.isNotEmpty())
-  }
-
-  @Test
-  fun cancelledCameraCaptureClearsBusyAndKeepsNoPreview() {
-    val camera = FakeCapturedPictureSource()
-    val vm = createViewModel(capturedPictureSource = camera)
-    vm.capturePersonPhoto(camera, saved = false)
-
-    assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-  }
-
-  @Test
-  fun unavailableCameraSetsCameraErrorAndDiscardsCapture() {
-    val camera = FakeCapturedPictureSource()
-    val vm = createViewModel(capturedPictureSource = camera)
-    vm.onAddPerson()
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    vm.onPersonCameraUnavailable("content://capture/1")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(R.string.createProfileErrorCamera, vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-  }
-
-  @Test
-  fun unreadableCameraCaptureIsDiscardedWithPhotoError() {
-    val camera = FakeCapturedPictureSource().apply { failRead = true }
-    val vm = createViewModel(capturedPictureSource = camera)
-    vm.capturePersonPhoto(camera, saved = true)
-
-    assertEquals(R.string.createProfileErrorPhoto, vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-  }
-
-  @Test
-  fun secondCameraDraftReplacesPreviewAndDiscardsTheFirstCapture() {
-    val first = folder.newFile("cam-first.jpg")
-    val second = folder.newFile("cam-second.jpg")
-    val camera = FakeCapturedPictureSource()
-    camera.files["content://capture/1"] = first
-    camera.files["content://capture/2"] = second
-    val vm = createViewModel(capturedPictureSource = camera)
-    vm.capturePersonPhoto(camera, saved = true)
-    assertEquals(first.path, vm.uiState.value.common.personPhotoPreviewPath)
-
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-    vm.onPersonPictureCaptured("content://capture/2")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(second.path, vm.uiState.value.common.personPhotoPreviewPath)
-    assertEquals(listOf("content://capture/1"), camera.discarded)
-  }
-
-  @Test
-  fun setPhotoCannotPrepareStillClosesDialogAndSurfacesPrepareError() {
-    loadCircle(CareCircle(id = "circle1"))
-    val file = folder.newFile("cannot-prepare.jpg")
-    val photos = FakePersonPhotoRepository().apply { error = PersonPhotoError.CannotPreparePhoto }
-    val saved = Person(id = "person1", firstName = "Anne")
-    coEvery { circleRepo.addPerson(any(), any()) } returns Result.success(saved)
-    val vm =
-        createViewModel(
-            photoRepository = photos,
-            pictureReader = SelectedPictureReader { pickedImage(file) },
-        )
-    vm.choosePersonPhoto("content://gallery/1")
-    vm.setPersonFirstName("Anne")
-
-    vm.addPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(listOf("setPhoto circle1:person1"), photos.calls)
-    assertTrue("person1" in vm.uiState.value.common.shownIds)
-    assertFalse(vm.uiState.value.common.isAddPersonOpen)
-    assertEquals(
-        R.string.createProfileErrorCannotPreparePhoto,
-        vm.uiState.value.common.personPhotoErrorMsgRes,
-    )
-    assertNull(vm.uiState.value.common.errorMsgRes)
-  }
-
-  @Test
-  fun leavingTheScreenDiscardsAnOpenPersonPhotoDraft() {
-    val file = folder.newFile("cleared-draft.jpg")
-    val vm = createViewModel(pictureReader = SelectedPictureReader { pickedImage(file) })
-    vm.choosePersonPhoto("content://gallery/1")
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
-
-    val store = ViewModelStore()
-    ViewModelProvider(
-            store,
-            object : ViewModelProvider.Factory {
-              @Suppress("UNCHECKED_CAST")
-              override fun <T : ViewModel> create(modelClass: Class<T>): T = vm as T
-            },
-        )
-        .get(FakeMediaViewModel::class.java)
-    store.clear()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertFalse(file.exists())
-  }
-
-  @Test
-  fun dismissWhileCameraCaptureIsInFlightDiscardsThePreparedFile() {
-    val draft = folder.newFile("draft-before-second-shot.jpg")
-    val camera = FakeCapturedPictureSource()
-    camera.files["content://capture/1"] = draft
-    val vm = createViewModel(capturedPictureSource = camera)
-    vm.capturePersonPhoto(camera, saved = true)
-    assertEquals(draft.path, vm.uiState.value.common.personPhotoPreviewPath)
-
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-    assertEquals(listOf(null, "content://capture/1"), camera.kept)
-
-    vm.dismissAddPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(listOf("content://capture/2", "content://capture/1"), camera.discarded)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-  }
-
-  @Test
-  fun galleryResultAfterDialogClosedDoesNotSetAPreview() {
-    val file = folder.newFile("closed-dialog.jpg")
-    val vm = createViewModel(pictureReader = SelectedPictureReader { pickedImage(file) })
-    vm.onAddPerson()
-    vm.dismissAddPerson()
-
-    vm.onPersonGalleryResult("content://gallery/1")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-  }
-
-  @Test
-  fun dismissWhileCameraReadIsInFlightDiscardsTheCaptureWithoutAPreview() {
-    val file = folder.newFile("read-after-dismiss.jpg")
-    val camera = FakeCapturedPictureSource()
-    camera.files["content://capture/1"] = file
-    camera.readGate = CompletableDeferred()
-    val vm = createViewModel(capturedPictureSource = camera)
-    vm.onAddPerson()
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-    vm.onPersonPictureCaptured("content://capture/1")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    vm.dismissAddPerson()
-    camera.readGate?.complete(Unit)
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertEquals(listOf("content://capture/1"), camera.discarded)
-  }
-
-  @Test
-  fun galleryResultWithoutOpeningThePickerStillSetsAPreview() {
-    val file = folder.newFile("unrequested-gallery.jpg")
-    val gate = CompletableDeferred<PickedImage>()
-    val vm = createViewModel(pictureReader = SelectedPictureReader { gate.await() })
-    vm.onAddPerson()
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-
-    vm.onPersonGalleryResult("content://gallery/1")
-    assertTrue(vm.uiState.value.common.isPersonPhotoBusy)
-    gate.complete(pickedImage(file))
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-  }
-
-  @Test
-  fun choosingTheSameGalleryFileAgainKeepsIt() {
-    val file = folder.newFile("same-draft.jpg")
-    val vm = createViewModel(pictureReader = SelectedPictureReader { pickedImage(file) })
-    vm.choosePersonPhoto("content://gallery/1")
-    assertTrue(vm.onOpenPersonGallery())
-    vm.onPersonGalleryResult("content://gallery/1")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(file.path, vm.uiState.value.common.personPhotoPreviewPath)
-    assertTrue(file.exists())
-  }
-
-  @Test
-  fun captureResultAfterTheDialogClosedIsDiscarded() {
-    val file = folder.newFile("closed-capture.jpg")
-    val camera = FakeCapturedPictureSource()
-    camera.files["content://capture/1"] = file
-    val vm = createViewModel(capturedPictureSource = camera)
-    vm.onAddPerson()
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    vm.closeAddPersonDialog()
-    vm.onPersonPictureCaptured("content://capture/1")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-  }
-
-  @Test
-  fun cancellingMismatchedCaptureKeepsActiveCaptureBusy() {
-    val camera = FakeCapturedPictureSource()
-    val vm = createViewModel(capturedPictureSource = camera)
-    vm.onAddPerson()
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    vm.onPersonCaptureCancelled("content://capture/other")
-    vm.onPersonCameraUnavailable("content://capture/other")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertTrue(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertTrue(camera.discarded.isEmpty())
-    assertFalse(vm.onOpenPersonGallery())
-
-    vm.onPersonCaptureCancelled("content://capture/1")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertTrue(vm.onOpenPersonGallery())
-  }
-
-  @Test
-  fun unrequestedCaptureResultIsIgnored() {
-    val file = folder.newFile("late-capture.jpg")
-    val camera = FakeCapturedPictureSource()
-    camera.files["content://capture/1"] = file
-    val vm = createViewModel(capturedPictureSource = camera)
-    vm.onAddPerson()
-
-    vm.onPersonPictureCaptured("content://capture/1")
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-  }
-
-  @Test
-  fun galleryReadFinishingAfterDismissDeletesTheFileAndKeepsNoPreview() {
-    val gate = CompletableDeferred<PickedImage>()
-    val file = folder.newFile("late-gallery.jpg")
-    val vm = createViewModel(pictureReader = SelectedPictureReader { gate.await() })
-    vm.onAddPerson()
-    assertTrue(vm.onOpenPersonGallery())
-    vm.onPersonGalleryResult("content://gallery/1")
-
-    vm.dismissAddPerson()
-    gate.complete(pickedImage(file))
-    testDispatcher.scheduler.advanceUntilIdle()
-    vm.onAddPerson()
-
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertFalse(file.exists())
-  }
-
-  @Test
-  fun capturePreparedAfterDismissIsDiscardedAndNotRequested() {
-    val gate = CompletableDeferred<Unit>()
-    val camera = FakeCapturedPictureSource().apply { createGate = gate }
-    val requests = mutableListOf<String>()
-    val vm = createViewModel(capturedPictureSource = camera)
-    val collectJob =
-        CoroutineScope(testDispatcher).launch {
-          vm.personCaptureRequests.collect { requests += it }
-        }
-    vm.onAddPerson()
-    vm.onTakePersonPhoto()
-
-    vm.dismissAddPerson()
-    gate.complete(Unit)
-    testDispatcher.scheduler.advanceUntilIdle()
-    collectJob.cancel()
-
-    assertTrue(requests.isEmpty())
-    assertEquals(listOf("content://capture/1"), camera.discarded)
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-  }
-
-  @Test
-  fun addPersonIsIgnoredWhileThePhotoIsBusy() {
-    loadCircle(CareCircle(id = "circle1"))
-    val vm = createViewModel()
-    vm.onAddPerson()
-    vm.setPersonFirstName("Anne")
-    assertTrue(vm.onOpenPersonGallery())
-
-    vm.addPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-
-    assertFalse(vm.uiState.value.common.isAddingPerson)
-    assertTrue(vm.uiState.value.common.isAddPersonOpen)
-    coVerify(exactly = 0) { circleRepo.addPerson(any(), any()) }
-  }
-
-  @Test
-  fun personPhotoCancelAndDiscardFailuresStayQuiet() {
-    val camera = FakeCapturedPictureSource()
-    val vm = createViewModel(capturedPictureSource = camera)
-    vm.capturePersonPhoto(camera, saved = true)
-    vm.dismissAddPerson()
-    testDispatcher.scheduler.advanceUntilIdle()
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-
-    vm.onAddPerson()
-    camera.failCreate = CancellationException("stop")
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-
-    camera.failCreate = null
-    camera.failReadWith = CancellationException("stop")
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-    vm.onPersonPictureCaptured("content://capture/2")
-    testDispatcher.scheduler.advanceUntilIdle()
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertNull(vm.uiState.value.common.personPhotoPreviewPath)
-
-    camera.failReadWith = null
-    camera.failDiscard = CancellationException("stop")
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-    vm.onPersonCaptureCancelled("content://capture/3")
-    testDispatcher.scheduler.advanceUntilIdle()
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertTrue(camera.discarded.contains("content://capture/3"))
-
-    camera.failDiscard = IOException("busy")
-    vm.onTakePersonPhoto()
-    testDispatcher.scheduler.advanceUntilIdle()
-    vm.onPersonCaptureCancelled("content://capture/4")
-    testDispatcher.scheduler.advanceUntilIdle()
-    assertFalse(vm.uiState.value.common.isPersonPhotoBusy)
-    assertNull(vm.uiState.value.common.personPhotoErrorMsgRes)
-    assertTrue(camera.discarded.contains("content://capture/4"))
   }
 
   // ---------- hooks supplied by the subclass ----------
@@ -2427,11 +1559,8 @@ private class FakeMediaViewModel(
     circleRepo: CareCircleRepository,
     activeCircleRepo: ActiveCircleRepository,
     placeRepo: PlaceSearchRepository,
-    photoRepository: PersonPhotoRepository,
-    pictureReader: SelectedPictureReader,
-    capturedPictureSource: CapturedPictureSource,
     cleanupScope: CoroutineScope,
-    ioDispatcher: CoroutineDispatcher,
+    clock: Clock,
     private val requiresContent: Boolean = true,
 ) :
     MediaViewModel<FakeMediaUIState>(
@@ -2442,20 +1571,12 @@ private class FakeMediaViewModel(
         circleRepo = circleRepo,
         activeCircleRepo = activeCircleRepo,
         placeRepo = placeRepo,
-        photoRepository = photoRepository,
-        pictureReader = pictureReader,
-        capturedPictureSource = capturedPictureSource,
         cleanupScope = cleanupScope,
-        ioDispatcher = ioDispatcher,
+        clock = clock,
     ) {
 
   fun setContent(file: File) {
     _uiState.update { it.copy(contentFile = file) }
-  }
-
-  /** Closes the add-person dialog through the subclass's own state, skipping the draft cleanup. */
-  fun closeAddPersonDialog() {
-    _uiState.update { it.copy(common = it.common.copy(isAddPersonOpen = false)) }
   }
 
   override fun checkContent(state: FakeMediaUIState): Int? =

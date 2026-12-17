@@ -115,6 +115,14 @@ ViewModels have no `Context`, so they MUST NOT hold translated text. They expose
 
 Replace `Name` with the screen name.
 
+### Screen titles and top navigation
+
+- Screen titles are localized and centered when shown. Use `DisplayCaregiverTitle` or `DisplayPatientTitle` for the role; these helpers provide the shared primary color, typography and spacing. Do not duplicate the screen title in the body when it is already in the top bar.
+- Top-level destinations (the screens reached directly from the bottom navigation) use `CenterAlignedTopAppBar` with the role's title helper. They have no back arrow or Cancel/Go back action row.
+- Other caregiver and patient screens that can be left use `CancelTopBar` in `Scaffold.topBar`. It places `TopNavigationMenu` above the centered role-specific title.
+- Choose the action label by what leaving the screen does: `TopNavigationAction.CANCEL` for an unfinished form or upload, `TopNavigationAction.GO_BACK` when it simply returns to the previous screen, and `TopNavigationAction.SIGN_OUT` when the screen should let the user sign out. `TopNavigationMenu` owns the back arrow, action text and divider; do not rebuild them in a screen.
+- Onboarding keeps its heading below `AmberHeader` and uses `TopNavigationMenu` for the navigation action; profile creation uses `SIGN_OUT`. `CancelTopBar` can hide the title during active guidance or while the role is unknown, and can hide the navigation action during account deletion.
+
 | Thing     | File               | Identifier                                                                       |
 |-----------|--------------------|----------------------------------------------------------------------------------|
 | Screen    | `Name.kt`          | `fun NameScreen(...)`                                                            |
@@ -131,7 +139,14 @@ An example of a valid testTag is: `object UploadPictureTestTags { const val butt
 - Preview: even if there is no Content split, add a preview. They can be run through the emulator. All screens and all helper function place inside a *Utils.kt must have a preview.
 - Collect ViewModel state with `collectAsStateWithLifecycle()`, NEVER `collectAsState()`.
 - ALL functions (composables and helpers) MUST have default values for every parameter.
-- Apply MVVM principle. The UI is never in charge of the logic. 
+- Apply MVVM principle. The UI is never in charge of the logic.
+
+### Loading
+- While a screen loads, MUST show only what will not change (fixed top bar / scaffold title when it does not depend on data) and a loading indicator. MUST NOT show text or content that will change or disappear once the data arrives (for example "Hello!" before the name, "No … yet" before a list loads, or a calendar that is then replaced by invitation buttons).
+- Text that includes loaded data (a name, a circle) MUST wait for that data. A fallback such as "this person" is only for when the data is missing or failed to load, never while the load is still in flight.
+- A "nothing here" message MUST show only once the load is done and found nothing.
+- A screen that depends on the role MUST wait for the role before drawing anything role-specific. MUST NOT guess the role (for example defaulting to patient chrome).
+- Prefer a sealed `Loading` UI state (or an explicit loading flag) with `CircularProgressIndicator`, as on Board of people and Saved places. Content that only appears after loading (for example calendar day dots) may stay as it is.
 
 ## Helpers and reuse
 
@@ -160,5 +175,6 @@ Run through this list on every UI change. Fix violations before reporting the ta
 - [ ] Naming follows `NameScreen` / `NameViewModel` / `NameUIState` / `NameTestTags`.
 - [ ] A ViewModel exists for the screen (even if minimal).
 - [ ] `collectAsStateWithLifecycle()` is used.
-- [ ] No top bar on `TopLevelDestination` screens.
+- [ ] Top-level destinations have a centered title bar without a back/Cancel row; other screens use the shared top navigation and title pattern, with documented state-specific exceptions.
 - [ ] Figma status mentioned to the user if the screen changed.
+- [ ] Loading: no flickering placeholders; empty/fallback copy only after load; role chrome waits for the role.

@@ -3,6 +3,7 @@
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.patient
 
@@ -65,6 +66,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
@@ -943,8 +945,9 @@ class PatientUtilsTest {
   }
 
   @Test
-  fun darkPreview_showsThePatientButtons() {
-    composeTestRule.setContent { DisplayPatientButtonsDarkPreview() }
+  @Config(qualifiers = "night")
+  fun buttonsPreview_inDarkMode_showsThePatientButtons() {
+    composeTestRule.setContent { DisplayPatientButtonsPreview() }
 
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON).assertExists()
     composeTestRule.onNodeWithTag(PatientUtilsTestTags.BUTTON_WITH_ICON).assertExists()

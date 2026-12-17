@@ -1,11 +1,12 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.pictures
 
@@ -55,16 +56,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.github.se.amber.R
-import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialog
-import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags.SELECT_DATE
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags.UPLOAD_BUTTON
+import com.github.se.amber.ui.common.location.DisplayLocation
+import com.github.se.amber.ui.common.people.AddPersonViewModel
 import com.github.se.amber.ui.media.CameraConsentDialog
 import com.github.se.amber.ui.media.CameraSettingsDialog
 import com.github.se.amber.ui.media.rememberCameraActions
@@ -90,7 +91,6 @@ import com.github.se.amber.ui.utils.openAppSettings
 import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
 import com.github.se.amber.ui.utils.rememberPermissionAnswer
 import java.io.File
-import java.time.LocalDate
 
 /** Test tags used by the caregiver Upload Picture components. */
 object UploadPictureScreenTestTags {
@@ -110,6 +110,7 @@ object UploadPictureScreenTestTags {
  * Displays the picture upload screen.
  *
  * @param viewModel The view model that manages the screen state and actions.
+ * @param addPersonViewModel The view model that owns the add-person dialog draft.
  * @param onUpload The callback invoked after the upload action is requested.
  * @param goBack The callback invoked when the user cancels the upload.
  */
@@ -117,12 +118,15 @@ object UploadPictureScreenTestTags {
 @Composable
 fun UploadPictureScreen(
     viewModel: UploadPictureViewModel = viewModel(factory = UploadPictureViewModel.Factory),
+    addPersonViewModel: AddPersonViewModel = viewModel(),
     onUpload: () -> Unit = {},
     goBack: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
+  val isLoadingPeople by viewModel.isLoadingPeople.collectAsStateWithLifecycle()
   val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
+  val circle by viewModel.careCircle.collectAsStateWithLifecycle()
   val hasPicture = uiState.pictureFile != null
   // Configuration-aware resources, so the texts follow the app language
   val resources = LocalResources.current
@@ -176,6 +180,9 @@ fun UploadPictureScreen(
         MediaEvent.Uploaded -> currentOnUpload()
       }
     }
+  }
+  LaunchedEffect(addPersonViewModel) {
+    addPersonViewModel.personAdded.collect { viewModel.onPersonAdded(it) }
   }
   LaunchedEffect(camera) { viewModel.cameraRequests.collect(camera.openCamera) }
 
@@ -268,7 +275,8 @@ fun UploadPictureScreen(
               options = options.mapValues { (_, label) -> label.asString(resources) },
               shownIds = uiState.common.shownIds,
               toggleShownId = viewModel::toggleShownId,
-              onAddPerson = viewModel::onAddPerson,
+              onAddPerson = addPersonViewModel::onAddPerson,
+              isLoading = isLoadingPeople,
           )
 
           DisplayLocation(
@@ -282,7 +290,7 @@ fun UploadPictureScreen(
 
           DisplayScrollableDatePicker(
               modifier = Modifier.testTag(SELECT_DATE),
-              initialDate = uiState.common.date ?: MemoryDate(LocalDate.now().year),
+              initialDate = uiState.common.date ?: viewModel.defaultDate,
               onDateSelected = viewModel::setDate,
           )
         }
@@ -307,8 +315,8 @@ fun UploadPictureScreen(
   )
 
   AddPersonDialog(
-      common = uiState.common,
-      viewModel = viewModel,
+      viewModel = addPersonViewModel,
+      circle = circle,
       resources = resources,
   )
 

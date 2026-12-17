@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -15,12 +16,13 @@ import com.github.se.amber.R
 import com.github.se.amber.model.media.AudioRecordingState
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -42,20 +44,24 @@ class UploadAudioTest {
   @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
   private lateinit var viewModel: UploadAudioViewModel
+  private lateinit var addPersonViewModel: com.github.se.amber.ui.common.people.AddPersonViewModel
   private val state = MutableStateFlow(UploadAudioUIState())
 
   @Before
   fun setUp() {
-    viewModel = mockk(relaxed = true)
     state.value = UploadAudioUIState()
-    every { viewModel.uiState } returns state
-    every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-    every { viewModel.events } returns emptyFlow()
+    viewModel = mockk<UploadAudioViewModel>(relaxed = true).stubScreenState(state)
+    addPersonViewModel = stubAddPersonViewModel()
   }
 
   private fun launchScreen(onUpload: () -> Unit = {}) {
-    composeTestRule.setContent { UploadAudioScreen(viewModel = viewModel, onUpload = onUpload) }
+    composeTestRule.setContent {
+      UploadAudioScreen(
+          viewModel = viewModel,
+          addPersonViewModel = addPersonViewModel,
+          onUpload = onUpload,
+      )
+    }
     composeTestRule.waitForIdle()
   }
 

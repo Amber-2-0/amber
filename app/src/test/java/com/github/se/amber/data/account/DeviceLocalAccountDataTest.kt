@@ -1,15 +1,16 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor (Agent).
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.account
 
 import coil3.ImageLoader
 import coil3.memory.MemoryCache
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.media.MediaRepository
 import com.github.se.amber.data.media.image.MediaImageMemory
 import com.github.se.amber.data.media.picture.FakePersonPhotoRepository
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.media.MediaRepository
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FirebaseFirestore
 import io.mockk.coEvery
@@ -65,7 +66,11 @@ class DeviceLocalAccountDataTest {
 
   @Before
   fun setUp() {
-    coEvery { mediaRepository.clearLocalMedia() } answers { calls += "clearMedia" }
+    coEvery { mediaRepository.clearLocalMedia() } answers
+        {
+          calls += "clearMedia"
+          Result.success(Unit)
+        }
     every { memoryCache.clear() } answers { calls += "clearMemory" }
     // deleting files calls no mock: sign-out is what must come after it
     coEvery { authRepository.signOut() } answers
@@ -155,7 +160,7 @@ class DeviceLocalAccountDataTest {
   fun aFailedStepStillRunsTheOthersAndEveryFailureIsReported() {
     val mediaFailure = IOException("Media left")
     val signOutFailure = IllegalStateException("Still signed in")
-    coEvery { mediaRepository.clearLocalMedia() } throws mediaFailure
+    coEvery { mediaRepository.clearLocalMedia() } returns Result.failure(mediaFailure)
     coEvery { authRepository.signOut() } returns Result.failure(signOutFailure)
 
     val error = assertThrows(IOException::class.java) { runBlocking { localData.clear() } }
@@ -225,6 +230,7 @@ class DeviceLocalAccountDataTest {
           clearing.complete(Unit)
           mayFinish.await()
           calls += "clearMedia"
+          Result.success(Unit)
         }
     val job = launch(Dispatchers.Default) { localData.clear() }
 

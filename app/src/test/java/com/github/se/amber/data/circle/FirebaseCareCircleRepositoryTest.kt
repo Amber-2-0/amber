@@ -1,11 +1,13 @@
 // Written by Neha Chakraborty and Claude Code
 // Modified by MeiliV, with assistance from OpenAI Codex
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.circle
 
 import com.github.se.amber.data.connectivity.FakeConnectivityMonitor
+import com.github.se.amber.data.helpers.WriteFailure
+import com.github.se.amber.data.helpers.WriteKind
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
@@ -391,6 +393,28 @@ class FirebaseCareCircleRepositoryTest {
     assertSame(source, (error as CareCircleError.Unknown).source)
   }
 
+  @Test
+  fun getCircle_mapsEveryFirestoreCodeAsBefore() = runTest {
+    for (code in FirebaseFirestoreException.Code.entries - FirebaseFirestoreException.Code.OK) {
+      stubFailure(FirebaseFirestoreException("failed", code))
+
+      val error = repository.getCircle(circleId).exceptionOrNull()
+
+      val expected =
+          when (code) {
+            FirebaseFirestoreException.Code.NOT_FOUND -> CareCircleError.NotFound::class
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                CareCircleError.PermissionDenied::class
+            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                CareCircleError.NotAuthenticated::class
+            FirebaseFirestoreException.Code.UNAVAILABLE,
+            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> CareCircleError.Network::class
+            else -> CareCircleError.Unknown::class
+          }
+      assertEquals(code.name, expected, error?.let { it::class })
+    }
+  }
+
   private fun stubPersonWrite(writtenPerson: CapturingSlot<Person>) {
     every { circles.document() } returns mockk { every { id } returns "person-789" }
     every { circleDocument.update(any<FieldPath>(), capture(writtenPerson)) } returns
@@ -478,13 +502,13 @@ class FirebaseCareCircleRepositoryTest {
     every { circleDocument.update(any<FieldPath>(), any()) } returns pending.task
 
     assertTrue(repository.addPlace(circleId, home).isSuccess)
-    assertEquals(emptyList<PlaceWriteFailure>(), failures)
+    assertEquals(emptyList<WriteFailure<CareCircleError>>(), failures)
 
     pending.setException(
         FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
     )
     assertEquals(
-        listOf(PlaceWriteFailure("place-1", PlaceWrite.ADD, CareCircleError.PermissionDenied)),
+        listOf(WriteFailure("place-1", WriteKind.ADD, CareCircleError.PermissionDenied)),
         failures,
     )
   }
@@ -509,11 +533,11 @@ class FirebaseCareCircleRepositoryTest {
 
     assertEquals(
         listOf(
-            PlaceWriteFailure("place-1", PlaceWrite.ADD, CareCircleError.NotFound),
-            PlaceWriteFailure(home.id, PlaceWrite.UPDATE, CareCircleError.NotFound),
-            PlaceWriteFailure(home.id, PlaceWrite.DELETE, CareCircleError.NotFound),
-            PlaceWriteFailure(home.id, PlaceWrite.DELETE, CareCircleError.NotFound),
-            PlaceWriteFailure(home.id, PlaceWrite.DELETE, CareCircleError.Unknown(source)),
+            WriteFailure("place-1", WriteKind.ADD, CareCircleError.NotFound),
+            WriteFailure(home.id, WriteKind.UPDATE, CareCircleError.NotFound),
+            WriteFailure(home.id, WriteKind.DELETE, CareCircleError.NotFound),
+            WriteFailure(home.id, WriteKind.DELETE, CareCircleError.NotFound),
+            WriteFailure(home.id, WriteKind.DELETE, CareCircleError.Unknown(source)),
         ),
         failures,
     )
@@ -628,8 +652,8 @@ class FirebaseCareCircleRepositoryTest {
   }
 
   /** Collects [FirebaseCareCircleRepository.writeFailures] from now on, without delay. */
-  private fun TestScope.collectFailures(): List<PlaceWriteFailure> {
-    val failures = mutableListOf<PlaceWriteFailure>()
+  private fun TestScope.collectFailures(): List<WriteFailure<CareCircleError>> {
+    val failures = mutableListOf<WriteFailure<CareCircleError>>()
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
       repository.writeFailures.toList(failures)
     }

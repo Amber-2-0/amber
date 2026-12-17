@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -8,17 +9,30 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.calendar.toEpochMillis
+import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.GeoLocation
+import com.github.se.amber.model.user.Person
+import com.github.se.amber.model.user.UserProfile
+import com.github.se.amber.ui.calendar.SignedInCircle.Companion.CIRCLE
+import com.github.se.amber.ui.calendar.SignedInCircle.Companion.PATIENT
+import com.github.se.amber.ui.calendar.SignedInCircle.Companion.UID
 import com.github.se.amber.ui.calendar.repeat.recurrenceRhythm
+import com.github.se.amber.ui.common.people.unknownMemberLabel
 import com.github.se.amber.ui.utils.UiText
+import io.mockk.coEvery
+import io.mockk.coVerify
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -49,13 +63,16 @@ class AppointmentDetailsViewModelTest {
   }
 
   private fun signedInViewModel(
-      initialState: AppointmentDetailsUIState = AppointmentDetailsUIState()
+      initialState: AppointmentDetailsUIState = AppointmentDetailsUIState(),
+      clock: Clock = Clock.systemDefaultZone(),
   ) =
       AppointmentDetailsViewModel(
               initialState = initialState,
               authRepo = { signedIn.authRepo },
               profileRepo = { signedIn.profileRepo },
               activeCircleRepo = { signedIn.activeCircleRepo },
+              careCircleRepo = { signedIn.careCircleRepo },
+              clock = clock,
           )
           .also { viewModels += it }
 
@@ -98,17 +115,17 @@ class AppointmentDetailsViewModelTest {
 
   @Test
   fun showAppointmentReplacesTheState() {
-    val viewModel = signedInViewModel(initialState = filledState)
-    viewModel.showAppointment(appointment, zone)
+    val viewModel = signedInViewModel(initialState = filledState, clock = Clock.system(zone))
+    viewModel.showAppointment(appointment)
     assertEquals(stateOf(appointment), viewModel.uiState.value)
   }
 
+  // The appointment starts at 10:00 in Zurich (UTC+1), which is 18:00 in Tokyo (UTC+9).
   @Test
-  fun showAppointmentShowsItInThePhonesZoneByDefault() {
-    val viewModel = signedInViewModel()
-    val inPhoneZone = appointment.copy(startAt = start.toEpochMillis(ZoneId.systemDefault()))
-    viewModel.showAppointment(inPhoneZone)
-    assertEquals(start, viewModel.uiState.value.start)
+  fun showAppointmentShowsItInTheZoneOfTheClock() {
+    val viewModel = signedInViewModel(clock = Clock.system(ZoneId.of("Asia/Tokyo")))
+    viewModel.showAppointment(appointment)
+    assertEquals(start.plusHours(8), viewModel.uiState.value.start)
   }
 
   @Test
@@ -178,6 +195,142 @@ class AppointmentDetailsViewModelTest {
   @Test
   fun aBlankNoteGivesNoText() {
     assertEquals(null, stateOf(appointment.copy(notes = "  ")).notes)
+  }
+
+  @Test
+  fun showAppointmentLoadsAttendeeNames() = runTest {
+    val other = "caregiver2"
+    stubAttendeeCircle(UID, PATIENT, other)
+    stubMemberProfile(UID, "Alex")
+    stubMemberProfile(other, "Blake")
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID, other)))
+    advanceUntilIdle()
+
+    assertEquals(
+        listOf(UiText.Dynamic("Alex"), UiText.Dynamic("Blake")),
+        viewModel.uiState.value.attendeeNames,
+    )
+  }
+
+  @Test
+  fun showAppointmentLeavesAttendeeNamesEmptyWhenThereAreNone() = runTest {
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(appointment.copy(attendeeIds = emptyList()))
+    advanceUntilIdle()
+    assertEquals(emptyList<UiText>(), viewModel.uiState.value.attendeeNames)
+    coVerify(exactly = 0) { signedIn.careCircleRepo.getCircle(any()) }
+  }
+
+  @Test
+  fun showAppointmentKeepsAttendeeNamesNullWhileTheyLoad() = runTest {
+    val circleReady = CompletableDeferred<Result<CareCircle>>()
+    coEvery { signedIn.careCircleRepo.getCircle(CIRCLE) } coAnswers { circleReady.await() }
+    stubMemberProfile(UID, "Alex")
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID)))
+    assertNull(viewModel.uiState.value.attendeeNames)
+    circleReady.complete(
+        Result.success(
+            CareCircle(id = CIRCLE, patientId = PATIENT, memberIds = listOf(UID, PATIENT))
+        )
+    )
+    advanceUntilIdle()
+    assertEquals(listOf(UiText.Dynamic("Alex")), viewModel.uiState.value.attendeeNames)
+  }
+
+  @Test
+  fun showAppointmentLabelsAMemberWhoseProfileCannotBeRead() = runTest {
+    val other = "caregiver2"
+    stubAttendeeCircle(UID, PATIENT, other)
+    stubMemberProfile(UID, "Alex")
+    coEvery { signedIn.profileRepo.getProfile(other) } returns
+        Result.failure(RuntimeException("gone"))
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID, other)))
+    advanceUntilIdle()
+
+    assertEquals(
+        listOf(UiText.Dynamic("Alex"), unknownMemberLabel(1)),
+        viewModel.uiState.value.attendeeNames,
+    )
+  }
+
+  @Test
+  fun showAppointmentFallsBackToUnknownLabelsWhenTheCircleCannotBeRead() = runTest {
+    coEvery { signedIn.careCircleRepo.getCircle(CIRCLE) } returns
+        Result.failure(RuntimeException("offline"))
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID)))
+    advanceUntilIdle()
+    assertEquals(listOf(unknownMemberLabel(1)), viewModel.uiState.value.attendeeNames)
+    coVerify { signedIn.careCircleRepo.getCircle(CIRCLE) }
+  }
+
+  @Test
+  fun showAppointmentFallsBackToUnknownLabelsWhenReadingTheCircleThrows() = runTest {
+    coEvery { signedIn.careCircleRepo.getCircle(CIRCLE) } throws RuntimeException("boom")
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID)))
+    advanceUntilIdle()
+    assertEquals(listOf(unknownMemberLabel(1)), viewModel.uiState.value.attendeeNames)
+    coVerify { signedIn.careCircleRepo.getCircle(CIRCLE) }
+  }
+
+  @Test
+  fun showAppointmentSkipsBlankAttendeeIds() = runTest {
+    stubAttendeeCircle(UID, PATIENT)
+    stubMemberProfile(UID, "Alex")
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf("  ", UID, "")))
+    advanceUntilIdle()
+
+    assertEquals(listOf(UiText.Dynamic("Alex")), viewModel.uiState.value.attendeeNames)
+  }
+
+  @Test
+  fun showAppointmentFallsBackToUnknownLabelsWithoutASignedInUser() = runTest {
+    signedIn.signOut()
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID)))
+    advanceUntilIdle()
+    assertEquals(listOf(unknownMemberLabel(1)), viewModel.uiState.value.attendeeNames)
+    coVerify(exactly = 0) { signedIn.careCircleRepo.getCircle(any()) }
+  }
+
+  @Test
+  fun showAppointmentDoesNotKeepNamesFromAPreviousAppointment() = runTest {
+    val other = "caregiver2"
+    val circleReady = CompletableDeferred<Result<CareCircle>>()
+    coEvery { signedIn.careCircleRepo.getCircle(CIRCLE) } coAnswers { circleReady.await() }
+    stubMemberProfile(UID, "Alex")
+    stubMemberProfile(other, "Blake")
+    val viewModel = signedInViewModel()
+    viewModel.showAppointment(appointment.copy(id = "a1", attendeeIds = listOf(UID, other)))
+    viewModel.showAppointment(appointment.copy(id = "a2", attendeeIds = emptyList()))
+    circleReady.complete(
+        Result.success(
+            CareCircle(id = CIRCLE, patientId = PATIENT, memberIds = listOf(UID, PATIENT, other))
+        )
+    )
+    advanceUntilIdle()
+    assertEquals(emptyList<UiText>(), viewModel.uiState.value.attendeeNames)
+  }
+
+  private fun stubAttendeeCircle(vararg memberIds: String) {
+    coEvery { signedIn.careCircleRepo.getCircle(CIRCLE) } returns
+        Result.success(CareCircle(id = CIRCLE, patientId = PATIENT, memberIds = memberIds.toList()))
+  }
+
+  private fun stubMemberProfile(uid: String, firstName: String) {
+    coEvery { signedIn.profileRepo.getProfile(uid) } returns
+        Result.success(
+            UserProfile(
+                uid = uid,
+                circleIds = listOf(CIRCLE),
+                person = Person(id = uid, firstName = firstName),
+            )
+        )
   }
 
   @Test

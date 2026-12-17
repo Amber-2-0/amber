@@ -1,4 +1,5 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.model.media
 
@@ -20,15 +21,17 @@ enum class SendState {
   /**
    * Won't be sent again on its own: retrying can't help (e.g. permission denied, or its file is
    * missing), or its send failed too many times in a row (10; a run the system stops doesn't
-   * count). The user can retry it ([MediaRepository.retrySend]) or discard it
-   * ([MediaRepository.discardUnsent]).
+   * count). The user can retry it ([com.github.se.amber.data.media.MediaRepository.retrySend]) or
+   * discard it ([com.github.se.amber.data.media.MediaRepository.discardUnsent]).
    */
   FAILED,
 }
 
 /**
- * A media added on this phone and not in Firebase yet, as [MediaRepository.observeOutbox] shows it.
- * Its file, if it has one, is available through [MediaRepository.getFile], like a sent media's.
+ * A media added on this phone and not in Firebase yet, as
+ * [com.github.se.amber.data.media.MediaRepository.observeOutbox] shows it. Its file, if it has one,
+ * is available through [com.github.se.amber.data.media.MediaRepository.getFile], like a sent
+ * media's.
  *
  * @property item the media's metadata, as it will be written to Firestore.
  * @property state how far its send has got.

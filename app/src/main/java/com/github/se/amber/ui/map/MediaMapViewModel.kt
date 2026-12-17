@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
@@ -25,6 +26,8 @@ import com.github.se.amber.data.location.MediaLocationRepository
 import com.github.se.amber.data.location.MediaLocationRepositoryProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
+import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.MediaRepositoryProvider
 import com.github.se.amber.data.media.audio.AudioPlayer
 import com.github.se.amber.data.media.audio.AudioPlayerProvider
 import com.github.se.amber.data.profile.ProfileRepository
@@ -42,16 +45,12 @@ import com.github.se.amber.model.location.nearby
 import com.github.se.amber.model.location.pointOrNull
 import com.github.se.amber.model.location.toGeoLocation
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.validation.InputValidation
+import com.github.se.amber.ui.common.location.LocationField
 import com.github.se.amber.ui.common.seeMedias.audios.AudioPlaybackController
 import com.github.se.amber.ui.media.audio.AudioPlaybackState
-import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -170,17 +169,18 @@ sealed interface MapRecenterAction {
 }
 
 /**
- * Search field state, including the floating suggestions before a place is selected.
+ * Search field state, including the floating suggestions before a place is selected. All but
+ * [cameraTarget] come from the map's [LocationField].
  *
- * [hasSearched] distinguishes an empty result from a query that has not been sent yet. Selecting
- * [selectedPlace] closes the suggestion popup while keeping its name in [query].
+ * A long enough [query] that is neither [isSearching] nor [searchFailed] has been looked up, so
+ * empty [suggestions] mean no place was found. Selecting [selectedPlace] closes the suggestion
+ * popup while keeping its name in [query].
  *
  * @param query Current text shown in the search field.
  * @param suggestions Places returned for the current query, each with its address.
  * @param selectedPlace Place chosen by the user, if any.
- * @param isSearching Whether a place lookup is in progress.
+ * @param isSearching Whether a place lookup is waiting or in progress.
  * @param searchFailed Whether the latest lookup failed and can be retried.
- * @param hasSearched Whether a lookup completed, allowing an empty result to be shown.
  * @param cameraTarget Selected place the camera still has to move to; null once handled.
  */
 data class MapPlaceSearchState(
@@ -189,7 +189,6 @@ data class MapPlaceSearchState(
     val selectedPlace: GeoLocation? = null,
     val isSearching: Boolean = false,
     val searchFailed: Boolean = false,
-    val hasSearched: Boolean = false,
     val cameraTarget: GeoLocation? = null,
 )
 
@@ -204,8 +203,6 @@ internal const val MAP_LOCATION_STOP_DELAY_MILLIS = 5_000L
  * change the street.
  */
 internal const val ADDRESS_LOOKUP_MIN_DISTANCE_METERS = 15.0
-
-internal const val MAP_PLACE_SEARCH_DELAY_MILLIS = 300L
 
 /**
  * Loads the pins of the signed-in user's active care circle, patient or caregiver, and keeps them
@@ -230,15 +227,14 @@ class MediaMapViewModel(
     private val profileRepository: ProfileRepository = ProfileRepositoryProvider.default.repository,
     private val activeCircleRepository: ActiveCircleRepository =
         ActiveCircleRepositoryProvider.default.repository,
-    connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.monitor,
+    connectivityMonitor: ConnectivityMonitor = ConnectivityMonitorProvider.default.monitor,
     private val locationUpdatesRepository: LocationUpdatesRepository =
         LocationUpdatesRepositoryProvider.default.repository,
-    private val placeSearchRepository: PlaceSearchRepository =
-        PlaceSearchRepositoryProvider.default.repository,
+    placeSearchRepository: PlaceSearchRepository = PlaceSearchRepositoryProvider.default.repository,
     private val circleRepository: CareCircleRepository =
         CareCircleRepositoryProvider.default.repository,
-    mediaRepository: MediaRepository = MediaRepositoryProvider.repository,
-    audioPlayer: AudioPlayer = AudioPlayerProvider.player,
+    mediaRepository: MediaRepository = MediaRepositoryProvider.default.repository,
+    audioPlayer: AudioPlayer = AudioPlayerProvider.default.player,
     private val addressLookupRepository: AddressLookupRepository =
         AddressLookupRepositoryProvider.default.repository,
 ) : ViewModel() {
@@ -267,12 +263,27 @@ class MediaMapViewModel(
   // or an older one is added, and the pin must stay open then
   private val selectedMediaIds = MutableStateFlow<Set<String>>(emptySet())
   private val errorMsgRes = MutableStateFlow<Int?>(null)
-  private val _placeSearchState = MutableStateFlow(MapPlaceSearchState())
+
+  /** The search field, looking around where the patient is once their position is known. */
+  private val locationField =
+      LocationField(placeSearchRepository, viewModelScope, near = { devicePositionOrNull() })
+
+  /** Selected place the camera still has to move to; null once handled. */
+  private val cameraTarget = MutableStateFlow<GeoLocation?>(null)
 
   /** Search state exposed read-only so the screen sends edits through ViewModel actions. */
-  val placeSearchState: StateFlow<MapPlaceSearchState> = _placeSearchState.asStateFlow()
-  // Cancel the previous delayed lookup when the query changes or a place is selected.
-  private var placeSearchJob: Job? = null
+  val placeSearchState: StateFlow<MapPlaceSearchState> =
+      combine(locationField.state, cameraTarget) { location, target ->
+            MapPlaceSearchState(
+                query = location.query,
+                suggestions = location.suggestions,
+                selectedPlace = location.pickedPlace,
+                isSearching = location.isSearching,
+                searchFailed = location.searchFailed,
+                cameraTarget = target,
+            )
+          }
+          .stateIn(viewModelScope, SharingStarted.Eagerly, MapPlaceSearchState())
 
   /** Screen content derived from loaded pins, the selected pin, errors, and connectivity. */
   val uiState: StateFlow<MediaMapUIState> =
@@ -446,29 +457,19 @@ class MediaMapViewModel(
       }
 
   /**
-   * Updates the field and cancels results for text the patient has already changed. Input is
-   * cleaned with [InputValidation.PLACE_QUERY]; short queries do not reach the repository.
+   * Updates the field; [LocationField] looks it up once the patient pauses typing and drops results
+   * for text they have already changed. Input is cleaned with [InputValidation.PLACE_QUERY]; short
+   * queries do not reach the repository.
    *
    * @param query Text entered in the search field.
    */
   fun updateSearchQuery(query: String) {
-    val cleaned = InputValidation.PLACE_QUERY.clean(query)
-    if (cleaned == _placeSearchState.value.query && _placeSearchState.value.selectedPlace == null) {
-      return
-    }
-    placeSearchJob?.cancel()
-    val shouldSearch = cleaned.trim().length >= MIN_PLACE_QUERY_LENGTH
-    _placeSearchState.value = MapPlaceSearchState(query = cleaned, isSearching = shouldSearch)
-    if (shouldSearch) searchPlaces(cleaned)
+    cameraTarget.value = null
+    locationField.setQuery(query)
   }
 
   /** Repeats a failed lookup without changing the query. */
-  fun retryPlaceSearch() {
-    val state = _placeSearchState.value
-    if (!state.searchFailed) return
-    _placeSearchState.value = state.copy(isSearching = true, searchFailed = false)
-    searchPlaces(state.query)
-  }
+  fun retryPlaceSearch() = locationField.retry()
 
   /**
    * Picks a suggested point; the screen moves the camera after observing [placeSearchState].
@@ -477,44 +478,10 @@ class MediaMapViewModel(
    *   are ignored.
    */
   fun selectPlace(place: GeoLocation) {
-    val isShown = _placeSearchState.value.suggestions.any { it.location == place }
+    val isShown = locationField.state.value.suggestions.any { it.location == place }
     if (!isShown || place.pointOrNull() == null) return
-    _placeSearchState.value =
-        MapPlaceSearchState(
-            query = place.placeName.orEmpty(),
-            selectedPlace = place,
-            cameraTarget = place,
-        )
-  }
-
-  /**
-   * Runs only the latest lookup after the patient pauses typing, around their position when it is
-   * known. The query check also discards a response if the user edited or selected a place in the
-   * meantime.
-   *
-   * @param query Cleaned search text sent to the place repository.
-   */
-  private fun searchPlaces(query: String) {
-    placeSearchJob?.cancel()
-    placeSearchJob = viewModelScope.launch {
-      delay(MAP_PLACE_SEARCH_DELAY_MILLIS.milliseconds)
-      val result = placeSearchRepository.searchNear(query, near = devicePositionOrNull())
-      val current = _placeSearchState.value
-      if (current.query != query || current.selectedPlace != null) return@launch
-      _placeSearchState.value =
-          result.fold(
-              onSuccess = { places ->
-                current.copy(suggestions = places, isSearching = false, hasSearched = true)
-              },
-              onFailure = {
-                current.copy(
-                    suggestions = emptyList(),
-                    isSearching = false,
-                    searchFailed = true,
-                )
-              },
-          )
-    }
+    locationField.select(place)
+    cameraTarget.value = place
   }
 
   /** Where the patient is, or was last, to search around it; null before any position. */
@@ -523,7 +490,7 @@ class MediaMapViewModel(
 
   /** Marks the camera move to the selected place as handled, so it isn't replayed. */
   fun onCameraTargetHandled() {
-    _placeSearchState.value = _placeSearchState.value.copy(cameraTarget = null)
+    cameraTarget.value = null
   }
 
   /** Clears the non-blocking error message. */

@@ -2,6 +2,7 @@
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
@@ -51,7 +52,6 @@ import io.mockk.mockk
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -225,7 +225,6 @@ class MapUtilsTest {
             query = "Lausanne",
             suggestions =
                 listOf(FoundPlace(lausanne, address = LAUSANNE_ADDRESS), FoundPlace(geneva)),
-            hasSearched = true,
         )
     composeTestRule
         .onNodeWithText(context.getString(R.string.locationSearching))
@@ -253,18 +252,6 @@ class MapUtilsTest {
   }
 
   @Test
-  fun suggestionWithoutPlaceNameCanStillBeSelected() {
-    val place = GeoLocation(lat = 46.52, lng = 6.63)
-    var selected = false
-    composeTestRule.setContent {
-      AmberAppTheme { MapPlaceSuggestion(place = FoundPlace(place), onClick = { selected = true }) }
-    }
-
-    composeTestRule.onNodeWithTag(MapTestTags.SUGGESTION).performClick()
-    assertTrue(selected)
-  }
-
-  @Test
   fun searchPopup_showsGuidanceOnlyUntilSearchCompletes() {
     val state = mutableStateOf(MapPlaceSearchState(query = "La"))
     composeTestRule.setContent { AmberAppTheme { MapSearchField(state = state.value) } }
@@ -284,14 +271,18 @@ class MapUtilsTest {
     state.value = MapPlaceSearchState(query = " La ")
     composeTestRule.onNodeWithText(shortHint).assertIsDisplayed()
 
-    // A long query with no completed lookup should not claim that no place exists.
-    state.value = MapPlaceSearchState(query = "Geneva")
+    // While a lookup is running, empty suggestions must not claim that no place exists.
+    state.value = MapPlaceSearchState(query = "Geneva", isSearching = true)
     composeTestRule.onNodeWithTag(MapTestTags.SEARCH_POPUP).assertExists()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.locationSearching))
+        .assertIsDisplayed()
     composeTestRule
         .onNodeWithText(context.getString(R.string.patientMapNoPlaceFound))
         .assertDoesNotExist()
 
-    state.value = MapPlaceSearchState(query = "Geneva", hasSearched = true)
+    // After the lookup, empty suggestions mean no place was found.
+    state.value = MapPlaceSearchState(query = "Geneva")
     composeTestRule
         .onNodeWithText(context.getString(R.string.patientMapNoPlaceFound))
         .assertIsDisplayed()

@@ -1,4 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.media
 
@@ -13,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.github.se.amber.ui.authentication.signOut.SignOutUIState
 import com.github.se.amber.ui.authentication.signOut.SignOutViewModel
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreen
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureScreenTestTags
 import com.github.se.amber.ui.caregiver.upload.pictures.UploadPictureUIState
@@ -230,16 +233,17 @@ private class Fixture(
 }
 
 private fun uploadFixture(rule: ComposeContentTestRule): Fixture {
-  val viewModel = mockk<UploadPictureViewModel>(relaxed = true)
   val state = MutableStateFlow(UploadPictureUIState())
-  every { viewModel.uiState } returns state
-  every { viewModel.involvedOptions } returns MutableStateFlow(emptyMap())
-  every { viewModel.placeOptions } returns MutableStateFlow(emptyMap())
-  every { viewModel.events } returns emptyFlow()
+  val viewModel = mockk<UploadPictureViewModel>(relaxed = true).stubScreenState(state)
+  val addPersonViewModel = stubAddPersonViewModel()
   every { viewModel.cameraRequests } returns emptyFlow()
   return Fixture(
       rule = rule,
-      launchContent = { rule.setContent { UploadPictureScreen(viewModel = viewModel) } },
+      launchContent = {
+        rule.setContent {
+          UploadPictureScreen(viewModel = viewModel, addPersonViewModel = addPersonViewModel)
+        }
+      },
       clickTakeAction = {
         rule.onNodeWithTag(UploadPictureScreenTestTags.TAKE_PICTURE).performClick()
       },

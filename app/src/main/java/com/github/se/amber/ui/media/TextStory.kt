@@ -1,4 +1,5 @@
 // Written by Yuhan YANG, with assistance from Cursor.
+// Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.media
 
@@ -121,26 +122,27 @@ fun DisplayTextStory(
   }
 }
 
-private val previewLongBody =
-    List(TEXT_STORY_COLLAPSED_MAX_LINES + 1) {
-          "This text is long enough for Show more to appear in the preview."
-        }
-        .joinToString("\n")
-
 /** The short and long texts shown by [TextStoryPreview]. */
 @Composable
 private fun TextStoryPreviewContent() {
+  val longLine = stringResource(R.string.previewTextStoryLongLine)
+  val longBody = List(TEXT_STORY_COLLAPSED_MAX_LINES + 1) { longLine }.joinToString("\n")
   Column(verticalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MEDIUM)) {
     DisplayTextStory(
         text =
             MediaItem.Text(
                 id = "short",
-                title = "Market day",
-                text = "We bought fruit and flowers together.",
+                title = stringResource(R.string.previewTextStoryShortTitle),
+                text = stringResource(R.string.previewTextStoryShortBody),
             ),
     )
     DisplayTextStory(
-        text = MediaItem.Text(id = "long", title = "A long text", text = previewLongBody),
+        text =
+            MediaItem.Text(
+                id = "long",
+                title = stringResource(R.string.previewTextStoryLongTitle),
+                text = longBody,
+            ),
     )
   }
 }

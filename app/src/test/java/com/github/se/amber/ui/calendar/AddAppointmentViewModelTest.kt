@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
@@ -9,6 +10,8 @@ import com.github.se.amber.R
 import com.github.se.amber.data.appointment.AppointmentError
 import com.github.se.amber.data.appointment.AppointmentRepository
 import com.github.se.amber.data.appointment.FakeAppointmentRepository
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthUser
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.CareCircleError
 import com.github.se.amber.data.circle.CareCircleRepository
@@ -22,8 +25,6 @@ import com.github.se.amber.model.appointment.MAX_REMINDER_DAYS
 import com.github.se.amber.model.appointment.MAX_REMINDER_MINUTES
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.RecurrenceUnit
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthUser
 import com.github.se.amber.model.calendar.DEFAULT_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MAX_DURATION_MINUTES
 import com.github.se.amber.model.calendar.MINUTES_PER_DAY
@@ -33,6 +34,7 @@ import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.Place
+import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.UserProfile
 import com.github.se.amber.ui.calendar.reminder.DEFAULT_REMINDER_DRAFT_MINUTES
 import com.github.se.amber.ui.calendar.reminder.REMINDER_MINUTE_STEP
@@ -40,10 +42,12 @@ import com.github.se.amber.ui.calendar.reminder.ReminderStep
 import com.github.se.amber.ui.calendar.repeat.DEFAULT_RECURRENCE_END_YEARS
 import com.github.se.amber.ui.calendar.repeat.MAX_RECURRENCE_EVERY
 import com.github.se.amber.ui.common.location.LocationUIState
+import com.github.se.amber.ui.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -83,6 +87,10 @@ class AddAppointmentViewModelTest {
   private val careCircleRepo = mockk<CareCircleRepository>()
   private val circle = CareCircle(id = CIRCLE, patientId = PATIENT)
   private val day = LocalDate.of(2026, 11, 21)
+
+  // 20 November 2026 at 12:30:45 UTC: 21 November at 01:30:45 in Auckland, far from UTC.
+  private val aucklandClock =
+      Clock.fixed(Instant.parse("2026-11-20T12:30:45Z"), ZoneId.of("Pacific/Auckland"))
   private val lausanne = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne")
   private val lausanneAddress = "Place de la Gare, 1003 Lausanne"
   private val doctor =
@@ -205,16 +213,37 @@ class AddAppointmentViewModelTest {
     assertEquals(day, dayOf(saved().startAt))
   }
 
+  // At 12:30 UTC on 20 November it is already 21 November in Auckland (UTC+13): the appointment is
+  // saved on the clock's day, at 09:00 in the clock's zone.
   @Test
-  fun savedAppointmentStartsTodayByDefault() {
-    // The clock is read before and after the add. If midnight passes in between (for example
-    // 23:59:59.999 on the 12th, then 00:00:00.000 on the 13th), the saved day can be either one.
-    val before = LocalDate.now()
-    val viewModel = viewModel()
+  fun savedAppointmentStartsOnTheDayAndInTheZoneOfTheClock() {
+    val viewModel = viewModel(clock = aucklandClock)
     viewModel.setTitle(TITLE)
+    viewModel.setStartTime(9, 0)
     viewModel.addAppointment()
-    val after = LocalDate.now()
-    assertTrue(dayOf(saved().startAt) in setOf(before, after))
+    assertEquals(Instant.parse("2026-11-20T20:00:00Z").toEpochMilli(), saved().startAt)
+  }
+
+  // Auckland moves from UTC+12 to UTC+13 on 27 September 2026: 09:00 stays 09:00 on both days, so
+  // the two starts are 23 hours apart.
+  @Test
+  fun savedAppointmentKeepsItsTimeAcrossADaylightSavingChange() {
+    val cases =
+        listOf(
+            LocalDate.of(2026, 9, 26) to "2026-09-25T21:00:00Z",
+            LocalDate.of(2026, 9, 27) to "2026-09-26T20:00:00Z",
+        )
+    for ((date, expected) in cases) {
+      val viewModel = viewModel(clock = aucklandClock)
+      viewModel.setTitle(TITLE)
+      viewModel.setStartTime(9, 0)
+      viewModel.addAppointment(date)
+      assertEquals(
+          "On $date",
+          Instant.parse(expected).toEpochMilli(),
+          appointments.appointmentsOf(CIRCLE).last().startAt,
+      )
+    }
   }
 
   @Test
@@ -235,11 +264,10 @@ class AddAppointmentViewModelTest {
     assertEquals(start, zoned.toLocalTime())
   }
 
+  // The clock says 01:30:45 in Auckland: the seconds are dropped, so it matches the shown time.
   @Test
-  fun defaultStartTimeHasNoSecondsSoItMatchesTheShownTime() {
-    val startTime = viewModel().uiState.value.startTime
-    assertEquals(0, startTime.second)
-    assertEquals(0, startTime.nano)
+  fun defaultStartTimeIsTheTimeOfTheClockWithoutSeconds() {
+    assertEquals(LocalTime.of(1, 30), viewModel(clock = aucklandClock).uiState.value.startTime)
   }
 
   @Test
@@ -280,9 +308,131 @@ class AddAppointmentViewModelTest {
   }
 
   @Test
-  fun savedAppointmentHasNoAttendee() {
+  fun savedAppointmentHasNoAttendeeWhenTheCircleHasNoMembers() {
     addWithTitle(TITLE)
     assertTrue(saved().attendeeIds.isEmpty())
+  }
+
+  @Test
+  fun attendeeOptionsOmitThePatientAndListOnlyMembers() = runTest {
+    val other = "caregiver2"
+    stubCircleWithMembers(UID, PATIENT, other)
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(setOf(UID, other), viewModel.uiState.value.attendeeOptions.keys)
+  }
+
+  @Test
+  fun currentUserStartsCheckedAsAnAttendee() = runTest {
+    stubCircleWithMembers(UID, PATIENT, "caregiver2")
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(setOf(UID), viewModel.uiState.value.attendeeIds)
+  }
+
+  @Test
+  fun noAttendeeIsCheckedWhenTheSignedInUserIsNotAnOption() = runTest {
+    stubCircleWithMembers(PATIENT, "caregiver2")
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(emptySet<String>(), viewModel.uiState.value.attendeeIds)
+    assertFalse(viewModel.uiState.value.isLoadingAttendees)
+  }
+
+  @Test
+  fun attendeeChipsStayLoadingUntilMembersAreReady() = runTest {
+    val membersReady = CompletableDeferred<Result<UserProfile>>()
+    stubCircleWithMembers(UID, PATIENT, "caregiver2")
+    coEvery { profileRepo.getProfile(UID) } coAnswers { membersReady.await() }
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+    assertTrue(viewModel.uiState.value.isLoadingAttendees)
+    membersReady.complete(
+        Result.success(
+            UserProfile(
+                uid = UID,
+                circleIds = listOf(CIRCLE),
+                person = Person(id = UID, firstName = UID),
+            )
+        )
+    )
+    dispatcher.scheduler.advanceUntilIdle()
+    assertFalse(viewModel.uiState.value.isLoadingAttendees)
+  }
+
+  @Test
+  fun toggleAttendeeAddsAndRemovesAMember() = runTest {
+    val other = "caregiver2"
+    stubCircleWithMembers(UID, PATIENT, other)
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    viewModel.toggleAttendee(other)
+    assertEquals(setOf(UID, other), viewModel.uiState.value.attendeeIds)
+    viewModel.toggleAttendee(UID)
+    assertEquals(setOf(other), viewModel.uiState.value.attendeeIds)
+  }
+
+  @Test
+  fun toggleAttendeeIgnoresAnIdThatIsNotAnOption() = runTest {
+    stubCircleWithMembers(UID, PATIENT, "caregiver2")
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    val before = viewModel.uiState.value.attendeeIds
+    viewModel.toggleAttendee("stranger")
+    assertEquals(before, viewModel.uiState.value.attendeeIds)
+  }
+
+  @Test
+  fun attendeeOptionsLabelMembersWhoseProfileCannotBeRead() = runTest {
+    val other = "caregiver2"
+    stubCircleWithMembers(UID, PATIENT, other)
+    coEvery { profileRepo.getProfile(other) } returns Result.failure(RuntimeException("gone"))
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(
+        UiText.Resource(R.string.unknownMember, listOf(1)),
+        viewModel.uiState.value.attendeeOptions[other],
+    )
+  }
+
+  @Test
+  fun savedPlacesStillShowWhenAMemberProfileReadFails() = runTest {
+    val other = "caregiver2"
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns
+        Result.success(circleWithPlaces.copy(memberIds = listOf(UID, PATIENT, other)))
+    coEvery { profileRepo.getProfile(UID) } returns
+        Result.success(
+            UserProfile(
+                uid = UID,
+                circleIds = listOf(CIRCLE),
+                person = Person(id = UID, firstName = UID),
+            )
+        )
+    coEvery { profileRepo.getProfile(other) } throws IllegalStateException("boom")
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(mapOf(doctor.id to doctor.name), viewModel.uiState.value.savedPlaceNamesById)
+    assertFalse(viewModel.uiState.value.isLoadingAttendees)
+  }
+
+  @Test
+  fun savedAppointmentKeepsTheSelectedAttendees() = runTest {
+    val other = "caregiver2"
+    stubCircleWithMembers(UID, PATIENT, other)
+    val viewModel = viewModel()
+    dispatcher.scheduler.advanceUntilIdle()
+    viewModel.toggleAttendee(other)
+    viewModel.setTitle(TITLE)
+    viewModel.addAppointment(day)
+
+    assertEquals(setOf(UID, other), saved().attendeeIds.toSet())
   }
 
   @Test
@@ -412,7 +562,7 @@ class AddAppointmentViewModelTest {
     dispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(
-        listOf(lausanne.copy(placeName = lausanneAddress)),
+        listOf(FoundPlace(lausanne, lausanneAddress)),
         viewModel.uiState.value.location.suggestions,
     )
   }
@@ -935,7 +1085,8 @@ class AddAppointmentViewModelTest {
       Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate()
 
   private fun viewModel(
-      appointmentRepo: AppointmentRepository = appointments
+      appointmentRepo: AppointmentRepository = appointments,
+      clock: Clock = Clock.systemDefaultZone(),
   ): AddAppointmentViewModel =
       AddAppointmentViewModel(
               appointmentRepo = appointmentRepo,
@@ -945,8 +1096,27 @@ class AddAppointmentViewModelTest {
               careCircleRepo = careCircleRepo,
               placeRepo =
                   PlaceSearchRepository { query, near -> placeSearch.searchNear(query, near) },
+              clock = clock,
           )
           .also { viewModels += it }
+
+  /** Circle with [memberIds] and a profile name for each non-patient member. */
+  private fun stubCircleWithMembers(vararg memberIds: String) {
+    val withMembers = circle.copy(memberIds = memberIds.toList())
+    coEvery { careCircleRepo.getCircle(CIRCLE) } returns Result.success(withMembers)
+    memberIds
+        .filter { it != PATIENT }
+        .forEach { uid ->
+          coEvery { profileRepo.getProfile(uid) } returns
+              Result.success(
+                  UserProfile(
+                      uid = uid,
+                      circleIds = listOf(CIRCLE),
+                      person = Person(id = uid, firstName = uid),
+                  )
+              )
+        }
+  }
 
   private companion object {
     const val UID = "user1"

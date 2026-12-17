@@ -1,7 +1,8 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 
@@ -69,14 +70,18 @@ import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
 import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
+import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconTextTestTags
+import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialogTestTags
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolvedTestTags
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
 import com.github.se.amber.ui.caregiver.upload.media.MediaLocationUIState
-import com.github.se.amber.ui.caregiver.upload.media.UploadMediaLocationTestTags
+import com.github.se.amber.ui.caregiver.upload.media.stubAddPersonViewModel
+import com.github.se.amber.ui.caregiver.upload.media.stubScreenState
+import com.github.se.amber.ui.common.location.LocationFieldTestTags
 import com.github.se.amber.ui.theme.SURFACE_MEDIUM
 import com.github.se.amber.ui.theme.UPLOAD_PICTURE_PREVIEW_MIN_HEIGHT
 import com.github.se.amber.ui.utils.PopupDialogForErrorsTestTags
@@ -111,6 +116,7 @@ class UploadPicturesTest {
   private val context: Context = ApplicationProvider.getApplicationContext()
 
   private lateinit var viewModel: UploadPictureViewModel
+  private lateinit var addPersonViewModel: com.github.se.amber.ui.common.people.AddPersonViewModel
   private var uploadCallbackCount = 0
   private var goBackCallbackCount = 0
 
@@ -118,6 +124,8 @@ class UploadPicturesTest {
   private lateinit var careCircleFlow: MutableStateFlow<CareCircle?>
   private lateinit var involvedOptionsFlow: MutableStateFlow<Map<String, UiText>>
   private lateinit var placeOptionsFlow: MutableStateFlow<Map<String, String>>
+  private lateinit var addPersonFlow:
+      MutableStateFlow<com.github.se.amber.ui.common.people.AddPersonUIState>
 
   @Before
   fun setUp() {
@@ -125,12 +133,17 @@ class UploadPicturesTest {
     careCircleFlow = MutableStateFlow(null)
     involvedOptionsFlow = MutableStateFlow(emptyMap())
     placeOptionsFlow = MutableStateFlow(emptyMap())
+    addPersonFlow = MutableStateFlow(com.github.se.amber.ui.common.people.AddPersonUIState())
 
-    viewModel = mockk(relaxed = true)
-    every { viewModel.uiState } returns uiStateFlow
-    every { viewModel.careCircle } returns careCircleFlow
-    every { viewModel.involvedOptions } returns involvedOptionsFlow
-    every { viewModel.placeOptions } returns placeOptionsFlow
+    viewModel =
+        mockk<UploadPictureViewModel>(relaxed = true)
+            .stubScreenState(
+                uiStateFlow,
+                careCircle = careCircleFlow,
+                involvedOptions = involvedOptionsFlow,
+                placeOptions = placeOptionsFlow,
+            )
+    addPersonViewModel = stubAddPersonViewModel(state = addPersonFlow)
 
     uploadCallbackCount = 0
     goBackCallbackCount = 0
@@ -140,6 +153,7 @@ class UploadPicturesTest {
     composeTestRule.setContent {
       UploadPictureScreen(
           viewModel = viewModel,
+          addPersonViewModel = addPersonViewModel,
           onUpload = { uploadCallbackCount++ },
           goBack = { goBackCallbackCount++ },
       )
@@ -148,6 +162,8 @@ class UploadPicturesTest {
 
   private val CAPTURE_URI = "content://test/capture.jpg"
   private val GALLERY_URI = "content://test/gallery.jpg"
+  private val PERSON_FIRST_NAME = "Anne"
+  private val PERSON_PHOTO_PATH = "person-draft.jpg"
   /** Sizes are rounded to whole pixels, so two equal sizes in dp can differ by up to 1dp. */
   private val PIXEL_ROUNDING = 1.dp
   private val ROOT_TAG = "beside_picture_root"
@@ -186,7 +202,7 @@ class UploadPicturesTest {
       }
     }
     CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
-      UploadPictureScreen(viewModel = viewModel)
+      UploadPictureScreen(viewModel = viewModel, addPersonViewModel = addPersonViewModel)
     }
   }
 
@@ -392,10 +408,10 @@ class UploadPicturesTest {
         .assertIsDisplayed()
     chips.assertCountEquals(0)
     composeTestRule
-        .onNodeWithTag(UploadMediaLocationTestTags.SECTION)
+        .onNodeWithTag(LocationFieldTestTags.SECTION)
         .performScrollTo()
         .assertIsDisplayed()
-    composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SAVED_PLACE).assertCountEquals(0)
+    composeTestRule.onAllNodesWithTag(LocationFieldTestTags.SAVED_PLACE).assertCountEquals(0)
     composeTestRule
         .onNodeWithTag(UploadPictureScreenTestTags.UPLOAD_BUTTON)
         .assertIsDisplayed()
@@ -564,9 +580,10 @@ class UploadPicturesTest {
   // ---------- location ----------
 
   private val searchField =
-      hasSetTextAction() and hasAnyAncestor(hasTestTag(UploadMediaLocationTestTags.SEARCH_FIELD))
+      hasSetTextAction() and hasAnyAncestor(hasTestTag(LocationFieldTestTags.SEARCH_FIELD))
 
-  private val lausanne = GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne, Switzerland")
+  private val lausanne =
+      FoundPlace(GeoLocation(lat = 46.52, lng = 6.63, placeName = "Lausanne, Switzerland"))
 
   private fun setLocation(location: MediaLocationUIState) {
     composeTestRule.runOnIdle {
@@ -591,7 +608,7 @@ class UploadPicturesTest {
     composeTestRule.runOnIdle {
       placeOptionsFlow.value = mapOf("home" to "Home", "doctor" to "Dr. Martin")
     }
-    val chips = composeTestRule.onAllNodesWithTag(UploadMediaLocationTestTags.SAVED_PLACE)
+    val chips = composeTestRule.onAllNodesWithTag(LocationFieldTestTags.SAVED_PLACE)
     chips.assertCountEquals(2)
 
     chips[0].performScrollTo().assertIsNotSelected().performClick()
@@ -619,7 +636,7 @@ class UploadPicturesTest {
 
   private fun isPlaceListOpen() =
       composeTestRule
-          .onAllNodesWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST)
+          .onAllNodesWithTag(LocationFieldTestTags.SUGGESTION_LIST)
           .fetchSemanticsNodes()
           .isNotEmpty()
 
@@ -635,7 +652,7 @@ class UploadPicturesTest {
       runCatching { composeTestRule.waitUntil(LIST_CLOSE_RETRY_MS) { !isPlaceListOpen() } }
       timeLeft -= LIST_CLOSE_RETRY_MS
     }
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION_LIST).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.SUGGESTION_LIST).assertDoesNotExist()
   }
 
   @Test
@@ -646,19 +663,19 @@ class UploadPicturesTest {
 
     setLocation(MediaLocationUIState(query = "Lau", isSearching = true))
     composeTestRule
-        .onNodeWithTag(UploadMediaLocationTestTags.SEARCHING)
+        .onNodeWithTag(LocationFieldTestTags.SEARCHING)
         .performScrollTo()
         .assertIsDisplayed()
 
     setLocation(MediaLocationUIState(query = "Grandma's house"))
     composeTestRule
-        .onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT)
+        .onNodeWithTag(LocationFieldTestTags.NO_RESULT)
         .performScrollTo()
         .assertIsDisplayed()
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SEARCHING).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.SEARCHING).assertDoesNotExist()
 
     setLocation(MediaLocationUIState(query = "Lau", suggestions = listOf(lausanne)))
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.SUGGESTION).assertIsDisplayed()
 
     // tapping outside the list closes it, and typing more opens it again
     tapOutsideUntilThePlaceListCloses(
@@ -666,20 +683,20 @@ class UploadPicturesTest {
     )
     setLocation(MediaLocationUIState(query = "Laus", suggestions = listOf(lausanne)))
     composeTestRule
-        .onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION)
+        .onNodeWithTag(LocationFieldTestTags.SUGGESTION)
         .assertIsDisplayed()
         .performClick()
     verify { viewModel.selectPlace(lausanne) }
 
     setLocation(
         MediaLocationUIState(
-            query = lausanne.placeName!!,
+            query = lausanne.location.placeName!!,
             suggestions = listOf(lausanne),
-            pickedPlace = lausanne,
+            pickedPlace = lausanne.location,
         )
     )
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.SUGGESTION).assertDoesNotExist()
-    composeTestRule.onNodeWithTag(UploadMediaLocationTestTags.NO_RESULT).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.SUGGESTION).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(LocationFieldTestTags.NO_RESULT).assertDoesNotExist()
   }
 
   // ---------- error popup ----------
@@ -709,5 +726,43 @@ class UploadPicturesTest {
     verify(exactly = 1) { viewModel.clearErrorMsg() }
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
     composeTestRule.runOnIdle { assertNull(viewModel.uiState.value.common.errorMsgRes) }
+  }
+
+  @Test
+  fun anOfflinePhotoErrorShowsOverTheAddPersonDialogAndLetsTheUserRetry() {
+    addPersonFlow.value =
+        com.github.se.amber.ui.common.people.AddPersonUIState(
+            isAddPersonOpen = true,
+            personFirstName = PERSON_FIRST_NAME,
+            personPhotoPreviewPath = PERSON_PHOTO_PATH,
+        )
+    // Make the mocked ViewModel answer like the real one does offline with a photo
+    every { addPersonViewModel.addPerson(any()) } answers
+        {
+          addPersonFlow.value =
+              addPersonFlow.value.copy(errorMsgRes = R.string.uploadMediaErrorPersonPhotoOffline)
+        }
+    every { addPersonViewModel.clearErrorMsg() } answers
+        {
+          addPersonFlow.value = addPersonFlow.value.copy(errorMsgRes = null)
+        }
+    launchScreen()
+
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.uploadMediaErrorPersonPhotoOffline))
+        .assertIsDisplayed()
+
+    // The popup is on top of the dialog, so its button can be tapped
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+
+    // The dialog is still there, and Add can be tapped again
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(AddPersonDialogTestTags.SAVE).assertIsEnabled().performClick()
+
+    verify(exactly = 2) { addPersonViewModel.addPerson(any()) }
+    verify(exactly = 1) { addPersonViewModel.clearErrorMsg() }
+    verify(exactly = 0) { addPersonViewModel.dismissAddPerson() }
   }
 }

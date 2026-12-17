@@ -1,4 +1,5 @@
 // Written by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient.guidance
 
@@ -101,7 +102,7 @@ class GuidanceUtilsTest {
     val chosen = mutableListOf<GuidanceDestination>()
     var searches = 0
     var typed = ""
-    var state by mutableStateOf(GuidanceUIState())
+    var state by mutableStateOf(GuidanceUIState(isLoadingDestinations = false))
     composeTestRule.setContent {
       AmberAppTheme {
         GuidanceChoosing(
@@ -306,6 +307,30 @@ class GuidanceUtilsTest {
   }
 
   @Test
+  fun choosing_whileThePlacesLoad_showsTheLoaderAndTheSearch_neverNoPlaces() {
+    var state by mutableStateOf(GuidanceUIState())
+    composeTestRule.setContent { AmberAppTheme { GuidanceChoosing(state) } }
+
+    composeTestRule.onNodeWithTag(GuidanceTestTags.DESTINATIONS_LOADING).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.NO_DESTINATIONS).assertDoesNotExist()
+    composeTestRule.onNodeWithText(string(R.string.guidanceNoDestinations)).assertDoesNotExist()
+    // The search does not depend on the places, so the patient can use it at once
+    composeTestRule.onNodeWithTag(GuidanceTestTags.SEARCH_FIELD).assertIsDisplayed()
+
+    // Places already loaded show under their heading while the others still load
+    state = state.copy(destinations = listOf(pharmacy))
+    composeTestRule
+        .onNodeWithTag(GuidanceTestTags.group(GuidanceDestinationKind.SAVED_PLACE))
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.DESTINATIONS_LOADING).assertIsDisplayed()
+
+    // Every place loaded and there are none: only now does "no places" show
+    state = GuidanceUIState(isLoadingDestinations = false)
+    composeTestRule.onNodeWithTag(GuidanceTestTags.DESTINATIONS_LOADING).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.NO_DESTINATIONS).assertIsDisplayed()
+  }
+
+  @Test
   fun choosing_hasTheSearchOnTop_thenEachKindUnderItsHeading_withTheMemoriesScrollingLast() {
     val saved = listOf(pharmacy, baker)
     val wholeRows = MEMORY_ROWS_SHOWN.toInt()
@@ -439,7 +464,9 @@ class GuidanceUtilsTest {
         }
       }
     }
-    composeTestRule.onNodeWithTag(GuidanceTestTags.NO_DESTINATIONS).assertIsDisplayed()
+    // By default the places are still loading, so the loader shows instead of "no places"
+    composeTestRule.onNodeWithTag(GuidanceTestTags.DESTINATIONS_LOADING).assertExists()
+    composeTestRule.onNodeWithTag(GuidanceTestTags.NO_DESTINATIONS).assertDoesNotExist()
     composeTestRule.onNodeWithTag(GuidanceTestTags.STEP_STATUS).assertDoesNotExist()
     composeTestRule.onNodeWithTag(GuidanceTestTags.LOADING).assertExists()
     composeTestRule.onNodeWithTag(GuidanceTestTags.ARRIVED).assertExists()

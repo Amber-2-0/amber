@@ -1,17 +1,16 @@
 // Written by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
-// Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by MeiliV, with assistance from OpenAI Codex.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.map
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.MyLocation
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,19 +47,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import com.github.se.amber.R
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.location.DevicePosition
-import com.github.se.amber.model.location.FoundPlace
 import com.github.se.amber.model.location.GeoLocation
 import com.github.se.amber.model.location.MediaMarker
 import com.github.se.amber.model.location.isSamePlace
 import com.github.se.amber.model.location.pointOrNull
 import com.github.se.amber.model.media.MediaItem
+import com.github.se.amber.ui.common.location.FoundPlaceRow
+import com.github.se.amber.ui.common.location.placeQueryTooShortText
 import com.github.se.amber.ui.media.DisplayTextStory
 import com.github.se.amber.ui.media.MediaCard
 import com.github.se.amber.ui.media.MediaImage
@@ -77,7 +75,6 @@ import com.github.se.amber.ui.patient.DisplayPatientTextField
 import com.github.se.amber.ui.theme.AmberAppTheme
 import com.github.se.amber.ui.theme.DIVIDER_THICKNESS
 import com.github.se.amber.ui.theme.MAX_CHAR_PLACE_SEARCH
-import com.github.se.amber.ui.theme.MIN_PLACE_QUERY_LENGTH
 import com.github.se.amber.ui.theme.PATIENT_BUTTON_HEIGHT_SMALL
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MEDIUM
 import com.github.se.amber.ui.theme.PATIENT_PADDING_MINI
@@ -85,6 +82,7 @@ import com.github.se.amber.ui.theme.PATIENT_PADDING_SMALL
 import com.github.se.amber.ui.theme.ROUND_CORNER
 import com.github.se.amber.ui.theme.TEXT_FIELD_BIG
 import com.github.se.amber.ui.theme.WEIGHT_ONE
+import com.github.se.amber.ui.theme.isPlaceQueryLongEnough
 import com.github.se.amber.ui.utils.PopupDialog
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.google.android.gms.maps.model.LatLng
@@ -332,14 +330,7 @@ internal fun MapSearchField(
 
           // Loading and error messages take priority over suggestions from an earlier search
           when {
-            state.query.trim().length < MIN_PLACE_QUERY_LENGTH ->
-                MapSearchHint(
-                    pluralStringResource(
-                        R.plurals.locationQueryTooShort,
-                        MIN_PLACE_QUERY_LENGTH,
-                        MIN_PLACE_QUERY_LENGTH,
-                    )
-                )
+            !isPlaceQueryLongEnough(state.query) -> MapSearchHint(placeQueryTooShortText())
             state.isSearching -> MapSearchHint(stringResource(R.string.locationSearching))
             state.searchFailed -> {
               MapSearchHint(stringResource(R.string.patientMapSearchFailed))
@@ -353,64 +344,24 @@ internal fun MapSearchField(
                   fillWidth = false,
               )
             }
-            state.hasSearched && state.suggestions.isEmpty() ->
+            // Long enough, neither searching nor failed: the query was looked up
+            state.suggestions.isEmpty() ->
                 MapSearchHint(stringResource(R.string.patientMapNoPlaceFound))
             else ->
                 state.suggestions.forEachIndexed { index, place ->
                   if (index > 0) HorizontalDivider(thickness = DIVIDER_THICKNESS)
-                  MapPlaceSuggestion(
+                  FoundPlaceRow(
                       place = place,
-                      index = index,
+                      nameTag = MapTestTags.suggestionName(index),
+                      addressTag = MapTestTags.suggestionAddress(index),
+                      padding = PATIENT_PADDING_SMALL,
+                      spacing = PATIENT_PADDING_MINI,
+                      modifier = Modifier.testTag(MapTestTags.SUGGESTION),
                       onClick = { onSuggestionClick(place.location) },
                   )
                 }
           }
         }
-      }
-    }
-  }
-}
-
-/**
- * One tappable place returned by the search repository.
- *
- * [onClick] leaves selection and camera movement to the parent screen.
- *
- * @param place Suggestion whose name is shown in the row, with its address under it to tell apart
- *   places of the same name.
- * @param index the row's place in the list, which tags its name and address for tests.
- * @param onClick Called when the user taps this suggestion.
- */
-@NonRestartableComposable
-@Composable
-internal fun MapPlaceSuggestion(
-    place: FoundPlace = FoundPlace(GeoLocation()),
-    index: Int = 0,
-    onClick: () -> Unit = {},
-) {
-  Row(
-      modifier =
-          Modifier.fillMaxWidth()
-              .clickable(onClick = onClick)
-              .padding(PATIENT_PADDING_SMALL)
-              .testTag(MapTestTags.SUGGESTION),
-      horizontalArrangement = Arrangement.spacedBy(PATIENT_PADDING_MINI),
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Icon(Icons.Outlined.Place, contentDescription = null)
-    Column {
-      Text(
-          place.location.placeName.orEmpty(),
-          style = MaterialTheme.typography.bodyMedium,
-          modifier = Modifier.testTag(MapTestTags.suggestionName(index)),
-      )
-      place.address?.let {
-        Text(
-            it,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag(MapTestTags.suggestionAddress(index)),
-        )
       }
     }
   }

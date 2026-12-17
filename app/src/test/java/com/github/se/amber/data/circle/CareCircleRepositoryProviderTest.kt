@@ -64,7 +64,7 @@ class CareCircleRepositoryProviderTest {
   fun defaultFactoryBuildsFirebaseRepository() {
     // The real monitor needs Android's network service: the repository only keeps it
     mockkObject(ConnectivityMonitorProvider)
-    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
+    every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
     mockkStatic(FirebaseFirestore::class)
     every { FirebaseFirestore.getInstance() } returns mockk()
 

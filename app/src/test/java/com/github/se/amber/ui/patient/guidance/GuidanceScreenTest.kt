@@ -224,7 +224,7 @@ class GuidanceScreenTest {
     every { ProfileRepositoryProvider.default } returns ProfileRepositoryProvider { profiles }
     every { ActiveCircleRepositoryProvider.default } returns
         ActiveCircleRepositoryProvider { activeCircle }
-    every { ConnectivityMonitorProvider.monitor } returns FakeConnectivityMonitor()
+    every { ConnectivityMonitorProvider.default.monitor } returns FakeConnectivityMonitor()
     try {
       composeTestRule.setContent { AmberAppTheme { GuidanceScreen() } }
 

@@ -1,4 +1,5 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.common.seeMedias.medias
 
@@ -578,6 +579,24 @@ class SeeGeneralMediasTest {
     // The second error was dropped: closing the popup leaves none
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DISMISS).performClick()
     composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+  }
+
+  @Test
+  fun card_error_waits_for_the_role_while_the_screen_loads_again() {
+    coEvery { profileRepository.getProfile(any()) } returns Result.success(null)
+    setContent(content(first, isPatient = false))
+    composeTestRule.onNodeWithTag(MediaCardTestTags.toggleButtonTextShow("a1")).performClick()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertIsDisplayed()
+
+    // e.g. the active circle changed: the role is unknown again, so no popup of either style
+    composeTestRule.runOnIdle { uiState.value = SeeGeneralMediasUIState.Loading }
+    composeTestRule.onNodeWithTag(Tags.LOADING).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PopupDialogForErrorsTestTags.DIALOG).assertDoesNotExist()
+
+    composeTestRule.runOnIdle { uiState.value = content(first, isPatient = false) }
+    composeTestRule
+        .onNodeWithTag(PopupDialogForErrorsTestTags.MESSAGE)
+        .assertTextEquals(string(R.string.mediaCardErrorAuthorNotFound))
   }
 
   // ---------------------------------------------------------------------------------------------

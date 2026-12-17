@@ -1,5 +1,6 @@
 // Written by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.patient
 
@@ -26,7 +27,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -112,11 +115,38 @@ class PatientHomeViewModelTest {
     val vm = PatientHomeViewModel(profileRepo)
 
     assertEquals(PatientHomeUIState(), vm.uiState.value)
+    assertFalse(vm.uiState.value.isProfileLoaded)
 
     deferred.complete(Result.success(profile))
 
     assertEquals(profile, vm.uiState.value.patientProfile)
     assertNull(vm.uiState.value.errorMsgRes)
+    assertTrue(vm.uiState.value.isProfileLoaded)
+  }
+
+  @Test
+  fun `the profile load ends when the profile is missing`() = runTest {
+    val deferred = CompletableDeferred<Result<UserProfile?>>()
+    coEvery { profileRepo.getCurrentProfile() } coAnswers { deferred.await() }
+    val vm = PatientHomeViewModel(profileRepo)
+    assertFalse(vm.uiState.value.isProfileLoaded)
+
+    deferred.complete(Result.success(null))
+
+    assertTrue(vm.uiState.value.isProfileLoaded)
+  }
+
+  @Test
+  fun `the profile load ends when it fails`() = runTest {
+    val deferred = CompletableDeferred<Result<UserProfile?>>()
+    coEvery { profileRepo.getCurrentProfile() } coAnswers { deferred.await() }
+    val vm = PatientHomeViewModel(profileRepo)
+    assertFalse(vm.uiState.value.isProfileLoaded)
+
+    deferred.complete(Result.failure(Exception("offline")))
+
+    assertTrue(vm.uiState.value.isProfileLoaded)
+    assertEquals(R.string.patientHomeErrorLoadProfile, vm.uiState.value.errorMsgRes)
   }
 
   @Test

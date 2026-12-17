@@ -1,10 +1,12 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by Alaabrine, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver.upload.audios
 
@@ -47,16 +49,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.se.amber.R
 import com.github.se.amber.model.media.AudioRecordingState
-import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.DisplayBoxWithIconText
 import com.github.se.amber.ui.caregiver.DisplayCaregiverButton
 import com.github.se.amber.ui.caregiver.DisplayTextField
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreenTestTags.SELECT_DATE
 import com.github.se.amber.ui.caregiver.upload.audios.UploadAudioScreenTestTags.UPLOAD_BUTTON
 import com.github.se.amber.ui.caregiver.upload.media.AddPersonDialog
-import com.github.se.amber.ui.caregiver.upload.media.DisplayLocation
 import com.github.se.amber.ui.caregiver.upload.media.DisplayWhoIsInvolved
 import com.github.se.amber.ui.caregiver.upload.media.MediaEvent
+import com.github.se.amber.ui.common.location.DisplayLocation
+import com.github.se.amber.ui.common.people.AddPersonViewModel
 import com.github.se.amber.ui.media.audio.DisplayAudioRecorder
 import com.github.se.amber.ui.navigation.CancelTopBar
 import com.github.se.amber.ui.theme.AmberAppTheme
@@ -70,7 +72,6 @@ import com.github.se.amber.ui.utils.DisplayInformation
 import com.github.se.amber.ui.utils.PopupDialogForErrors
 import com.github.se.amber.ui.utils.asString
 import com.github.se.amber.ui.utils.picker.DisplayScrollableDatePicker
-import java.time.LocalDate
 
 /** Test tags used by the caregiver Upload Audio components. */
 object UploadAudioScreenTestTags {
@@ -103,6 +104,7 @@ object UploadAudioScreenTestTags {
  * Displays the Audio upload screen.
  *
  * @param viewModel The view model that manages the screen state and actions.
+ * @param addPersonViewModel The view model that owns the add-person dialog draft.
  * @param onUpload The callback invoked once the audio has been saved (on [MediaEvent.Uploaded]),
  *   not when the user taps the upload button. The audio is only saved locally at that point:
  *   sending it to Firebase may still be pending, so the callback must not assume it has been
@@ -116,12 +118,15 @@ object UploadAudioScreenTestTags {
 @Composable
 fun UploadAudioScreen(
     viewModel: UploadAudioViewModel = viewModel(),
+    addPersonViewModel: AddPersonViewModel = viewModel(),
     onUpload: () -> Unit = {},
     goBack: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val options by viewModel.involvedOptions.collectAsStateWithLifecycle()
+  val isLoadingPeople by viewModel.isLoadingPeople.collectAsStateWithLifecycle()
   val placeOptions by viewModel.placeOptions.collectAsStateWithLifecycle()
+  val circle by viewModel.careCircle.collectAsStateWithLifecycle()
   val context = LocalContext.current
   // Configuration-aware resources
   val resources = LocalResources.current
@@ -176,6 +181,9 @@ fun UploadAudioScreen(
         MediaEvent.Uploaded -> currentOnUpload()
       }
     }
+  }
+  LaunchedEffect(addPersonViewModel) {
+    addPersonViewModel.personAdded.collect { viewModel.onPersonAdded(it) }
   }
 
   Scaffold(
@@ -283,7 +291,8 @@ fun UploadAudioScreen(
               options = options.mapValues { (_, label) -> label.asString(resources) },
               shownIds = uiState.common.shownIds,
               toggleShownId = viewModel::toggleShownId,
-              onAddPerson = viewModel::onAddPerson,
+              onAddPerson = addPersonViewModel::onAddPerson,
+              isLoading = isLoadingPeople,
           )
 
           DisplayLocation(
@@ -297,7 +306,7 @@ fun UploadAudioScreen(
 
           DisplayScrollableDatePicker(
               modifier = Modifier.testTag(SELECT_DATE),
-              initialDate = uiState.common.date ?: MemoryDate(LocalDate.now().year),
+              initialDate = uiState.common.date ?: viewModel.defaultDate,
               onDateSelected = viewModel::setDate,
           )
         }
@@ -336,8 +345,8 @@ fun UploadAudioScreen(
   )
 
   AddPersonDialog(
-      common = uiState.common,
-      viewModel = viewModel,
+      viewModel = addPersonViewModel,
+      circle = circle,
       resources = resources,
   )
 }

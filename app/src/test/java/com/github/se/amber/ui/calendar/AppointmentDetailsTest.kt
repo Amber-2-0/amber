@@ -1,5 +1,6 @@
 // Written by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Alaabrine, with assistance from Cursor.
 
 package com.github.se.amber.ui.calendar
 
@@ -28,6 +29,7 @@ import com.github.se.amber.model.appointment.Appointment
 import com.github.se.amber.model.appointment.Recurrence
 import com.github.se.amber.model.appointment.RecurrenceUnit
 import com.github.se.amber.model.calendar.toEpochMillis
+import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.ATTENDEES
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.CLOSE_BUTTON
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DATE
 import com.github.se.amber.ui.calendar.AppointmentDetailsTestTags.DELETE_BUTTON
@@ -47,6 +49,7 @@ import com.github.se.amber.ui.theme.DIVIDER_THICKNESS_PATIENT
 import com.github.se.amber.ui.theme.PATIENT_ICON_SIZE
 import com.github.se.amber.ui.utils.UiText
 import com.github.se.amber.ui.utils.asString
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -83,6 +86,7 @@ class AppointmentDetailsTest {
           end = start.plusMinutes(45),
           location = UiText.Dynamic("Rue du Lac 3"),
           notes = UiText.Dynamic("Bring the X-rays"),
+          attendeeNames = emptyList(),
           reminderMinutesBefore = listOf(24 * 60, 60),
       )
 
@@ -113,6 +117,7 @@ class AppointmentDetailsTest {
           LOCATION,
           DIVIDER,
           NOTES,
+          ATTENDEES,
           REMINDERS,
       )
 
@@ -190,9 +195,20 @@ class AppointmentDetailsTest {
   @Test
   fun filledCaregiverPopupShowsEveryPartWithCaregiverIconsAndTheCloseButtonDismissesIt() {
     var dismissed = 0
-    setPopup(isPatient = false, onDismiss = { dismissed++ })
+    setPopup(
+        filledState.copy(repeatRhythm = recurrenceRhythm(RecurrenceUnit.WEEK, 2)),
+        isPatient = false,
+        onDismiss = { dismissed++ },
+    )
     allParts.forEach { composeTestRule.onNodeWithTag(it).assertIsDisplayed() }
     dateIcon().assertWidthIsEqualTo(CAREGIVER_ICON_SIZE)
+    // The repeat line follows the caregiver size too.
+    composeTestRule
+        .onNodeWithContentDescription(
+            resources.getString(R.string.appointmentDetailsRepeatIcon),
+            useUnmergedTree = true,
+        )
+        .assertWidthIsEqualTo(CAREGIVER_ICON_SIZE)
     composeTestRule.onNodeWithTag(DIVIDER).assertHeightIsEqualTo(DIVIDER_THICKNESS)
     // The close button dismisses the popup.
     composeTestRule.onNodeWithTag(CLOSE_BUTTON).performClick()
@@ -210,6 +226,7 @@ class AppointmentDetailsTest {
             end = null,
             location = null,
             notes = null,
+            attendeeNames = emptyList(),
             reminderMinutesBefore = emptyList(),
         )
     )
@@ -221,11 +238,23 @@ class AppointmentDetailsTest {
             TIME to R.string.appointmentDetailsNoTime,
             LOCATION to R.string.appointmentDetailsNoLocation,
             NOTES to R.string.appointmentDetailsNoNote,
+            ATTENDEES to R.string.appointmentDetailsNoAttendees,
             REMINDERS to R.string.appointmentDetailsNoReminder,
         )
         .forEach { (lineTag, textRes) ->
           textInLine(lineTag, resources.getString(textRes)).assertIsDisplayed()
         }
+  }
+
+  @Test
+  fun attendeesLineShowsEachName() {
+    setPopup(
+        filledState.copy(attendeeNames = listOf(UiText.Dynamic("Alex"), UiText.Dynamic("Blake")))
+    )
+    textInLine(ATTENDEES, "Alex").assertIsDisplayed()
+    textInLine(ATTENDEES, "Blake").assertIsDisplayed()
+    textInLine(ATTENDEES, resources.getString(R.string.appointmentDetailsNoAttendees))
+        .assertDoesNotExist()
   }
 
   @Test
@@ -433,8 +462,10 @@ class AppointmentDetailsTest {
             authRepo = { signedIn.authRepo },
             profileRepo = { signedIn.profileRepo },
             activeCircleRepo = { signedIn.activeCircleRepo },
+            careCircleRepo = { signedIn.careCircleRepo },
+            clock = Clock.system(ZoneOffset.UTC),
         )
-    viewModel.showAppointment(appointment, ZoneOffset.UTC)
+    viewModel.showAppointment(appointment)
     composeTestRule.setContent {
       AmberAppTheme {
         AppointmentDetailsPopup(isPatient = false, onDismiss = onDismiss, viewModel = viewModel)

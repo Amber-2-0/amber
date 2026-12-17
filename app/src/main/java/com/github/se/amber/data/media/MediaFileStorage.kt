@@ -1,8 +1,10 @@
 // Written by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Alaabrine, with assistance from Cursor Agent.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.data.media
 
+import com.github.se.amber.data.helpers.FirestorePaths
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
 import com.github.se.amber.model.media.isMediaOf
@@ -16,7 +18,7 @@ import java.io.File
  * Every call needs the circle's bucket and throws [IllegalArgumentException] while it isn't
  * assigned yet: [MediaRepository] passes that error on as its own, so a fake should throw it too.
  *
- * Used by [MediaRepositoryFirebase] (and later person-photo storage) only, never by ViewModels: it
+ * Used by [FirebaseMediaRepository] (and later person-photo storage) only, never by ViewModels: it
  * passes its downloads to [MediaFileCache.getFile], deletes the file of a deleted media, and
  * uploads a media's file when sending it.
  */
@@ -72,8 +74,21 @@ interface MediaFileStorage {
   suspend fun delete(circle: CareCircle, storagePath: String)
 }
 
+/**
+ * Extension of a picture file, without the dot: of the pictures picked or taken on the phone, and
+ * of those in Storage. Sign-out finds the phone's copies by it.
+ */
+const val PICTURE_EXTENSION = "jpg"
+
+/**
+ * Extension of a voice memo file, without the dot: of the memos recorded or picked on the phone,
+ * and of those in Storage. Sign-out finds the phone's copies by it.
+ */
+const val AUDIO_EXTENSION = "m4a"
+
 /** Content type of each file extension the Storage security rules accept for a media. */
-private val CONTENT_TYPES = mapOf("jpg" to "image/jpeg", "png" to "image/png", "m4a" to "audio/mp4")
+private val CONTENT_TYPES =
+    mapOf(PICTURE_EXTENSION to "image/jpeg", "png" to "image/png", AUDIO_EXTENSION to "audio/mp4")
 
 /** Largest media file the Storage security rules accept, in bytes (25 MiB). */
 const val MAX_FILE_BYTES = 25L * 1024 * 1024
@@ -88,7 +103,7 @@ const val PHOTO_CONTENT_TYPE = "image/jpeg"
  * Checks what the Storage security rules check before accepting [file] as [item]'s file in [circle]
  * (except the uploader and the bucket): [item] has a file, its path is in [circle]'s media folder
  * with a .jpg, .png or .m4a extension, and [file] is between 1 byte and 25 MiB. Used by
- * [MediaRepositoryFirebase.addMedia] and its send path, so a media the rules would refuse never
+ * [FirebaseMediaRepository.addMedia] and its send path, so a media the rules would refuse never
  * waits in the outbox or is uploaded.
  *
  * @return the content type the rules expect for that extension.
@@ -109,6 +124,16 @@ internal fun requireUploadable(circle: CareCircle, item: MediaItem, file: File):
 }
 
 /**
+ * Storage path of the file of the media [mediaId] of [circleId]:
+ * `careCircles/{circleId}/media/{mediaId}.{extension}`, the only folder the Storage rules accept it
+ * in (see [isMediaOf]).
+ *
+ * @param extension the file's extension, without the dot: `jpg`, `png` or `m4a`.
+ */
+internal fun mediaStoragePath(circleId: String, mediaId: String, extension: String): String =
+    "${FirestorePaths.CARE_CIRCLES}/$circleId/${FirestorePaths.MEDIA}/$mediaId.$extension"
+
+/**
  * Storage path of the person photo [photoId] for [personId] in [circleId]:
  * `careCircles/{circleId}/people/{personId}/{photoId}.jpg`.
  *
@@ -126,7 +151,7 @@ internal fun personPhotoPath(circleId: String, personId: String, photoId: String
     "Person id $personId must be non-blank and contain no '/' or '_'"
   }
   require(isStorageId(photoId)) { "Photo id $photoId must be non-blank and contain no '/' or '_'" }
-  return "careCircles/$circleId/people/$personId/$photoId.jpg"
+  return "${FirestorePaths.CARE_CIRCLES}/$circleId/people/$personId/$photoId.jpg"
 }
 
 /**
@@ -139,14 +164,14 @@ internal fun personPhotoPath(circleId: String, personId: String, photoId: String
 internal fun requirePersonPhotoOf(circleId: String, storagePath: String) {
   val parts = storagePath.split('/')
   val fileName = parts.getOrNull(4).orEmpty()
-  val photoId = fileName.removeSuffix(".jpg")
+  val photoId = fileName.removeSuffix(".$PICTURE_EXTENSION")
   require(
       parts.size == 5 &&
-          parts[0] == "careCircles" &&
+          parts[0] == FirestorePaths.CARE_CIRCLES &&
           parts[1] == circleId &&
           parts[2] == "people" &&
           isStorageId(parts[3]) &&
-          fileName.endsWith(".jpg") &&
+          fileName.endsWith(".$PICTURE_EXTENSION") &&
           isStorageId(photoId),
   ) {
     "Photo $storagePath isn't a photo of care circle $circleId"

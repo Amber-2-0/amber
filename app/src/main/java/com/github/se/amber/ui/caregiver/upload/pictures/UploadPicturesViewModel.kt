@@ -1,10 +1,10 @@
 // Written by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by MeiliV, with assistance from OpenAI Codex.
-// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Lou-Anne Maier, with assistance from Claude (Anthropic) via Claude Code.
 // Modified with assistance from GitHub Copilot.
-// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
 // Modified by Yuhan YANG, with assistance from Cursor.
+// Modified by Viktor Jurczenko, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
 
 package com.github.se.amber.ui.caregiver.upload.pictures
 
@@ -16,31 +16,34 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.se.amber.R
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.data.circle.ActiveCircleRepository
 import com.github.se.amber.data.circle.ActiveCircleRepositoryProvider
 import com.github.se.amber.data.circle.CareCircleRepository
 import com.github.se.amber.data.circle.CareCircleRepositoryProvider
 import com.github.se.amber.data.location.PlaceSearchRepository
 import com.github.se.amber.data.location.PlaceSearchRepositoryProvider
+import com.github.se.amber.data.media.MediaRepository
+import com.github.se.amber.data.media.MediaRepositoryProvider
+import com.github.se.amber.data.media.PICTURE_EXTENSION
+import com.github.se.amber.data.media.mediaStoragePath
 import com.github.se.amber.data.media.picture.CapturedPictureSource
 import com.github.se.amber.data.media.picture.SelectedPictureReader
 import com.github.se.amber.data.media.picture.capturedPictures
 import com.github.se.amber.data.media.picture.reader
 import com.github.se.amber.data.profile.ProfileRepository
 import com.github.se.amber.data.profile.ProfileRepositoryProvider
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.media.MediaItem
-import com.github.se.amber.model.media.MediaRepository
-import com.github.se.amber.model.media.MediaRepositoryProvider
 import com.github.se.amber.model.media.MediaStatus
 import com.github.se.amber.model.media.MemoryDate
 import com.github.se.amber.ui.caregiver.upload.media.CommonMediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaUIState
 import com.github.se.amber.ui.caregiver.upload.media.MediaViewModel
+import com.github.se.amber.ui.caregiver.upload.media.currentYearDate
 import java.io.File
-import java.time.LocalDate
+import java.time.Clock
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -102,6 +105,8 @@ data class UploadPictureUIState(
  * @param profileRepo The repository used to load the authenticated user's profile.
  * @param circleRepo The repository used to load the user's care circle.
  * @param placeRepo The repository used to find real places from what the user types.
+ * @param clock Gives the default year and the creation time of the picture. Defaults to the
+ *   phone's.
  * @param pictureReader The reader used to copy selected pictures and read their dimensions.
  * @param capturedPictureSource The source of the files the camera app saves pictures to.
  * @param savedState Keeps the form and the selected capture if Android kills the app.
@@ -109,12 +114,13 @@ data class UploadPictureUIState(
  *   then.
  */
 class UploadPictureViewModel(
-    mediaRepo: MediaRepository = MediaRepositoryProvider.repository,
-    authRepo: AuthRepository = AuthRepositoryProvider.repository,
+    mediaRepo: MediaRepository = MediaRepositoryProvider.default.repository,
+    authRepo: AuthRepository = AuthRepositoryProvider.default.repository,
     profileRepo: ProfileRepository = ProfileRepositoryProvider.default.repository,
     circleRepo: CareCircleRepository = CareCircleRepositoryProvider.default.repository,
     activeCircleRepo: ActiveCircleRepository = ActiveCircleRepositoryProvider.default.repository,
     placeRepo: PlaceSearchRepository = PlaceSearchRepositoryProvider.default.repository,
+    clock: Clock = Clock.systemDefaultZone(),
     private val pictureReader: SelectedPictureReader = reader,
     private val capturedPictureSource: CapturedPictureSource = capturedPictures,
     private val savedState: SavedStateHandle,
@@ -123,9 +129,7 @@ class UploadPictureViewModel(
     MediaViewModel<UploadPictureUIState>(
         initialState =
             savedState.restoreForm(
-                UploadPictureUIState(
-                    common = CommonMediaUIState(date = MemoryDate(LocalDate.now().year))
-                )
+                UploadPictureUIState(common = CommonMediaUIState(date = currentYearDate(clock)))
             ),
         mediaRepo = mediaRepo,
         authRepo = authRepo,
@@ -133,6 +137,7 @@ class UploadPictureViewModel(
         circleRepo = circleRepo,
         activeCircleRepo = activeCircleRepo,
         placeRepo = placeRepo,
+        clock = clock,
     ) {
   /** URIs the camera app should save a new picture to: the screen opens the camera on each. */
   private val _cameraRequests = Channel<String>(Channel.BUFFERED)
@@ -195,9 +200,8 @@ class UploadPictureViewModel(
       MediaItem.Picture(
           id = id,
           authorId = authorId,
-          // must start with careCircles/<circleId>/ (see MediaRepositoryFirebase.getFile)
-          storagePath = "careCircles/${circle.id}/media/$id.jpg",
-          createdAt = System.currentTimeMillis(),
+          storagePath = mediaStoragePath(circle.id, id, PICTURE_EXTENSION),
+          createdAt = clock.millis(),
           description = state.common.description,
           date = date,
           location = state.common.location.pickedPlace,

@@ -3,7 +3,8 @@
 // Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
 // Modified by MeiliV, with assistance from OpenAI Codex.
 // Modified by LaMaier, with assistance from Claude (Anthropic) via Claude Code.
-// Modified by camomille299, with assistance from Claude (Anthropic) via claude.ai.
+// Modified by Neha Chakraborty, with assistance from Claude (Anthropic) via Claude Code.
+// Modified by Yuhan YANG, with assistance from Cursor.
 
 package com.github.se.amber.ui.caregiver
 
@@ -16,8 +17,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.github.se.amber.R
-import com.github.se.amber.model.authentication.AuthRepository
-import com.github.se.amber.model.authentication.AuthRepositoryProvider
+import com.github.se.amber.data.authentication.AuthRepository
+import com.github.se.amber.data.authentication.AuthRepositoryProvider
 import com.github.se.amber.model.circle.CareCircle
 import com.github.se.amber.model.user.Person
 import com.github.se.amber.model.user.Role
@@ -52,7 +53,7 @@ class CaregiverHomeTranslationTest {
     // The calendar of the screen reads the signed-in user: without this, it would use Firebase.
     // A signed-out user makes it stop there, before it uses any other repository.
     mockkObject(AuthRepositoryProvider)
-    every { AuthRepositoryProvider.repository } returns
+    every { AuthRepositoryProvider.default.repository } returns
         mockk<AuthRepository> { every { currentUser } returns null }
   }
 
@@ -72,8 +73,9 @@ class CaregiverHomeTranslationTest {
   fun titleAndWelcomeWithThePatientNameAreInFrench() {
     setScreen(
         CaregiverHomeUIState(
+            isLoadingCircle = false,
             patient =
-                UserProfile(uid = "p1", role = Role.PATIENT, person = Person(firstName = "Arthur"))
+                UserProfile(uid = "p1", role = Role.PATIENT, person = Person(firstName = "Arthur")),
         )
     )
 
@@ -99,7 +101,9 @@ class CaregiverHomeTranslationTest {
 
   @Test
   fun welcomeWithoutAPatientIsInFrench() {
-    setScreen(CaregiverHomeUIState(careCircle = CareCircle(id = "circle1")))
+    setScreen(
+        CaregiverHomeUIState(careCircle = CareCircle(id = "circle1"), isLoadingCircle = false)
+    )
 
     composeTestRule
         .onNodeWithTag(CaregiverHomeTestTags.WELCOME_TEXT)
@@ -109,7 +113,7 @@ class CaregiverHomeTranslationTest {
 
   @Test
   fun welcomeWithoutACareCircleIsInFrench() {
-    setScreen(CaregiverHomeUIState(hasNoCircle = true))
+    setScreen(CaregiverHomeUIState(hasNoCircle = true, isLoadingCircle = false))
 
     val context: Context = ApplicationProvider.getApplicationContext()
     val french = context.getString(R.string.caregiverHomeWelcomeNoCareCircle)
